@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t } from '../../i18n';
 import { tBackupRestore } from '../../i18n/backupRestoreText';
 import { setAsideRecoveryConflicts, type RecoveryRetryOutcome } from '../../platform/backup/startupRecovery';
+import { logFailure } from '../../platform/desktop/log';
 import { appReload } from '../security/lockLayer';
 
 /** Code de la récupération impossible (`startup-recovery: <code>`). */
@@ -58,6 +59,11 @@ export function RecoveryFailure({ message, setAside = setAsideRecoveryConflicts,
                 return;
               }
               setFailedCode(outcome.code);
+              setPhase('failed');
+            }, (error: unknown) => {
+              // DATA-0305b (C-129) : une mise de côté qui rejette au lieu de rendre un état : dite (code « unknown ») et journalisée, jamais « en cours » sans fin.
+              logFailure('backup', `recovery-set-aside-rejected ${error instanceof Error ? error.name : typeof error}`);
+              setFailedCode('unknown');
               setPhase('failed');
             });
           }}
