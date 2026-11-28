@@ -11,7 +11,7 @@
  * français), fin de ligne CRLF, guillemets doublés, cellule vide = NULL, dates ISO 8601, nombres avec point décimal et sans notation scientifique.
  */
 
-import { canonicalDataJson, ARCHIVE_EXTRA_COLUMNS, TRAINING_EXPORT_TABLES, trainingRows, trainingTable, trainingColumns, type ExportData, type TrainingTable, type TrainingValue, type Manifest, EXPORT_APP, manifestJson } from './archive';
+import { canonicalDataJson, ARCHIVE_EXTRA_COLUMNS, TRAINING_EXPORT_TABLES, trainingRows, trainingTable, trainingColumns, type ExportData, type TrainingTable, type TrainingValue, type Manifest, EXPORT_APP, exportArchiveFileName, manifestJson } from './archive';
 import { MEASUREMENT_UNITS, measurementUnit } from '../bodyProgress/measurements';
 import { sha256Hex } from './sha256';
 import { buildZip, type ZipEntry } from './zip';
@@ -272,5 +272,5 @@ export function buildFullExport(data: ExportData, options: { readonly date: stri
     { name: 'data.json', data: dataBytes },
     ...csv,
   ];
-  return Promise.resolve({ bytes: buildZip(entries), fileName: `spartiate-export-complet-${options.date.slice(0, 10)}.zip`, files });
+  return Promise.resolve({ bytes: buildZip(entries), fileName: exportArchiveFileName('full', options.date), files });
 }

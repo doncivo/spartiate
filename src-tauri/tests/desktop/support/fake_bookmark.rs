@@ -71,6 +71,8 @@ pub struct FakeState {
     pub cloud_dirs: BTreeMap<String, (Vec<(String, Vec<u8>)>, u64)>,
     /// Suppressions acceptées mais non propagées : le nœud revient sous sa clé après `left` appels de `advance_cycle`.
     pub back: Vec<Back>,
+    /// DATA-0305 (C-155) : prochains `rename` qui déplacent le fichier PUIS échouent avec ce code (fsync du dossier en échec après le renommage).
+    pub rename_then_fail: Vec<&'static str>,
 }
 
 /// Suppression acceptée par le plugin mais pas propagée par iCloud.
@@ -163,6 +165,7 @@ impl FakePlugin {
                 evict_pending: BTreeSet::new(),
                 cloud_dirs: BTreeMap::new(),
                 back: Vec::new(),
+                rename_then_fail: Vec::new(),
             }),
             clock,
             contract: serde_json::from_str(CONTRACT).expect("contrat JSON"),
@@ -893,6 +896,10 @@ impl FakePlugin {
                         }
                         let node = state.nodes.remove(&key(&a)).unwrap();
                         state.nodes.insert(key(&b), node);
+                        if !state.rename_then_fail.is_empty() {
+                            let code = state.rename_then_fail.remove(0);
+                            return reject(code);
+                        }
                         ok(json!({}))
                     }
                     Some(_) => reject("unsafe-folder"),

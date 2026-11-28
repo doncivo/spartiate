@@ -727,6 +727,64 @@ fn y_ios_01_5_chosen_folder_keeps_its_bookmark_in_folder_json_and_never_returns_
         .is_some());
 }
 
+/// DATA-0305 (C-155, H-43) : `rename` du plugin qui renomme puis échoue (fsync du dossier en échec, code autre qu'EINVAL / ENOTSUP) :
+/// l'instantané est en place sous son nom final et le `.tmp` a disparu ; la validation est un succès (renommage constaté), jamais une erreur
+/// qui ferait reprendre le même numéro (refusé : `segment-mismatch`) ou abandonner un instantané complet.
+#[test]
+fn data_0305_c155_snapshot_commit_is_idempotent_when_the_rename_landed_before_the_error() {
+    let p = phone();
+    p.choose();
+    p.core.key_create().unwrap();
+    p.core.bind_device(DEV_A).unwrap();
+    p.core.scan(&[]).unwrap();
+    let ep = epoch(1, DEV_A);
+    let handle = p.core.snapshot_begin(&ep, 1, 14).unwrap();
+    p.core
+        .snapshot_append(handle, &["\"x\"".to_owned()])
+        .unwrap();
+    p.plugin.with(|s| s.rename_then_fail.push("io"));
+    p.core
+        .snapshot_commit(handle)
+        .expect("renommage constaté : validation réussie");
+    assert!(p
+        .plugin
+        .get(&["devices", DEV_A, &ep, "s-00000001.sps"])
+        .is_some());
+    assert!(p
+        .plugin
+        .get(&["devices", DEV_A, &ep, "s-00000001.sps.tmp"])
+        .is_none());
+    // Le numéro suivant reste libre ; le même est refusé (jamais réutilisé).
+    assert!(p.core.snapshot_begin(&ep, 1, 14).is_err());
+    let next = p.core.snapshot_begin(&ep, 2, 14).unwrap();
+    p.core.snapshot_append(next, &["\"y\"".to_owned()]).unwrap();
+    p.core.snapshot_commit(next).unwrap();
+}
+
+/// DATA-0305 (C-155) : renommage qui échoue AVANT de déplacer le fichier : l'erreur remonte, le `.tmp` est supprimé, rien sous le nom final.
+#[test]
+fn data_0305_c155_snapshot_commit_still_fails_when_nothing_was_renamed() {
+    let p = phone();
+    p.choose();
+    p.core.key_create().unwrap();
+    p.core.bind_device(DEV_A).unwrap();
+    p.core.scan(&[]).unwrap();
+    let ep = epoch(1, DEV_A);
+    let handle = p.core.snapshot_begin(&ep, 1, 14).unwrap();
+    p.core
+        .snapshot_append(handle, &["\"x\"".to_owned()])
+        .unwrap();
+    // Le `.tmp` disparaît avant le renommage (supprimé ailleurs) : le plugin rejette, aucun fichier final.
+    p.plugin.with(|s| {
+        s.nodes.retain(|k, _| !k.ends_with("s-00000001.sps.tmp"));
+    });
+    assert!(p.core.snapshot_commit(handle).is_err());
+    assert!(p
+        .plugin
+        .get(&["devices", DEV_A, &ep, "s-00000001.sps"])
+        .is_none());
+}
+
 #[test]
 fn y_ios_01_7_folder_kind_follows_the_plugin() {
     let p = phone();

@@ -31,6 +31,7 @@ import { SYNC_CATALOGUE, type SyncTable } from '../../domain/sync/syncTables';
 import { sha256Hex } from './sha256';
 import { RECIPE_COOKED_WEIGHT_MAX_G, RECIPE_INGREDIENT_GRAMS_MAX, RECIPE_INGREDIENT_NAME_MAX, RECIPE_NAME_MAX, RECIPE_SERVINGS_MAX } from '../nutrition/recipeTypes';
 import { buildZip, readZip, ZipError, type ZipEntry } from './zip';
+import { todayLocal } from '../clock';
 
 
 export const EXPORT_APP = 'spartiate';
@@ -283,6 +284,16 @@ export function manifestJson(manifest: Manifest): string {
   return JSON.stringify(resetHorizon === undefined ? rest : { ...rest, reset_horizon: resetHorizon });
 }
 
+/**
+ * DATA-0305 (C-127, D-837) : nom du fichier d'export, daté du jour civil LOCAL (fuseau de l'appareil) de l'instant d'export, comme l'aperçu
+ * de l'import ; le manifeste garde l'instant UTC exact. Instant illisible : ses dix premiers caractères (jamais d'exception à l'export).
+ */
+export function exportArchiveFileName(kind: 'simple' | 'full', iso: string): string {
+  const ms = Date.parse(iso);
+  const day = Number.isNaN(ms) ? iso.slice(0, 10) : todayLocal({ nowMs: () => ms });
+  return `spartiate-export-${kind === 'full' ? 'complet-' : ''}${day}.zip`;
+}
+
 export function buildExportArchive(
   data: ExportData,
   options: { readonly date: string; readonly sv: number; readonly resetHorizon?: string | null },
@@ -295,7 +306,7 @@ export function buildExportArchive(
     { name: 'manifest.json', data: encode(manifestJson(manifest)) },
     { name: 'weight.csv', data: encode(weightCsv(data.weights)) },
   ];
-  return Promise.resolve({ bytes: buildZip(entries), fileName: `spartiate-export-${options.date.slice(0, 10)}.zip`, dataSha256 });
+  return Promise.resolve({ bytes: buildZip(entries), fileName: exportArchiveFileName('simple', options.date), dataSha256 });
 }
 
 // --- lecture et validation -------------------------------------------------------------------------------------------------------
