@@ -46,7 +46,18 @@ function restoreTrack(draft: GpsDraft): TrackState {
 /** Durée d'un brouillon : jusqu'à l'arrêt, sinon jusqu'au dernier instant gardé (jamais jusqu'à la réouverture). */
 const draftEndMs = (draft: GpsDraft): number => draft.stoppedMs ?? Math.max(draft.savedMs, draft.points.at(-1)?.at ?? draft.startMs);
 
-export function CardioGps({ load, clock, onReport }: { readonly load: GeolocationLoader; readonly clock: Clock; readonly onReport: (report: GpsReport) => void }) {
+export function CardioGps({
+  load,
+  clock,
+  onReport,
+  wipedAtMs,
+}: {
+  readonly load: GeolocationLoader;
+  readonly clock: Clock;
+  readonly onReport: (report: GpsReport) => void;
+  /** Instant du dernier « Repartir de zéro » appliqué ici (D-887) ; absent : aucun contrôle. */
+  readonly wipedAtMs?: () => Promise<number | null>;
+}) {
   const [state, setState] = useState<State>(() => {
     const draft = readGpsDraft();
     return draft === null ? { kind: 'idle' } : { kind: 'recovered', draft };
@@ -98,10 +109,30 @@ export function CardioGps({ load, clock, onReport }: { readonly load: Geolocatio
     persist(state);
   }, [state, clock, persist]);
 
+  // SEANCE-0307 (D-887) : un brouillon commencé avant un « Repartir de zéro » (fait ici ou reçu de l'autre appareil) est jeté, jamais retrouvé.
+  const recoveredStart = state.kind === 'recovered' ? state.draft.startMs : null;
+  useEffect(() => {
+    if (recoveredStart === null || wipedAtMs === undefined) return undefined;
+    let alive = true;
+    void wipedAtMs().then((wiped) => {
+      if (!alive || wiped === null || wiped < recoveredStart) return;
+      clearGpsDraft();
+      setState((s) => (s.kind === 'recovered' && s.draft.startMs === recoveredStart ? { kind: 'idle' } : s));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [recoveredStart, wipedAtMs]);
+
   const running = state.kind === 'running';
   useEffect(() => {
     if (!running) return undefined;
-    const timer = setInterval(() => setTick((n) => n + 1), TICK_MS);
+    // Relecture : sans nouveau point (signal perdu), le brouillon est réécrit au rythme du minuteur : la durée retrouvée reste juste.
+    const timer = setInterval(() => {
+      setTick((n) => n + 1);
+      const last = lastDraftMs.current;
+      if (last === null || clock.nowMs() - last >= DRAFT_EVERY_MS) persist(latest.current);
+    }, TICK_MS);
     const onVisibility = (): void => {
       if (document.visibilityState !== 'hidden') return;
       persist(latest.current);
@@ -112,7 +143,7 @@ export function CardioGps({ load, clock, onReport }: { readonly load: Geolocatio
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [running, persist]);
+  }, [running, persist, clock]);
 
   const start = async (resume: GpsDraft | null = null): Promise<void> => {
     if (starting.current || stopRef.current !== null) return;

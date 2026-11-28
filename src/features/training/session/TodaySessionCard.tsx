@@ -99,15 +99,15 @@ export function TodaySessionCard() {
         const next = routine.days.find((d) => d.id === choice.nextDayId);
         return next === undefined ? null : { rest: true, done: choice.kind === 'done', nextName: next.name, nextWeekday: choice.nextWeekday };
       }
-      const day = routine.days.find((d) => d.id === choice.dayId);
-      if (day === undefined) return null;
+      const chosen = routine.days.find((d) => d.id === choice.dayId);
+      if (chosen === undefined) return null;
       // ERGO-02 : sur PC le tableau montre tous les exercices ; l'iPhone en garde trois.
-      const shown = byPosition(day)
-        .slice(0, pc ? day.exercises.length : SHOWN)
+      const shown = byPosition(chosen)
+        .slice(0, pc ? chosen.exercises.length : SHOWN)
         .map((l) => l.id);
       // Semaine de deload du cycle : la séance lancée depuis la routine du cycle propose le deload par défaut (I3-02), l'aperçu aussi.
-      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, day, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan })).catch(() => null);
-      return { routineId: routine.id, day, preview };
+      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan })).catch(() => null);
+      return { routineId: routine.id, day: chosen, preview };
     }
     return () => {
       live = false;

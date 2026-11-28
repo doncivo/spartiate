@@ -7,7 +7,8 @@ import { setGeolocation, type GeoEvent, type Geolocation } from '../../platform/
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { CardioView } from './CardioView';
-import { GPS_DRAFT_KEY } from './gpsDraft';
+import { META } from '../../sync/meta';
+import { GPS_DRAFT_KEY, RESET_WIPED_AT_META } from './gpsDraft';
 
 /**
  * SEANCE-0307 (C-067, D-222) : le suivi GPS en cours est gardé sur l'appareil (stockage local de la WebView, jamais en base, jamais publié,
@@ -170,7 +171,8 @@ describe('C-067 : suivi GPS gardé après une fermeture de l’app', () => {
     setGeolocation(gps.geo);
     await trackThenRelaunch(gps);
     cleanup();
-    await db.data.repos.sync.setMeta('dataResetWipedAt', String(Date.parse(NOW) + 5 * 60_000));
+    expect(RESET_WIPED_AT_META).toBe(META.dataResetWipedAt);
+    await db.data.repos.sync.setMeta(META.dataResetWipedAt, String(Date.parse(NOW) + 5 * 60_000));
     mount();
     expect(await screen.findByRole('button', { name: 'Démarrer le suivi GPS' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reprendre le suivi' })).toBeNull();
@@ -178,7 +180,7 @@ describe('C-067 : suivi GPS gardé après une fermeture de l’app', () => {
   });
 
   it('effacement plus ancien que le suivi : le suivi est retrouvé', async () => {
-    await db.data.repos.sync.setMeta('dataResetWipedAt', String(Date.parse(NOW) - 60_000));
+    await db.data.repos.sync.setMeta(META.dataResetWipedAt, String(Date.parse(NOW) - 60_000));
     const gps = fakeGps();
     setGeolocation(gps.geo);
     const gpsRegion = await trackThenRelaunch(gps);
