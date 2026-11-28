@@ -2,6 +2,19 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.30.5
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Listes de matériel longues, deux cas de plus couverts (D-816 à D-819)** : si l'appareil resté en arrière a modifié un profil de matériel juste avant sa mise à jour, ou si une modification mise de côté est rejouée plus tard, la liste longue n'est plus remplacée en silence : l'écart s'inscrit dans le journal des conflits (Plus › Appareils et synchro), où « Restaurer » la remet.
+- **Export (D-836 à D-840)** : le nom du fichier exporté porte ton jour local, et non plus la date en temps universel. Une mesure sur une année d'usage inventée montre que l'export complet approche son plafond : la question Q-50 de `docs/decisions-a-prendre.md` te demande comment lui redonner de la marge (rien n'est perdu en attendant).
+- **Échecs plus jamais muets (D-846, D-847)** : si la reprise des données mises de côté échoue au démarrage et que l'échec ne peut même pas être enregistré, l'écran de synchronisation le dit quand même jusqu'au démarrage suivant ; une mise de côté refusée dans la récupération affiche une alerte au lieu de rester « en cours ».
+- **Compilation et publication plus sûres (D-824 à D-831)** : l'iPhone ne reçoit que les autorisations prévues (liste fermée), le contrat de ses réglages est vérifié valeur par valeur, et la signature de la mise à jour du PC est revérifiée juste avant sa publication. Rien ne change à l'écran.
+- **Essai guidé H-18 (D-832 à D-835)** : une sauvegarde de test sans aucune donnée réelle et un pas-à-pas pour vérifier, sur le PC, que la restauration marche puis revenir à tes données sans rien envoyer à l'iPhone (`docs/constats-ali.md`, section 0.30.5).
+- **20 choix à trancher (D-808)** : les 20 choix prudents les plus lourds t'attendent en questions fermées dans `docs/choix-prudents-20.md` (« CP-n : X »). Rien ne change tant que tu n'as pas répondu.
+
+Après la mise à jour : l'essai H-18 est dans `docs/constats-ali.md`, section 0.30.5.
+
 ## 0.30.4
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.

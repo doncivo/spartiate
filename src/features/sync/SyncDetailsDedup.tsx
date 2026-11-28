@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEDUP_FAILURE_LIMIT, DEDUP_FAILURES_META } from '../../domain/occurrenceDedup';
 import { tCarry } from '../../i18n/syncCarryReportText';
+import { logFailure } from '../../platform/desktop/log';
 import { useAppContainer } from '../app/AppContainerContext';
 
 /**
@@ -15,7 +16,8 @@ export function SyncDetailsDedup() {
     let live = true;
     container.data.repos.sync.getMeta(DEDUP_FAILURES_META).then(
       (raw) => live && setFailed(Number(raw ?? 0) >= DEDUP_FAILURE_LIMIT),
-      () => undefined,
+      // DATA-0305b (C-129) : compteur illisible : rien d'affiché (le seuil n'est pas connu), mais journalisé (nom de l'erreur seulement).
+      (error: unknown) => logFailure('sync', `dedup-failures-unreadable ${JSON.stringify({ name: error instanceof Error ? error.name : typeof error })}`),
     );
     return () => {
       live = false;
