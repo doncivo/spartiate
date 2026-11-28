@@ -288,6 +288,31 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.5 (essai de restauration H-18, PC)
+
+À faire une fois, sur le PC, avec la version qui livre H18-0305 (D-832 à D-835). Le but : prouver que l'app lit sans erreur une base de test fabriquée par les tests (H-18). Le fichier de test ne contient **aucune donnée à toi** : une routine « Essai H-18 » et un poids de 77,7 kg inventés. Tes vraies données ne sont jamais effacées : l'app en garde une copie « Avant restauration » avant de restaurer, et tu les retrouves à la fin.
+
+**Règles de sécurité, à lire d'abord.**
+- Ne touche à rien d'autre dans l'app pendant l'essai : aucune saisie, aucune séance, aucun poids.
+- Quand une fenêtre de synchronisation te demande quoi faire de la synchro, ne choisis **que** « Plus tard » pendant l'essai. Ne choisis jamais « Appliquer cette version sur tous mes appareils » : ce serait envoyer la base de test sur l'iPhone.
+- Ne touche pas à « Sauvegarder maintenant » pendant l'essai (il remplacerait la sauvegarde du jour par la base de test).
+- Tu peux continuer à utiliser l'iPhone : il ne recevra rien du PC pendant l'essai.
+- Ne lance aucun installeur et ne supprime pas l'app.
+
+**Pourquoi la synchro ne peut pas envoyer la base de test.** Dès que la restauration est faite, l'app pose un marqueur local « restauration » : tant qu'il existe, elle ne lit ni n'envoie rien dans iCloud Drive (état « choix de synchro à faire »). Le fichier de test n'a de plus aucune écriture en attente d'envoi. Le marqueur ne disparaît que quand tu choisis une option dans la fenêtre de synchro : tant que tu choisis « Plus tard », rien ne part.
+
+- [ ] **H-18 (restauration de la sauvegarde de test)** — PC. Pas à pas :
+  1. **Sauvegarde d'abord.** Réglages › Sauvegarde automatique › « Sauvegarder maintenant » : le message « Sauvegarde du jour mise à jour » s'affiche. Puis « Restaurer » › « Afficher dans le dossier » : le dossier des sauvegardes s'ouvre dans l'Explorateur. Copie le fichier le plus récent dont le nom commence par `spartiate-daily-` à un endroit de ton choix (par exemple Documents) : c'est ta copie de secours. Ferme la feuille de restauration.
+  2. **Récupère le fichier de test.** Dans ton dossier du projet (`C:\Dev\spartiate`, après la mise à jour du dépôt), prends `tests\fixtures\backup\h18\spartiate-daily-20260101.db` (1,5 Mo). Copie-le dans le dossier des sauvegardes ouvert à l'étape 1, sans rien remplacer (aucun de tes fichiers n'a ce nom).
+  3. **Mets-le à la date du jour** (sinon l'app peut le trouver trop ancien) : dans PowerShell, `(Get-Item "$env:APPDATA\fr.spartiate.app\backups\spartiate-daily-20260101.db").LastWriteTime = Get-Date` (cette ligne ne change que ce fichier de test).
+  4. **Restaure.** Réglages › Sauvegarde automatique › « Restaurer » : dans la liste, repère la version la plus récente, d'environ 1,5 Mo, avec « Appareil inconnu » ; touche-la, puis « Restaurer » dans la confirmation. L'app redémarre toute seule.
+  5. **Regarde.** Entraînement › Routines : une seule routine, « Essai H-18 ». Progrès › Corps : le poids le plus récent est **77,7 kg**. Si une fenêtre de synchronisation s'ouvre : « Plus tard ».
+  6. **Note le résultat** ci-dessous (OK si tu vois les deux valeurs et aucune erreur ; KO sinon, avec ce que tu vois). Ne touche à rien d'autre.
+  7. **Reviens à tes vraies données.** Réglages › Sauvegarde automatique › « Restaurer » : choisis la version « Avant restauration » la plus récente (celle qui vient d'être créée, de la taille de ta base habituelle), « Restaurer » ; l'app redémarre. Tes routines et tes poids habituels sont revenus ; « Essai H-18 » n'existe plus. Dans la fenêtre de synchronisation qui s'ouvre, choisis **« Garder les données synchronisées »** (la base qui revient est exactement celle d'avant l'essai) ; au moindre doute, choisis « Plus tard » et ne fais rien d'autre.
+  8. **Vérifie l'iPhone.** Sur l'iPhone, Entraînement › Routines : pas de « Essai H-18 » ; Progrès › Corps : pas de 77,7 kg. Lance une synchro sur le PC puis sur l'iPhone : toujours rien d'essai. Si tu vois la routine ou le poids d'essai quelque part, arrête, ne synchronise plus et écris KO.
+  9. **Range.** Supprime `spartiate-daily-20260101.db` du dossier des sauvegardes (ou laisse-le : la rotation quotidienne le supprimera). Ta copie de secours de l'étape 1 peut être effacée quand tout est confirmé.
+  Date : ____ Version : ____
+
 ## 0.30.3 (import PDF, gestes iPhone)
 
 Après la mise à jour des deux appareils le même jour (version qui livre BL-126 et BL-169 ; D-786 à D-801).
@@ -409,6 +434,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | BL-179 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | BL-180 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | D-703 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone (« cm ») |
+| H-18 | 0.30.5 (essai de restauration H-18, PC) |
 
 ## Doutes à trancher
 

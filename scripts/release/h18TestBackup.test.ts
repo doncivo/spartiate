@@ -66,13 +66,14 @@ it('la sauvegarde de test H-18 existe, est au schéma courant, porte les valeurs
   }
   expect(existsSync(FILE), 'fichier absent : node scripts/backup/export-h18-backup.mjs').toBe(true);
   const committed = new Uint8Array(readFileSync(FILE));
-  const actual = (await dump(committed)) as { rows: Record<string, { name?: string; kg?: number; version?: number }[]> };
+  const actual = (await dump(committed)) as { rows: Record<string, { name?: string; kg?: number; version?: number }[] | undefined> };
+  const rowsOf = (table: string) => actual.rows[table] ?? [];
   expect(actual, 'fichier périmé : node scripts/backup/export-h18-backup.mjs').toEqual(await dump(expected));
-  expect(Math.max(...actual.rows['schema_migrations']!.map((r) => r.version ?? 0))).toBe(migrations.at(-1)!.version);
-  expect(actual.rows['routine']!.map((r) => r.name)).toEqual(['Essai H-18']);
-  expect(actual.rows['body_weight']!.map((r) => r.kg)).toEqual([78, 77.7]);
-  expect(actual.rows['sync_outbox']).toEqual([]);
-  expect(actual.rows['sync_meta']).toEqual([]);
-  expect(actual.rows['sync_state']).toEqual([]);
-  expect(actual.rows['settings']).toEqual([]);
+  expect(Math.max(...rowsOf('schema_migrations').map((r) => r.version ?? 0))).toBe(migrations[migrations.length - 1]?.version);
+  expect(rowsOf('routine').map((r) => r.name)).toEqual(['Essai H-18']);
+  expect(rowsOf('body_weight').map((r) => r.kg)).toEqual([78, 77.7]);
+  expect(rowsOf('sync_outbox')).toEqual([]);
+  expect(rowsOf('sync_meta')).toEqual([]);
+  expect(rowsOf('sync_state')).toEqual([]);
+  expect(rowsOf('settings')).toEqual([]);
 }, 120_000);
