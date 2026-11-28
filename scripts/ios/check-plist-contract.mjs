@@ -1,13 +1,13 @@
 /* global process, console */
 // Contrôle du Info.plist contre scripts/ios/plist-contract.json (I-01, critère 2).
 // Usage : node scripts/ios/check-plist-contract.mjs <plist-contract.json> <Info.plist XML>
-// Échoue (code 1, lignes ::error::) si une clé exigée manque, si une description d'usage est vide ou si une clé interdite (forbiddenKeys) est présente.
+// Échoue (code 1, lignes ::error::) si une clé exigée manque, si une valeur exigée (values) diffère, si une description d'usage est vide ou si une clé interdite (forbiddenKeys) est présente.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parsePlist } from './plist.mjs';
 
 const USAGE_KEY = /^NS[A-Za-z]+UsageDescription$/;
-const ENTRY_FIELDS = new Set(['story', 'usageDescriptions', 'keys', 'arrayIncludes']);
+const ENTRY_FIELDS = new Set(['story', 'usageDescriptions', 'keys', 'arrayIncludes', 'values']);
 
 const isStringArray = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s.trim() !== '');
 
@@ -35,6 +35,12 @@ export function validateContract(contract) {
       else for (const key of entry.usageDescriptions) if (!USAGE_KEY.test(key)) errors.push(`${at} : « ${key} » n'est pas une clé NS…UsageDescription`);
     }
     if (entry.keys !== undefined && !isStringArray(entry.keys)) errors.push(`${at} : « keys » doit être une liste de clés`);
+    if (entry.values !== undefined) {
+      const v = entry.values;
+      if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every((x) => ['string', 'number', 'boolean'].includes(typeof x))) {
+        errors.push(`${at} : « values » doit être { clé: valeur scalaire }`);
+      }
+    }
     if (entry.arrayIncludes !== undefined) {
       const ai = entry.arrayIncludes;
       if (!ai || typeof ai !== 'object' || Array.isArray(ai) || !Object.values(ai).every(isStringArray)) {
@@ -63,6 +69,12 @@ export function checkPlistContract(contract, plist) {
     }
     for (const key of entry.keys ?? []) {
       if (!Object.hasOwn(plist, key)) errors.push(`${key} absente (plugin ${name}, ${entry.story})`);
+    }
+    // C-160 (CI-0305) : valeur exacte (une clé présente mais fausse, comme UIFileSharingEnabled = false, n'est plus acceptée).
+    for (const [key, expected] of Object.entries(entry.values ?? {})) {
+      if (!Object.hasOwn(plist, key)) {
+        if (!(entry.keys ?? []).includes(key)) errors.push(`${key} absente (plugin ${name}, ${entry.story})`); // déjà dite par « keys » sinon
+      } else if (plist[key] !== expected) errors.push(`${key} vaut ${JSON.stringify(plist[key])}, ${JSON.stringify(expected)} attendu (plugin ${name}, ${entry.story})`);
     }
     for (const [key, values] of Object.entries(entry.arrayIncludes ?? {})) {
       const actual = Object.hasOwn(plist, key) ? plist[key] : undefined;

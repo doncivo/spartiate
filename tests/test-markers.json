@@ -3,7 +3,7 @@
   "totaux": {
     "skipProjet": 18,
     "skipCondition": 1,
-    "pause": 23,
+    "pause": 21,
     "plafond": 18,
     "interdit": 0
   },
@@ -87,7 +87,6 @@
       "skipProjet": 1
     },
     "tests/e2e/P-04.spec.ts": {
-      "pause": 1,
       "plafond": 1
     },
     "tests/e2e/V0-7-1-mise-en-page.spec.ts": {
@@ -107,9 +106,6 @@
     },
     "tests/e2e/layoutHelper.spec.ts": {
       "skipProjet": 1
-    },
-    "tests/e2e/lot-f-qa.spec.ts": {
-      "pause": 1
     },
     "tests/e2e/parcours/Y10-oublier-appareil.spec.ts": {
       "skipProjet": 1,

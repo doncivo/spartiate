@@ -137,6 +137,7 @@ describe('contrat des permissions Info.plist', () => {
       'NSSupportsLiveActivities absente (plugin live-activity, SPA-007)',
       'NSHealthShareUsageDescription absente (plugin healthkit, SPA-006)',
       'NSLocationWhenInUseUsageDescription absente (plugin geolocation, I6-06)',
+      'ITSAppUsesNonExemptEncryption absente (plugin app, CI-0305)',
       'NSCameraUsageDescription : description d\'usage vide',
     ]);
   });

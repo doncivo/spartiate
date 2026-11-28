@@ -5,7 +5,7 @@ import { readZip } from './zip';
 import { DEFAULT_PROGRESSION_CONFIG } from '../training/config';
 
 /**
- * DATA-0305 (C-136, § 21.3 a) : mesure de l'export d'une base SYNTHÉTIQUE de 12 mois (valeurs inventées, aucune donnée réelle) contre le
+ * DATA-0305 (C-136, § 21.3 a ; Q-50) : hors de `npm run test`, lancé par `npm run test:perf` (vitest.perf.config.ts). Mesure de l'export d'une base SYNTHÉTIQUE de 12 mois (valeurs inventées, aucune donnée réelle) contre le
  * plafond de lecture de 24 Mio (`IMPORT_ZIP_LIMITS.maxBytes`, aligné sur import.rs). Volumes d'un usage soutenu, arrondis au-dessus :
  * pesée quotidienne, 5 séances de 30 séries par semaine, 8 décisions de progression par séance (une par exercice), 8 repas par jour,
  * récupération quotidienne sur 16 muscles, etc. Toutes les colonnes non nulles sont remplies ; les textes nullables restent nuls sauf noms,

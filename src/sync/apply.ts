@@ -94,7 +94,9 @@ interface CachedRow {
 const opText = (op: SyncOp, ctx: ApplyContext, older = false): string => {
   const f: Record<string, SyncField> = {};
   for (const [name, field] of op.f) f[name] = field;
-  return JSON.stringify({ t: op.t, id: op.id, at: op.at, f, ...(ctx.carry ? { [CARRY_HELD_MARK]: 1 } : {}), ...(older ? { sv: ctx.remoteSv, w: ctx.writer } : {}) });
+  // SYNC-0305 (D-817) : `sv` d'un écrivain plus ancien noté pour toute mise de côté (pas seulement `older`) : le rejeu (`retryParked`) l'applique
+  // avec ce `sv`, la garde de l'inventaire long (`olderWriterKeepsLocal`) joue. Absent : écrivain au schéma local ou plus récent.
+  return JSON.stringify({ t: op.t, id: op.id, at: op.at, f, ...(ctx.carry ? { [CARRY_HELD_MARK]: 1 } : {}), ...(ctx.remoteSv < ctx.localSv ? { sv: ctx.remoteSv } : {}), ...(older ? { w: ctx.writer } : {}) });
 };
 
 const maxOf = (hlcs: readonly Hlc[]): Hlc => hlcs.reduce((a, b) => (b > a ? b : a));
@@ -180,14 +182,17 @@ export async function applyOps(repos: Repositories, ops: readonly SyncOp[], ctx:
     return (await sync.tombstones(tt.name, [targetId])).has(targetId) ? 'pending' : 'no';
   };
 
-  /** Cache d'une ligne relu après une écriture locale faite ici (rattachement) : les opérations suivantes du lot fusionnent contre elle. */
+  /**
+   * Cache d'une ligne relu après une écriture locale faite ici (rattachement, valeur gardée) : les opérations suivantes du lot fusionnent contre
+   * elle. SYNC-0305 (D-818) : champs en attente relus de la file tels que la base les donne (nom du champ republié, `'+'` d'un rattachement).
+   */
   const refreshRow = async (t: SyncTable, id: string, row: CachedRow): Promise<void> => {
     const fresh = (await sync.readRowsWithClocks(t, [id])).get(id);
     if (!fresh) return;
     row.values = new Map(fresh.values);
     row.hlc = fresh.hlc;
     row.clocks = new Map(fresh.clocks);
-    row.pending = new Set([...row.pending, '+']);
+    row.pending = new Set([...row.pending, ...((await sync.pendingFields(t, [id])).get(id) ?? [])]);
   };
 
   const reject = (op: SyncOp, reason: string, field?: string): void => {

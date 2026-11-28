@@ -1,4 +1,5 @@
 import { decideReintegration, keptFieldsOf, REINTEGRATION_FAILURE_META, type ClockState, type ReintegrationDecision, type ReintegrationFailure, type StoredUnknown } from '../../../domain/sync/compat';
+import { OLDER_INVENTORY_GUARD } from '../../../domain/sync/merge';
 import type { SyncValue } from '../../../domain/sync/format';
 import { SYNC_CATALOGUE, type SyncTable } from '../../../domain/sync/syncTables';
 import type { Hlc, IsoDateTime } from '../../../domain/types';
@@ -203,3 +204,31 @@ const reintegrateAll: ReintegrateUnknownFields = async (db, options) => {
   const remaining = Number((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_unknown'))[0]?.n ?? 0);
   return { reintegrated, superseded, remaining };
 };
+
+/** Clé `sync_meta` de la republication faite (`SCHEMA_REPUBLISHED_META` de `src/sync/olderWriter.ts`, à la demande ; égalité testée). */
+export const SCHEMA_REPUBLISHED_KEY = 'schemaRepublished';
+
+/**
+ * SYNC-0305 (D-816, bloquants B1 et B2 de la relecture sync-icloud ; ADR 0011 avenant 40 point 5) : à **chaque démarrage** (`afterApply` de
+ * `migrate`, avant toute écriture de l'interface et indépendamment du cycle de synchro) tant que la base est au schéma 25 ou plus et que la
+ * republication de `SCHEMA_REPUBLISH[25]` n'est pas faite (`sync_meta.schemaRepublished` absent ou < 25 : condition persistante, qui survit à un
+ * arrêt entre la migration et ce crochet comme à un échec du crochet), la base de chaque écriture
+ * `equipment_profile.inventory` encore en file (entrée du champ) est effacée : elle a été faite au schéma < 25, par un éditeur qui lisait vide une
+ * liste de plus de 64 identifiants, donc sans avoir vu la valeur reçue. Une réécriture faite ensuite au 25, tant que le champ attend en file,
+ * garde cette base nulle (déclencheur `_au`) : l'appareil à jour inscrit l'écart et garde la valeur remplacée dans `conflict_log`. Au pire (écriture
+ * légitime au 25 en file avant la première republication), un écart de trop, restaurable, jamais une perte. Une seule instruction (atomique),
+ * rejouable. Renvoie le nombre de lignes.
+ */
+export async function unbaseOlderInventoryOnUpgrade(db: SqlExecutor): Promise<number> {
+  const since = OLDER_INVENTORY_GUARD.sinceSv;
+  if ((await db.select('SELECT 1 FROM schema_migrations WHERE version = ?', [since])).length === 0) return 0;
+  const meta = await db.select<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', [SCHEMA_REPUBLISHED_KEY]);
+  if ((Number(meta[0]?.value ?? 0) || 0) >= since) return 0;
+  const where = `table_name = ? AND field = ? AND base_hlc IS NOT NULL
+     AND EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = sync_field_clock.table_name AND o.row_id = sync_field_clock.row_id AND o.field = sync_field_clock.field)`;
+  const params = [OLDER_INVENTORY_GUARD.table, OLDER_INVENTORY_GUARD.field];
+  const rows = await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM sync_field_clock WHERE ${where}`, params);
+  const n = Number(rows[0]?.n ?? 0);
+  if (n > 0) await db.execute(`UPDATE sync_field_clock SET base_hlc = NULL WHERE ${where}`, params);
+  return n;
+}

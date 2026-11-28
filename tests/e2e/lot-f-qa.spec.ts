@@ -55,7 +55,7 @@ test.describe('Lot F QA — P-04-iOS : échecs de la restauration', () => {
       await expect(sheet.getByRole('button', { name: /7 oct\. à 03:12/ })).toBeEnabled();
       await noHorizontalScroll(page);
     }
-    await page.waitForTimeout(1500);
+    // CI-0305 (A-004) : l'alerte est l'état final (échec base ouverte : restore() rend la main sans minuterie de relance, backupStore.ts), plus de pause de 1,5 s.
     expect((await backupState(page)).restarts).toBe(0);
   });
 
