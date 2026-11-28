@@ -230,4 +230,35 @@ describe('useFocusTrap : pièges imbriqués et feuilles (Q-05, revue I2)', () =>
     expect(screen.queryByRole('button', { name: 'Ouvreur' })).toBeNull();
     expect(screen.getByTestId('main')).toHaveFocus();
   });
+
+  it('les éléments masqués (hidden, visibility, display) ne comptent pas comme focalisables : Tab boucle sur les visibles (C-121)', () => {
+    function Hidden() {
+      const ref = useFocusTrap<HTMLDivElement>({ active: true });
+      return (
+        <div ref={ref} tabIndex={-1}>
+          <button type="button" hidden>
+            Masqué
+          </button>
+          <button type="button" style={{ visibility: 'hidden' }}>
+            Invisible
+          </button>
+          <button type="button">Premier visible</button>
+          <button type="button">Dernier visible</button>
+          <div hidden>
+            <button type="button">Dans un bloc masqué</button>
+          </div>
+          <button type="button" style={{ display: 'none' }}>
+            Sans affichage
+          </button>
+        </div>
+      );
+    }
+    render(<Hidden />);
+    expect(screen.getByRole('button', { name: 'Premier visible' })).toHaveFocus();
+    screen.getByRole('button', { name: 'Dernier visible' }).focus();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Premier visible' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey: true });
+    expect(screen.getByRole('button', { name: 'Dernier visible' })).toHaveFocus();
+  });
 });

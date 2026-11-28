@@ -45,7 +45,7 @@ async function deloadDecision(workoutId: string, endedAt: string, loadKg: number
 const profile = async (sex: 'male' | 'female') => (await db.data.repos.profile()).save({ sex }, 2026);
 const weigh = async (kg: number, date = '2026-11-01') => (await db.data.repos.bodyWeights()).saveManual({ date: date as LocalDate, kg, timezone: 'Europe/Paris' }, '2026-11-16' as LocalDate);
 const row = (name: string) => screen.getByRole('listitem', { name });
-const GROUPS = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Quadriceps', 'Ischios', 'Fessiers'];
+const GROUPS = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Quadriceps', 'Ischio-jambiers', 'Fessiers'];
 
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, NOW);
