@@ -92,6 +92,22 @@ describe('SYNC-0305 : appareil ancien mis à jour avec une écriture d’inventa
     expect(await logged(b)).toEqual([]);
   });
 
+  it('B1 : écriture du 24 en file, mise à jour, nouvelle écriture au 25 avant tout cycle : écart inscrit chez l’appareil à jour, liste gardée au journal', async () => {
+    const { a, b } = await twoDevices();
+    await (await repo(b)).update(P, { inventory: { ...HOME_PROFILE.inventory, available: ['weighted-vest'] } });
+    b.clock.advance(60_000);
+    await b.upgradeSchema('i0');
+    // Aucun cycle n'a encore atteint la republication (sortie anticipée) : l'app à jour réécrit l'inventaire, le champ attend toujours en file
+    // et le déclencheur garde la base de la première écriture (celle du 24).
+    b.clock.advance(1_000);
+    await (await repo(b)).update(P, { inventory: { ...HOME_PROFILE.inventory, available: ['weighted-vest', LONG[0] as string] } });
+    await roundTrip(3);
+    const onA = await logged(a);
+    expect(onA.map((r) => r.field)).toEqual(['inventory']);
+    expect(decoded(onA[0]?.discarded_value)).toEqual(LONG);
+    expect(decoded(onA[0]?.kept_value)).toEqual(['weighted-vest', LONG[0]]);
+  });
+
   it('écriture faite après la mise à jour (avant tout cycle) : base gardée, appliquée sans écart', async () => {
     const { a, b } = await twoDevices();
     b.clock.advance(60_000);
