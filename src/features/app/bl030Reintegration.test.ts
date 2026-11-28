@@ -32,6 +32,15 @@ function fakeDriver(writeFails: boolean) {
   return { driver, writes };
 }
 
+/** Démarrage sans champ gardé : réintégration réussie (rien à faire). */
+const ok = {
+  kind: 'memory',
+  select: async (sql: string) => (sql.includes('COUNT(*)') ? [{ n: 0 }] : []),
+  execute: async () => ({ rowsAffected: 0 }),
+  transaction: async () => undefined,
+  close: async () => undefined,
+} as unknown as SqlDriver;
+
 let devices: SimDevice[] = [];
 afterEach(async () => {
   await Promise.all(devices.map((d) => d.close()));
@@ -58,6 +67,7 @@ describe('BL-030 : réintégration en échec au démarrage', () => {
     const b = await createSimDevice('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { name: 'PC' });
     devices = [b];
     await setupFirst(b);
+    await reintegrateAfterMigration(ok);
     expect((await b.cycle()).reintegrationFailure ?? null).toBeNull();
     await reintegrateAfterMigration(fakeDriver(true).driver);
     const status = await b.cycle();
@@ -68,13 +78,6 @@ describe('BL-030 : réintégration en échec au démarrage', () => {
   it('un démarrage suivant réussi efface l’état en mémoire', async () => {
     await reintegrateAfterMigration(fakeDriver(true).driver);
     expect(sessionReintegrationFailure()).not.toBeNull();
-    const ok = {
-      kind: 'memory',
-      select: async (sql: string) => (sql.includes('COUNT(*)') ? [{ n: 0 }] : []),
-      execute: async () => ({ rowsAffected: 0 }),
-      transaction: async () => undefined,
-      close: async () => undefined,
-    } as unknown as SqlDriver;
     await expect(reintegrateAfterMigration(ok)).resolves.toEqual({ reintegrated: 0, superseded: 0, remaining: 0 });
     expect(sessionReintegrationFailure()).toBeNull();
   });

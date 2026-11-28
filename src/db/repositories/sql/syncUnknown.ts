@@ -108,24 +108,33 @@ async function reintegrateRow(tx: SqlExecutor, catalogue: UnknownCatalogue, t: S
 const saveFailure = (db: SqlExecutor, failure: ReintegrationFailure): Promise<unknown> =>
   db.execute('INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [REINTEGRATION_FAILURE_META, JSON.stringify(failure)]);
 
+/** BL-030 : échec de réintégration de ce démarrage que `sync_meta` n'a pas pu garder (double panne), lu par `src/sync/service.ts` ; null sinon. */
+let sessionFailure: ReintegrationFailure | null = null;
+export const sessionReintegrationFailure = (): ReintegrationFailure | null => sessionFailure;
+
 /**
  * Échec global (transaction refusée, disque plein, lecture impossible…) : l'échec est enregistré **au mieux** pour rester visible dans
  * l'app (exigence d'Ali), avec toutes les lignes gardées comptées (on ne sait pas lesquelles étaient réintégrables) ; puis l'erreur repart
- * (bootstrap.ts la journalise, l'app démarre). Si l'enregistrement échoue aussi, il est abandonné sans masquer l'erreur d'origine.
+ * (bootstrap.ts la journalise, l'app démarre). Si l'enregistrement échoue aussi, l'échec est gardé en mémoire pour la session, sans masquer
+ * l'erreur d'origine.
  */
 export const reintegrateUnknownFields: ReintegrateUnknownFields = async (db, options) => {
+  sessionFailure = null;
   try {
     return await reintegrateAll(db, options);
   } catch (error) {
+    const failure = { fields: 1, tables: [], at: options.now, errors: [error instanceof Error ? error.name : 'Error'] };
     try {
-      const n = Number((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_unknown'))[0]?.n ?? 0);
-      await saveFailure(db, { fields: Math.max(1, n), tables: [], at: options.now, errors: [error instanceof Error ? error.name : 'Error'] });
+      failure.fields = Math.max(1, Number((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_unknown'))[0]?.n ?? 0));
+      await saveFailure(db, failure);
     } catch {
-      // Enregistrement impossible : l'erreur d'origine est remontée telle quelle.
+      // BL-030 (DATA-0305b, D-846) : double panne : l'échec reste en mémoire pour la session (lu par la synchro) ; l'erreur d'origine remonte.
+      sessionFailure = failure;
     }
     throw error;
   }
 };
+
 
 const reintegrateAll: ReintegrateUnknownFields = async (db, options) => {
   const catalogue = options.catalogue ?? DEFAULT_CATALOGUE;
