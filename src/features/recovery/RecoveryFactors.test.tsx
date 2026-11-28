@@ -196,6 +196,20 @@ describe('journal de facteurs de la veille (B)', () => {
     for (const box of screen.getAllByRole('checkbox')) expect(box.closest('label')?.className ?? '').toContain('ct-factors__option');
   });
 
+  it('C-068, § 18.6 c : après la relecture de l’enregistré, la case cochée garde le focus (la carte n’est pas remontée)', async () => {
+    mount();
+    const box = await screen.findByRole('checkbox', { name: 'Alcool' });
+    box.focus();
+    fireEvent.click(box);
+    await waitFor(async () => expect((await (await factors()).get('2026-11-09' as LocalDate))?.factors).toEqual(['alcohol']));
+    // La relecture qui suit l'écriture (hlc enregistré qui change) ne doit pas remplacer le nœud focalisé.
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Alcool' })).toBeChecked());
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const after = screen.getByRole('checkbox', { name: 'Alcool' });
+    expect(after).toBe(box);
+    expect(document.activeElement).toBe(box);
+  });
+
   it('un échec d’écriture est annoncé, la case revient à son état enregistré', async () => {
     mount();
     const box = await screen.findByRole('checkbox', { name: 'Alcool' });
