@@ -192,10 +192,25 @@ jobs:
     permissions:
       contents: read
     steps:
+      # C-179 (CI-0305) : le dépôt est relu au SHA du tag (sans identifiants) pour disposer de verify-signature.mjs et de la clé publique de
+      # tauri.conf.json ; la revérification ci-dessous tourne dans une étape qui ne reçoit aucun secret (node de l'image, aucune installation).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: Spartiate-windows
           path: dist-release
+
+      # La signature de l'artefact téléchargé est revérifiée avec la clé publique du tag, juste avant la publication : le SHA-256 seul
+      # prouvait l'identité du fichier avec celui du job windows, pas que la signature minisign correspond à la clé de l'updater.
+      - name: Revérifier la signature de l'installeur
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          EXE="dist-release/Spartiate_${VERSION}_x64-setup.exe"
+          node scripts/release/verify-signature.mjs "$EXE" "$EXE.sig" "$VERSION"
 
       # L'endpoint de l'updater (tauri.conf.json, plugins.updater.endpoints) est
       # https://github.com/doncivo/spartiate-releases/releases/latest/download/latest.json :

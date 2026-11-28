@@ -121,7 +121,7 @@ test.describe('P-04 — sauvegarde et restauration', () => {
     await dialog.getByRole('button', { name: /4 oct\. à 21:40/ }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Restaurer' }).click();
     await expect(dialog.getByRole('alert').filter({ hasText: 'plus récente de Spartiate' })).toBeVisible();
-    await page.waitForTimeout(1500);
+    // CI-0305 (A-004) : l'alerte est l'état final (échec base ouverte : restore() rend la main sans minuterie de relance, backupStore.ts), plus de pause de 1,5 s.
     expect((await backupState(page)).restarts).toBe(0);
   });
 

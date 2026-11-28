@@ -66,6 +66,8 @@ describe('BL-163 : les scènes attendent l’état visé avant la capture', () =
     expect(ready).toContain("goTab('Entraînement')");
     expect(ready).toContain('waitForFunction');
     expect(ready).toContain('Chargement');
+    // CI-0305 (BL-163, run 46150641006) : à 440 px la capture montrait encore « Chargement… » (le panneau charge après l'écran) : état visé attendu.
+    expect(ready).toContain('Aucune routine pour l’instant');
     expect(ready).not.toContain('waitForTimeout');
   });
 
