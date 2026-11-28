@@ -1,4 +1,3 @@
-import { codeAndDetailOf } from '../logs/sanitize';
 import type { LogJournal } from '../logs/types';
 
 /**
@@ -18,11 +17,21 @@ const ready = new Promise<LogJournal>((resolve) => {
   announce = resolve;
 });
 
+/**
+ * C-162 : la console ne reçoit jamais le message brut (chemin, valeur corporelle, jeton), seulement un code d'erreur de forme sûre (`error.code`,
+ * sinon `error.name`, sinon `unknown`). Le détail assaini va au journal persistant (`codeAndDetailOf`, chargé avec lui) ; ce petit contrôle reste ici
+ * pour que `sanitize.ts` n'entre pas dans le bundle de départ.
+ */
+const SAFE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
+function consoleCode(error: unknown): string {
+  const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; name?: unknown }) : null;
+  for (const value of [candidate?.code, candidate?.name]) if (typeof value === 'string' && SAFE_CODE.test(value) && !/d{4,}|[0-9a-f]{16,}/i.test(value)) return value;
+  return 'unknown';
+}
+
 export function logDesktopFailure(scope: string, error: unknown): void {
-  // C-162 : la console reçoit le code et le détail assainis (comme le journal persistant), jamais le message brut.
-  const { code, detail } = codeAndDetailOf(error);
   // eslint-disable-next-line no-console -- journal technique unique, voir le commentaire du fichier
-  console.warn(`[desktop:${scope}] ${code}${detail === '' ? '' : ` ${detail}`}`);
+  console.warn(`[desktop:${scope}] ${consoleCode(error)}`);
   if (journal) {
     journal.record(scope, error);
     return;

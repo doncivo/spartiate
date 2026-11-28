@@ -5,7 +5,7 @@ Origine : docs/plan-fait-en-partie.md (SHELL-A, 16 lignes) et deux décisions d'
 ## Critères (Given / When / Then)
 
 - C-164 : Given un build de production, When `setGeolocation(faux)` est appelé, Then rien n'est branché et le stub « sans GPS » reste en place.
-- C-162 / § 22 b : Given une erreur dont le message porte un chemin ou une valeur en kg, When `logDesktopFailure` la note, Then la console reçoit le code et le détail assainis, jamais le message brut.
+- C-162 / § 22 b : Given une erreur dont le message porte un chemin ou une valeur en kg, When `logDesktopFailure` la note, Then la console reçoit seulement un code de forme sûre, jamais le message brut.
 - C-120 : Given un toast « Annuler », When un lecteur d'écran l'annonce, Then seule la région du message porte `role="status"`, le bouton en est exclu.
 - C-121 : Given un piège de focus contenant des éléments `hidden`, `display: none` ou `visibility: hidden`, When Tab ou Maj+Tab boucle, Then seuls les éléments visibles comptent.
 - C-131 : Given le code, When on cherche vous, votre, vos, veuillez, Then rien (garde `tests/unit/tutoiement.test.ts`). Le format 12 h reste : constat d'Ali.
