@@ -17,7 +17,7 @@ describe('journal visible dans Fichiers', () => {
   });
 
   it('le contrat plist déclare ces deux clés et le plist le respecte', () => {
-    expect(contract.plugins['journal']).toEqual({ story: 'ios-demarrage', keys: ['UIFileSharingEnabled', 'LSSupportsOpeningDocumentsInPlace'] });
+    expect(contract.plugins['journal']).toEqual({ story: 'ios-demarrage', keys: ['UIFileSharingEnabled', 'LSSupportsOpeningDocumentsInPlace'], values: { UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true } });
     expect(checkPlistContract(contract, plist)).toEqual({ errors: [], warnings: [] });
   });
 

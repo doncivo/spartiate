@@ -150,6 +150,9 @@ const openAddSheet = async (page: Page): Promise<void> => {
 const goTrainingReady = async (page: Page): Promise<void> => {
   await goTab('Entraînement')(page);
   await page.waitForFunction(() => !/(^|\n)\s*Chargement/.test(document.querySelector('main')?.innerText ?? document.body.innerText));
+  // CI-0305 (BL-163, run 46150641006) : à 440 px, l'écran chargé, le panneau Routines charge à son tour : l'absence de « Chargement » seule laissait
+  // passer l'intervalle entre les deux. L'état visé (liste vide des routines) est attendu.
+  await page.getByText('Aucune routine pour l’instant').waitFor();
 };
 const SCREENS: Screen[] = [
   { name: 'Aujourdhui', mockup: 'iPhone-Aujourdhui.html', viewport: PHONE, date: WEDNESDAY, dark: true },
