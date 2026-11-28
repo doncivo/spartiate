@@ -1,0 +1,24 @@
+# SHELL-0306 — lot SHELL-A : coquille, iOS et qualité (0.30.6)
+
+Origine : docs/plan-fait-en-partie.md (SHELL-A, 16 lignes) et deux décisions d'Ali du 28/11 : D-809 (vocabulaire, C-084) et D-810 (PRD au livré, C-188). Chapitres : 18 (coquille, états dégradés), 19 (plugins, iOS), 22 (sécurité), 23 et 28 (CI), 6 à 13 et 26 (HealthKit). Budget L. Décisions D-851 à D-862.
+
+## Critères (Given / When / Then)
+
+- C-164 : Given un build de production, When `setGeolocation(faux)` est appelé, Then rien n'est branché et le stub « sans GPS » reste en place.
+- C-162 / § 22 b : Given une erreur dont le message porte un chemin ou une valeur en kg, When `logDesktopFailure` la note, Then la console reçoit le code et le détail assainis, jamais le message brut.
+- C-120 : Given un toast « Annuler », When un lecteur d'écran l'annonce, Then seule la région du message porte `role="status"`, le bouton en est exclu.
+- C-121 : Given un piège de focus contenant des éléments `hidden`, `display: none` ou `visibility: hidden`, When Tab ou Maj+Tab boucle, Then seuls les éléments visibles comptent.
+- C-131 : Given le code, When on cherche vous, votre, vos, veuillez, Then rien (garde `tests/unit/tutoiement.test.ts`). Le format 12 h reste : constat d'Ali.
+- C-106 : Given le départ, Then `fr.capture.ts` n'existe plus et `fr` n'a plus de branche `capture`.
+- D-809 : Given Progrès › Force, Then le groupe s'appelle « Ischio-jambiers ».
+- D-810 : Given les chapitres 6, 7, 8, 10, 13, 18, 19, 23, 26 et 28, Then ils disent 1 024 px, la palette de commandes Ctrl+K, HealthKit en lecture seule, la CI sur PR et push sur main (D-858 à D-861).
+- C-149 : Given les capabilities, Then chaque nombre de commandes annoncé égale le nombre de permissions `allow-*` (`tests/unit/capabilityDescriptions.test.ts`).
+- BL-145 : Given `tests/unit/testLayers.test.ts`, Then plus que `src/i18n/plural.test.ts` en exception.
+
+## Passes
+
+- product-owner : critères ci-dessus ; lignes non faites réécrites dans docs/backlog.md (C-085, C-134, C-141, § 22 a, C-150, C-194, BL-136) avec la raison.
+- shell-navigation : composants `Toast` et `useFocusTrap` (apparence inchangée), `logDesktopFailure`, `setGeolocation`, retrait de `fr.capture`, déplacement des tests. Départ : `tests/bundle/start-modules.json` réduit d'une ligne, aucun ajout.
+- qa-test : rouges 29c418a1, 65a37914 et 3aabbe6e, vert 72195916. Tests ciblés verts (les délais de 5 s qui expirent sous charge ont été relancés seuls, aucun délai allongé). Rust non touché : C-150 non fait.
+- Déplacement mécanique (BL-145) : 4 tests de `src/domain/sync` vers `src/sync/domainTests/`, seuls les chemins d'import changent ; relecture sync-icloud demandée (D-26).
+- code-reviewer : relecture : voir la PR.
