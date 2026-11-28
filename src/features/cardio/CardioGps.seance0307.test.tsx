@@ -99,6 +99,7 @@ describe('C-067 : suivi GPS gardé après une fermeture de l’app', () => {
     expect(field('Durée (min ou h:mm:ss)').value).toBe('1:00');
     expect(field('Distance (km, facultative)').value).toBe('0,222');
     expect(field('Heure de début').value).toBe('18:00');
+    fireEvent.change(field('Ressenti (1 à 10)'), { target: { value: '6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Séance enregistrée.')).toBeInTheDocument();
     const repo = await db.data.repos.cardio();
@@ -133,6 +134,7 @@ describe('C-067 : suivi GPS gardé après une fermeture de l’app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Arrêter et reporter' }));
     expect(await screen.findByText('Durée et distance reportées : vérifie le ressenti, puis enregistre.')).toBeInTheDocument();
     expect(field('Distance (km, facultative)').value).toBe('0,334');
+    fireEvent.change(field('Ressenti (1 à 10)'), { target: { value: '6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await screen.findByText('Séance enregistrée.');
     const repo = await db.data.repos.cardio();

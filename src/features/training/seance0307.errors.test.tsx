@@ -5,13 +5,14 @@ import type { RoutineInput } from '../../domain/training';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { logFailure } from '../../platform/desktop/log';
+import type * as LogModule from '../../platform/desktop/log';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
 import { TrainingScreen } from './TrainingScreen';
 import { useTrainingData } from './trainingState';
 
-vi.mock('../../platform/desktop/log', async (original) => ({ ...(await original<typeof import('../../platform/desktop/log')>()), logFailure: vi.fn() }));
+vi.mock('../../platform/desktop/log', async (original) => ({ ...(await original<typeof LogModule>()), logFailure: vi.fn() }));
 
 /**
  * SEANCE-0307 (C-079) : dans les écrans d'entraînement, aucun rejet n'est perdu : il est dit à l'écran ou journalisé. Séance active (relecture

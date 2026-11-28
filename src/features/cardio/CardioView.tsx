@@ -24,6 +24,7 @@ import { Button, ConfirmDialog } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 import { CardioGps } from './CardioGps';
+import { clearGpsDraft } from './gpsDraft';
 import './Cardio.css';
 import { SEP } from '../../i18n/units';
 
@@ -202,6 +203,8 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
         // Nouvel essai après un essai qui a écrit puis échoué : la séance existe, la saisie (peut-être retouchée) la remplace.
         if (draftId !== null && (await repo.get(id)) !== null) await repo.update(id, result.input);
         else await repo.add(result.input, form.track, { id });
+        // SEANCE-0307 (C-067) : la séance qui porte le tracé est enregistrée : le brouillon du suivi GPS n'a plus lieu d'être.
+        if (form.track !== null) clearGpsDraft();
       } else await repo.update(editing, result.input);
       setMessage({
         alert: false,

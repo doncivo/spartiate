@@ -13,7 +13,19 @@ Origine : docs/plan-fait-en-partie.md, lot SEANCE-A (six lignes). Chapitres : 11
 
 ## Passes
 
-- product-owner : critères ci-dessus ; décisions D-880 à D-889 (choix prudents) ; aucune hypothèse H-n.
-- training-workout : voir « Fait ».
-- qa-test : voir « Preuves ».
+- product-owner : critères ci-dessus ; décisions D-880 à D-886 (choix prudents) ; aucune hypothèse H-n.
+- training-workout : `config.ts` (commentaire, D-884) ; `TodaySessionCard` (échec dit avec « Réessayer », D-880 ; jour par `useLocalDay`, D-881) ; `CycleView` (relecture au changement de jour) ; `ActiveSession`, `StartSession`, `RoutinesView`, `trainingState` (rejets dits ou journalisés, D-882) ; `exerciseSheet.ts` (`SheetTrend.points`) et `ExerciseSheetStats` (axes, image nommée, tableau, D-883) ; `cardio/gpsDraft.ts`, `CardioGps`, `CardioView` (brouillon local du suivi GPS, D-885, D-886). Nutrition : aucun fichier touché (jour déjà relu par `useCurrentDay`, C-096), pour ne pas croiser NUTRI-0307. Textes dans `fr.training.ts` et `fr.cardio.ts` ; aucun module nouveau au départ.
+- qa-test : rouge 5830a882 (17 cas dans 5 fichiers neufs, tous rouges pour la bonne raison, dont 3 rejets non gérés). Vert : les mêmes, plus les suites training, cardio, app, domain/training et geolocation ; lint et typage propres. Hygiène : `CardioGps.test.tsx` et `Ergo02Screens.test.tsx` effacent le brouillon GPS après chaque cas (un suivi laissé en cours le garde désormais) ; `exerciseSheet.test.ts` attend aussi `points`. Aucune attente allongée ni test retiré.
 - code-reviewer : relecture : voir la PR.
+
+## Preuves
+
+- C-009 : `src/domain/training/config.seance0307.test.ts`.
+- C-075, C-074 : `src/features/training/session/TodaySessionCard.seance0307.test.tsx` (carte, section Cycle ; le minuteur de minuit est celui de `useLocalDay.test.tsx`).
+- C-079 : `src/features/training/seance0307.errors.test.tsx`.
+- § 14.2 a : `src/features/training/library/ExerciseSheetChart.seance0307.test.tsx`.
+- C-067 : `src/features/cardio/CardioGps.seance0307.test.tsx` ; `geolocationGuard.test.ts` vert (aucun réseau ni journal dans les modules de position).
+
+## Reste
+
+- Constats d'Ali (docs/constats-ali.md, 0.30.7) : C-074 à minuit sur les deux appareils ; C-067 après une fermeture forcée sur l'iPhone (persistance du stockage local de la WebView prouvée en jsdom seulement, D-36).

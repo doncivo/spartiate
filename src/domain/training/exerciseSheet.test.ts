@@ -106,12 +106,14 @@ describe('1RM estimé et 8 semaines de la fiche', () => {
     const history = [straight(28, 62.5, [8, 8, 8]), old, straight(20, 60, [8, 8, 8])];
     const late = (day(1).replace('2026-10', '2026-12') as IsoDateTime);
     const stats = sheetStats(history, LOAD, late);
-    const values = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
+    const points = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
       .estimates.filter((e) => Date.parse(e.endedAt) >= Date.parse(late) - TREND_DAYS * 86_400_000)
-      .map((e) => e.e1rmKg)
+      .map((e) => ({ endedAt: e.endedAt, kg: e.e1rmKg }))
       .reverse();
+    const values = points.map((p) => p.kg);
     expect(values).toHaveLength(2);
-    expect(stats.trend).toEqual({ values, deltaKg: (values[1] as number) - (values[0] as number) });
+    // SEANCE-0307 (§ 14.2 a) : chaque valeur porte la fin de sa séance (axe du temps du graphique).
+    expect(stats.trend).toEqual({ values, points, deltaKg: (values[1] as number) - (values[0] as number) });
     expect((stats.trend?.deltaKg ?? 0) > 0).toBe(true);
   });
 });

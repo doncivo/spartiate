@@ -288,6 +288,19 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.7 (séance, nutrition, moteur)
+
+Après la mise à jour des deux appareils (version qui livre SEANCE-0307, D-880 à D-886).
+
+### iPhone
+
+- [ ] **C-074 (jour relu à minuit, Entraînement)** — un soir avec un cycle en cours, Entraînement ouvert avant minuit ; verrouille l'iPhone, rouvre l'app après minuit : la carte Séance et la section Cycle montrent le nouveau jour (séance du jour, semaine du cycle si elle change) sans quitter l'écran. Même essai sur Nutrition › Journal : la date du jour suit. Date : ____ Version : ____
+- [ ] **C-067 (suivi GPS gardé)** — Entraînement › Cardio, « Démarrer le suivi GPS », marche une minute, puis ferme l'app de force (balayage vers le haut) et rouvre-la : le suivi est retrouvé (distance, « Suivi interrompu… ») ; « Reprendre le suivi » continue, « Arrêter et reporter » remplit le formulaire ; après « Enregistrer », rouvrir l'app ne propose plus rien. Date : ____ Version : ____
+
+### PC
+
+- [ ] **C-074 (jour relu, Entraînement)** — Entraînement laissé ouvert passé minuit (ou PC sorti de veille le lendemain) : la carte Séance et la section Cycle montrent le nouveau jour sans rouvrir l'écran. Date : ____ Version : ____
+
 ## 0.30.5 (essai de restauration H-18, PC)
 
 À faire une fois, sur le PC, avec la version qui livre H18-0305 (D-832 à D-835). Le but : prouver que l'app lit sans erreur une base de test fabriquée par les tests (H-18). Le fichier de test ne contient **aucune donnée à toi** : une routine « Essai H-18 » et un poids de 77,7 kg inventés. Tes vraies données ne sont jamais effacées : l'app en garde une copie « Avant restauration » avant de restaurer, et tu les retrouves à la fin.
@@ -417,7 +430,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-159 | 0.29.4 |
 | C-119 | 0.29.4 |
 | § 18.3 a | 0.29.4 |
-| C-074 | 0.29.4 |
+| C-074 | 0.29.4 ; 0.30.7 (séance, nutrition, moteur) › iPhone ; PC |
 | BL-002 | 0.29.4 ; CSP stricte (D-650) |
 | BL-172 | Décisions du 26/11 (D-657 à D-678) ; 0.29.9 |
 | BL-144 | 0.29.4 ; CSP stricte (D-650) |
@@ -435,6 +448,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | BL-180 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | D-703 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone (« cm ») |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 
 ## Doutes à trancher
 

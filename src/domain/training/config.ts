@@ -149,7 +149,8 @@ export function withExerciseOverrides(config: ProgressionConfig, overrides: Read
 
 /**
  * I5-02 point 2.2 (§ 16.1 niveau A, § 16.3 « par muscle ») : repère du Recovery Split. Un muscle sous `spareBelowPercent` est « à ménager »
- * et seul signalé par la suggestion prudente ; au-delà, « prêt ». Proposition (le PRD ne fixe pas le seuil), à confirmer par Ali.
+ * et seul signalé par la suggestion prudente ; au-delà, « prêt ». Seuil de 50 % décidé par Ali (D-318 (4), C-009) : le « muscles ≥ 80 % »
+ * du § 12.1 se lit « muscles ≥ 50 % de récupération ».
  */
 export const RECOVERY_SPLIT_CONFIG = Object.freeze({ spareBelowPercent: 50 });
 

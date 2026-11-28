@@ -9,6 +9,7 @@ import { MissingValue } from '../../../ui/MissingValue';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { useSyncedData } from '../../sync/remoteChanges';
+import { useLocalDay } from '../../app/useLocalDay';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import type { TodaySessionPreview } from './todaySessionPreview';
 import '../../app/TodayScreen.css';
@@ -17,7 +18,8 @@ import './Session.css';
 /**
  * Carte « Séance » (I1-02, § 13.1) d'Aujourd'hui et de l'accueil de l'Entraînement : une séance ouverte (locale) est proposée par
  * « Reprendre la séance » après une fermeture forcée ou un redémarrage ; sinon « Commencer une séance ». Chargée à la demande depuis
- * Aujourd'hui (bloc à part) : rien de l'écran de séance n'est tiré ici. Lecture impossible : rien n'est affiché (l'onglet le dit).
+ * Aujourd'hui (bloc à part) : rien de l'écran de séance n'est tiré ici. SEANCE-0307 (C-075) : lecture impossible :
+ * l'échec est dit, avec « Réessayer » (D-880). C-074 : le jour local est relu à minuit et au retour au premier plan (`useLocalDay`, D-607).
  *
  * ERGO-01b P1 (D-238, D-243) : avec un programme suivi (cycle actif), la carte devient « Séance du jour » : le jour désigné (`nextProgramDay`),
  * ses exercices, « Lancer la séance » en un tap (même départ que « Démarrer « jour » » de l'écran de séance) et « Autre séance… » vers les
@@ -68,6 +70,8 @@ export function TodaySessionCard() {
   const [failed, setFailed] = useState(false);
   const pc = useLayout() === 'pc';
   const synced = useSyncedData(READ_TABLES);
+  const day = useLocalDay(clock);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -108,8 +112,28 @@ export function TodaySessionCard() {
     return () => {
       live = false;
     };
-  }, [data, clock, pc, synced]);
+  }, [data, clock, pc, synced, day, attempt]);
 
+  if (load.status === 'failed')
+    return (
+      <section className="ct-today__card ct-session-card" aria-labelledby="ct-session-card-title">
+        <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
+          {tTraining('sessionEyebrow')}
+        </h2>
+        <div className="ct-session-card__body" role="alert">
+          <p className="ct-today__muted">{tTraining('sessionCardReadError')}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setLoad({ status: 'loading' });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            {tTraining('retry')}
+          </Button>
+        </div>
+      </section>
+    );
   if (load.status !== 'ready') return null;
   const { open, program, marker } = load;
 

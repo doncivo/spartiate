@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { allExercises, backfillDumbbellExtras, LEGACY_DUMBBELL_EXTRAS_SOURCES, type CustomExercise, type EquipmentProfile, type Exercise } from '../../domain/training';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { useSyncedData } from '../sync/remoteChanges';
+import { logFailure } from '../../platform/desktop/log';
 import { loadTrainingContent, type EmbeddedProfile, type TrainingContent } from './content';
 
 /**
@@ -63,7 +64,9 @@ export function useTrainingData(data: DataAccess): { readonly state: TrainingLoa
   const reload = useCallback(async () => {
     try {
       setState({ status: 'ready', data: await readTrainingData(data) });
-    } catch {
+    } catch (error) {
+      // SEANCE-0307 (C-079) : relecture en échec après une écriture (Bibliothèque, Matériel) : l'écran garde la dernière lecture, l'échec est journalisé.
+      logFailure('training', error);
       setState((now) => (now.status === 'ready' ? now : { status: 'error' }));
     }
   }, [data]);
