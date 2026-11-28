@@ -5,7 +5,8 @@ use spartiate_lib::backup::{RestoreStep, BACKUP_DIR, DB_FILE};
 use spartiate_lib::desktop::QuitGate;
 use spartiate_lib::export::{is_local_drive_type, temp_file_name, write_atomically, MAX_NAME_LEN};
 use spartiate_lib::session_end::{
-    classify, SessionFlush, SessionMessage, SESSION_END_GRACE, WM_ENDSESSION, WM_QUERYENDSESSION,
+    classify, plan, SessionAction, SessionFlush, SessionMessage, SESSION_END_GRACE, WM_ENDSESSION,
+    WM_QUERYENDSESSION,
 };
 use spartiate_lib::startup_gate::restore_with_provisional_marker;
 use spartiate_lib::sync::folder::{CONFIG_SUBDIR, FOLDER_FILE};
@@ -198,4 +199,33 @@ fn c146_a_cancelled_session_frees_the_exit_gate() {
     assert!(gate.begin_once().is_none(), "sortie en cours");
     flush.cancel(&gate);
     assert!(gate.begin_once().is_some(), "la porte est libre");
+}
+
+// Revue : tao sort sur le WM_ENDSESSION de SA fenêtre cachée, dans un ordre non garanti : toutes les requêtes précèdent le premier
+// WM_ENDSESSION, donc l'attente bornée se fait à la requête ; `End` ne sert qu'au journal.
+#[test]
+fn c146_the_wait_happens_at_the_query_not_at_the_end() {
+    assert_eq!(plan(WM_QUERYENDSESSION, 0), SessionAction::FlushAndWait);
+    assert_eq!(plan(WM_ENDSESSION, 1), SessionAction::Log);
+    assert_eq!(plan(WM_ENDSESSION, 0), SessionAction::Release);
+    assert_eq!(plan(0x0010, 1), SessionAction::Nothing);
+}
+
+#[test]
+fn c146_a_cancel_never_frees_an_exit_started_by_something_else() {
+    let (gate, flush) = (QuitGate::default(), SessionFlush::default());
+    let _quit = gate.begin_once().expect("« Quitter » en cours");
+    flush.cancel(&gate);
+    assert!(
+        gate.begin_once().is_none(),
+        "la sortie de « Quitter » reste en cours"
+    );
+}
+
+#[test]
+fn c146_a_cancel_after_a_timed_out_wait_frees_the_gate() {
+    let (gate, flush) = (QuitGate::default(), SessionFlush::default());
+    assert!(!flush.finish(&gate, &|| true, Duration::from_millis(100), &|| {}));
+    flush.cancel(&gate);
+    assert!(gate.begin_once().is_some());
 }

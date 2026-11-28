@@ -44,6 +44,24 @@ pub fn classify(msg: u32, wparam: usize) -> SessionMessage {
     }
 }
 
+/// Ce que fait le crochet d'un message (stub rouge).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionAction {
+    /// Vidange demandée ET attendue (bornée) tout de suite.
+    FlushAndWait,
+    /// Journal seulement.
+    Log,
+    /// Libérer la porte de sortie si cette vidange la tient.
+    Release,
+    /// Rien.
+    Nothing,
+}
+
+/// Action du crochet pour un message (stub rouge).
+pub fn plan(_msg: u32, _wparam: usize) -> SessionAction {
+    SessionAction::Nothing
+}
+
 /// Vidange du front demandée par une fermeture de session (récepteur de la confirmation, gardé entre les deux messages).
 #[derive(Default)]
 pub struct SessionFlush {
