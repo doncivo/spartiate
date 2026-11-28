@@ -12,7 +12,7 @@ import { createSyncConflictRepository } from './syncConflicts';
 // Y-04 (fin)
 import { createSyncRepository } from './syncRepository';
 // Y-07 (début)
-export { reintegrateUnknownFields, unbaseOlderInventoryOnUpgrade } from './syncUnknown';
+export { reintegrateUnknownFields, sessionReintegrationFailure, unbaseOlderInventoryOnUpgrade } from './syncUnknown';
 // Y-07 (fin)
 import { createRecurrenceRepository, createTaskRepository } from './taskRepository';
 

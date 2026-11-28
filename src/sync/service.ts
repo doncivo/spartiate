@@ -1,5 +1,5 @@
 import { isRestoreQuiet } from '../platform/quiet';
-import type { DataAccess } from '../db/repositories';
+import { sessionReintegrationFailure, type DataAccess } from '../db/repositories';
 import { isSyncStateUnreadable, parseStoredIso } from '../domain/sync/stored';
 import type { Clock } from '../domain/clock';
 import type { HlcClock } from '../domain/hlc';
@@ -160,8 +160,9 @@ export function createSyncService(options: SyncServiceOptions): SyncEngineServic
       }
     };
     const conflicts = (await read('conflicts', () => options.data.repos.sync.countConflictsSince(new Date(options.clock.nowMs() - WEEK_MS).toISOString() as IsoDateTime))) ?? status.conflictsThisWeek;
-    // Y-07 (exigence d'Ali) : échec de réintégration du dernier démarrage, gardé dans sync_meta par la réintégration.
-    const reintegrationFailure: ReintegrationFailure | null | undefined = await read('reintegration', async () => parseReintegrationFailure(await options.data.repos.sync.getMeta(REINTEGRATION_FAILURE_META)));
+    // Y-07 (exigence d'Ali) : échec de réintégration du dernier démarrage, gardé dans sync_meta par la réintégration ; BL-030 (D-846) : à
+    // défaut (double panne, sync_meta non écrite), l'échec gardé en mémoire pour la session.
+    const reintegrationFailure: ReintegrationFailure | null | undefined = await read('reintegration', async () => parseReintegrationFailure(await options.data.repos.sync.getMeta(REINTEGRATION_FAILURE_META)) ?? sessionReintegrationFailure());
     // Y-10 (exigence d'Ali) : échec d'un oubli et suppressions en attente, gardés dans sync_meta jusqu'à leur résolution.
     const forget: SyncForgetStatus | null | undefined = await read('forget', () => readForgetStatus(options.data.repos));
     // Y-11 (exigence d'Ali) : réinitialisation en cours, en échec, à réassocier ou terminée, gardée dans sync_meta.

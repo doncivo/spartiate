@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { SqlDriver } from '../../db/driver';
+import { sessionReintegrationFailure } from '../../db/repositories/sql/syncUnknown';
+import { createSimDevice, selectSimSchema, setupFirst, type SimDevice } from '../../../tests/sim/syncDevice';
 import { reintegrateAfterMigration } from './bootstrap';
 
 /**
  * BL-030 (audit Codex 0.26.0 ; SHELL-0294f, D-628) : réintégration des champs inconnus en échec au démarrage (`reintegrateAfterMigration`).
  * Panne simple (la lecture de `sync_unknown` échoue, l'écriture marche) : l'échec est gardé dans `sync_meta` (lu par l'écran de synchro,
- * survit au redémarrage) et le démarrage continue. Double panne (l'écriture de l'échec échoue aussi) : le démarrage continue, l'échec n'est
- * gardé nulle part, seul le journal le note — défaut établi, figé ici et laissé au registre (BL-030, « fait en partie ») : un état en
- * mémoire lu par la synchro le rendrait visible pour la session, au prix d'octets du départ à compenser. Pilote simulé, données synthétiques.
+ * survit au redémarrage) et le démarrage continue. Double panne (l'écriture de l'échec échoue aussi) : le démarrage continue et l'échec est
+ * gardé en mémoire pour la session, lu par la synchro à défaut de `sync_meta` (DATA-0305b, D-846) : visible dans l'écran de synchro
+ * jusqu'au démarrage suivant. Pilote simulé, données synthétiques.
  */
 function fakeDriver(writeFails: boolean) {
   const writes: { sql: string; params: readonly unknown[] }[] = [];
@@ -30,6 +32,26 @@ function fakeDriver(writeFails: boolean) {
   return { driver, writes };
 }
 
+/** Démarrage sans champ gardé : réintégration réussie (rien à faire). */
+const ok = {
+  kind: 'memory',
+  select: async (sql: string) => (sql.includes('COUNT(*)') ? [{ n: 0 }] : []),
+  execute: async () => ({ rowsAffected: 0 }),
+  transaction: async () => undefined,
+  close: async () => undefined,
+} as unknown as SqlDriver;
+
+// Banc Spartiate (CLEAN-03, D-655) : migration réelle et catalogue de production, jamais le banc legacy.
+selectSimSchema('i0');
+
+let devices: SimDevice[] = [];
+afterEach(async () => {
+  await Promise.all(devices.map((d) => d.close()));
+  devices = [];
+  // État de session remis à zéro entre les tests (variable du module, comme un nouveau démarrage réussi).
+  await reintegrateAfterMigration(ok);
+});
+
 describe('BL-030 : réintégration en échec au démarrage', () => {
   it('panne simple : échec gardé dans sync_meta (nom d’erreur et compte seulement), démarrage poursuivi', async () => {
     const f = fakeDriver(false);
@@ -39,9 +61,28 @@ describe('BL-030 : réintégration en échec au démarrage', () => {
     expect(JSON.parse(String(f.writes[0]?.params[1]))).toMatchObject({ fields: 3, tables: [], errors: ['DbError'] });
   });
 
-  it('double panne : démarrage poursuivi, aucun état gardé (défaut établi, reste au registre)', async () => {
+  it('double panne : démarrage poursuivi, rien écrit en base, échec gardé en mémoire pour la session', async () => {
     const f = fakeDriver(true);
     await expect(reintegrateAfterMigration(f.driver)).resolves.toBeNull();
     expect(f.writes).toEqual([]);
+    expect(sessionReintegrationFailure()).toMatchObject({ fields: 3, tables: [], errors: ['DbError'] });
+  });
+
+  it('double panne : l’état en mémoire est lu par la synchro et rendu dans son état (écran de synchro)', async () => {
+    const b = await createSimDevice('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { name: 'PC' });
+    devices = [b];
+    await setupFirst(b);
+    expect((await b.cycle()).reintegrationFailure ?? null).toBeNull();
+    await reintegrateAfterMigration(fakeDriver(true).driver);
+    const status = await b.cycle();
+    expect(status.reintegrationFailure).toMatchObject({ fields: 3, tables: [], errors: ['DbError'] });
+    expect(await b.driver.select("SELECT value FROM sync_meta WHERE key = 'reintegrationFailure'")).toEqual([]);
+  });
+
+  it('un démarrage suivant réussi efface l’état en mémoire', async () => {
+    await reintegrateAfterMigration(fakeDriver(true).driver);
+    expect(sessionReintegrationFailure()).not.toBeNull();
+    await expect(reintegrateAfterMigration(ok)).resolves.toEqual({ reintegrated: 0, superseded: 0, remaining: 0 });
+    expect(sessionReintegrationFailure()).toBeNull();
   });
 });
