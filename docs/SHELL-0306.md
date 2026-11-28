@@ -19,6 +19,8 @@ Origine : docs/plan-fait-en-partie.md (SHELL-A, 16 lignes) et deux décisions d'
 
 - product-owner : critères ci-dessus ; lignes non faites réécrites dans docs/backlog.md (C-085, C-134, C-141, § 22 a, C-150, C-194, BL-136) avec la raison.
 - shell-navigation : composants `Toast` et `useFocusTrap` (apparence inchangée), `logDesktopFailure`, `setGeolocation`, retrait de `fr.capture`, déplacement des tests. Départ : `tests/bundle/start-modules.json` réduit d'une ligne, aucun ajout.
-- qa-test : rouges 29c418a1, 65a37914 et 3aabbe6e, vert 72195916. Tests ciblés verts (les délais de 5 s qui expirent sous charge ont été relancés seuls, aucun délai allongé). Rust non touché : C-150 non fait.
-- Déplacement mécanique (BL-145) : 4 tests de `src/domain/sync` vers `src/sync/domainTests/`, seuls les chemins d'import changent ; relecture sync-icloud demandée (D-26).
+- qa-test : rouge puis vert par point. C-106, C-120, C-121, C-162, C-164, BL-145 et D-809 : rouge 29c418a1, vert 65a37914 (ce commit, intitulé « tests rouges du PRD », porte aussi leur code). D-810 : rouge 65a37914 puis 166bea1d, vert 72195916 puis le commit de relecture. C-149 : rouge 3aabbe6e, vert 72195916. Tests ciblés verts (les délais de 5 s qui expirent sous charge ont été relancés seuls, aucun délai allongé). Rust non touché : C-150 non fait. Historique non réécrit.
+- Déplacement mécanique (BL-145) : 3 tests de `src/domain/sync/` (compat, devices, epochCarryReport) et `syncBanners.test.ts`, qui venait de `src/domain/` (pas de `src/domain/sync/`), vers `src/sync/domainTests/`, seuls les chemins d'import changent ; relecture sync-icloud : APPROUVÉ (D-26).
 - code-reviewer : relecture : voir la PR.
+- Limite C-121 : un ancêtre masqué par une classe CSS (sans attribut `hidden`, sans style en ligne calculé) n'est pas détecté ; seuls `hidden`, `display` et `visibility` calculés le sont.
+- Relecture : D-860 étendu aux chapitres 03, 13 (ligne 36) et 16 ; assertion `HKWorkout` rétablie ; filtre de la console : un code de 4 chiffres ou plus donne « unknown ».

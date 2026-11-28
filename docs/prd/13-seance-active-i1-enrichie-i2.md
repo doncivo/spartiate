@@ -33,7 +33,7 @@ Résumé (durée, séries, volume hors drop / partielles / chrono, PR, écart, p
 
 ### 13.6 Rattachement d'une séance Watch
 
-Si un `HKWorkout` de force chevauche ≥ 50 % de la séance : lier (UUID stocké), ne pas écrire ; sinon proposer l'écriture. Jamais de double écriture.
+Si une séance de force lue dans Santé chevauche ≥ 50 % de la séance : lier (UUID stocké) ; sinon ne rien faire. Aucune écriture dans Santé (D-860).
 
 ### 13.7 Tests
 

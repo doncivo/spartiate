@@ -25,7 +25,8 @@ const ready = new Promise<LogJournal>((resolve) => {
 const SAFE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
 function consoleCode(error: unknown): string {
   const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; name?: unknown }) : null;
-  for (const value of [candidate?.code, candidate?.name]) if (typeof value === 'string' && SAFE_CODE.test(value) && !/d{4,}|[0-9a-f]{16,}/i.test(value)) return value;
+  const value = typeof candidate?.code === 'string' ? candidate.code : candidate?.name;
+  if (typeof value === 'string' && SAFE_CODE.test(value) && !/[0-9]{4,}|[0-9a-f]{16,}/i.test(value)) return value;
   return 'unknown';
 }
 

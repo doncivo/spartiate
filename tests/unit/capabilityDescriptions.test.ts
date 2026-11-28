@@ -24,7 +24,7 @@ describe('descriptions des capabilities (C-149)', () => {
     let checked = 0;
     for (const { name, json } of capabilities) {
       for (const m of json.description.matchAll(/\b(?:Les |les )?(Une|Deux|Trois|Quatre|Cinq|Six|Sept|Huit|\d+) (?:seule )?commandes?(?: Rust| sync_\*| de l'app)?/g)) {
-        // « les 24 moins les trois de la fenêtre pairing » : seul le nombre final compte, repéré par « Les N commandes sync_* ».
+        // « les 25 moins les trois de la fenêtre pairing » : seul le nombre final compte, repéré par « Les N commandes sync_* ».
         const said = WORDS[(m[1] ?? '').toLowerCase()] ?? Number(m[1]);
         if (/^\d+$/.test(m[1] ?? '') && !/sync_\*/.test(m[0])) continue;
         if (/^\d+$/.test(m[1] ?? '') && /^Les|^les/.test(m[0]) === false) continue;

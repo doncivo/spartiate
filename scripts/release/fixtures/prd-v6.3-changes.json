@@ -400,6 +400,30 @@
       "old": "à chaque push de branche.",
       "new": "à chaque pull request vers main et à chaque push sur main (D-861).",
       "why": "Q-44 A (C-188) : déclencheurs réels de la CI."
+    },
+    {
+      "id": "dec0810-13-hkworkout",
+      "decision": "D-860",
+      "section": "13",
+      "old": "Si un `HKWorkout` de force chevauche ≥ 50 % de la séance : lier (UUID stocké), ne pas écrire ; sinon proposer l'écriture. Jamais de double écriture.",
+      "new": "Si une séance de force lue dans Santé chevauche ≥ 50 % de la séance : lier (UUID stocké) ; sinon ne rien faire. Aucune écriture dans Santé (D-860).",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
+    },
+    {
+      "id": "dec0810-03-healthkit",
+      "decision": "D-860",
+      "section": "03",
+      "old": "Plugin Swift `healthkit` (lecture, écriture, observer queries)",
+      "new": "Plugin Swift `healthkit` (lecture seule, observer queries ; D-860)",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
+    },
+    {
+      "id": "dec0810-16-healthkit",
+      "decision": "D-860",
+      "section": "16",
+      "old": "types lecture / écriture",
+      "new": "types lus (poids de corps, pas ; aucune écriture, D-860)",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
     }
   ]
 }
