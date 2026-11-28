@@ -100,7 +100,7 @@ Aujourd'hui : une valeur trop éloignée des autres nuits est écartée de la ba
 Recommandé : B, car l'historique affiché doit suivre la règle actuelle.
 
 ## CP-17 : dépense ajustée aux pas (D-426)
-Aujourd'hui : l'écran montre la dépense de la veille ajustée de 0,04 kcal par pas d'écart à ta moyenne (limite 300 kcal) ; jamais utilisée dans le check-in ni les cibles.
+Aujourd'hui : l'écran montre la dépense de la veille ajustée de 0,04 kcal par pas d'écart à la moyenne des pas (limite de la règle : 300 kcal) ; jamais utilisée dans le check-in ni les cibles.
 - A. Garder : affichage seul (S).
 - B. Retirer l'ajustement, dépense par la formule seule (S).
 Recommandé : A, car aucun risque pour tes cibles.
