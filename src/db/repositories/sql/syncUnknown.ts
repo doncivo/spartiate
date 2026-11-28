@@ -1,4 +1,5 @@
 import { decideReintegration, keptFieldsOf, REINTEGRATION_FAILURE_META, type ClockState, type ReintegrationDecision, type ReintegrationFailure, type StoredUnknown } from '../../../domain/sync/compat';
+import { OLDER_INVENTORY_GUARD } from '../../../domain/sync/merge';
 import type { SyncValue } from '../../../domain/sync/format';
 import { SYNC_CATALOGUE, type SyncTable } from '../../../domain/sync/syncTables';
 import type { Hlc, IsoDateTime } from '../../../domain/types';
@@ -203,3 +204,22 @@ const reintegrateAll: ReintegrateUnknownFields = async (db, options) => {
   const remaining = Number((await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_unknown'))[0]?.n ?? 0);
   return { reintegrated, superseded, remaining };
 };
+
+/**
+ * SYNC-0305 (D-816, bloquant B1 de la relecture sync-icloud ; ADR 0011 avenant 40 point 5) : au démarrage même qui applique la migration 25
+ * (`afterApply` de `migrate`, avant toute écriture de l'interface et indépendamment du cycle de synchro), la base de chaque écriture
+ * `equipment_profile.inventory` encore en file (entrée du champ) est effacée : elle a été faite au schéma < 25, par un éditeur qui lisait vide une
+ * liste de plus de 64 identifiants, donc sans avoir vu la valeur reçue. Une réécriture faite ensuite au 25, tant que le champ attend en file,
+ * garde cette base nulle (déclencheur `_au`) : l'appareil à jour inscrit l'écart et garde la valeur remplacée dans `conflict_log`. Une seule
+ * instruction (atomique) ; sans effet si la migration 25 n'est pas de ce démarrage (base neuve : file vide). Renvoie le nombre de lignes.
+ */
+export async function unbaseOlderInventoryOnUpgrade(db: SqlExecutor, applied: readonly number[]): Promise<number> {
+  if (!applied.includes(OLDER_INVENTORY_GUARD.sinceSv)) return 0;
+  const where = `table_name = ? AND field = ? AND base_hlc IS NOT NULL
+     AND EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = sync_field_clock.table_name AND o.row_id = sync_field_clock.row_id AND o.field = sync_field_clock.field)`;
+  const params = [OLDER_INVENTORY_GUARD.table, OLDER_INVENTORY_GUARD.field];
+  const rows = await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM sync_field_clock WHERE ${where}`, params);
+  const n = Number(rows[0]?.n ?? 0);
+  if (n > 0) await db.execute(`UPDATE sync_field_clock SET base_hlc = NULL WHERE ${where}`, params);
+  return n;
+}

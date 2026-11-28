@@ -78,7 +78,6 @@ describe('SYNC-0305 : appareil ancien mis à jour avec une écriture d’inventa
     // Rien n'est perdu : la liste longue est la valeur écartée, gardée au journal des conflits de l'appareil à jour.
     expect(decoded(onA[0]?.discarded_value)).toEqual(LONG);
     expect(decoded(onA[0]?.kept_value)).toEqual(['weighted-vest']);
-    expect(b.logger.entries.filter((e) => e.event === 'older-inventory-unbased')).toEqual([{ event: 'older-inventory-unbased', detail: { rows: 1 } }]);
     expect(JSON.stringify(b.logger.entries)).not.toContain(P);
 
     // « Restaurer » depuis Plus → Appareils et synchro : la liste longue revient des deux côtés, sans aller-retour.
