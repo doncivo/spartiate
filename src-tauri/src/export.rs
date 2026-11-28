@@ -31,6 +31,21 @@ pub fn is_local_disk_path(path: &Path) -> bool {
     matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
 }
 
+/// C-145 (stub rouge).
+pub fn is_local_drive_type(_kind: u32) -> bool {
+    true
+}
+
+/// C-145 (stub rouge).
+pub fn is_local_volume(_path: &Path) -> bool {
+    true
+}
+
+/// C-145 (stub rouge).
+pub fn temp_file_name(name: &str) -> String {
+    format!(".{name}.ct-partial")
+}
+
 /// Écrit `bytes` dans `path` de façon atomique : fichier temporaire `.<nom>.ct-partial` dans le même dossier (création exclusive), écriture,
 /// `sync_all`, puis `rename` vers la cible. Au moindre échec, le temporaire est supprimé ; un fichier existant à la cible n'est modifié qu'au
 /// `rename` final (jamais tronqué).
