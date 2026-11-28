@@ -6,6 +6,7 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import type { SyncEngineService } from '../../platform/sync/types';
+import type { BackupService } from '../../platform/backup/types';
 import { ResetDataScreen } from './ResetDataScreen';
 
 /** RESET-01 (D-180 à D-186) : Plus › Données › « Repartir de zéro ». Données synthétiques. */
@@ -14,8 +15,8 @@ const W = '7e2d1c3a-0000-4000-8000-0000000000e7';
 
 describe('Plus › Repartir de zéro', () => {
   let db: TestDb;
-  const open = (onDone: () => void, sync: SyncEngineService | null = null, syncWaitMs?: number) => {
-    const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, sync });
+  const open = (onDone: () => void, sync: SyncEngineService | null = null, syncWaitMs?: number, backups?: BackupService) => {
+    const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, sync, ...(backups ? { backups } : {}) });
     return render(
       <AppContainerProvider container={container}>
         <ResetDataScreen onDone={onDone} {...(syncWaitMs === undefined ? {} : { syncWaitMs })} />
@@ -86,5 +87,19 @@ describe('Plus › Repartir de zéro', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(await weights()).toBe(0);
+  });
+
+  // DATA-0305, C-130 (D-838) : aucune sauvegarde n'est faite par l'effacement, ni avant (D-182, décision d'Ali) ni après : la sauvegarde du jour
+  // porte l'état d'avant, gardé (D-185, D-54), et une sauvegarde de la base vide la remplacerait. La suivante est la quotidienne du lendemain.
+  it('aucune sauvegarde créée ni remplacée par l’effacement (D-182, D-185, D-838)', async () => {
+    const createDaily = vi.fn(() => Promise.resolve({ created: true }));
+    const backups = { available: () => true, list: () => Promise.resolve({ versions: [], directory: null }), createDaily, restore: vi.fn(), restart: vi.fn() } as unknown as BackupService;
+    const onDone = vi.fn();
+    open(onDone, null, undefined, backups);
+    fireEvent.change(screen.getByLabelText('Pour confirmer, tape EFFACER'), { target: { value: 'EFFACER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(await weights()).toBe(0);
+    expect(createDaily).not.toHaveBeenCalled();
   });
 });

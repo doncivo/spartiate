@@ -990,3 +990,33 @@ fn i506_listed_components_pass_names_given_by_the_system_but_never_a_path() {
     assert!(!is_listed_component(&"a".repeat(256)));
     assert!(is_listed_component(&"a".repeat(255)));
 }
+
+/// DATA-0305 (C-148) : aucune copie de la clé en `String` hors `Zeroizing` dans `qr_text_of` (le base64 du QR est écrit directement dans le
+/// tampon effacé, capacité exacte, sans `format!` ni chaîne temporaire ; le JSON est écrit dans un tampon effacé de capacité suffisante), et
+/// la charge utile de l'appairage reprend les tampons sans les recopier (`mem::take`, plus de `clone`).
+#[test]
+fn data_0305_c148_qr_text_and_pairing_payload_keep_no_unzeroized_copy_of_the_key() {
+    let crypto = include_str!("../../src/sync/crypto.rs");
+    let qr = &crypto[crypto.find("pub fn qr_text_of").unwrap()..];
+    let qr = &qr[..qr.find("\n}\n").unwrap()];
+    assert!(!qr.contains("format!("), "format! : chaîne temporaire non effacée");
+    assert!(
+        !qr.contains("serde_json::to_string("),
+        "to_string : tampons agrandis non effacés"
+    );
+    assert!(qr.contains("encode_string("), "base64 écrit dans le tampon effacé");
+    let service = include_str!("../../src/sync/service.rs");
+    let payload = &service[service.find("pub fn pairing_payload").unwrap()..];
+    let payload = &payload[..payload.find("\n    }\n").unwrap()];
+    assert!(
+        !payload.contains("(*qr).clone()") && !payload.contains("(*recovery).clone()"),
+        "copie de la clé hors du tampon effacé"
+    );
+    // Le texte du QR reste identique en forme : préfixe, JSON v1, relu par `parse_qr_text`.
+    let key = MasterKey::generate().unwrap();
+    let text = qr_text_of(&key, DEV_A, None, 7);
+    let parsed = spartiate_lib::sync::crypto::parse_qr_text(&text).expect("QR relu");
+    assert!(parsed.key.same_as(&key));
+    assert_eq!(parsed.device_id, DEV_A);
+    assert_eq!(parsed.expires_at, 7);
+}
