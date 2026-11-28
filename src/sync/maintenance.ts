@@ -8,7 +8,7 @@ import { revivedDone } from './forget';
 import { isStrictHlc } from '../domain/sync/format';
 import type { DeviceId, Hlc, IsoDateTime } from '../domain/types';
 import type { DeviceScan } from '../platform/sync/types';
-import { CARRY_HELD_MARK, applyOpsIsolated } from './apply';
+import { CARRY_HELD_MARK, applyOpsIsolated, mergeTouched, type OpOutcome } from './apply';
 import type { SyncDeps } from './deps';
 import { guarded } from './guarded';
 import { META, bumpLossCounter, readJson, writeJson } from './meta';
@@ -110,14 +110,26 @@ export async function retryParked(deps: SyncDeps, stats: { carryHeld: number; re
     after = (parked.at(-1) as { id: number }).id;
     const ops: SyncOp[] = [];
     const marked: boolean[] = [];
+    const svs: number[] = [];
     for (const p of parked) {
-      const raw = JSON.parse(p.op) as { t: string; id: string; at: string; f: Record<string, SyncField>; [CARRY_HELD_MARK]?: unknown };
+      const raw = JSON.parse(p.op) as { t: string; id: string; at: string; f: Record<string, SyncField>; sv?: unknown; [CARRY_HELD_MARK]?: unknown };
       ops.push({ t: raw.t, id: raw.id, at: raw.at as IsoDateTime, f: new Map(Object.entries(raw.f)) });
       marked.push(raw[CARRY_HELD_MARK] !== undefined);
+      // SYNC-0305 (D-817) : `sv` de l'écrivain noté à la mise de côté quand il était inférieur au schéma local (`apply.ts`) ; absent : schéma local.
+      svs.push(typeof raw.sv === 'number' && raw.sv < deps.sv ? raw.sv : deps.sv);
     }
     const now = new Date(deps.clock.nowMs()).toISOString() as IsoDateTime;
     await guarded(deps.data, async (repos) => {
-      const result = await applyOpsIsolated(repos, ops, { catalogue: deps.catalogue, localSv: deps.sv, remoteSv: deps.sv, now, knows: () => true, logger: deps.logger, noPark: true });
+      // Suites consécutives de même `sv`, dans l'ordre de la mise de côté : chaque opération est rejouée au `sv` de son écrivain.
+      const result: { outcomes: OpOutcome[]; touched: Map<string, Set<string>> } = { outcomes: [], touched: new Map() };
+      for (let start = 0; start < ops.length; ) {
+        let end = start + 1;
+        while (end < ops.length && svs[end] === svs[start]) end += 1;
+        const part = await applyOpsIsolated(repos, ops.slice(start, end), { catalogue: deps.catalogue, localSv: deps.sv, remoteSv: svs[start] ?? deps.sv, now, knows: () => true, logger: deps.logger, noPark: true });
+        result.outcomes.push(...part.outcomes);
+        mergeTouched(result.touched, part.touched);
+        start = end;
+      }
       const done = parked.filter((_, i) => result.outcomes[i] !== 'parked' && !marked[i]).map((p) => p.id);
       for (const [i, p] of parked.entries()) {
         if (!marked[i]) continue;

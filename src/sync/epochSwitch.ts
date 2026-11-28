@@ -362,6 +362,8 @@ async function reapply(deps: SyncDeps, epoch: EpochId, mode: EpochCarryMode, rep
         // Ligne présente : seuls ses propres champs ; ligne absente : la ligne entière, pour pouvoir la recréer.
         const fields = Object.entries(op.f).filter(([name]) => !existed || op.own.includes(name));
         const syncOp: SyncOp = { t: op.t, id: op.id, at: op.at, f: new Map(fields) };
+        // SYNC-0305 (D-817) : `remoteSv` = schéma local à raison : l'opération reportée est matérialisée depuis la base de cet appareil (valeurs
+        // déjà passées par la garde de l'inventaire long à leur réception), jamais relue d'un écrivain plus ancien.
         await applyOps(repos, [syncOp], { catalogue: deps.catalogue, localSv: deps.sv, remoteSv: deps.sv, now, knows: () => true, logger: deps.logger, carry: carryPolicy(op, reattached, held) });
         if (before) await classifyRow(repos, t, op.id, before.state, found);
         // Ligne absente après l'application : mise de côté par `applyOps` (`missing-parent` ou `missing-row`, marquée), ou écartée par une

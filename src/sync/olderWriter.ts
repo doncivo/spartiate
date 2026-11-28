@@ -1,3 +1,4 @@
+import { OLDER_INVENTORY_GUARD } from '../domain/sync/merge';
 import { hlcDevice } from '../domain/sync/parse';
 import { tablesToRepublish } from '../domain/sync/schemaRepublish';
 import type { DeviceId } from '../domain/types';
@@ -56,7 +57,19 @@ export async function republishAfterUpgrade(deps: SyncDeps): Promise<void> {
   // Catalogue sans aucune de ces tables (banc de test) : rien à republier, aucune écriture (lecture seule à chaque cycle).
   if (tables.length === 0) return;
   let rows = 0;
+  let unbased = 0;
   await deps.data.transaction(async (repos) => {
+    // SYNC-0305 (D-816, ADR 0011 avenant 40) : écritures d'inventaire faites au schéma < 25 (éditeur d'une app antérieure, liste longue lue vide)
+    // et encore en file à la mise à jour : elles partiraient au `sv` actuel et s'appliqueraient par hlc sans rien inscrire. Leur base est effacée
+    // (écriture faite sans avoir vu la valeur reçue, ce qui est vrai) : l'appareil à jour inscrit l'écart et garde la valeur remplacée dans
+    // `conflict_log`, restaurable ; format, `sv` et fusion inchangés. Écriture d'avant la mise à jour : temps du hlc antérieur à l'application de la
+    // migration 25 (toute écriture postérieure a un hlc au moins aussi tardif). Même transaction que la marque : un arrêt rejoue sans effet de plus.
+    const guard = deps.catalogue.table(OLDER_INVENTORY_GUARD.table);
+    if (guard && done < OLDER_INVENTORY_GUARD.sinceSv && deps.sv >= OLDER_INVENTORY_GUARD.sinceSv) {
+      const at = await repos.sync.migrationAppliedAt(OLDER_INVENTORY_GUARD.sinceSv);
+      const ms = at === null ? NaN : Date.parse(at);
+      if (Number.isFinite(ms)) unbased = await repos.sync.unbasePendingField(guard, OLDER_INVENTORY_GUARD.field, deps.deviceId, ms);
+    }
     for (const t of tables) {
       for (let after: string | null = null; ; ) {
         const page = await repos.sync.exportRows(t, after, PAGE);
@@ -68,5 +81,6 @@ export async function republishAfterUpgrade(deps: SyncDeps): Promise<void> {
     }
     await repos.sync.setMeta(SCHEMA_REPUBLISHED_META, String(deps.sv));
   });
+  if (unbased > 0) deps.logger.log('older-inventory-unbased', { rows: unbased });
   deps.logger.log('schema-republished', { tables: tables.map((t) => t.name).join(','), rows });
 }
