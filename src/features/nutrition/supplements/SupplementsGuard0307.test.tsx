@@ -35,7 +35,8 @@ describe('SupplementsView : garde avant readPrefs', () => {
       </AppContainerProvider>,
     );
     view.unmount();
-    await new Promise((r) => setTimeout(r, 50));
+    await vi.dynamicImportSettled();
+    await Promise.resolve();
     expect(readPrefs).not.toHaveBeenCalled();
     expect(replan).not.toHaveBeenCalled();
   });

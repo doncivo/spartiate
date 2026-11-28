@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { Contributor, RecoveryDayOutput, RecoveryDaySummary } from '../../domain/recovery';
@@ -204,7 +204,10 @@ describe('journal de facteurs de la veille (B)', () => {
     await waitFor(async () => expect((await (await factors()).get('2026-11-09' as LocalDate))?.factors).toEqual(['alcohol']));
     // La relecture qui suit l'écriture (hlc enregistré qui change) ne doit pas remplacer le nœud focalisé.
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Alcool' })).toBeChecked());
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    // La relecture est en file derrière l'écriture sur la même connexion : une lecture de plus la précède de peu, puis l'écran se met à jour.
+    await act(async () => {
+      await (await factors()).get('2026-11-09' as LocalDate);
+    });
     const after = screen.getByRole('checkbox', { name: 'Alcool' });
     expect(after).toBe(box);
     expect(document.activeElement).toBe(box);
