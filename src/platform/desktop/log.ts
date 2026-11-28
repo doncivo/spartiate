@@ -1,3 +1,4 @@
+import { codeAndDetailOf } from '../logs/sanitize';
 import type { LogJournal } from '../logs/types';
 
 /**
@@ -18,9 +19,10 @@ const ready = new Promise<LogJournal>((resolve) => {
 });
 
 export function logDesktopFailure(scope: string, error: unknown): void {
-  const detail = error instanceof Error ? error.message : String(error);
+  // C-162 : la console reçoit le code et le détail assainis (comme le journal persistant), jamais le message brut.
+  const { code, detail } = codeAndDetailOf(error);
   // eslint-disable-next-line no-console -- journal technique unique, voir le commentaire du fichier
-  console.warn(`[desktop:${scope}] ${detail}`);
+  console.warn(`[desktop:${scope}] ${code}${detail === '' ? '' : ` ${detail}`}`);
   if (journal) {
     journal.record(scope, error);
     return;

@@ -44,10 +44,10 @@ describe('conservation du contenu v6.2 → v6.3', () => {
   it('les corrections listées sont motivées par une décision approuvée', () => {
     expect(changes.length).toBeGreaterThan(0);
     for (const change of changes) {
-      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648']).toContain(change.decision);
+      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861']).toContain(change.decision);
       expect(change.why.length).toBeGreaterThan(10);
     }
-    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648']));
+    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861']));
   });
   it('un fichier par section, nommé d’après son titre et son numéro, dans l’ordre', () => {
     expect(files).toEqual(source.map((section, index) => chapterFileName(section.heading, sectionNumber(section.heading, index))));
@@ -142,5 +142,36 @@ describe('D-648 (Ali, 26/11, Q-33) : § 19.4 réduit à la seule clé HealthKit'
     expect(section.includes('<key>com.apple.developer.healthkit.access</key>')).toBe(false);
     expect(section.includes('keychain-access-groups</key>')).toBe(false);
     expect(section).toContain('D-648');
+  });
+});
+
+describe('D-810 (Ali, 28/11, Q-44 A, C-188) : le PRD décrit ce qui est livré, une D- par point (D-858 à D-861)', () => {
+  const chapter = (prefix: string): string => read(`docs/prd/${readdirSync(resolve(root, 'docs/prd')).find((f) => f.startsWith(`${prefix}-`))}`);
+  it('D-858 : point de rupture unique de 1 024 px (PC_MIN_WIDTH_PX), plus de « ≥ 900 px »', () => {
+    expect(chapter('18').includes('≥ 900 px')).toBe(false);
+    expect(chapter('18')).toContain('≥ 1 024 px');
+    expect(chapter('18')).toContain('D-858');
+  });
+  it('D-859 : Ctrl+K ouvre la palette de commandes (D-480), pas une recherche', () => {
+    expect(chapter('18').includes('`Ctrl+K` recherche')).toBe(false);
+    expect(chapter('18')).toContain('`Ctrl+K` palette de commandes');
+    expect(chapter('18')).toContain('D-859');
+  });
+  it('D-860 : HealthKit en lecture seule (poids de corps et pas), aucune écriture dans Apple Santé', () => {
+    expect(chapter('06')).toContain('**HealthKit lecture seule**');
+    expect(chapter('06').includes('lecture / écriture')).toBe(false);
+    expect(chapter('07').includes('pesée de test écrite')).toBe(false);
+    expect(chapter('08').includes('écriture HealthKit')).toBe(false);
+    expect(chapter('10').includes('HealthKit écriture')).toBe(false);
+    expect(chapter('13').includes('HKWorkout')).toBe(false);
+    expect(chapter('19').includes('Lecture / écriture Apple Santé')).toBe(false);
+    expect(chapter('26')).toMatch(/\| H-3c \|[^\n]*sans objet[^\n]*D-860/);
+    expect(chapter('13')).toContain('D-860');
+  });
+  it('D-861 : la CI tourne à chaque pull request vers main et à chaque push sur main, plus « à chaque push de branche »', () => {
+    expect(chapter('23').includes('push de branche, PR')).toBe(false);
+    expect(chapter('23')).toContain('PR vers `main`, push sur `main`');
+    expect(chapter('28').includes('à chaque push de branche')).toBe(false);
+    expect(chapter('28')).toContain('à chaque pull request vers main et à chaque push sur main');
   });
 });

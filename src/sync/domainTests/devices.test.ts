@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeviceSyncStatus } from '../../platform/sync/types';
-import type { DeviceState } from './compat';
-import { DEVICE_STATES, deviceStateOf, keyMismatchFromDevices } from './devices';
+import type { DeviceState } from '../../domain/sync/compat';
+import { DEVICE_STATES, deviceStateOf, keyMismatchFromDevices } from '../../domain/sync/devices';
 
 describe('statuts d’appareil partagés par le moteur et les bandeaux (A-09, revue 5 et 10)', () => {
   it('DEVICE_STATES, DeviceState et DeviceSyncStatus sont la même union', () => {
