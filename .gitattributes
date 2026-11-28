@@ -24,3 +24,4 @@
 *.ipa binary
 *.zip binary
 *.pdf binary
+*.db binary

@@ -13,6 +13,7 @@ mod capture_ios;
 mod config;
 mod db_diagnostics;
 mod export;
+mod h18_restore_backup;
 mod export_ios;
 mod import;
 mod logic;
