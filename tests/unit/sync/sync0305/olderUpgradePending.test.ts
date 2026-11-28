@@ -7,6 +7,8 @@ import { SYNC_CATALOGUE } from '../../../../src/domain/sync/syncTables';
 import type { SyncColumn, SyncTable } from '../../../../src/domain/sync/syncTables';
 import { migrate } from '../../../../src/db/migrator';
 import { migrations } from '../../../../src/db/migrations';
+import { SCHEMA_REPUBLISHED_KEY } from '../../../../src/db/repositories/sql/syncUnknown';
+import { SCHEMA_REPUBLISHED_META } from '../../../../src/sync/olderWriter';
 import { setSnapshotTestHooks } from '../../../../src/sync/snapshot';
 import { HOME_PROFILE } from '../../../fixtures/training';
 import { createSimDevice, pair, setupFirst, syncFolders, type SimDevice } from '../../../sim/syncDevice';
@@ -77,6 +79,10 @@ async function olderWriteThenUpgrade(): Promise<{ a: SimDevice; b: SimDevice }> 
 }
 
 describe('SYNC-0305 : appareil ancien mis à jour avec une écriture d’inventaire encore en file', () => {
+  it('clé de la republication faite : même texte des deux côtés (crochet de démarrage et cycle)', () => {
+    expect(SCHEMA_REPUBLISHED_KEY).toBe(SCHEMA_REPUBLISHED_META);
+  });
+
   it('écriture du 24 publiée après la mise à jour : écart inscrit chez l’appareil à jour, liste longue gardée au journal ; journal « nombre seulement »', async () => {
     const { a, b } = await olderWriteThenUpgrade();
     expect(unbasedEvents(b)).toEqual([{ event: 'older-inventory-unbased', detail: { rows: 1, at: 'startup' } }]);

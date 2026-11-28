@@ -88,7 +88,7 @@ export async function bootstrapDatabase(
         },
         () => logFailure('db', 'pre-migration-list-unreadable'),
       ),
-      afterApply: (db, report) => unbaseAfterUpgrade(db, report.applied).then(() => reintegrateAfterMigration(db, options.clock, options.catalogue)).then(() => undefined),
+      afterApply: (db) => unbaseAfterUpgrade(db).then(() => reintegrateAfterMigration(db, options.clock, options.catalogue)).then(() => undefined),
       onSchemaRead: ({ current }) => {
         schemaVersion = current;
       },
@@ -184,13 +184,15 @@ export async function reintegrateAfterMigration(db: SqlDriver, clock: Clock = sy
 }
 
 /**
- * SYNC-0305 (D-816, B1) : base des écritures d'inventaire du schéma < 25 encore en file effacée au démarrage qui applique la migration 25, avant
+ * SYNC-0305 (D-816, B1 et B2) : base des écritures d'inventaire encore en file effacée à chaque démarrage tant que la republication du 25 n'est pas faite, avant
  * toute écriture de l'interface (`unbaseOlderInventoryOnUpgrade`). Un échec n'empêche jamais le démarrage : journalisé (nom de l'erreur
  * seulement) ; la republication du cycle (`republishAfterUpgrade`) refait la même chose pour les écritures datées d'avant la migration.
  */
-async function unbaseAfterUpgrade(db: SqlDriver, applied: readonly number[]): Promise<void> {
+async function unbaseAfterUpgrade(db: SqlDriver): Promise<void> {
   try {
-    await unbaseOlderInventoryOnUpgrade(db, applied);
+    const rows = await unbaseOlderInventoryOnUpgrade(db);
+    // Même forme que `defaultSyncLogger` : événement et nombre seulement.
+    if (rows > 0) logFailure('sync', `older-inventory-unbased ${JSON.stringify({ rows, at: 'startup' })}`);
   } catch (error) {
     logFailure('sync', `base des écritures d'inventaire anciennes non effacée (${error instanceof Error ? error.name : 'erreur'})`);
   }

@@ -287,9 +287,10 @@ export async function createSimDevice(id: string, options: { readonly name?: str
     async upgradeSchema(target = 'i0') {
       await migrate(driver, schemaMigrations(target), {
         clock,
-        afterApply: async (db, report) => {
+        afterApply: async (db) => {
           // Même crochet que `bootstrapDatabase` (SYNC-0305, B1).
-          await unbaseOlderInventoryOnUpgrade(db, report.applied);
+          const rows = await unbaseOlderInventoryOnUpgrade(db);
+          if (rows > 0) logger.log('older-inventory-unbased', { rows, at: 'startup' });
           await reintegrateUnknownFields(db, { now: new Date(clock.nowMs()).toISOString() as IsoDateTime, catalogue: catalogueOf(target) });
         },
       });

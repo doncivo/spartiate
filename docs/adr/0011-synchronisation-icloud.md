@@ -1897,16 +1897,19 @@ qu'il n'est pas mis à jour ; deux appareils anciens entre eux ne sont pas prot�
 
 **Complément SYNC-0305 (2026-11-28, D-816 à D-819, choix prudents ; BL-189)** : relecture sync-icloud de SYNC-0304, deux trous et une retouche.
 5. **Écriture du 24 encore en file à la mise à jour** (trou 1) : publiée après la mise à jour, elle partait au `sv` courant et s'appliquait par hlc
-   sans rien inscrire (perte silencieuse de la liste longue). Parade (D-816) : **au démarrage même qui applique la migration 25** (crochet
+   sans rien inscrire (perte silencieuse de la liste longue). Parade (D-816) : **à chaque démarrage tant que la base est au schéma 25 ou plus et que sa republication de `SCHEMA_REPUBLISH[25]`
+   n'est pas faite** (`sync_meta.schemaRepublished` absent ou < 25 : condition persistante, qui survit à un arrêt entre la validation de la
+   migration 25 et le crochet comme à un échec du crochet ; bloquant B2 de la contre-relecture) (crochet
    `afterApply` de `migrate`, `unbaseOlderInventoryOnUpgrade` dans `src/db/repositories/sql/syncUnknown.ts`, appelé par `bootstrapDatabase`
    avant toute écriture de l'interface et indépendamment du cycle), l'appareil **efface la base** de chaque écriture
-   `equipment_profile.inventory` encore en file (entrée du champ) : toutes datent du schéma < 25. C'est vrai : l'éditeur de l'app antérieure a
+   `equipment_profile.inventory` encore en file (entrée du champ) : jusqu'à la première republication, une telle écriture peut dater du 24 ; journal `older-inventory-unbased` (nombre
+   seulement). C'est vrai : l'éditeur de l'app antérieure a
    écrit depuis un inventaire lu vide, sans avoir vu la valeur reçue. Une réécriture faite ensuite au 25 tant que le champ attend en file garde
    cette base nulle (déclencheur `_au`, base de la première écriture en attente) : correction du bloquant B1 de la relecture sync-icloud (une
    sortie anticipée du cycle avant `republishAfterUpgrade` laissait passer la réécriture avec la base d'origine). Filet de second rang : la
    republication unique de `SCHEMA_REPUBLISH[25]` (`republishAfterUpgrade`, même transaction que la marque) refait l'effacement pour les
    écritures en file au hlc antérieur à `schema_migrations.applied_at` de la migration 25 (journal `older-inventory-unbased`, nombre seulement),
-   si le crochet a échoué (journalisé, jamais bloquant). L'appareil à jour applique alors la règle ordinaire **avec conflit** (§ 4.1, base
+   (filet devenu redondant, gardé : sans effet sur une base déjà nulle). L'appareil à jour applique alors la règle ordinaire **avec conflit** (§ 4.1, base
    inconnue) : l'écart est inscrit et la liste longue gardée dans `conflict_log`, restaurable depuis Plus → Appareils et synchro ; aucun
    aller-retour. Format, `sm`, `sv`, fusion, catalogue et déclencheurs inchangés, aucune migration.
    **Limites** : la liste longue est remplacée (restaurable), non gardée comme au point 1 : la garder exigerait que l'appareil à jour sache que
@@ -1917,8 +1920,9 @@ qu'il n'est pas mis à jour ; deux appareils anciens entre eux ne sont pas prot�
    - (b) **publication bloquée après l'effacement** : une écriture légitime faite au 25 sur ce champ avant que la file soit publiée hérite de la
      base nulle (déclencheur) ; l'appareil à jour inscrit un écart de trop, rien de perdu ;
    - une base « vue » effacée à tort (liste de 64 ou moins lue correctement par l'app ancienne) donne aussi un écart de plus, rien de perdu ;
-   - un appareil passé au 25 avec la 0.30.2 à 0.30.4 a déjà démarré et republié : rien à reprendre ; si le crochet de démarrage échoue, le filet
-     du cycle dépend du temps du hlc (un hlc poussé en avant par un appareil en avance, dérive ≤ 1 h, peut lui échapper).
+   - un appareil passé au 25 avec la 0.30.2 à 0.30.4 a déjà démarré et republié : rien à reprendre ; jusqu'à la première republication
+     réussie, toute écriture d'inventaire en file perd sa base à chaque démarrage (faux écart possible, restaurable, rien de perdu) ; un appareil
+     jamais associé garde la condition ouverte (sans effet tant qu'il ne publie rien).
 6. **Rejeu d'une opération mise de côté** (trou 2, D-817) : `apply.ts` note le `sv` de l'écrivain dans toute opération mise de côté
    (`missing-row` ; `missing-parent` à titre préventif : aucune table à parent n'est gardée aujourd'hui) quand il est inférieur au schéma local ; `retryParked` rejoue chaque suite consécutive d'opérations de même
    `sv` avec ce `sv` : la garde du point 1 joue au rejeu. Une opération mise de côté avant la 0.30.5 sans `sv` noté (création complète au parent
