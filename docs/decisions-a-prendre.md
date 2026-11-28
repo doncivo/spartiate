@@ -16,7 +16,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-465 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+469 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -276,7 +276,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-712 | DEC-0301 (D-700, D-701) : « Notes du matin (30 jours) » reste dans Activité › Suivis, en dernier sous-bloc. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-820 | CLOS-0305 (lot CLOS du plan docs/plan-fait-en-partie.md) : six lignes closes, deux réécrites. | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (115 : 62 à trancher, 53 à confirmer seulement)
+### synchro et données (118 : 64 à trancher, 54 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -324,6 +324,8 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-763 | CORPS-0301d (D-713) : autorisation des notifications pour le rappel des mesures. | A garder · B réviser ; effet : synchro, écran |
 | 4 | D-776 | SYNC-0302 (D-673, BL-039). | A garder · B réviser ; effet : synchro, écran |
 | 4 | D-796 | EQUIP-0302 (D-674, BL-175), réécrite après la relecture sync-icloud. | A garder · B réviser ; effet : synchro |
+| 4 | D-833 | H18-0305. | A garder · B réviser ; effet : synchro |
+| 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
@@ -400,6 +402,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-788 | IMPORT-0303 : reconstruction des lignes. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-790 | IMPORT-0303 : preuve sur l'appareil. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-818 | SYNC-0305 (BL-189, retouche de la revue de SYNC-0304). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-835 | H18-0305. | à confirmer seulement (aucun effet visible repéré) |
 
 ### écrans (68 : 31 à trancher, 37 à confirmer seulement)
 
@@ -479,13 +482,14 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-801 | GEST-0303 (D-653, BL-169). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (77 : 35 à trancher, 42 à confirmer seulement)
+### CI et outillage (78 : 36 à trancher, 42 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
 | 11 | D-618 | SHELL-0294f (BL-149, D-490) : revue par thème des choix prudents, produite par script. | A garder · B réviser ; effet : moteur, synchro, schéma, données |
 | 9 | D-635 | DATA-0295 (§ 23.1 c, H-18) : tests de parité Wasm / plugin natif. | A garder · B réviser ; effet : moteur, synchro, schéma |
 | 7 | D-740 | STR-0300 (BL-174, D-675, D-679). | A garder · B réviser ; effet : moteur, schéma, chiffre |
+| 7 | D-832 | H18-0305 (§ 23.1 c, H-18; réponse d'Ali à Q-47, ex-Q-5). | A garder · B réviser ; effet : synchro, schéma, chiffre |
 | 6 | D-222 | I6-06 : GPS sur l'iPhone par le plugin OFFICIEL Tauri geolocation, au premier plan seulement (passe architect, décision de l'agent révisable par Ali). | A garder · B réviser ; effet : synchro, écran |
 | 6 | D-598 | SHELL-0294b (C-158, BL-129, § 19.3 a, § 19.4 a). | A garder · B réviser ; effet : synchro, données |
 | 5 | D-77 | Client Open Food Facts en Rust (I4-05, mission de nuit du 2026-11-08). | A garder · B réviser ; effet : synchro |
