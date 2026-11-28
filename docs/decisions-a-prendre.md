@@ -6,7 +6,17 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : aucune. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 (ci-dessous). La revue par thème des choix prudents (D-490, BL-149) est
+
+## Q-50 (C-136, taille de l’export complet, DATA-0305, D-836)
+
+Mesure sur une base inventée de 12 mois d’usage soutenu : export habituel 13,49 Mio (56 % du plafond de 24 Mio), export complet 22,74 Mio (95 %). Vers 12 mois et demi d’usage, l’export complet sera refusé (rien n’est perdu, mais tu ne pourras plus l’exporter) ; l’export habituel tient environ 21 mois.
+
+- **A (recommandé)** : rendre l’export complet plus compact (la configuration du moteur, environ 1,2 Ko, n’est plus répétée dans chaque décision de progression ; gain mesuré avant fusion), plafond inchangé. Taille M. Pourquoi : rien ne change pour l’import sur l’iPhone, et la marge revient sans décision d’architecture.
+- **B** : relever le plafond à 48 Mio par un ADR (import plus long et plus de mémoire sur l’iPhone, à mesurer). Taille S.
+- **C** : les deux, A d’abord puis B si A ne suffit pas pour 24 mois. Taille M.
+
+Réponse : « Q-50 : X ». Sans réponse, rien ne change.
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
