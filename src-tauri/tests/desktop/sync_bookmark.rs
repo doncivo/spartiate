@@ -739,12 +739,17 @@ fn data_0305_c155_snapshot_commit_is_idempotent_when_the_rename_landed_before_th
     p.core.scan(&[]).unwrap();
     let ep = epoch(1, DEV_A);
     let handle = p.core.snapshot_begin(&ep, 1, 14).unwrap();
-    p.core.snapshot_append(handle, &["\"x\"".to_owned()]).unwrap();
+    p.core
+        .snapshot_append(handle, &["\"x\"".to_owned()])
+        .unwrap();
     p.plugin.with(|s| s.rename_then_fail.push("io"));
     p.core
         .snapshot_commit(handle)
         .expect("renommage constaté : validation réussie");
-    assert!(p.plugin.get(&["devices", DEV_A, &ep, "s-00000001.sps"]).is_some());
+    assert!(p
+        .plugin
+        .get(&["devices", DEV_A, &ep, "s-00000001.sps"])
+        .is_some());
     assert!(p
         .plugin
         .get(&["devices", DEV_A, &ep, "s-00000001.sps.tmp"])
@@ -766,13 +771,18 @@ fn data_0305_c155_snapshot_commit_still_fails_when_nothing_was_renamed() {
     p.core.scan(&[]).unwrap();
     let ep = epoch(1, DEV_A);
     let handle = p.core.snapshot_begin(&ep, 1, 14).unwrap();
-    p.core.snapshot_append(handle, &["\"x\"".to_owned()]).unwrap();
+    p.core
+        .snapshot_append(handle, &["\"x\"".to_owned()])
+        .unwrap();
     // Le `.tmp` disparaît avant le renommage (supprimé ailleurs) : le plugin rejette, aucun fichier final.
     p.plugin.with(|s| {
         s.nodes.retain(|k, _| !k.ends_with("s-00000001.sps.tmp"));
     });
     assert!(p.core.snapshot_commit(handle).is_err());
-    assert!(p.plugin.get(&["devices", DEV_A, &ep, "s-00000001.sps"]).is_none());
+    assert!(p
+        .plugin
+        .get(&["devices", DEV_A, &ep, "s-00000001.sps"])
+        .is_none());
 }
 
 #[test]

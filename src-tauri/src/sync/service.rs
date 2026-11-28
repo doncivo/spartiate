@@ -1768,12 +1768,12 @@ impl SyncCore {
         let key = self.load_key(&mut inner)?;
         let self_id = Self::bound_device(&inner).ok_or(SyncError::new(SyncCode::NotBound))?;
         if let Some((next, epoch)) = self.active_next(&mut inner)? {
-            let qr = qr_text_of(&next, &self_id, Some(&epoch), expires_at);
-            let recovery = next.recovery_key();
+            let mut qr = qr_text_of(&next, &self_id, Some(&epoch), expires_at);
+            let mut recovery = next.recovery_key();
             log::event("pairing-payload", "issued-next");
             return Ok(PairingPayload {
-                qr_text: (*qr).clone(),
-                recovery_key: (*recovery).clone(),
+                qr_text: std::mem::take(&mut *qr),
+                recovery_key: std::mem::take(&mut *recovery),
                 expires_at,
             });
         }
@@ -1793,12 +1793,12 @@ impl SyncCore {
                     .filter(|o| o.folder_id == folder_id && o.kid == key.kid())
                     .and_then(|o| o.epoch)
             });
-        let qr = qr_text_of(&key, &self_id, epoch.as_deref(), expires_at);
-        let recovery = key.recovery_key();
+        let mut qr = qr_text_of(&key, &self_id, epoch.as_deref(), expires_at);
+        let mut recovery = key.recovery_key();
         log::event("pairing-payload", "issued");
         Ok(PairingPayload {
-            qr_text: (*qr).clone(),
-            recovery_key: (*recovery).clone(),
+            qr_text: std::mem::take(&mut *qr),
+            recovery_key: std::mem::take(&mut *recovery),
             expires_at,
         })
     }

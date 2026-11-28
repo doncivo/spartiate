@@ -999,12 +999,18 @@ fn data_0305_c148_qr_text_and_pairing_payload_keep_no_unzeroized_copy_of_the_key
     let crypto = include_str!("../../src/sync/crypto.rs");
     let qr = &crypto[crypto.find("pub fn qr_text_of").unwrap()..];
     let qr = &qr[..qr.find("\n}\n").unwrap()];
-    assert!(!qr.contains("format!("), "format! : chaîne temporaire non effacée");
+    assert!(
+        !qr.contains("format!("),
+        "format! : chaîne temporaire non effacée"
+    );
     assert!(
         !qr.contains("serde_json::to_string("),
         "to_string : tampons agrandis non effacés"
     );
-    assert!(qr.contains("encode_string("), "base64 écrit dans le tampon effacé");
+    assert!(
+        qr.contains("encode_string("),
+        "base64 écrit dans le tampon effacé"
+    );
     let service = include_str!("../../src/sync/service.rs");
     let payload = &service[service.find("pub fn pairing_payload").unwrap()..];
     let payload = &payload[..payload.find("\n    }\n").unwrap()];

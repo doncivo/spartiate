@@ -596,12 +596,21 @@ pub fn qr_text_of(
         e: epoch.map(str::to_owned),
         x: expires_at,
     };
-    let json = Zeroizing::new(serde_json::to_string(&payload).unwrap_or_default());
-    Zeroizing::new(format!(
-        "{PAIRING_QR_PREFIX}{}",
-        URL_SAFE_NO_PAD.encode(json.as_bytes())
-    ))
+    // DATA-0305 (C-148, D-840) : JSON et base64 écrits dans des tampons effacés de capacité fixée (aucun agrandissement qui laisserait
+    // une copie libérée sans effacement, aucune chaîne temporaire) ; le JSON du QR fait moins de 256 octets.
+    let mut json = Zeroizing::new(Vec::with_capacity(QR_JSON_CAPACITY));
+    if serde_json::to_writer(&mut *json, &payload).is_err() {
+        json.clear();
+    }
+    let encoded = base64::encoded_len(json.len(), false).unwrap_or(0);
+    let mut text = Zeroizing::new(String::with_capacity(PAIRING_QR_PREFIX.len() + encoded));
+    text.push_str(PAIRING_QR_PREFIX);
+    URL_SAFE_NO_PAD.encode_string(json.as_slice(), &mut text);
+    text
 }
+
+/// Capacité du tampon du JSON du QR (clé de 43 caractères, appareil de 36, époque de 41, échéance) : largement au-dessus de sa taille.
+const QR_JSON_CAPACITY: usize = 512;
 
 /// Analyse stricte du texte du QR ; `None` : `invalid-pairing`.
 pub fn parse_qr_text(text: &str) -> Option<QrContent> {

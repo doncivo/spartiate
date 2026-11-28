@@ -2017,9 +2017,29 @@ impl<'a> Store<'a> {
     pub fn snapshot_commit(&self, writer: &SnapshotWriter) -> SyncResult<()> {
         let name = snapshot_name(writer.seq);
         let temp = format!("{name}{TEMP_SUFFIX}");
-        self.fs
-            .rename(&[DEVICES_DIR, &writer.dev, &writer.epoch], &temp, &name)
-            .map_err(fs_error)
+        let dir = [DEVICES_DIR, writer.dev.as_str(), writer.epoch.as_str()];
+        match self.fs.rename(&dir, &temp, &name) {
+            Ok(()) => Ok(()),
+            // DATA-0305 (C-155, D-839) : renommage fait puis erreur (fsync du dossier, D-633) : le nom final est en place et le `.tmp` a
+            // disparu ; `snapshot_begin` refuse un numéro pris (un seul écrivain par numéro), le fichier final est donc le nôtre. Validé,
+            // sinon la reprise du même numéro serait refusée sans fin (`segment-mismatch`). Listing tronqué ou illisible : erreur d'origine.
+            Err(error) if self.renamed(&dir, &temp, &name) => {
+                log::event("snapshot-commit-landed", error.code().as_str());
+                Ok(())
+            }
+            Err(error) => Err(fs_error(error)),
+        }
+    }
+
+    /// Le renommage `from` → `to` est-il visible (nom final listé comme fichier, source absente) ?
+    fn renamed(&self, dir: &[&str], from: &str, to: &str) -> bool {
+        match self.fs.list(dir, MAX_SCAN_ENTRIES_PER_FOLDER) {
+            Ok(listing) if !listing.truncated => {
+                listing.entries.iter().any(|e| !e.is_dir && e.name == to)
+                    && !listing.entries.iter().any(|e| e.name == from)
+            }
+            _ => false,
+        }
     }
 
     /// Abandon d'un instantané (première erreur) : le `.tmp` est supprimé.
