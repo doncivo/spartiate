@@ -326,9 +326,9 @@ Gardées sans question (à confirmer seulement) :
 | 6 | D-795 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : synchro, schéma |
 | 6 | D-836 | DATA-0305 (C-136, § 21.3 a) : export d'une base synthétique de 12 mois mesuré. | A garder · B réviser ; effet : moteur, données, chiffre |
 | 6 | D-841 | DATA-0305 (BL-030) : correctif de la double panne reporté au ticket suivant. | A garder · B réviser ; effet : synchro, schéma |
+| 6 | D-846 | DATA-0305b (BL-030, suite de D-628) : double panne de réintégration gardée en mémoire pour la session. | A garder · B réviser ; effet : synchro, chiffre, écran |
 | 5 | D-82 | I4-08 (0.9.1, sans migration) : dépense mesurée et cible en vigueur. | A garder · B réviser ; effet : schéma, écran |
 | 5 | D-328 | FIX-A009b (0.28.0) : réintégration d'un champ gardé contre l'horloge de ce champ (perte du jour de la semaine trouvée en relecture de FIX-A009; suite … | A garder · B réviser ; effet : synchro, données |
-| 5 | D-846 | DATA-0305b (BL-030, suite de D-628) : double panne de réintégration gardée en mémoire pour la session. | A garder · B réviser ; effet : synchro, chiffre |
 | 5 | D-847 | DATA-0305b (C-129) : promesses de la synchro et du bandeau de récupération relues. | A garder · B réviser ; effet : synchro, chiffre, écran |
 | 4 | D-143 | FIX-0173 (constat 10) : la base vide se juge sur toutes les données de l'utilisateur. | A garder · B réviser ; effet : moteur, données |
 | 4 | D-276 | FIX-0242 (0.25.0) : revue de l'onboarding face à une synchro reçue pendant la revue. | A garder · B réviser ; effet : synchro |

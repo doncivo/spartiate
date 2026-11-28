@@ -135,7 +135,6 @@ export const reintegrateUnknownFields: ReintegrateUnknownFields = async (db, opt
   }
 };
 
-
 const reintegrateAll: ReintegrateUnknownFields = async (db, options) => {
   const catalogue = options.catalogue ?? DEFAULT_CATALOGUE;
   const pageSize = Math.max(1, options.pageSize ?? 200);

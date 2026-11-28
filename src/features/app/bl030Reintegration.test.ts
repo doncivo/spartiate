@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SqlDriver } from '../../db/driver';
 import { sessionReintegrationFailure } from '../../db/repositories/sql/syncUnknown';
-import { createSimDevice, setupFirst, type SimDevice } from '../../../tests/sim/syncDevice';
+import { createSimDevice, selectSimSchema, setupFirst, type SimDevice } from '../../../tests/sim/syncDevice';
 import { reintegrateAfterMigration } from './bootstrap';
 
 /**
@@ -41,10 +41,15 @@ const ok = {
   close: async () => undefined,
 } as unknown as SqlDriver;
 
+// Banc Spartiate (CLEAN-03, D-655) : migration réelle et catalogue de production, jamais le banc legacy.
+selectSimSchema('i0');
+
 let devices: SimDevice[] = [];
 afterEach(async () => {
   await Promise.all(devices.map((d) => d.close()));
   devices = [];
+  // État de session remis à zéro entre les tests (variable du module, comme un nouveau démarrage réussi).
+  await reintegrateAfterMigration(ok);
 });
 
 describe('BL-030 : réintégration en échec au démarrage', () => {
@@ -67,7 +72,6 @@ describe('BL-030 : réintégration en échec au démarrage', () => {
     const b = await createSimDevice('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', { name: 'PC' });
     devices = [b];
     await setupFirst(b);
-    await reintegrateAfterMigration(ok);
     expect((await b.cycle()).reintegrationFailure ?? null).toBeNull();
     await reintegrateAfterMigration(fakeDriver(true).driver);
     const status = await b.cycle();

@@ -31,7 +31,13 @@ inchangés ; aucun texte d'interface ajouté (codes et libellés existants) ; ri
   `sessionReintegrationFailure` absente, état de la synchro sans l'échec). Les 2 tests BL-122 (`olderWriterEpoch.data0305b.test.ts`) passent
   dès le rouge : **tests de non-régression** (le comportement était correct, ils le figent) ; mutation vérifiée à la main (écrivain de
   `epochSwitch.ts:639` remplacé par un autre appareil : le test du critère 4 échoue ; remis aussitôt). Vert : `e3d0516f`. Suites locales (sans couverture, 28/11) : `src/features/app`, `src/features/sync`, `tests/unit/sync/versions`, `reintegrationIos` : 123 fichiers, 977 tests verts sur 979 ; les 2 autres (`ErgoToday02`, `TodayScreen`, hors périmètre) passent relancés seuls (charge du poste) ; `tsc --noEmit` sans erreur, eslint des 9 fichiers touchés sans avertissement ; `npm run test:bundle` : 211 verts sur 212, plafond et liste blanche verts, le seul échec (`IMPORT-0303`, clé de pdf.js absente du manifeste) vient du chemin de `node_modules` par jonction du worktree, sans lien avec ce diff. Rust non concerné.
-- **Relecture indépendante** : voir la PR.
+- **Corrections après la CI de la PR #271 (run 46199411392) et les relectures** : `bl030Reintegration.test.ts` passe sur le banc Spartiate
+  (`selectSimSchema('i0')`, D-655 : plafond du banc legacy de 131 fichiers inchangé) et remet l'état de session à zéro dans son `afterEach`
+  (`reintegrateAfterMigration(ok)`, réintégration réussie : variable du module remise à nul), au lieu de l'appel ajouté dans le second test
+  après le premier passage vert (la variable du module survivait d'un test à l'autre du même fichier) ; `SyncDetailsDedup.test.tsx` attend
+  sur la file du pilote (`settle` de `tests/setup/settle.ts`) au lieu de `vi.waitFor` (interdit par `forgetHygiene.test.ts`) ; ligne vide
+  double retirée de `syncUnknown.ts`.
+- **Relecture indépendante** : sync-icloud et code approuvées (PR #271).
 
 ## Conception
 
@@ -40,6 +46,8 @@ inchangés ; aucun texte d'interface ajouté (codes et libellés existants) ; ri
   `src/sync/service.ts` la lit à défaut de `sync_meta` à la fin de chaque cycle (`parseReintegrationFailure(...) ?? sessionReintegrationFailure()`).
   Aucun module nouveau au départ (`syncUnknown.ts`, `sql/index.ts` et `service.ts` y étaient), liste blanche inchangée  ; bundle de départ 182 896 octets normalisés contre 182 876 sans le correctif (+20, plafond 358 400).
   Limite : l'état ne survit pas au redémarrage (la réintégration est retentée au démarrage suivant, qui le réécrit s'il échoue encore).
+  Autres limites (relecture) : si la lecture de `sync_meta` rejette, l'état en mémoire n'est pas lu (le cycle tombe sur `state-unreadable`,
+  visible) ; un ancien échec gardé dans `sync_meta` (démarrage précédent) prime sur l'état en mémoire et reste affiché avec son ancien `at`.
 - **C-129 (D-847)** : deux `catch` ajoutés (critères 1, 2), journal par `logFailure` (nom d'erreur seulement, jamais une valeur).
 - **BL-122 (D-848)** : tests seuls, aucun code de synchro modifié.
 

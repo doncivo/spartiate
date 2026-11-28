@@ -8,6 +8,7 @@ import { openTestDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { logFailure } from '../../platform/desktop/log';
+import { settle } from '../../../tests/setup/settle';
 import { SyncDetailsDedup } from './SyncDetailsDedup';
 
 vi.mock('../../platform/desktop/log', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), logFailure: vi.fn() }));
@@ -53,9 +54,9 @@ describe('ligne « nettoyage en échec » : lecture du compteur en échec', () =
     const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data: data as typeof db.data });
     await act(async () => {
       render(<AppContainerProvider container={container}><SyncDetailsDedup /></AppContainerProvider>);
-      await Promise.resolve();
     });
-    await vi.waitFor(() => expect(vi.mocked(logFailure)).toHaveBeenCalledWith('sync', 'dedup-failures-unreadable {"name":"DbError"}'));
+    await settle(db.driver);
+    expect(vi.mocked(logFailure)).toHaveBeenCalledWith('sync', 'dedup-failures-unreadable {"name":"DbError"}');
     expect(screen.queryByText(tCarry('dedupFailed'))).toBeNull();
   });
 });
