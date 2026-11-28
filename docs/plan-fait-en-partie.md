@@ -1,8 +1,26 @@
 # Plan des lignes « fait en partie » du registre (D-803)
 
-Rédigé le 2026-11-28, après la publication de la 0.30.4. Compte de `node scripts/release/backlog-count.mjs` ce jour : **96 lignes « fait en partie »** (95 dans la demande d'Ali ; l'écart vient de la ligne BL-169, passée en « fait en partie » le 28/11 avec la 0.30.3), plus BL-189 « à faire ». Chaque ligne est classée une fois (script de travail, vérifié : aucune oubliée, aucune en double). Aucun lot ne démarre avant la validation d'Ali.
+Rédigé le 2026-11-28, après la publication de la 0.30.4. Compte de `node scripts/release/backlog-count.mjs` ce jour : **96 lignes « fait en partie »**, plus BL-189 « à faire » (rapprochement avec le chiffre de 95 ci-dessous). Chaque ligne est classée une fois (script de travail, vérifié : aucune oubliée, aucune en double). Aucun lot ne démarre avant la validation d'Ali.
 
 Budgets : S ≈ 50 k, M ≈ 150 k, L ≈ 400 k jetons (CLAUDE.md). Durée indicative, CI et relectures comprises : S ≈ 45 min, M ≈ 2 h, L ≈ 5 h.
+
+## Rapprochement du compte (95 ou 96)
+
+Compte de `node scripts/release/backlog-count.mjs` sur docs/backlog.md de main, commit par commit (relu le 28/11) :
+
+| Commit de main | Événement | « fait en partie » | « à faire » |
+|---|---|---|---|
+| 9aeae4ea | v0.30.2 publiée (chiffre des comptes rendus de la 0.30.2 : 95) | 95 | 4 |
+| 5b4e3a65 | #255 IMPORT-0303 : BL-126 passe de « à faire » à « fait en partie » (reste le constat H-45) | 96 | 3 |
+| e41cf10e | #256 GEST-0303 : BL-169 passe de « à faire » à « fait en partie », § 18.1 c passe de « fait en partie » à « fait » | 96 | 2 |
+| 645e8629 | #259, #260 : BL-188 et BL-187 faits, BL-189 ouverte (« à faire ») | 96 | 1 |
+| 9b482496 | #262 : ce plan (aucun statut changé) | 96 | 1 |
+
+Le chiffre de 95 est celui de la 0.30.2 ; sur main au 28/11, la commande compte 96 lignes « fait en partie », toutes classées ci-dessous (BL-126 comprise). La phrase de la première version de ce plan, qui attribuait l'écart à BL-169, était fausse : l'écart vient de BL-126. Après les réponses d'Ali (D-811), BL-108, C-190 et § 13.3 a sont closes : 93 lignes « fait en partie » restent.
+
+## Réponses d'Ali du 28/11 (D-808 à D-815)
+
+Q-43 A (D-809), Q-44 A (D-810), Q-45 A (D-811), Q-46 A (D-808 : 20 choix prudents en questions fermées dans docs/choix-prudents-20.md, les autres acceptés, aucun lot bloqué), Q-47 A (D-812 : essai guidé avec une sauvegarde de test sans donnée réelle), Q-48 B (D-813 : pour chaque fichier supprimé, la PR cite le test actuel qui couvre le même comportement), Q-49 A (D-814 : 0.30.5 → 0.31.0 dans l'ordre, sans attendre Ali). Numérotation : D-815.
 
 ## Synthèse
 
@@ -17,7 +35,7 @@ Budgets : S ≈ 50 k, M ≈ 150 k, L ≈ 400 k jetons (CLAUDE.md). Durée indica
 | SEANCE-A | séance et moteur | 6 | M | Commentaire faux, carte Séance muette en échec, promesses sans catch, axes du graphique, jour relu à minuit dans Entraînement et Nutrition (puis constat), brouillon GPS persistant. |
 | NUTRI-A | nutrition et récupération | 8 | M | Focus du journal des facteurs, tests d'écran manquants, notification du check-in nutrition, « go-tos » et assiette en recette (BL-117), sélecteur sans annulation. |
 | MOTEUR-A | séance et moteur | 2 | M | Saisie de la distance et métrique « distance » du moteur ; écran d'édition des constantes par exercice. |
-| CLEAN-03 | coquille, iOS et qualité (banc legacy) | 8 | L ×2 | 131 fichiers sur le banc legacy (101 tests), méthodes SQL et catalogues hérités, code et clés morts. Taille selon la question Q-6. |
+| CLEAN-03 | coquille, iOS et qualité (banc legacy) | 8 | L ×2 | 131 fichiers sur le banc legacy (101 tests), méthodes SQL et catalogues hérités, code et clés morts. Taille selon la question Q-48. |
 | QUESTION | À trancher par Ali | 7 | — | Questions fermées ci-dessous ; la ligne rejoint un lot ou est close selon ta réponse. |
 
 Total : 96 lignes. Agent seul : 74 lignes (dont un constat d'Ali en fin de lot pour C-074 et WIN-A) ; constat d'Ali seul : 15 ; à trancher : 7.
@@ -27,18 +45,18 @@ Total : 96 lignes. Agent seul : 74 lignes (dont un constat d'Ali en fin de lot p
 - **0.30.5** : BL-189, CLOS, CI-A, DATA-A (≈ 400 k, une journée).
 - **0.30.6** : SHELL-A, WIN-A (≈ 550 k).
 - **0.30.7** : SEANCE-A, NUTRI-A, MOTEUR-A (≈ 450 k).
-- **0.31.0** : CLEAN-03 (≈ 400 à 800 k selon Q-6), sans changement visible.
+- **0.31.0** : CLEAN-03 (≈ 400 à 800 k selon Q-48), sans changement visible.
 - Les lignes « constat » se ferment au fil de tes essais, sans lot. Total ≈ 1,8 à 2,2 M jetons, quatre versions.
 
 ## Questions fermées
 
-- **Q-1 (C-084, vocabulaire)** — A (recommandé) : un seul mot par notion, celui de l'Entraînement (« Ischio-jambiers » remplace « Ischios » dans Progrès ; « Variée » et « décharge » gardés), nombres avec séparateur de milliers ; B : tu choisis d'autres mots (liste à me donner).
-- **Q-2 (C-188, PRD contradictoire)** — A (recommandé) : le PRD est corrigé pour décrire ce qui est livré (1 024 / 900 px, Ctrl+K, HealthKit en lecture seule, CI à chaque PR et à chaque push sur main), une D- par point ; B : le code suit le PRD (lot à chiffrer point par point).
-- **Q-3 (BL-108, C-190, § 13.3 a : « +30 s » et « Passer » dans la Live Activity)** — A (recommandé) : abandonné, la notification de fin de repos porte déjà ces deux actions (D-599), et les App Intents ne se vérifient pas sans Mac ni App Group ; B : tenté (M, compilation iPhone et ton constat, risque d'échec de signature SideStore).
-- **Q-4 (BL-149, choix prudents : 452 relevés)** — A (recommandé) : je te présente seulement les 20 plus lourds, avec recommandation, les autres sont réputés acceptés ; B : tous, par thème, en plusieurs fois ; C : tous acceptés tels quels, BL-149 close.
-- **Q-5 (§ 23.1 c, H-18 parité base Wasm / plugin natif)** — A (recommandé) : tu fais un constat (restaurer une sauvegarde de test sur le PC, essai écrit dans docs/constats-ali.md), puis H-18 passe CONFIRMED ; B : H-18 reste UNVERIFIED, la ligne est close en dette acceptée.
-- **Q-6 (CLEAN-03, banc legacy de 131 fichiers)** — A : tout migrer sur le schéma Spartiate (L ×2) ; B (recommandé) : supprimer les tests legacy dont le comportement est déjà couvert par les suites Spartiate (preuve par fichier), migrer le reste (L) ; C : laisser sous plafond, ligne close en dette acceptée.
-- **Q-7 (ordre)** — A (recommandé) : l'ordre des versions ci-dessus ; B : un autre ordre (à me donner).
+- **Q-43 (C-084, vocabulaire)** — A (recommandé) : un seul mot par notion, celui de l'Entraînement (« Ischio-jambiers » remplace « Ischios » dans Progrès ; « Variée » et « décharge » gardés), nombres avec séparateur de milliers ; B : tu choisis d'autres mots (liste à me donner).
+- **Q-44 (C-188, PRD contradictoire)** — A (recommandé) : le PRD est corrigé pour décrire ce qui est livré (1 024 / 900 px, Ctrl+K, HealthKit en lecture seule, CI à chaque PR et à chaque push sur main), une D- par point ; B : le code suit le PRD (lot à chiffrer point par point).
+- **Q-45 (BL-108, C-190, § 13.3 a : « +30 s » et « Passer » dans la Live Activity)** — A (recommandé) : abandonné, la notification de fin de repos porte déjà ces deux actions (D-599), et les App Intents ne se vérifient pas sans Mac ni App Group ; B : tenté (M, compilation iPhone et ton constat, risque d'échec de signature SideStore).
+- **Q-46 (BL-149, choix prudents : 452 relevés)** — A (recommandé) : je te présente seulement les 20 plus lourds, avec recommandation, les autres sont réputés acceptés ; B : tous, par thème, en plusieurs fois ; C : tous acceptés tels quels, BL-149 close.
+- **Q-47 (§ 23.1 c, H-18 parité base Wasm / plugin natif)** — A (recommandé) : tu fais un constat (restaurer une sauvegarde de test sur le PC, essai écrit dans docs/constats-ali.md), puis H-18 passe CONFIRMED ; B : H-18 reste UNVERIFIED, la ligne est close en dette acceptée.
+- **Q-48 (CLEAN-03, banc legacy de 131 fichiers)** — A : tout migrer sur le schéma Spartiate (L ×2) ; B (recommandé) : supprimer les tests legacy dont le comportement est déjà couvert par les suites Spartiate (preuve par fichier), migrer le reste (L) ; C : laisser sous plafond, ligne close en dette acceptée.
+- **Q-49 (ordre)** — A (recommandé) : l'ordre des versions ci-dessus ; B : un autre ordre (à me donner).
 
 ## Lignes par lot
 
