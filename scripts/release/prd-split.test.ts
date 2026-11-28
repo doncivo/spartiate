@@ -164,6 +164,10 @@ describe('D-810 (Ali, 28/11, Q-44 A, C-188) : le PRD décrit ce qui est livré, 
     expect(chapter('08').includes('écriture HealthKit')).toBe(false);
     expect(chapter('10').includes('HealthKit écriture')).toBe(false);
     expect(chapter('13').includes('traditionalStrengthTraining')).toBe(false);
+    expect(chapter('13').includes('HKWorkout')).toBe(false);
+    expect(chapter('13').includes('proposer l’écriture')).toBe(false);
+    expect(chapter('03').includes('(lecture, écriture, observer queries)')).toBe(false);
+    expect(chapter('16').includes('types lecture / écriture')).toBe(false);
     expect(chapter('19').includes('Lecture / écriture Apple Santé')).toBe(false);
     expect(chapter('26')).toMatch(/\| H-3c \|[^\n]*Sans objet[^\n]*D-860/);
     expect(chapter('13')).toContain('D-860');

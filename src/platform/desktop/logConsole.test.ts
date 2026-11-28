@@ -19,4 +19,10 @@ describe('logDesktopFailure : copie console assainie', () => {
     logDesktopFailure('updater-check', Object.assign(new Error('délai dépassé'), { code: 'timeout' }));
     expect(String(warn.mock.calls[0]?.[0])).toContain('timeout');
   });
+
+  it('un code portant 4 chiffres ou plus (date, identifiant) devient « unknown »', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    logDesktopFailure('backup-now', Object.assign(new Error('x'), { code: 'E20261128' }));
+    expect(String(warn.mock.calls[0]?.[0])).toBe('[desktop:backup-now] unknown');
+  });
 });
