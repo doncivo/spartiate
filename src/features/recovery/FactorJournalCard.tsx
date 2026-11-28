@@ -20,10 +20,16 @@ const FACTOR_TEXT = {
  * Journal de facteurs de la veille (I6-01 point B, § 16.7) : huit cases et « Rien de particulier » (distinct de « non renseigné »). Cases en
  * texte, 44 pt (`ct-factors__option`), l'état est dit aussi en toutes lettres (jamais la couleur seule). Contrôlé : l'état affiché est celui
  * enregistré ; l'état affiché suit les tapes tout de suite (plusieurs cases de suite ne se perdent pas) et revient à l'état enregistré à chaque
- * relecture (l’hôte remonte la carte par `key` quand l’enregistré change ou qu’une écriture échoue) ; `onChange(null)` efface la saisie.
+ * relecture (la carte suit l’enregistré relu (hlc) sans être remontée, l’hôte ne la remonte par `key` que si une écriture échoue) ; `onChange(null)` efface la saisie.
  */
-export function FactorJournalCard({ day, entry: saved, failed, onChange }: { readonly day: string; readonly entry: FactorEntry | null; readonly failed: boolean; readonly onChange: (next: FactorEntry | null) => void }) {
+export function FactorJournalCard({ day, entry: saved, version, failed, onChange }: { readonly day: string; readonly version: string; readonly entry: FactorEntry | null; readonly failed: boolean; readonly onChange: (next: FactorEntry | null) => void }) {
   const [entry, setEntry] = useState<FactorEntry | null>(saved);
+  // C-068 : l'enregistré relu remplace l'état affiché sans remonter la carte (le focus reste sur la case tapée).
+  const [seen, setSeen] = useState(version);
+  if (seen !== version) {
+    setSeen(version);
+    setEntry(saved);
+  }
   const change = (next: FactorEntry | null): void => {
     setEntry(next);
     onChange(next);
