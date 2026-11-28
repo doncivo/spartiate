@@ -31,19 +31,49 @@ pub fn is_local_disk_path(path: &Path) -> bool {
     matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
 }
 
-/// C-145 (stub rouge).
-pub fn is_local_drive_type(_kind: u32) -> bool {
-    true
+/// C-145 : types de lecteur (`GetDriveTypeW`) acceptés : amovible (2), fixe (3), disque RAM (6). Refusés : inconnu (0), racine absente (1),
+/// réseau (4 : un lecteur mappé `Z:\` a un préfixe `Disk`, que `is_local_disk_path` ne distingue pas d'un disque local) et CD-ROM (5).
+pub fn is_local_drive_type(kind: u32) -> bool {
+    matches!(kind, 2 | 3 | 6)
 }
 
-/// C-145 (stub rouge).
-pub fn is_local_volume(_path: &Path) -> bool {
-    true
+/// C-145 : le volume du chemin est-il local ? Sous Windows, interroge `GetDriveTypeW` sur la racine (`X:\`) ; un chemin sans lettre de
+/// lecteur est refusé. Ailleurs, toujours vrai (aucune commande PC n'y tourne).
+pub fn is_local_volume(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use windows::core::HSTRING;
+        use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+        let letter = match path.components().next() {
+            Some(Component::Prefix(prefix)) => match prefix.kind() {
+                Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => letter,
+                _ => return false,
+            },
+            _ => return false,
+        };
+        let root = format!("{}:\\", char::from(letter).to_ascii_uppercase());
+        // SAFETY : chaîne terminée par un zéro, valable pour la durée de l'appel.
+        is_local_drive_type(unsafe { GetDriveTypeW(&HSTRING::from(root)) })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        true
+    }
 }
 
-/// C-145 (stub rouge).
+/// C-145 : largeur maximale d'un composant de chemin (NTFS : 255 unités UTF-16).
+const MAX_COMPONENT_UTF16: usize = 255;
+
+/// C-145 : nom du fichier temporaire. `.<nom>.ct-partial` (11 caractères de plus que le nom) ; si cela dépasse 255 unités UTF-16 (nom
+/// choisi dans la boîte système, jusqu'à 255), nom court fixe `.ct-partial` : même dossier, donc le `rename` reste atomique.
 pub fn temp_file_name(name: &str) -> String {
-    format!(".{name}.ct-partial")
+    let full = format!(".{name}.ct-partial");
+    if full.encode_utf16().count() <= MAX_COMPONENT_UTF16 {
+        full
+    } else {
+        ".ct-partial".to_owned()
+    }
 }
 
 /// Écrit `bytes` dans `path` de façon atomique : fichier temporaire `.<nom>.ct-partial` dans le même dossier (création exclusive), écriture,
@@ -62,7 +92,7 @@ pub fn write_atomically_with(
     let name = path
         .file_name()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "nom de fichier absent"))?;
-    let temp = path.with_file_name(format!(".{}.ct-partial", name.to_string_lossy()));
+    let temp = path.with_file_name(temp_file_name(&name.to_string_lossy()));
     let open = || OpenOptions::new().write(true).create_new(true).open(&temp);
     let mut file = match open() {
         Ok(file) => file,
@@ -117,7 +147,7 @@ pub async fn export_save_file(
 
     let Some(file) = chosen else { return Ok(None) };
     let path = file.into_path().map_err(|e| e.to_string())?;
-    if !is_local_disk_path(&path) {
+    if !is_local_disk_path(&path) || !is_local_volume(&path) {
         return Err("chemin non local refusé".into());
     }
     let target = path.clone();
@@ -143,5 +173,8 @@ pub fn reveal_target(last: Option<&Path>) -> Result<PathBuf, &'static str> {
 pub fn reveal_exported_file(state: State<'_, ExportState>) -> Result<(), String> {
     let last = state.last.lock().map_err(|_| "état indisponible")?.clone();
     let target = reveal_target(last.as_deref()).map_err(str::to_owned)?;
+    if !is_local_volume(&target) {
+        return Err("chemin non local refusé".into());
+    }
     tauri_plugin_opener::reveal_item_in_dir(target).map_err(|e| e.to_string())
 }
