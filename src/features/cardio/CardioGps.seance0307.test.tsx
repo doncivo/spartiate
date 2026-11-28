@@ -165,6 +165,43 @@ describe('C-067 : suivi GPS gardé après une fermeture de l’app', () => {
     expect(screen.getByRole('button', { name: 'Arrêter et reporter' })).toBeInTheDocument();
   });
 
+  it('effacement « Repartir de zéro » reçu de l’autre appareil après le début du suivi : brouillon effacé, rien n’est retrouvé', async () => {
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    await trackThenRelaunch(gps);
+    cleanup();
+    await db.data.repos.sync.setMeta('dataResetWipedAt', String(Date.parse(NOW) + 5 * 60_000));
+    mount();
+    expect(await screen.findByRole('button', { name: 'Démarrer le suivi GPS' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reprendre le suivi' })).toBeNull();
+    expect(localStorage.getItem(GPS_DRAFT_KEY)).toBeNull();
+  });
+
+  it('effacement plus ancien que le suivi : le suivi est retrouvé', async () => {
+    await db.data.repos.sync.setMeta('dataResetWipedAt', String(Date.parse(NOW) - 60_000));
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    const gpsRegion = await trackThenRelaunch(gps);
+    expect(within(gpsRegion).getByRole('button', { name: 'Reprendre le suivi' })).toBeInTheDocument();
+  });
+
+  it('signal perdu : le brouillon est réécrit au rythme du minuteur, la durée retrouvée reste juste', async () => {
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer le suivi GPS' }));
+    await screen.findByText('En attente du signal GPS…');
+    gps.emit(fix(0));
+    gps.emit({ kind: 'error', code: 'unavailable' });
+    act(() => db.clock.advance(120_000));
+    await vi.waitFor(() => expect((JSON.parse(localStorage.getItem(GPS_DRAFT_KEY) ?? '{}') as { savedMs?: number }).savedMs).toBe(Date.parse(NOW) + 120_000), { timeout: 3_000 });
+    cleanup();
+    db.clock.advance(10 * 60_000);
+    mount();
+    fireEvent.click(within(await region()).getByRole('button', { name: 'Arrêter et reporter' }));
+    expect(field('Durée (min ou h:mm:ss)').value).toBe('2:00');
+  });
+
   it('brouillon illisible : ignoré et effacé, le bloc revient à « Démarrer le suivi GPS »', async () => {
     localStorage.setItem(GPS_DRAFT_KEY, '{"v":9}');
     setGeolocation(fakeGps().geo);
