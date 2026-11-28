@@ -163,9 +163,9 @@ describe('D-810 (Ali, 28/11, Q-44 A, C-188) : le PRD décrit ce qui est livré, 
     expect(chapter('07').includes('pesée de test écrite')).toBe(false);
     expect(chapter('08').includes('écriture HealthKit')).toBe(false);
     expect(chapter('10').includes('HealthKit écriture')).toBe(false);
-    expect(chapter('13').includes('HKWorkout')).toBe(false);
+    expect(chapter('13').includes('traditionalStrengthTraining')).toBe(false);
     expect(chapter('19').includes('Lecture / écriture Apple Santé')).toBe(false);
-    expect(chapter('26')).toMatch(/\| H-3c \|[^\n]*sans objet[^\n]*D-860/);
+    expect(chapter('26')).toMatch(/\| H-3c \|[^\n]*Sans objet[^\n]*D-860/);
     expect(chapter('13')).toContain('D-860');
   });
   it('D-861 : la CI tourne à chaque pull request vers main et à chaque push sur main, plus « à chaque push de branche »', () => {

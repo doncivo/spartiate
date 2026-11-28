@@ -7,7 +7,7 @@ describe('logDesktopFailure : copie console assainie', () => {
 
   it('un message avec un chemin, une valeur corporelle ou un jeton n’arrive pas tel quel sur la console', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    logDesktopFailure('backup-now', new Error('échec sur C:\Users\Prenom\AppData\Roaming\fr.spartiate.app\spartiate.db pour 82,4 kg'));
+    logDesktopFailure('backup-now', new Error('échec sur C:/Users/Prenom/AppData/Roaming/spartiate.db pour 82,4 kg'));
     const line = String(warn.mock.calls[0]?.[0] ?? '');
     expect(line).toContain('[desktop:backup-now]');
     expect(line).not.toContain('Prenom');

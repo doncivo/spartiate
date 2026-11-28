@@ -288,6 +288,20 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.6 (coquille : annonces, heures, vocabulaire)
+
+Après la mise à jour des deux appareils (version qui livre SHELL-0306 ; D-851 à D-862).
+
+### iPhone
+
+- [ ] **C-120 (annonce de « Annuler »)** — réglages › Accessibilité › VoiceOver activé. Dans l'app, reporte ou duplique une routine (ou toute action qui affiche « Annuler » en bas) : VoiceOver lit seulement le message (« … reportée »), sans lire « Annuler » dans la même phrase ; le bouton « Annuler » reste atteignable en glissant. Date : ____ Version : ____
+- [ ] **C-131 (heures en 24 h)** — dans Nutrition › ajout rapide (champ heure) et Entraînement › Cardio (champ heure) : l'heure se choisit en 24 h (13:30, pas 1:30 PM). Si l'iPhone est réglé en 12 h (Réglages › Général › Date et heure › Format 24 h désactivé), note ce que tu vois. Date : ____ Version : ____
+- [ ] **D-809 (vocabulaire)** — Progrès › Force : le groupe s'appelle « Ischio-jambiers », comme dans Entraînement. Date : ____ Version : ____
+
+### PC
+
+- [ ] **C-131 (heures en 24 h)** — mêmes champs heure : 24 h, sans AM / PM. Date : ____ Version : ____
+
 ## 0.30.5 (essai de restauration H-18, PC)
 
 À faire une fois, sur le PC, avec la version qui livre H18-0305 (D-832 à D-835). Le but : prouver que l'app lit sans erreur une base de test fabriquée par les tests (H-18). Le fichier de test ne contient **aucune donnée à toi** : une routine « Essai H-18 » et un poids de 77,7 kg inventés. Tes vraies données ne sont jamais effacées : l'app en garde une copie « Avant restauration » avant de restaurer, et tu les retrouves à la fin.
@@ -435,6 +449,9 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | BL-180 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | D-703 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone (« cm ») |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| C-120 | 0.30.6 |
+| C-131 | 0.30.6 |
+| C-084 | 0.30.6 |
 
 ## Doutes à trancher
 
