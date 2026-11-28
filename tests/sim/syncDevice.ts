@@ -6,7 +6,7 @@ import type { SqlDriver } from '../../src/db/driver';
 import { exportSqliteWasmImage, openSqliteWasmDriver } from '../../src/db/drivers/sqliteWasm';
 import { legacyMigrations as legacyMigrationList } from '../fixtures/legacy-schema';
 import { migrate } from '../../src/db/migrator';
-import { createDataAccess, createSqlRepositoriesFor, createStorage, reintegrateUnknownFields, type DataAccess } from '../../src/db/repositories';
+import { createDataAccess, createSqlRepositoriesFor, createStorage, reintegrateUnknownFields, unbaseOlderInventoryOnUpgrade, type DataAccess } from '../../src/db/repositories';
 import { migrations as i0Migrations } from '../../src/db/migrations';
 import { SYNC_CATALOGUE, createCatalogue } from '../../src/domain/sync/syncTables';
 import { SYNC_TABLE_ORDER } from '../../src/domain/sync/format';
@@ -288,6 +288,9 @@ export async function createSimDevice(id: string, options: { readonly name?: str
       await migrate(driver, schemaMigrations(target), {
         clock,
         afterApply: async (db) => {
+          // Même crochet que `bootstrapDatabase` (SYNC-0305, B1).
+          const rows = await unbaseOlderInventoryOnUpgrade(db);
+          if (rows > 0) logger.log('older-inventory-unbased', { rows, at: 'startup' });
           await reintegrateUnknownFields(db, { now: new Date(clock.nowMs()).toISOString() as IsoDateTime, catalogue: catalogueOf(target) });
         },
       });

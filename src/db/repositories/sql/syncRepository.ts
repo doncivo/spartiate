@@ -389,6 +389,21 @@ export function createSyncRepository(db: SqlExecutor, stamper: WriteStamper, cat
       await db.execute('INSERT INTO sync_outbox (table_name, row_id, field) VALUES (?, ?, ?)', [t.name, id, column]);
       return stamp.hlc as Hlc;
     },
+    async migrationAppliedAt(version) {
+      const rows = await db.select<{ applied_at: string }>('SELECT applied_at FROM schema_migrations WHERE version = ?', [version]);
+      return (rows[0]?.applied_at ?? null) as IsoDateTime | null;
+    },
+    async unbasePendingField(t, column, deviceId, beforeMs) {
+      if (!t.columns.some((col) => col.name === column)) return 0;
+      // hlc strict : 15 chiffres de temps (ms), puis compteur, puis l'appareil à partir du 22e caractère (`hlcMs`, `hlcDevice` de parse.ts).
+      const where = `table_name = ? AND field = ? AND base_hlc IS NOT NULL AND substr(hlc, 22) = ? AND CAST(substr(hlc, 1, 15) AS INTEGER) < ?
+         AND EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = sync_field_clock.table_name AND o.row_id = sync_field_clock.row_id AND o.field = sync_field_clock.field)`;
+      const params = [t.name, column, deviceId, beforeMs];
+      const rows = await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM sync_field_clock WHERE ${where}`, params);
+      const n = Number(rows[0]?.n ?? 0);
+      if (n > 0) await db.execute(`UPDATE sync_field_clock SET base_hlc = NULL WHERE ${where}`, params);
+      return n;
+    },
     async detachLiveChildren(t, column, parentIds) {
       if (!t.columns.some((col) => col.name === column && col.nullable) || !t.columns.some((col) => col.name === 'deleted_at')) return [];
       const out: string[] = [];

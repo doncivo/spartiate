@@ -1,6 +1,6 @@
 import type { SyncValue } from '../../domain/sync/format';
 import type { SyncTable } from '../../domain/sync/syncTables';
-import type { Hlc, IsoDateTime } from '../../domain/types';
+import type { DeviceId, Hlc, IsoDateTime } from '../../domain/types';
 
 /**
  * Accès aux tables de la synchronisation (ADR 0011, sections 3, 4.3, 5.4, 7.2, 9.1 et 11.2 ; Y-02, Y-05, Y-09).
@@ -250,6 +250,14 @@ export interface SyncRepository {
    * sans conflit. Valeur inchangée ; horloge du champ, métadonnées de la ligne et entrée de file du champ. Sous garde ; renvoie le hlc neuf.
    */
   reassertField(table: SyncTable, id: string, column: string, base: Hlc): Promise<Hlc>;
+  /** SYNC-0305 (D-816) : date d'application de la migration `version` (`schema_migrations.applied_at`) ; null si elle n'est pas appliquée. */
+  migrationAppliedAt(version: number): Promise<IsoDateTime | null>;
+  /**
+   * SYNC-0305 (D-816, ADR 0011 avenant 40) : écritures locales du champ `column` de `table` encore en file (entrée du champ), faites par `deviceId`
+   * avant `beforeMs` (temps du hlc) et fondées sur une valeur connue : leur base est effacée (écriture faite sans avoir vu cette valeur). Aucune
+   * valeur ni entrée de file modifiée ; renvoie le nombre de lignes concernées. Dans la transaction de l'appelant.
+   */
+  unbasePendingField(table: SyncTable, column: string, deviceId: DeviceId, beforeMs: number): Promise<number>;
   /** Y-09 (T-08) : rappels qui visent les lignes données (`target_type`, `target_id`), avec leur hlc ; purgés avec elles. */
   targetReminders(targetType: string, targetIds: readonly string[]): Promise<{ readonly id: string; readonly targetId: string; readonly hlc: Hlc }[]>;
   /** Plus grand hlc présent (tables publiées), pour l'horloge locale. */

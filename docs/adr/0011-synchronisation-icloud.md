@@ -1891,9 +1891,48 @@ côté de 0018 ne convient pas : une opération dans `sync_parked` est rejouée 
 ne garde que des champs inconnus du lecteur ; l'avertissement `older-device` ne compte que les créations de côté (et D-796 dit déjà « mets-le à
 jour » tant qu'un appareil ancien est actif).
 
-**Limites connues** : la modification faite sur l'appareil ancien est écartée (gardée dans `conflict_log` de l'appareil à jour seulement : conflit Relecture sync-icloud du 28/11 : trou 1 : une modification d'inventaire faite sur l'appareil ancien puis mise à jour avant qu'un cycle la publie part au `sv` 25 et s'applique par hlc, sans entrée dans `conflict_log` (`republishAfterUpgrade`, `src/sync/olderWriter.ts`) ; trou 2 : le rejeu d'une opération mise de côté (`retryParked`, `src/sync/maintenance.ts:120` ; report d'époque, `src/sync/epochSwitch.ts:365`) passe `remoteSv: deps.sv` au lieu du `sv` stocké, la garde ne joue pas (écart jusqu'à la republication de l'appareil à jour, qui l'emporte par hlc) (BL-189).
+**Limites connues** : la modification faite sur l'appareil ancien est écartée (gardée dans `conflict_log` de l'appareil à jour seulement : conflit
 inscrit d'un seul côté, à la différence de § 4.2) ; chaque nouvel enregistrement de l'inventaire sur l'appareil ancien est écarté de même tant
 qu'il n'est pas mis à jour ; deux appareils anciens entre eux ne sont pas protégés (aucun ne lit de liste longue).
+
+**Complément SYNC-0305 (2026-11-28, D-816 à D-819, choix prudents ; BL-189)** : relecture sync-icloud de SYNC-0304, deux trous et une retouche.
+5. **Écriture du 24 encore en file à la mise à jour** (trou 1) : publiée après la mise à jour, elle partait au `sv` courant et s'appliquait par hlc
+   sans rien inscrire (perte silencieuse de la liste longue). Parade (D-816) : **à chaque démarrage tant que la base est au schéma 25 ou plus et que sa republication de `SCHEMA_REPUBLISH[25]`
+   n'est pas faite** (`sync_meta.schemaRepublished` absent ou < 25 : condition persistante, qui survit à un arrêt entre la validation de la
+   migration 25 et le crochet comme à un échec du crochet ; bloquant B2 de la contre-relecture) (crochet
+   `afterApply` de `migrate`, `unbaseOlderInventoryOnUpgrade` dans `src/db/repositories/sql/syncUnknown.ts`, appelé par `bootstrapDatabase`
+   avant toute écriture de l'interface et indépendamment du cycle), l'appareil **efface la base** de chaque écriture
+   `equipment_profile.inventory` encore en file (entrée du champ) : jusqu'à la première republication, une telle écriture peut dater du 24 ; journal `older-inventory-unbased` (nombre
+   seulement). C'est vrai : l'éditeur de l'app antérieure a
+   écrit depuis un inventaire lu vide, sans avoir vu la valeur reçue. Une réécriture faite ensuite au 25 tant que le champ attend en file garde
+   cette base nulle (déclencheur `_au`, base de la première écriture en attente) : correction du bloquant B1 de la relecture sync-icloud (une
+   sortie anticipée du cycle avant `republishAfterUpgrade` laissait passer la réécriture avec la base d'origine). Filet de second rang : la
+   republication unique de `SCHEMA_REPUBLISH[25]` (`republishAfterUpgrade`, même transaction que la marque) refait l'effacement pour les
+   écritures en file au hlc antérieur à `schema_migrations.applied_at` de la migration 25 (journal `older-inventory-unbased`, nombre seulement),
+   (filet devenu redondant, gardé : sans effet sur une base déjà nulle). L'appareil à jour applique alors la règle ordinaire **avec conflit** (§ 4.1, base
+   inconnue) : l'écart est inscrit et la liste longue gardée dans `conflict_log`, restaurable depuis Plus → Appareils et synchro ; aucun
+   aller-retour. Format, `sm`, `sv`, fusion, catalogue et déclencheurs inchangés, aucune migration.
+   **Limites** : la liste longue est remplacée (restaurable), non gardée comme au point 1 : la garder exigerait que l'appareil à jour sache que
+   l'écriture date du schéma 24, donc un `sv` par écriture (« `sv` de l'écriture » au lieu de « `sv` de l'écrivain ») ou une règle de fusion
+   différente pour un écrivain au 25 : changement de protocole, avenant de l'architecte, non fait (D-819). Restent aussi :
+   - (a) écriture reçue **par un instantané** (lecteur qui reprend depuis l'instantané de l'appareil mis à jour) : la fusion d'instantané ignore
+     la base (`mergeField`, `fromSnapshot` : seul le champ local en attente compte) ; la valeur, au `sv` courant, remplace la liste en silence ;
+   - (b) **publication bloquée après l'effacement** : une écriture légitime faite au 25 sur ce champ avant que la file soit publiée hérite de la
+     base nulle (déclencheur) ; l'appareil à jour inscrit un écart de trop, rien de perdu ;
+   - une base « vue » effacée à tort (liste de 64 ou moins lue correctement par l'app ancienne) donne aussi un écart de plus, rien de perdu ;
+   - un appareil passé au 25 avec la 0.30.2 à 0.30.4 a déjà démarré et republié : rien à reprendre ; jusqu'à la première republication
+     réussie, toute écriture d'inventaire en file perd sa base à chaque démarrage (faux écart possible, restaurable, rien de perdu) ; un appareil
+     jamais associé garde la condition ouverte (sans effet tant qu'il ne publie rien).
+6. **Rejeu d'une opération mise de côté** (trou 2, D-817) : `apply.ts` note le `sv` de l'écrivain dans toute opération mise de côté
+   (`missing-row` ; `missing-parent` à titre préventif : aucune table à parent n'est gardée aujourd'hui) quand il est inférieur au schéma local ; `retryParked` rejoue chaque suite consécutive d'opérations de même
+   `sv` avec ce `sv` : la garde du point 1 joue au rejeu. Une opération mise de côté avant la 0.30.5 sans `sv` noté (création complète au parent
+   absent) est rejouée au schéma local (limite). Report d'époque (`epochSwitch.ts`, `reapply`) : `remoteSv` = schéma local **à raison** : les
+   opérations reportées sont matérialisées depuis la base locale de cet appareil, valeurs déjà passées par la garde à leur réception.
+7. **Cache de ligne** (D-818) : après une valeur gardée (`reassertField`) ou un rattachement, `refreshRow` relit les champs en attente dans la
+   file (nom du champ, `'+'` d'un rattachement) au lieu d'ajouter `'+'` : une seconde écriture écartée de la même ligne dans un lot d'instantané
+   est inscrite elle aussi.
+
+Tests SYNC-0305 : `tests/unit/sync/sync0305/olderUpgradePending.test.ts` (deux bases), `parkedOlderSv.test.ts`.
 
 Tests : `src/domain/sync/olderInventory.test.ts`, `tests/unit/sync/equip0302/olderInventoryApply.test.ts`, `olderInventoryTwoDevices.test.ts` ;
 non-régression `tests/unit/sync/equip0302`, `tests/unit/sync/versions`, `tests/unit/sync/conflicts`, `src/domain/sync`.
