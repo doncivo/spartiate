@@ -3,7 +3,7 @@
 // - copie `src-tauri/ios/Spartiate.entitlements` (source versionnée) vers `src-tauri/gen/apple/Spartiate.entitlements`
 //   (sortie générée, jamais source de vérité) après `tauri ios init`, avec égalité octet à octet ;
 // - `--check <fichier>` valide des entitlements (durables ou extraits de l'IPA finale par `codesign -d --entitlements :-`).
-// Seule capacité déclarée : HealthKit. App Groups, iCloud, push et identifiants d'équipe sont refusés.
+// Seule capacité déclarée : HealthKit. Liste blanche : toute autre clé (App Groups, iCloud, push, identifiants d'équipe…) est refusée.
 import { copyFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,9 @@ import { parsePlist } from './plist.mjs';
 export const DURABLE_SOURCE = 'src-tauri/ios/Spartiate.entitlements';
 export const GENERATED_DEST = 'src-tauri/gen/apple/Spartiate.entitlements';
 export const HEALTHKIT_KEY = 'com.apple.developer.healthkit';
-const FORBIDDEN = [/application-groups/, /icloud/i, /^aps-environment$/, /team-identifier/, /^application-identifier$/];
+// C-160 (CI-0305) : liste blanche. Toute clé absente de cette liste est refusée (App Groups, iCloud, push, identifiants d'équipe, domaines associés,
+// healthkit.access écartée par D-598…) ; une capacité nouvelle s'ajoute ici par un commit qui la justifie.
+export const ALLOWED_KEYS = [HEALTHKIT_KEY];
 
 /** Rend la liste des problèmes (vide = valide). */
 export function validateEntitlements(xml) {
@@ -27,7 +29,7 @@ export function validateEntitlements(xml) {
   if (!(HEALTHKIT_KEY in parsed)) problems.push(`${HEALTHKIT_KEY} absent`);
   else if (parsed[HEALTHKIT_KEY] !== true) problems.push(`${HEALTHKIT_KEY} doit être le booléen true`);
   for (const key of Object.keys(parsed)) {
-    if (FORBIDDEN.some((re) => re.test(key))) problems.push(`capacité interdite : ${key}`);
+    if (!ALLOWED_KEYS.includes(key)) problems.push(`capacité interdite (hors liste blanche) : ${key}`);
   }
   return problems;
 }

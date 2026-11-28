@@ -46,15 +46,18 @@ describe('P-04-iOS QA : états d’échec de la restauration, une action utile c
     await db.close();
   });
 
-  async function openAndRestore(): Promise<HTMLElement> {
+  async function openAndRestore(options: { fakeTimers?: boolean } = {}): Promise<HTMLElement> {
     render(
       <AppContainerProvider container={container}>
         <BackupSheet onClose={() => undefined} />
       </AppContainerProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: /^7 oct\./ }));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Restaurer' }));
-    return screen.findByRole('alert');
+    const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Restaurer' });
+    // CI-0305 (A-004) : minuteries fausses AVANT la confirmation, pour que toute relance programmée soit sous notre horloge.
+    if (options.fakeTimers === true) vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(confirm);
+    return options.fakeTimers === true ? vi.waitFor(() => screen.getByRole('alert')) : screen.findByRole('alert');
   }
 
   // Raison -> la base est-elle fermée quand elle survient ? (Rust vérifie `check_backup` AVANT la fermeture ; les autres arrivent après.)
@@ -64,12 +67,14 @@ describe('P-04-iOS QA : états d’échec de la restauration, une action utile c
 
   it.each(NOT_RETRYABLE_OPEN)('critère 7 : %s, base ouverte : aucun « Réessayer » (ce fichier ne passera jamais), l’utilisateur peut choisir une autre version ou fermer', async (reason) => {
     backups.failNext('restore', reason, { databaseClosed: false });
-    const alert = await openAndRestore();
+    const alert = await openAndRestore({ fakeTimers: true });
     expect(alert.textContent).not.toMatch(/[A-Za-z]:\\|\/var\/|\/private\//);
     expect(within(alert).queryByRole('button', { name: 'Réessayer' })).toBeNull();
     expect(within(alert).queryByRole('button', { name: 'Redémarrer' })).toBeNull();
     expect(screen.getByRole('button', { name: /^7 oct\./ })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Fermer' })).toBeEnabled();
+    // CI-0305 (A-004) : remplace la pause de 1,5 s des e2e P-04 et lot-f-qa : aucun redémarrage programmé après RESTART_ANNOUNCE_MS.
+    await vi.advanceTimersByTimeAsync(RESTART_ANNOUNCE_MS * 3);
     expect(backups.restarts.count).toBe(0);
     expect(window.localStorage.getItem(RESTORE_RESULT_KEY)).toBeNull();
   });

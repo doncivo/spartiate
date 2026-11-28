@@ -158,7 +158,7 @@ describe('app : NSSupportsLiveActivities (SPA-007 lot A)', () => {
 
   it('le contrat des permissions porte la clé (plugin live-activity, story SPA-007) et interdit toujours UIBackgroundModes', () => {
     const contract = JSON.parse(read('scripts/ios/plist-contract.json')) as { plugins: Record<string, unknown>; forbiddenKeys: string[] };
-    expect(contract.plugins['live-activity']).toEqual({ story: 'SPA-007', keys: ['NSSupportsLiveActivities'] });
+    expect(contract.plugins['live-activity']).toEqual({ story: 'SPA-007', keys: ['NSSupportsLiveActivities'], values: { NSSupportsLiveActivities: true } });
     expect(contract.forbiddenKeys).toContain('UIBackgroundModes');
   });
 });
