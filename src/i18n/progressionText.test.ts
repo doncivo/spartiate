@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { ConstraintAlert, Explanation, ExplanationNote, ExplanationKey, ExplainedOption } from '../domain/training/explain';
 import rendus from '../../tests/fixtures/i18n/progression-rendus.json';
 import { progressionFr } from './fr.progression';
-import { alertText, explanationText, optionText, progressionNoteText, tProgression } from './progressionText';
+import { alertText, explanationText, optionText, progressionInput, progressionNoteText, progressionNumber, tProgression } from './progressionText';
 
 /**
  * SHELL-0311b (C-085) : `tProgression` est typé de bout en bout. Chaque clé émise par le domaine porte le type exact de ses paramètres
@@ -71,5 +71,21 @@ describe('C-085 : aucun changement de texte affiché (rendus relevés avant la m
     expect(alertText({ key: 'alertRecoveryLow', params: { cut: 10 } })).toBe(golden['key:alertRecoveryLow']);
     expect(optionText({ key: 'optionFatigueReps', params: { reps: 2 } }, 'V')).toBe('2 répétitions de moins par série : V.');
     expect(optionText({ key: 'optionStallVariant', params: {} }, '')).toBe(progressionFr.optionStallVariant);
+  });
+});
+
+describe('C-084 relecture : champ de correction prérempli au format de saisie', () => {
+  it('1 000 kg : « 1000 » sans séparateur (relisible par la saisie), l’affichage garde U+202F', () => {
+    expect(progressionInput(1000)).toBe('1000');
+    expect(progressionInput(62.5)).toBe('62,5');
+    expect(/^\d+(,\d+)?$/.test(progressionInput(1000))).toBe(true);
+    expect(progressionNumber(1000)).toBe('1 000');
+  });
+
+  it('pourcentages et rangs des alertes, options et notes à la française', () => {
+    expect(alertText({ key: 'alertRecoveryLow', params: { cut: 7.5 } })).toBe(tProgression('alertRecoveryLow', { cut: '7,5' }));
+    expect(optionText({ key: 'optionFatigueLoad', params: { cut: 7.5 } }, 'V')).toContain('−7,5 %');
+    expect(progressionNoteText({ key: 'noteOutlierHeld', params: { ratio: 150.5 } }, 1)).toContain('150,5 %');
+    expect(progressionNoteText({ key: 'notePosition', params: { rank: 2, cut: 7.5 } }, 1)).toContain('7,5 %');
   });
 });
