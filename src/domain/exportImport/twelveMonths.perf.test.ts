@@ -172,9 +172,11 @@ describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => 
 describe('DATA-0311 C-136 : export d’une base synthétique de 24 mois', () => {
   const data = synthetic(2);
 
-  it('export complet : sous le plafond de 24 Mio, relu par les limites de l’import', async () => {
+  it('export complet : sous le plafond de 48 Mio (ADR 0019), relu par les limites de l’import ; garde de format à 42 Mio', async () => {
     const built = await buildFullExport(data, { date: '2026-10-31T20:00:00.000Z', sv: EXPORT_SV, appVersion: '0.31.2' });
     report('export complet', built.bytes.length, 24);
+    // Mesure CI du 29/11 (run 46268553674) : 38,09 Mio. Une hausse du format au-delà de 42 Mio (87,5 % du plafond) doit être vue, pas découverte à l'export.
+    expect(built.bytes.length).toBeLessThanOrEqual(42 * MIB);
     expect(exportFitsImportLimit(built.bytes.length)).toBe(true);
     expect(readZip(built.bytes, IMPORT_ZIP_LIMITS).length).toBeGreaterThan(3);
   });

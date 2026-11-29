@@ -11,10 +11,10 @@ import { ExportImportScreen } from './ExportImportScreen';
 
 vi.mock('../../domain/exportImport/archive', async (original) => ({
   ...(await original<Record<string, unknown>>()),
-  buildExportArchive: () => Promise.resolve({ bytes: new Uint8Array(24 * 1024 * 1024 + 1), fileName: 'spartiate-export-2026-10-05.zip', dataSha256: '' }),
+  buildExportArchive: () => Promise.resolve({ bytes: new Uint8Array(48 * 1024 * 1024 + 1), fileName: 'spartiate-export-2026-10-05.zip', dataSha256: '' }),
 }));
 vi.mock('../../domain/exportImport/fullExport', () => ({
-  buildFullExport: () => Promise.resolve({ bytes: new Uint8Array(24 * 1024 * 1024 + 1), fileName: 'spartiate-export-complet-2026-10-05.zip', files: [] }),
+  buildFullExport: () => Promise.resolve({ bytes: new Uint8Array(48 * 1024 * 1024 + 1), fileName: 'spartiate-export-complet-2026-10-05.zip', files: [] }),
 }));
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e6' as DeviceId;
@@ -37,7 +37,7 @@ describe('FIX-EXPORT C-136 : une archive qu’on ne saurait pas réimporter n’
     await db.close();
   });
   it.each(['Exporter mes données', 'Export complet (CSV et JSON)'])('%s : refus clair, rien d’enregistré', async (name) => {
-    expect(IMPORT_ZIP_LIMITS.maxBytes).toBe(24 * 1024 * 1024);
+    expect(IMPORT_ZIP_LIMITS.maxBytes).toBe(48 * 1024 * 1024);
     fireEvent.click(await screen.findByRole('button', { name }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/réimport/i);
     await waitFor(() => expect(screen.getByRole('button', { name })).not.toBeDisabled());
