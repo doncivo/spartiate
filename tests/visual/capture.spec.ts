@@ -270,8 +270,8 @@ const showLearning = async (page: Page): Promise<void> => {
     const stamp = '2026-09-23T05:00:00.000Z';
     const device = '0f8fad5b-d9cb-469f-a165-70867728950e';
     await window.__ctTest?.execute(
-      "INSERT INTO recovery_day (id, date, level, recovery, abstain_reason, quality, exertion, exertion_prev_day, sleep_minutes, sleep_need_minutes, sleep_score, bedtime_sigma_minutes, target_zone_from, target_zone_to, hrv_ms, resting_hr, learning_nights, contributors, explanation_keys, computed_at, engine_version, created_at, updated_at, deleted_at, device_id, hlc) VALUES ('recovery|2026-09-23', '2026-09-23', 'A', NULL, 'baseline_incomplete', 'good', 0, 0, 450, 480, NULL, NULL, NULL, NULL, 52, 55, 3, '[]', '[]', ?, 1, ?, ?, NULL, ?, ?)",
-      [stamp, stamp, stamp, device, `001789992000000-0000-${device}`],
+      "INSERT INTO recovery_day (id, date, level, recovery, abstain_reason, quality, exertion, exertion_prev_day, sleep_minutes, sleep_need_minutes, sleep_score, bedtime_sigma_minutes, target_zone_from, target_zone_to, hrv_ms, resting_hr, learning_nights, contributors, explanation_keys, computed_at, engine_version, created_at, updated_at, deleted_at, device_id, hlc) VALUES ('recovery|2026-09-23', '2026-09-23', 'A', NULL, 'baseline_incomplete', 'good', 0, 0, 450, 480, NULL, NULL, NULL, NULL, 52, 55, 3, '[]', '[]', ?, 2, ?, ?, NULL, ?, ?)",
+      [stamp, stamp, stamp, device, `001790139600000-0000-${device}`],
     );
   });
   // La base est en mémoire : pas de rechargement ; un aller-retour d’onglet remonte la carte, qui relit le résumé.
