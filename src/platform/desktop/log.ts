@@ -18,26 +18,33 @@ const ready = new Promise<LogJournal>((resolve) => {
 });
 
 /**
- * C-162 : la console ne reçoit jamais le message brut (chemin, valeur corporelle, jeton), seulement un code d'erreur de forme sûre (`error.code`, sinon premier mot du message ou du texte s'il a la forme d'un code, sinon `error.name`, sinon `unknown`). Le détail assaini va au journal persistant (`codeAndDetailOf`, chargé avec lui) ; ce petit contrôle reste ici
- * pour que `sanitize.ts` n'entre pas dans le bundle de départ.
+ * C-162 : la console garde le message des appelants (codes, compteurs, versions) mais masque chemins, valeurs corporelles, adresses, URL et suites
+ * hexadécimales, et borne la longueur. Le détail complet assaini va au journal persistant (`codeAndDetailOf`, chargé avec lui) ; ce petit masque reste
+ * ici pour que `sanitize.ts` (15 Ko) n'entre pas dans le bundle de départ.
  */
+const MASK = '[masqué]';
+const CONSOLE_MAX = 200;
 const SAFE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
-/** Forme d'un code porté par un message : minuscules, chiffres, tirets, points, deux-points ; jamais 4 chiffres de suite ni une suite hexadécimale. */
-const MESSAGE_CODE = /^[a-z][a-z0-9._:-]{0,63}$/;
-const isSafe = (value: string): boolean => !/[0-9]{4,}|[0-9a-f]{16,}/i.test(value);
-function consoleCode(error: unknown): string {
-  const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; name?: unknown; message?: unknown }) : null;
-  if (typeof candidate?.code === 'string') return SAFE_CODE.test(candidate.code) && isSafe(candidate.code) ? candidate.code : 'unknown';
-  const text = (typeof error === 'string' ? error : typeof candidate?.message === 'string' ? candidate.message : '').trim();
-  const first = text.split(/\s/, 1)[0] ?? '';
-  if (MESSAGE_CODE.test(first) && isSafe(first)) return first;
-  const name = typeof candidate?.name === 'string' ? candidate.name.toLowerCase() : '';
-  return MESSAGE_CODE.test(name) && isSafe(name) ? name : 'unknown';
+const SECRETS: readonly RegExp[] = [
+  /https?:\/\/\S+/gi,
+  /[A-Za-z]:[\\/][^\s'")]*/g,
+  /\\\\[^\s'")]+/g,
+  /(?:\/[\w.@-]+){2,}\/?/g,
+  /[\w.+-]+@[\w-]+\.[\w.-]+/g,
+  /\d+(?:[.,]\d+)?\s?(?:kg|lbs?|bpm|kcal|cm|%)(?![\p{L}\d])/giu,
+  /[0-9a-f]{16,}/gi,
+];
+function consoleLine(error: unknown): string {
+  const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; message?: unknown }) : null;
+  const message = error instanceof Error ? error.message : typeof candidate?.message === 'string' ? candidate.message : String(error);
+  const code = typeof candidate?.code === 'string' && SAFE_CODE.test(candidate.code) && !/[0-9]{4,}/.test(candidate.code) ? `${candidate.code} ` : '';
+  const masked = SECRETS.reduce((text, pattern) => text.replace(pattern, MASK), message);
+  return `${code}${masked.length > CONSOLE_MAX ? `${masked.slice(0, CONSOLE_MAX)}…` : masked}`;
 }
 
 export function logDesktopFailure(scope: string, error: unknown): void {
   // eslint-disable-next-line no-console -- journal technique unique, voir le commentaire du fichier
-  console.warn(`[desktop:${scope}] ${consoleCode(error)}`);
+  console.warn(`[desktop:${scope}] ${consoleLine(error)}`);
   if (journal) {
     journal.record(scope, error);
     return;

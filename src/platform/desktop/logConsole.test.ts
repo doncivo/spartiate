@@ -10,7 +10,9 @@ describe('logDesktopFailure : copie console masquée', () => {
   const line = (error: unknown): string => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     logDesktopFailure('backup-now', error);
-    return String(warn.mock.calls[0]?.[0] ?? '');
+    const text = String(warn.mock.calls[0]?.[0] ?? '');
+    warn.mockRestore();
+    return text;
   };
 
   it('un chemin, une valeur en kg, une adresse et une clé hexadécimale n’arrivent pas sur la console', () => {
