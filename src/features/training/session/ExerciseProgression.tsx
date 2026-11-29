@@ -13,7 +13,7 @@ import { DISTANCE_MAX_M, DURATION_MAX_SEC, type WorkoutSet, type WorkoutWithSets
 import type { IsoDateTime } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { ProgressionProfileRecord, RecommendationDecisionRecord } from '../../../db/repositories/progressionRepository';
-import { alertText, explanationText, optionText, progressionDay, progressionLoad, progressionNoteText, progressionNumber, tProgression } from '../../../i18n/progressionText';
+import { alertText, explanationText, optionText, progressionDay, progressionLoad, progressionNoteText, progressionInput, progressionNumber, tProgression } from '../../../i18n/progressionText';
 import { Button } from '../../../ui';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
@@ -96,7 +96,7 @@ type Load = { readonly status: 'loading' } | { readonly status: 'error' } | ({ r
 const BAND_KEYS = { low: 'bandLow', medium: 'bandMedium', high: 'bandHigh' } as const;
 const DIFFICULTY_KEYS: Readonly<Record<Difficulty, 'easy' | 'ok' | 'hard'>> = { easy: 'easy', ok: 'ok', hard: 'hard' };
 
-const kg = progressionNumber;
+const kg = progressionInput;
 const parse = (text: string): number | null => {
   const t = text.trim().replace(',', '.');
   return t === '' || !/^\d+(\.\d+)?$/.test(t) ? null : Number(t);

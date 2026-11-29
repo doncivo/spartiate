@@ -13,5 +13,12 @@ Origine : docs/plan-fait-en-partie.md (SHELL-B), lignes C-085 et C-084 de docs/b
 
 - product-owner : critères ci-dessus ; C-084 reste « fait en partie » (balayage par script des appels à objet simple, pas des paramètres passés par variable).
 - agent du module : domaine (`explain.ts`, unions discriminées), `progressionText.ts` (traducteur typé, ponts typés), `ExerciseProgression.tsx` (plus de tables de clés ni de paramètres libres), `trainingText.ts` (`formatMeters`), `SetRow`, `HistorySetRow`, `LibraryView`. Aucun module ajouté au départ.
-- qa-test : C-085 rouge 32a2890d, vert 60192031 ; C-084 rouge c7b05e58, vert 202e9e9d. Ciblés : 508 tests verts sur 56 fichiers (séance, historique, bibliothèque, i18n), typage et lint propres ; un test de `ExerciseProgression.test.tsx` a dépassé son délai sous charge, relancé seul : 12/12. Aucun délai allongé. Bundle : voir le rapport.
-- code-reviewer : voir la PR.
+- qa-test : C-085 rouge 93df519b, vert c943f5cb ; C-084 rouge 36c9215a, vert db0284db. Ciblés : 508 tests verts sur 56 fichiers (séance, historique, bibliothèque, i18n), typage et lint propres ; un test de `ExerciseProgression.test.tsx` a dépassé son délai sous charge, relancé seul : 12/12. Aucun délai allongé. Bundle : départ 181 470 octets normalisés (181 462 bruts), marge de 176 930 sous le plafond de 358 400 ; `start-modules.json` inchangé.
+
+## Passe code-reviewer
+
+Relecture du 29/11 (PR #289) : changements demandés, faits dans les commits « relecture » (rouge 29252a33).
+
+- Important : `ExerciseProgression.tsx` préremplissait le champ de correction de charge par `progressionNumber` ; à 1 000 kg (`LOAD_MAX_KG`) la saisie « 1 000 » (U+202F) était refusée par `parse`. Le champ se préremplit par `progressionInput` (virgule, aucun séparateur). Recherche par script de tout autre champ prérempli par un formateur d'affichage à milliers (`useState`, `set…(`, `value=`, `defaultValue=` avec `formatInt`, `formatLocaleNumber`, `formatMeters`, `formatVolume`, `formatCount`, `progressionNumber`, `formatTenth`, `formatSigned`) : aucun autre.
+- Suggestions : alias `Set` renommé `SetIndex` (domaine) ; `cut`, `ratio` et `rank` des alertes, options et notes passent par `progressionNumber` (« 7.5 % » → « 7,5 % »). Les 247 rendus de référence sont inchangés (leurs valeurs sont entières) : relevé non modifié.
+- Contrôles : vitest ciblé (i18n, garde des milliers, untypedTranslators, domaine explain, training/session), `tsc --noEmit` et eslint propres.

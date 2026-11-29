@@ -11,7 +11,7 @@ import type { Prescription, PrescriptionHeadline, ProposalOption, ReasonCode } f
 type NoParams = Readonly<Record<never, never>>;
 type Delta = Readonly<{ delta: number; sets: number; reps: number }>;
 type Cut = Readonly<{ cut: number }>;
-type Set = Readonly<{ set: number }>;
+type SetIndex = Readonly<{ set: number }>;
 
 /**
  * SHELL-0311b (C-085) : chaque clé d'explication porte le type exact de ses paramètres ; le texte (`src/i18n/progressionText.ts`) ne reçoit
@@ -23,12 +23,12 @@ export interface ExplanationParams {
   decision: Readonly<{ load: number }>;
   increase: Delta;
   increaseUnknownStep: Delta;
-  repLadder: Set;
+  repLadder: SetIndex;
   recalibration: Readonly<{ delta: number }>;
   holdHard: NoParams;
-  extraRep: Set;
-  extraRepCapped: Set;
-  extraRepMax: Set;
+  extraRep: SetIndex;
+  extraRepCapped: SetIndex;
+  extraRepMax: SetIndex;
   fatigue: NoParams;
   inactivity: Readonly<{ delta: number; cut: number }>;
   inactivityHeld: Cut;
@@ -42,13 +42,13 @@ export interface ExplanationParams {
   // FIX-ASSIST : exercice assisté (la charge saisie est l'assistance).
   assistDecrease: Delta;
   assistDecreaseUnknownStep: Delta;
-  extraRepAssistMin: Set;
+  extraRepAssistMin: SetIndex;
   inactivityAssistHeld: Cut;
   recoveryLowAssistHeld: NoParams;
   // MOTEUR-0281a : exercices sans charge (poids du corps, chronométrés).
-  bodyweightRepLadder: Set;
+  bodyweightRepLadder: SetIndex;
   ballastAdd: Readonly<{ load: number; reps: number; sets: number; top: number }>;
-  ballastNone: Set;
+  ballastNone: SetIndex;
   timeIncrease: Readonly<{ delta: number; sets: number; sec: number }>;
   timeLadder: Readonly<{ delta: number; set: number }>;
   holdHardNoLoad: NoParams;

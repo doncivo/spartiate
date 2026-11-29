@@ -23,6 +23,19 @@ type Held = 1 | 2 | null;
 /** Nombre à la française : 62.5 → « 62,5 », 1500 → « 1 500 » (SHELL-0311b, C-084 : espace fine insécable, comme `formatLocaleNumber`). */
 export const progressionNumber = (n: number): string => formatLocaleNumber(n, { maximumFractionDigits: 20 });
 
+/** Valeur d'un champ de saisie prérempli : virgule française, jamais de séparateur de milliers (`parse` de l'écran le refuserait : 1 000 kg). */
+export const progressionInput = (n: number): string => String(n).replace('.', ',');
+
+/** Nombres des alertes, choix et notes écrits à la française (7.5 % → « 7,5 % »). */
+const formatCounts = (params: Readonly<Record<string, number>>): Record<string, string | number> => {
+  const out: Record<string, string | number> = { ...params };
+  for (const name of ['cut', 'ratio', 'rank'] as const) {
+    const value = params[name];
+    if (typeof value === 'number') out[name] = progressionNumber(value);
+  }
+  return out;
+};
+
 /** ERGO-02 (D-261) : charge affichée, « 2 × 26 kg » pour deux haltères (la valeur reste celle d'un haltère). */
 export const progressionLoad = (n: number, held: Held): string => tProgression(held === 2 ? 'loadPair' : 'loadSingle', { load: progressionNumber(n) });
 
@@ -164,7 +177,7 @@ export function explanationText(explanation: Explanation, held: Held): string {
  */
 export function progressionNoteText(note: ExplanationNote, held: Held): string {
   const source = numbersOf(note.params);
-  const params: Record<string, string | number> = { ...source };
+  const params = formatCounts(source);
   // SEANCE-0292b (D-496) : la charge retenue « kept » s'écrit comme « load ».
   for (const name of ['load', 'kept'] as const) {
     const kg = source[name];
@@ -174,7 +187,7 @@ export function progressionNoteText(note: ExplanationNote, held: Held): string {
 }
 
 /** Alerte d'une contrainte active (I2-02). */
-export const alertText = (alert: ConstraintAlert): string => render(ALERT_TEXT[alert.key], numbersOf(alert.params));
+export const alertText = (alert: ConstraintAlert): string => render(ALERT_TEXT[alert.key], formatCounts(numbersOf(alert.params)));
 
 /** Choix facultatif ; `value` est la valeur proposée, déjà écrite par l'écran (vide si le choix n'en porte pas). */
-export const optionText = (option: ExplainedOption, value: string): string => render(OPTION_TEXT[option.key], { ...numbersOf(option.params), value });
+export const optionText = (option: ExplainedOption, value: string): string => render(OPTION_TEXT[option.key], { ...formatCounts(numbersOf(option.params)), value });
