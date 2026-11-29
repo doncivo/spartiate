@@ -10,7 +10,7 @@ export const exportImportFr = {
   sectionImport: 'IMPORT',
   exportHint: 'Une archive zip de toutes tes données : profil, pesées et thème ; entraînement (exercices perso, routines, séances et séries, progression, cycles) ; nutrition (journal, aliments perso, recettes, cibles, favoris) ; récupération ; mensurations ; compléments et prises ; séances de cardio. Les photos de progression et les tracés GPS n’y sont pas. Un fichier weight.csv des pesées s’y ajoute. Aucune clé, aucun identifiant d’appareil.',
   exportWarning: 'Ce fichier contient des données de santé (poids, mensurations, récupération, entraînement) en clair, sans mot de passe : ne le partage qu’avec une personne ou un lieu de confiance.',
-  exportNotReimportable: 'L’archive dépasse 24 Mio : Spartiate ne saurait pas la réimporter. Rien n’a été enregistré.',
+  exportNotReimportable: 'L’archive dépasse 48 Mio : Spartiate ne saurait pas la réimporter. Rien n’a été enregistré.',
   exportButton: 'Exporter mes données',
   exportSaved: 'Archive enregistrée',
   exportFullHint: 'Toutes tes données, lisibles sans l’app : un fichier CSV par table (UTF-8, séparateur point-virgule, dates ISO) et le JSON complet. Les photos de progression restent sur l’appareil ; aucune clé, aucun jeton. Le fichier contenu.json décrit chaque colonne.',

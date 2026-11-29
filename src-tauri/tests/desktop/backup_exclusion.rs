@@ -106,7 +106,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use spartiate_lib::backup_exclusion::{
-    apply, run, status, targets, ExclusionTransport, CODES, COMMAND,
+    apply, run, status, targets, webkit_dir, ExclusionTransport, CODES, COMMAND,
 };
 
 struct Fake {
@@ -134,6 +134,7 @@ fn three(root: &std::path::Path) -> Vec<PathBuf> {
     targets(
         Some(&root.join("config")),
         Some(&root.join("Documents").join("Journal")),
+        None,
     )
 }
 
@@ -159,8 +160,8 @@ fn fix_confid_c152_the_three_folders_are_created_then_passed_as_absolute_paths()
     assert!(seen.iter().all(|p| std::path::Path::new(p).is_absolute()));
     // Repli du journal sous le dossier de configuration : pas de doublon.
     let config = dir.path().join("config");
-    assert_eq!(targets(Some(&config), Some(&config)).len(), 2);
-    assert!(targets(None, None).is_empty());
+    assert_eq!(targets(Some(&config), Some(&config), None).len(), 2);
+    assert!(targets(None, None, None).is_empty());
     assert_eq!(COMMAND, "excludeFromBackup");
 }
 
@@ -222,7 +223,7 @@ fn fix_confid_c152_a_folder_that_is_a_link_is_refused() {
     assert!(made.status.success());
     let fake = Fake::new(Ok(3));
     assert_eq!(
-        apply(&targets(Some(&config), None), &fake),
+        apply(&targets(Some(&config), None, None), &fake),
         Err("unsafe-folder")
     );
     assert!(
@@ -278,8 +279,70 @@ fn fix_confid_qa_a_file_in_place_of_a_folder_is_refused_and_nothing_is_asked() {
     std::fs::write(config.join("backups"), b"x").unwrap();
     let fake = Fake::new(Ok(2));
     assert_eq!(
-        apply(&targets(Some(&config), None), &fake),
+        apply(&targets(Some(&config), None, None), &fake),
         Err("unsafe-folder")
     );
     assert!(fake.seen.lock().unwrap().is_empty());
+}
+
+// --- DATA-0311 (C-067, Q-51 B, D-914) : le stockage local de WebKit (brouillon GPS) est exclu comme la base ---
+
+#[test]
+fn data_0311_webkit_dir_is_library_webkit_found_from_the_config_dir() {
+    let config = PathBuf::from(
+        "/var/mobile/Containers/Data/Application/ABC/Library/Application Support/fr.spartiate.app",
+    );
+    assert_eq!(
+        webkit_dir(&config),
+        Some(PathBuf::from(
+            "/var/mobile/Containers/Data/Application/ABC/Library/WebKit"
+        ))
+    );
+    // Aucun dossier Library parmi les parents (PC, test) : rien à exclure, jamais un chemin deviné.
+    assert_eq!(webkit_dir(&PathBuf::from("/tmp/config")), None);
+    assert_eq!(webkit_dir(&PathBuf::from("")), None);
+}
+
+#[test]
+fn data_0311_webkit_is_the_fourth_excluded_folder_after_the_journal_without_duplicate() {
+    let dir = tempfile::tempdir().unwrap();
+    let webkit = dir.path().join("Library").join("WebKit");
+    let list = targets(
+        Some(&dir.path().join("config")),
+        Some(&dir.path().join("Documents").join("Journal")),
+        Some(&webkit),
+    );
+    assert_eq!(list.len(), 4);
+    assert_eq!(list[3], webkit);
+    assert_eq!(
+        targets(Some(&webkit), None, Some(&webkit)).len(),
+        2,
+        "webkit seul + backups, sans doublon"
+    );
+    let fake = Fake::new(Ok(4));
+    assert_eq!(apply(&list, &fake), Ok(4));
+    assert!(
+        webkit.is_dir(),
+        "dossier créé au besoin pour que l'indicateur existe avant WebKit"
+    );
+    assert_eq!(fake.seen.lock().unwrap().len(), 4);
+    assert_eq!(apply(&list, &Fake::new(Ok(3))), Err("partial"));
+}
+
+#[test]
+fn data_0311_launch_derives_the_webkit_folder_from_the_config_dir_and_excludes_it() {
+    let source = include_str!("../../src/backup_exclusion.rs");
+    let launch = &source[source
+        .find("pub fn exclude_on_launch(")
+        .expect("exclude_on_launch")..];
+    assert!(
+        launch.contains("config_dir.and_then(webkit_dir)"),
+        "{launch}"
+    );
+    assert!(
+        launch.contains("targets(config_dir, journal_dir, webkit.as_deref())"),
+        "{launch}"
+    );
+    // Une exclusion de plus par appel : le plugin Swift en accepte jusqu'à huit.
+    assert!(SWIFT.contains("private let maxExcludedFolders = 8"));
 }

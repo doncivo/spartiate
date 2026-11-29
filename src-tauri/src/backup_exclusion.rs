@@ -3,7 +3,7 @@
 //!
 //! Au démarrage de l'iPhone (`ios_setup::setup`), après l'ouverture du journal et AVANT l'enregistrement du plugin SQL : le dossier de la
 //! base (`app_config_dir`, photos comprises dans `progress_photo_file`), celui des sauvegardes locales (`backups/`) et celui du journal
-//! (`Documents/Journal`, qui reste visible dans Fichiers) sont créés au besoin, puis exclus de la sauvegarde par le plugin Swift `ct-files`
+//! (`Documents/Journal`, qui reste visible dans Fichiers) et le stockage de la WebView (`Library/WebKit`, brouillon du suivi GPS, DATA-0311, D-914) sont créés au besoin, puis exclus de la sauvegarde par le plugin Swift `ct-files`
 //! (`excludeFromBackup`, `URLResourceValues.isExcludedFromBackup`, relu après écriture). Posé à chaque démarrage (idempotent).
 //!
 //! Jamais bloquant : délai de 5 s, un échec (code seulement, jamais un chemin) est inscrit au journal (`backup-exclusion` / code) et gardé
@@ -50,8 +50,22 @@ fn set_status(value: Option<&'static str>) {
         .unwrap_or_else(std::sync::PoisonError::into_inner) = value;
 }
 
-/// Dossiers à exclure : base, sauvegardes locales, journal (sans doublon, ordre stable).
-pub fn targets(config_dir: Option<&Path>, journal_dir: Option<&Path>) -> Vec<PathBuf> {
+/// Stockage local de la WebView (`Library/WebKit`, DATA-0311, C-067, D-914 : il porte le brouillon du suivi GPS) : le dossier `WebKit` du
+/// premier parent nommé `Library` du dossier de configuration (`Library/Application Support/<identifiant>` sur l'iPhone). `None` sans
+/// parent `Library` (PC, tests) : jamais un chemin deviné.
+pub fn webkit_dir(config_dir: &Path) -> Option<PathBuf> {
+    config_dir
+        .ancestors()
+        .find(|dir| dir.file_name().is_some_and(|name| name == "Library"))
+        .map(|library| library.join("WebKit"))
+}
+
+/// Dossiers à exclure : base, sauvegardes locales, journal, stockage de la WebView (sans doublon, ordre stable).
+pub fn targets(
+    config_dir: Option<&Path>,
+    journal_dir: Option<&Path>,
+    webkit_dir: Option<&Path>,
+) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let mut push = |path: PathBuf| {
         if !out.contains(&path) {
@@ -64,6 +78,9 @@ pub fn targets(config_dir: Option<&Path>, journal_dir: Option<&Path>) -> Vec<Pat
     }
     if let Some(journal) = journal_dir {
         push(journal.to_path_buf());
+    }
+    if let Some(webkit) = webkit_dir {
+        push(webkit.to_path_buf());
     }
     out
 }
@@ -156,7 +173,8 @@ impl ExclusionTransport for PluginTransport {
 #[cfg(target_os = "ios")]
 pub fn exclude_on_launch(app: &tauri::App, config_dir: Option<&Path>, journal_dir: Option<&Path>) {
     use tauri::Manager;
-    let targets = targets(config_dir, journal_dir);
+    let webkit = config_dir.and_then(webkit_dir);
+    let targets = targets(config_dir, journal_dir, webkit.as_deref());
     match app.try_state::<tauri_plugin_ct_files::CtFiles<tauri::Wry>>() {
         Some(plugin) => run(&targets, &PluginTransport(plugin.inner().clone())),
         None => {

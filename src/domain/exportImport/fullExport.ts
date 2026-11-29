@@ -11,9 +11,10 @@
  * français), fin de ligne CRLF, guillemets doublés, cellule vide = NULL, dates ISO 8601, nombres avec point décimal et sans notation scientifique.
  */
 
-import { canonicalDataJson, ARCHIVE_EXTRA_COLUMNS, TRAINING_EXPORT_TABLES, trainingRows, trainingTable, trainingColumns, type ExportData, type TrainingTable, type TrainingValue, type Manifest, EXPORT_APP, exportArchiveFileName, manifestJson } from './archive';
+import { byId, canonicalDataJson, ARCHIVE_EXTRA_COLUMNS, TRAINING_EXPORT_TABLES, trainingRows, trainingTable, trainingColumns, type ExportData, type TrainingTable, type TrainingValue, type Manifest, EXPORT_APP, exportArchiveFileName, manifestJson } from './archive';
 import { MEASUREMENT_UNITS, measurementUnit } from '../bodyProgress/measurements';
 import { sha256Hex } from './sha256';
+import { compactEngineConfigs } from './engineConfigs';
 import { buildZip, type ZipEntry } from './zip';
 
 /** Version du format de l'archive complète (distincte de la version du schéma). */
@@ -221,7 +222,14 @@ function rowsOf(table: FullExportTableName, data: ExportData): (string | number 
       if (table === 'measurement' && name === MEASUREMENT_UNIT_COLUMN) return typeof r.values.kind === 'string' ? measurementUnit(r.values.kind) : null;
       return (r.values[name] ?? null) as TrainingValue;
     };
-    rows = trainingRows(data, table).map((r) => columns.map((name) => cell(r, name)));
+    let source = trainingRows(data, table);
+    if (table === 'recommendation_decision') {
+      // DATA-0311 (D-913) : même référence que `data.json` ; la configuration du moteur est dans `csv/engine_config.csv`.
+      const sorted = [...source].sort(byId);
+      const { values } = compactEngineConfigs(sorted.map((r) => (typeof r.values['prescription'] === 'string' ? r.values['prescription'] : '')));
+      source = sorted.map((r, i) => (typeof r.values['prescription'] === 'string' ? { ...r, values: { ...r.values, prescription: values[i] ?? '' } } : r));
+    }
+    rows = source.map((r) => columns.map((name) => cell(r, name)));
   }
   return rows.sort(byKey);
 }
@@ -255,6 +263,15 @@ export function buildFullExport(data: ExportData, options: { readonly date: stri
     files.push({ file, table, rows: rows.length });
     described.push({ file, table, rows: rows.length, columns: columns.map((c) => ({ name: c.name, type: c.type, unit: c.unit })) });
   }
+  // DATA-0311 : table de référence des configurations du moteur (jamais écrite s'il n'y en a pas).
+  const decisions = [...trainingRows(data, 'recommendation_decision')].sort(byId);
+  const { configs } = compactEngineConfigs(decisions.map((r) => (typeof r.values['prescription'] === 'string' ? r.values['prescription'] : '')));
+  const references: { file: string; usedBy: string; columns: { name: string; type: string; unit: string | null }[]; rows: number }[] = [];
+  if (configs.length > 0) {
+    const file = 'csv/engine_config.csv';
+    csv.push({ name: file, data: encode(csvText(['ref', 'config'], configs.map((c, i) => [String(i), c]))) });
+    references.push({ file, usedBy: 'recommendation_decision.prescription', columns: [{ name: 'ref', type: 'int', unit: null }, { name: 'config', type: 'json', unit: null }], rows: configs.length });
+  }
   const content = {
     format: FULL_EXPORT_FORMAT,
     app: EXPORT_APP,
@@ -263,6 +280,7 @@ export function buildFullExport(data: ExportData, options: { readonly date: stri
     date: options.date,
     csv: { encoding: 'utf-8', bom: true, separator: CSV_SEPARATOR, eol: 'CRLF', quote: '"', nullCell: '' },
     files: described,
+    ...(references.length > 0 ? { references } : {}),
     measurementUnits: { ...MEASUREMENT_UNITS },
     excluded: [...FULL_EXPORT_EXCLUDED],
   };

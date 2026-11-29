@@ -36,7 +36,7 @@ struct ExcludeArgs: Decodable {
   let paths: [String]
 }
 
-/// Dossiers par appel de `excludeFromBackup` (base, sauvegardes, journal : 3 aujourd'hui).
+/// Dossiers par appel de `excludeFromBackup` (base, sauvegardes, journal, stockage de la WebView : 4 aujourd'hui).
 private let maxExcludedFolders = 8
 
 /// Types attendus par extension (mêmes valeurs que `mime_for` de src-tauri/src/export_common.rs).

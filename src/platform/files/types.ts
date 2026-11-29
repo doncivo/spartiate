@@ -53,10 +53,10 @@ export interface PickedText {
 export const DEFAULT_PICK_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
- * Taille maximale d'une archive d'export choisie pour l'import (24 Mio, FIX-EXPORT C-136) : la même que `IMPORT_ZIP_LIMITS.maxBytes` (limite de lecture
+ * Taille maximale d'une archive d'export choisie pour l'import (48 Mio : 24 Mio en FIX-EXPORT C-136, relevé par l'ADR 0019, DATA-0311) : la même que `IMPORT_ZIP_LIMITS.maxBytes` (limite de lecture
  * de l'archive, `archive.ts`) et que `MAX_IMPORT_BYTES` de `src-tauri/src/import.rs` (test par lecture du source). Une archive d'export n'est pas compressée.
  */
-export const DEFAULT_PICK_ARCHIVE_MAX_BYTES = 24 * 1024 * 1024;
+export const DEFAULT_PICK_ARCHIVE_MAX_BYTES = 48 * 1024 * 1024;
 
 export interface PickedBytes {
   readonly name: string;
