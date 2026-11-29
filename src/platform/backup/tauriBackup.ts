@@ -19,7 +19,6 @@ export interface RawBackupEntry {
   readonly stamp: string;
   readonly size: number;
   readonly modifiedMs: number;
-  readonly tasks: number | null;
   readonly schemaVersion: number | null;
   /** Y-TECH-04 (partie C) : `deviceId`, `platform`, `epoch` de la sauvegarde, `null` si absents ou illisibles (Rust ne calcule aucun nom). */
   readonly deviceId?: string | null;

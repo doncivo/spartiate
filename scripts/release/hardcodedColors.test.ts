@@ -8,15 +8,8 @@ import { describe, expect, it } from 'vitest';
  * la liste ne peut que se réduire.
  */
 const root = resolve(import.meta.dirname, '..', '..');
-const ALLOWED: Readonly<Record<string, string>> = {
-  // Écran « Associer au PC » de l'iPhone : jetons LOCAUX de la maquette Appairage.html (fond et textes propres à l'appairage, mêmes valeurs
-  // dans les deux thèmes), déclarés une fois par variante en propriétés personnalisées, jamais en dur dans les règles.
-  'src/features/sync/IosPairingScreen.css': 'jetons locaux de la maquette Appairage.html',
-  // Fenêtre d'appairage du PC (pairing.html) : document séparé qui ne charge pas tokens.css ; le QR code doit rester noir sur blanc pour
-  // être lu par l'appareil photo, quel que soit le thème.
-  'src/features/sync/pairing-window/pairing.css': 'fenêtre séparée, QR noir sur blanc',
-  'src/features/sync/pairing-window/PairingView.tsx': 'QR code noir sur blanc (lisibilité du scan)',
-};
+// DATA-0311b (C-134, D-978) : plus aucune exception ; l'appairage (iPhone et fenêtre du PC) passe par les jetons `--ct-pair-*` de tokens.css.
+const ALLOWED: Readonly<Record<string, string>> = {};
 
 function files(dir: string): string[] {
   const out: string[] = [];

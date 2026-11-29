@@ -86,6 +86,9 @@ const DECORATIFS: Readonly<Record<string, string>> = {
   '--ct-focus-arc-paused': 'arc de progression en pause ; le texte « En pause » porte l’état',
   '--ct-focus-border': 'bordure des boutons de l’écran Focus ; leur libellé porte l’information',
   '--ct-ios-pair-line': 'filet de l’écran d’appairage iPhone',
+  '--ct-pair-scan-line': 'valeur fixe du filet de l’écran d’appairage iPhone (alias --ct-ios-pair-line, C-134)',
+  '--ct-pair-scan-veil': 'voile de l’écran de scan iPhone autour du cadre de visée ; aucune information portée (C-134)',
+  '--ct-pair-print-ink': 'encre noire de la feuille imprimée de la clé de secours ; le papier blanc ne suit pas le thème (C-134)',
   '--ct-swipe-shadow': 'ombre portée des actions de geste',
   '--ct-scrim': 'voile derrière les fenêtres modales (FIX-0272) ; aucune information portée',
   '--ct-shadow-strong': 'ombre portée (FIX-0272)',
@@ -147,6 +150,8 @@ const TOKEN_RELATIONS: readonly (readonly [fg: string, bg: string, min: number])
   ['--ct-ios-pair-muted', '--ct-ios-pair-panel', 4.5],
   ['--ct-ios-pair-accent', '--ct-ios-pair-bg', 4.5],
   ['--ct-ios-pair-done', '--ct-ios-pair-bg', 4.5],
+  // C-134 : modules et texte d’attente du QR du PC sur son fond blanc fixe (jetons de tokens.css).
+  ['--ct-pair-qr-ink', '--ct-pair-qr-surface', 4.5],
   ['--ct-color-tab-active-bg', '--ct-color-pill-all', 4.5],
   ['--ct-color-tab-text', '--ct-color-tab-tasks', 4.5],
   ['--ct-color-tab-text', '--ct-color-tab-week', 4.5],

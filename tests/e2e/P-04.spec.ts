@@ -10,9 +10,9 @@ import { openPlusEntry, settingsSectionHeading } from './helpers/settings';
  * (src-tauri/tests/desktop/restore.rs). Exécuté sur `pc` et `iphone`.
  */
 const OLDER: FakeVersion[] = [
-  { name: 'spartiate-daily-20261003.db', kind: 'daily', stamp: '20261003', size: 2_411_725, at: '2026-10-03T03:12:00', tasks: 48 },
-  { name: 'spartiate-daily-20261004.db', kind: 'daily', stamp: '20261004', size: 40_960, at: '2026-10-04T21:40:00', tasks: 1 },
-  { name: 'spartiate-pre-migration-v0013-to-v0014-20261001T080000Z.db', kind: 'pre-migration', stamp: '20261001T080000Z', size: 30_720, at: '2026-10-01T10:00:00', tasks: null },
+  { name: 'spartiate-daily-20261003.db', kind: 'daily', stamp: '20261003', size: 2_411_725, at: '2026-10-03T03:12:00' },
+  { name: 'spartiate-daily-20261004.db', kind: 'daily', stamp: '20261004', size: 40_960, at: '2026-10-04T21:40:00' },
+  { name: 'spartiate-pre-migration-v0013-to-v0014-20261001T080000Z.db', kind: 'pre-migration', stamp: '20261001T080000Z', size: 30_720, at: '2026-10-01T10:00:00' },
 ];
 
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name, exact: true });
@@ -44,7 +44,7 @@ test.describe('P-04 — sauvegarde et restauration', () => {
   });
 
   test('critère 1 : la sauvegarde du jour existante n’est pas recréée', async ({ page }) => {
-    await openSettings(page, [...OLDER, { name: 'spartiate-daily-20261005.db', kind: 'daily', stamp: '20261005', size: 1000, at: '2026-10-05T03:12:00', tasks: 3 }]);
+    await openSettings(page, [...OLDER, { name: 'spartiate-daily-20261005.db', kind: 'daily', stamp: '20261005', size: 1000, at: '2026-10-05T03:12:00' }]);
     await expect(page.getByTestId('backup-summary')).toHaveText('Aujourd’hui 03:12 · 3 versions');
     expect((await backupState(page)).dailyCalls).toEqual([]);
   });

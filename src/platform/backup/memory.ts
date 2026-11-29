@@ -78,7 +78,7 @@ export function createMemoryBackup(options: MemoryBackupOptions = {}): MemoryBac
       const index = versions.findIndex((version) => version.name === name);
       if (index >= 0 && !request.replace) return Promise.resolve({ created: false });
       const previous = index >= 0 ? versions[index] : undefined;
-      const entry: BackupVersion = { name, kind: 'daily', stamp: request.day, size: previous?.size ?? 20_480, modifiedMs: now(), tasks: previous?.tasks ?? 0, schemaVersion: previous?.schemaVersion ?? 14 };
+      const entry: BackupVersion = { name, kind: 'daily', stamp: request.day, size: previous?.size ?? 20_480, modifiedMs: now(), schemaVersion: previous?.schemaVersion ?? 14 };
       if (index >= 0) versions.splice(index, 1, entry);
       else versions.push(entry);
       // 14 quotidiennes au plus, comme Rust.

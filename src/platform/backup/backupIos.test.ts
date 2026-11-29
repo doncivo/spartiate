@@ -92,7 +92,7 @@ describe('P-04-iOS : service de sauvegarde de l’iPhone', () => {
   });
 
   it('faux en mémoire : la mise au calme précède la restauration ; marqueur programmable', async () => {
-    const service = createMemoryBackup({ versions: [{ name: 'a.db', kind: 'daily', stamp: '20261007', size: 1, modifiedMs: 1, tasks: 1, schemaVersion: 17 }] });
+    const service = createMemoryBackup({ versions: [{ name: 'a.db', kind: 'daily', stamp: '20261007', size: 1, modifiedMs: 1, schemaVersion: 17 }] });
     service.markerNext({ marker: 'failed', markerCode: 'io' });
     const order: string[] = [];
     const result = await service.restore({ name: 'a.db', stamp: 's' }, { prepare: () => Promise.resolve(void order.push('quiesce')) });

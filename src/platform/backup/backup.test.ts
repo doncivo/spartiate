@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BackupError, createMemoryBackup, createTauriBackup, createUnavailableBackup, reasonOf, type BackupVersion, type TauriBackupApi } from './index';
 
-const version = (name: string, extra: Partial<BackupVersion> = {}): BackupVersion => ({ name, kind: 'daily', stamp: '20261003', size: 4096, modifiedMs: 1, tasks: 3, schemaVersion: 14, ...extra });
+const version = (name: string, extra: Partial<BackupVersion> = {}): BackupVersion => ({ name, kind: 'daily', stamp: '20261003', size: 4096, modifiedMs: 1, schemaVersion: 14, ...extra });
 
 function makeApi(overrides: Partial<TauriBackupApi> = {}): TauriBackupApi {
   return {
@@ -159,5 +159,12 @@ describe('Faux en mémoire et service indisponible', () => {
     const service = createUnavailableBackup();
     expect(service.available()).toBe(false);
     await expect(service.list()).rejects.toMatchObject({ reason: 'unavailable' });
+  });
+
+  it("C-150 : une version ne porte plus de compte de tâches (table absente de Spartiate), service mémoire compris", async () => {
+    const service = createMemoryBackup();
+    await service.createDaily({ day: "20261016", replace: false });
+    const [entry] = (await service.list()).versions;
+    expect(entry && Object.keys(entry)).not.toContain("tasks");
   });
 });

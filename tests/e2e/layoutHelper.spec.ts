@@ -31,7 +31,7 @@ test.describe('expectFitsViewport : le contrôle de mise en page contrôle vraim
 
   test('un élément de 600 px dans une feuille fait échouer le contrôle', async ({ page }) => {
     // Feuille conservée : « Restaurer une sauvegarde » (P-04), versions simulées.
-    await installFakeBackups(page, [{ name: 'spartiate-daily-20261007.db', kind: 'daily', stamp: '20261007', size: 40_960, at: '2026-10-07T03:12:00', tasks: 4 }], { directory: null });
+    await installFakeBackups(page, [{ name: 'spartiate-daily-20261007.db', kind: 'daily', stamp: '20261007', size: 40_960, at: '2026-10-07T03:12:00' }], { directory: null });
     await openToday(page);
     await page.getByRole('navigation').getByRole('button', { name: 'Plus', exact: true }).tap();
     await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).tap();

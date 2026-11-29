@@ -70,8 +70,7 @@ function BackupWindow({ onClose, children }: { onClose: () => void; children: Re
 function VersionRow({ version, context, disabled, onChoose }: { version: BackupVersion; context: BackupLabelContext; disabled: boolean; onChoose: () => void }) {
   const when = formatBackupWhen(version.modifiedMs);
   const size = formatBackupSize(version.size);
-  const details =
-    version.tasks === null ? t('backup.versionDetailsUnknown', { size }) : version.tasks === 1 ? t('backup.versionDetailsOne', { size }) : t('backup.versionDetails', { size });
+  const details = t('backup.versionDetails', { size });
   const tag = version.kind === 'pre-migration' ? t('backup.kindPreMigration') : version.kind === 'pre-restore' ? t('backup.kindPreRestore') : null;
   const title = t('backup.versionLabel', { date: when.date, time: when.time });
   // Y-TECH-04 (partie C) : appareil, époque et « autre époque » ; rien quand le service ne fournit pas l'origine.

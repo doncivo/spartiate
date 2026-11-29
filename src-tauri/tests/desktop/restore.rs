@@ -284,10 +284,7 @@ fn p04_4_listing_gives_kind_size_task_count_and_ignores_other_files() {
         .iter()
         .find(|e| e.name == "spartiate-daily-20261004.db")
         .unwrap();
-    assert_eq!(
-        (daily.kind, daily.tasks, daily.schema_version),
-        ("daily", Some(4), Some(4))
-    );
+    assert_eq!((daily.kind, daily.schema_version), ("daily", Some(4)));
     assert!(daily.size > 0 && daily.modified_ms > 0);
     let migration = entries.iter().find(|e| e.kind == "pre-migration").unwrap();
     assert_eq!(migration.stamp, "20261001T080000Z");
@@ -296,8 +293,7 @@ fn p04_4_listing_gives_kind_size_task_count_and_ignores_other_files() {
         .find(|e| e.name == "spartiate-daily-20261003.db")
         .unwrap();
     assert_eq!(
-        (broken.tasks, broken.schema_version),
-        (None, None),
+        broken.schema_version, None,
         "illisible : sans compteur, listé quand même"
     );
     assert!(

@@ -12,7 +12,6 @@ export interface FakeVersion {
   readonly size: number;
   /** ISO local sans fuseau ou avec fuseau ; converti en ms dans la page. */
   readonly at: string;
-  readonly tasks: number | null;
   readonly schemaVersion?: number;
 }
 
@@ -71,7 +70,7 @@ export async function installFakeBackups(page: Page, versions: readonly FakeVers
           const name = `spartiate-daily-${request.day}.db`;
           const index = state.versions.findIndex((v) => v.name === name);
           if (index >= 0 && !request.replace) return { created: false };
-          const entry = { name, kind: 'daily' as const, stamp: request.day, size: 20_480, modifiedMs: Date.now(), tasks: 0, schemaVersion: 14 };
+          const entry = { name, kind: 'daily' as const, stamp: request.day, size: 20_480, modifiedMs: Date.now(), schemaVersion: 14 };
           if (index >= 0) state.versions.splice(index, 1, entry);
           else state.versions.push(entry);
           return { created: true };
