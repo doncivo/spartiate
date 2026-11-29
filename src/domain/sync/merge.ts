@@ -15,7 +15,7 @@
  */
 
 import type { DeviceId, Hlc } from '../types';
-import type { SyncField, SyncValue } from './format';
+import { isStrictHlc, type SyncField, type SyncValue } from './format';
 import { hlcDevice } from './parse';
 
 /**
@@ -75,6 +75,44 @@ const side = (value: SyncValue, hlc: Hlc): ConflictSide => ({ value, hlc, device
  * ce module est du départ, le domaine du matériel ne l'est pas.
  */
 export const OLDER_INVENTORY_GUARD = { table: 'equipment_profile', field: 'inventory', sinceSv: 25, legacyMax: 64 } as const;
+
+/**
+ * SYNC-0312 (BL-189 trou 1 ; ADR 0011 avenant 41 et arbitrage, D-999) : écritures d'inventaire faites au schéma < 25 et encore en file à la mise à
+ * jour, marquées une seule fois par le crochet de démarrage (`sync_meta`, table technique jamais publiée) : ligne → hlc de l'horloge du champ à cet
+ * instant. Le publieur les envoie au `sv` `OLDER_INVENTORY_WRITE_SV` (schéma de l'écriture) tant que l'horloge porte encore ce hlc.
+ */
+export const OLDER_INVENTORY_WRITES_META = 'olderInventoryWrites';
+/** Schéma annoncé pour une écriture marquée : le dernier sans listes longues (24). */
+export const OLDER_INVENTORY_WRITE_SV = OLDER_INVENTORY_GUARD.sinceSv - 1;
+
+export interface OlderInventoryWrites {
+  readonly sv: number;
+  readonly rows: Readonly<Record<string, Hlc>>;
+}
+
+/**
+ * Marque lue de `sync_meta` ; null si absente ; `'invalid'` si mal formée, hlc compris (relecture de code : jamais écartée en silence ; le
+ * publieur la signale et l'efface, rien n'est alors publié au 24 : repli D-816).
+ */
+export function parseOlderInventoryWrites(text: string | null): OlderInventoryWrites | 'invalid' | null {
+  if (text === null) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return 'invalid';
+  }
+  if (typeof value !== 'object' || value === null) return 'invalid';
+  const { sv, rows } = value as { sv?: unknown; rows?: unknown };
+  if (!Number.isSafeInteger(sv) || (sv as number) < 1 || (sv as number) >= OLDER_INVENTORY_GUARD.sinceSv) return 'invalid';
+  if (typeof rows !== 'object' || rows === null || Array.isArray(rows)) return 'invalid';
+  const out: Record<string, Hlc> = {};
+  for (const [id, hlc] of Object.entries(rows)) {
+    if (!isStrictHlc(hlc)) return 'invalid';
+    out[id] = hlc;
+  }
+  return { sv: sv as number, rows: out };
+}
 
 /** Une liste d'identifiants de l'inventaire stocké dépasse-t-elle l'ancienne borne de lecture (doublons comptés une fois) ? */
 function exceedsLegacyInventory(value: SyncValue): boolean {

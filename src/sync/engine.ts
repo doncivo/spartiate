@@ -16,7 +16,7 @@ import { finishResumeTx, isJoining, joinFromSnapshot, triedTracker } from './joi
 import { evaluateForget, finishRejoin, FORGET_META, forgetKnownDevices, forgetPublishPending, readForgetStatus, readLimit, rejoinPending, runForgetDeletions, setSnapshotWait, type ForgetView } from './forget';
 import { pickEligible, readSnapshotEnd, snapshotCandidates, type ForgetCoverage } from './eligible';
 import { addOwnStateMark, decideSegmentGap, type ResumeTried, type SnapshotRef, coversForgotten, eligibleSnapshot, purgeExplainsMissingSegment, forgetGaps, type OwnStateMark, forgetOrder, forgottenDeleteCheck, publishedEpochs, snapshotInEpoch, withoutStaleAcks, type SnapshotEndRead } from '../domain/sync/retention';
-import { publishOutbox, readInflight } from './publisher';
+import { publishOutbox, readInflight, retireOlderWrites } from './publisher';
 import type { LocalBound } from '../domain/sync/firstPublication';
 import { storedDeviceStatuses } from './deviceStatus';
 import type { SyncLogger } from './log';
@@ -1069,6 +1069,9 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
         }
         head = result.head;
         publishError ??= result.error;
+      } else {
+        // SYNC-0312 (relecture sync-icloud R1) : file vide : marque des écritures du 24 déjà publiées retirée quand même.
+        await retireOlderWrites(deps, currentEpoch, head);
       }
       await repos.sync.saveState(self, { epoch: currentEpoch, cursorSegment: head.segment, cursorRecord: head.record, ackHlc: head.hlc, headSegment: head.segment, headRecord: head.record, headHlc: head.hlc });
     } else {

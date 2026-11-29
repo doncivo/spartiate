@@ -427,6 +427,35 @@ export async function buildSyncVectors(rustSealed: SyncVectors['rustSealed'] = [
       },
       full: true,
     },
+    // SYNC-0312 (D-999, ADR 0011 avenant 41 et arbitrage) : écriture d'inventaire faite au schéma 24, publiée après la mise à jour de son appareil
+    // dans un enregistrement au `sv` 24 (ligne et enregistrement), inventaire seul, base effacée (D-816) ; lu par Vitest et cargo test.
+    {
+      name: 'journal-ops-older-inventory',
+      place: journal(14, 0),
+      sm: 1,
+      sv: 24,
+      plaintext: {
+        json: JSON.stringify({
+          k: 'ops',
+          sv: 24,
+          ops: [
+            {
+              t: 'equipment_profile',
+              id: '5c1d0e2f-0000-4000-8000-00000000c312',
+              at: '2026-11-29T08:00:00.000Z',
+              f: {
+                inventory: [
+                  JSON.stringify({ available: ['weighted-vest'], forced: [], forbidden: [], dumbbellMaxKg: null, kettlebellsKg: [], platesKg: [], machineIds: [] }),
+                  '001795000000000-0000-3f2b8c1e-5a7d-4e9b-9c2a-1b2c3d4e5f60',
+                  null,
+                ],
+              },
+            },
+          ],
+        }),
+      },
+      full: true,
+    },
   ];
   const records: RecordVector[] = [];
   for (const [i, spec] of specs.entries()) {

@@ -2,6 +2,10 @@ import type { ExportedRow, OutboxEntry, PublishedEntry, Repositories } from '../
 import { MAX_APPEND_CALL_BYTES, MAX_FILE_NUMBER, MAX_RECORD_PLAINTEXT_BYTES, SYNC_FORMAT_MAJOR, encryptedLineBytes, utf8Bytes, type DeviceAck, type EpochId, type SyncField, type SyncOp } from '../domain/sync/format';
 import { hlcDevice, journalEnvelopeBytes, journalRecordToText, opTextBytes } from '../domain/sync/parse';
 import type { SyncCatalogue, SyncTable } from '../domain/sync/syncTables';
+import { OLDER_INVENTORY_GUARD, OLDER_INVENTORY_WRITES_META, parseOlderInventoryWrites, type OlderInventoryWrites } from '../domain/sync/merge';
+// Clé de la republication faite par la façade des dépôts (égale à `SCHEMA_REPUBLISHED_META` de `olderWriter.ts`, égalité testée) : `olderWriter.ts`
+// est chargé à la demande, l'importer ici le mettrait dans le bundle de départ.
+import { SCHEMA_REPUBLISHED_KEY } from '../db/repositories';
 import type { DeviceId, Hlc } from '../domain/types';
 import type { PublishRotation } from '../domain/sync/publishRotation';
 import { syncErrorCodeOf } from '../platform/sync/types';
@@ -97,6 +101,11 @@ export interface PendingOp {
   readonly op: SyncOp;
   readonly hlc: Hlc;
   readonly rank: number;
+  /**
+   * SYNC-0312 (D-999, ADR 0011 avenant 41 et arbitrage) : `sv` de l'écriture quand il diffère du schéma courant (écriture d'inventaire du 24
+   * marquée au démarrage) ; absent : schéma courant. Toujours seule dans son groupe de même hlc.
+   */
+  readonly sv?: number;
 }
 
 export interface Materialized {
@@ -140,8 +149,12 @@ export async function materializeOutbox(
   reserved: readonly Hlc[] = [],
   slicer: Slicer = NO_SLICING,
   bounds: MaterializeBounds | null = null,
+  older: OlderInventoryWrites | null = null,
 ): Promise<Materialized> {
   let nextReserved = 0;
+  /** SYNC-0312 : hlc marqué de l'écriture d'inventaire du 24 de cette ligne, si l'horloge du champ le porte encore. */
+  const olderHlc = (t: SyncTable, id: string, clock: { readonly hlc: Hlc } | undefined): { readonly hlc: Hlc; readonly sv: number } | null =>
+    older !== null && t.name === OLDER_INVENTORY_GUARD.table && clock !== undefined && older.rows[id] === clock.hlc ? { hlc: clock.hlc, sv: older.sv } : null;
   const outbox = await readOutboxPaged(repos, limit, slicer, bounds?.maxSeq);
   /** Écrit après la coupure : publié au cycle suivant. */
   const late = (hlc: Hlc): boolean => bounds !== null && hlc > bounds.cut;
@@ -198,6 +211,13 @@ export async function materializeOutbox(
         nextReserved += 1;
         const key = rank !== undefined && rank > max ? rank : max;
         for (const entry of rowEntries) entries.push({ entry, hlc: key });
+        // SYNC-0312 (D-999) : ligne entière de la republication sur une ligne dont l'écriture d'inventaire du 24 attend encore : la ligne part
+        // entière au schéma courant, précédée de l'inventaire seul au `sv` de l'écriture, à son hlc (même champ deux fois au même hlc : idempotent).
+        const marked = olderHlc(t, id, rowClocks.get(OLDER_INVENTORY_GUARD.field));
+        const field = f.get(OLDER_INVENTORY_GUARD.field);
+        if (marked !== null && field && marked.hlc !== key && hlcDevice(marked.hlc) === self && (publishedMax === null || marked.hlc > publishedMax)) {
+          ops.push({ op: { t: t.name, id, at: row.updatedAt, f: new Map([[OLDER_INVENTORY_GUARD.field, field]]) }, hlc: marked.hlc, rank: catalogue.rank(t.name), sv: marked.sv });
+        }
         ops.push({ op: { t: t.name, id, at: row.updatedAt, f }, hlc: key, rank: catalogue.rank(t.name) });
         continue;
       }
@@ -225,15 +245,42 @@ export async function materializeOutbox(
         if (hlc !== undefined) entries.push({ entry, hlc });
         else if (!deferredEntries.has(entry)) stale.push(entry);
       }
+      const marked = olderHlc(t, id, rowClocks.get(OLDER_INVENTORY_GUARD.field));
       for (const [hlc, fields] of byHlc) {
         // Ordre du catalogue à l'intérieur d'une opération (texte stable).
         const ordered = new Map(t.columns.filter((c) => fields.has(c.name)).map((c) => [c.name, fields.get(c.name) as SyncField]));
-        ops.push({ op: { t: t.name, id, at: row.updatedAt, f: ordered }, hlc, rank: catalogue.rank(t.name) });
+        // SYNC-0312 (D-999) : l'opération qui porte l'écriture d'inventaire du 24 part au `sv` de l'écriture (champs écrits avec elle compris).
+        const olderSv = marked?.hlc === hlc && fields.has(OLDER_INVENTORY_GUARD.field) ? marked.sv : undefined;
+        ops.push({ op: { t: t.name, id, at: row.updatedAt, f: ordered }, hlc, rank: catalogue.rank(t.name), ...(olderSv !== undefined ? { sv: olderSv } : {}) });
       }
     }
   }
   ops.sort((a, b) => (a.hlc !== b.hlc ? (a.hlc < b.hlc ? -1 : 1) : a.rank - b.rank || (a.op.id < b.op.id ? -1 : a.op.id > b.op.id ? 1 : 0)));
-  return { ops, entries, stale };
+  return { ops: soleOlderOps(ops), entries, stale };
+}
+
+/**
+ * SYNC-0312 (D-999) : un groupe de même hlc part dans un seul appel, donc à un seul `sv` ; une opération au `sv` de l'écriture qui partage son hlc
+ * avec une autre repart au schéma courant (repli D-816 : écart inscrit chez l'appareil à jour, restaurable).
+ */
+export function soleOlderOps(ops: readonly PendingOp[]): PendingOp[] {
+  return ops.map((pending, i) => {
+    if (pending.sv === undefined) return pending;
+    const shared = ops[i - 1]?.hlc === pending.hlc || ops[i + 1]?.hlc === pending.hlc;
+    return shared ? { op: pending.op, hlc: pending.hlc, rank: pending.rank } : pending;
+  });
+}
+
+/** SYNC-0312 (D-999) : suites consécutives d'opérations de même `sv` (ordre des hlc gardé) ; un appel d'ajout ne porte qu'un `sv`. */
+export function splitBySv(ops: readonly PendingOp[], sv: number): { sv: number; ops: PendingOp[] }[] {
+  const runs: { sv: number; ops: PendingOp[] }[] = [];
+  for (const pending of ops) {
+    const runSv = pending.sv ?? sv;
+    const last = runs.at(-1);
+    if (last && last.sv === runSv) last.ops.push(pending);
+    else runs.push({ sv: runSv, ops: [pending] });
+  }
+  return runs;
 }
 
 export interface BuiltRecord {
@@ -420,30 +467,47 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
   // Coupure : dernier hlc réservé, puis dernier numéro de la file. La lecture se fait ensuite par instructions courtes, hors
   // transaction : l'interface lit et écrit pendant la mise en forme ; ce qu'elle écrit part au cycle suivant (voir MaterializeBounds).
   const bounds: MaterializeBounds = { cut: reserved.at(-1) as Hlc, maxSeq: await data.repos.sync.maxOutboxSeq() };
-  const material = await materializeOutbox(data.repos, deps.catalogue, deviceId, head.epoch === epoch ? head.hlc : null, undefined, reserved, slicer, bounds);
+  const olderRead = parseOlderInventoryWrites(await data.repos.sync.getMeta(OLDER_INVENTORY_WRITES_META));
+  // Relecture de code (aucune défaillance silencieuse) : marque illisible signalée (sans contenu) et effacée ; rien n'est perdu (repli D-816 :
+  // base effacée au démarrage, écart inscrit chez l'appareil à jour, restaurable).
+  if (olderRead === 'invalid') {
+    logger.log('older-inventory-mark-invalid', {});
+    await data.repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, null);
+  }
+  const older = olderRead === 'invalid' ? null : olderRead;
+  const material = await materializeOutbox(data.repos, deps.catalogue, deviceId, head.epoch === epoch ? head.hlc : null, undefined, reserved, slicer, bounds, older);
   // Entrées lues sans rien à publier : retirées par numéro (une écriture faite depuis la lecture a un nouveau numéro et reste).
   if (material.stale.length > 0) await data.transaction((repos) => repos.sync.dropOutbox(material.stale));
-  if (material.ops.length === 0) return { published: 0, head, error: null };
+  if (material.ops.length === 0) {
+    // Relecture sync-icloud R1 : marque laissée par un arrêt après la publication : retirée aussi quand il n'y a rien à publier.
+    await retireOlderWrites(deps, epoch, head);
+    return { published: 0, head, error: null };
+  }
   const tablesOut = [...new Set(material.ops.map((pending) => pending.op.t))].sort();
   // TRI-06 : une opération trop grosse n'est jamais publiée : compteur persistant (table seulement) et avertissement `publish-dropped`.
   const tooLarge = new Set<string>();
   let tooLargeCount = 0;
-  const records = await buildRecordsSliced(
-    material.ops,
-    sv,
-    (op) => {
-      tooLarge.add(op.t);
-      tooLargeCount += 1;
-      logger.log('publish-too-large', { table: op.t });
-    },
-    slicer,
-  );
   const refused = new Set<Hlc>();
-  const batches = batchRecords(records, (hlc) => {
-    refused.add(hlc);
-    tooLargeCount += 1;
-    logger.log('publish-too-large', { table: 'group' });
-  });
+  // SYNC-0312 (D-999) : un appel par suite de même `sv` (ordre des hlc gardé, `maxHlc` toujours croissant d'un appel à l'autre).
+  const batches: { sv: number; records: BuiltRecord[] }[] = [];
+  for (const run of splitBySv(material.ops, sv)) {
+    const records = await buildRecordsSliced(
+      run.ops,
+      run.sv,
+      (op) => {
+        tooLarge.add(op.t);
+        tooLargeCount += 1;
+        logger.log('publish-too-large', { table: op.t });
+      },
+      slicer,
+    );
+    const runBatches = batchRecords(records, (hlc) => {
+      refused.add(hlc);
+      tooLargeCount += 1;
+      logger.log('publish-too-large', { table: 'group' });
+    });
+    for (const batch of runBatches) batches.push({ sv: run.sv, records: batch });
+  }
   // Opération trop grosse pour un appel : refusée et journalisée, ses entrées sont retirées (par numéro) au lieu de bloquer la file.
   const refusedEntries = material.entries.filter((e) => refused.has(e.hlc)).map((e) => e.entry);
   // Le compteur est écrit avant le retrait : un arrêt entre les deux laisse l'avertissement, jamais une perte muette.
@@ -456,7 +520,7 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
   if (rotation !== null && rotation.segment >= current.segment) segment = rotation.segment;
   let expect = current.segment === 0 || segment !== current.segment ? 0 : current.record;
   let published = 0;
-  for (const batch of batches) {
+  for (const { sv: batchSv, records: batch } of batches) {
     const maxHlc = (batch.at(-1) as BuiltRecord).maxHlc;
     const done: PublishedEntry[] = [];
     while (pending.length > 0 && (pending[0] as { hlc: Hlc }).hlc <= maxHlc) {
@@ -473,7 +537,7 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
       let appended = false;
       try {
         await slicer.pause();
-        const result = await platform.appendJournal({ epoch, segment, expectRecords: expect, sv, maxHlc, records: batch.map((r) => r.text) });
+        const result = await platform.appendJournal({ epoch, segment, expectRecords: expect, sv: batchSv, maxHlc, records: batch.map((r) => r.text) });
         appended = true;
         current = { epoch, segment: result.head.segment, record: result.head.record, hlc: maxHlc, stateSeq: current.stateSeq };
         await slicer.pause();
@@ -543,7 +607,46 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
       }
     }
   }
+  await retireOlderWrites(deps, epoch, current);
   return { published, tables: tablesOut, head: current, error: null };
+}
+
+/**
+ * SYNC-0312 (D-999 ; relecture sync-icloud R1 et R2) : retrait de la marque des écritures du 24 publiées, après une publication, quand il n'y a rien
+ * à publier et quand la file est vide (moteur). Un échec n'est jamais celui du cycle (les ajouts ont réussi) : journalisé sans contenu, retenté au
+ * cycle suivant ; une marque restée ne fait rien repartir dans l'époque (hlc sous la tête).
+ */
+export async function retireOlderWrites(deps: SyncDeps, epoch: EpochId, head: DeviceAck): Promise<void> {
+  try {
+    const older = parseOlderInventoryWrites(await deps.data.repos.sync.getMeta(OLDER_INVENTORY_WRITES_META));
+    if (older === 'invalid') {
+      deps.logger.log('older-inventory-mark-invalid', {});
+      await deps.data.repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, null);
+    } else if (older !== null) {
+      await pruneOlderWrites(deps.data.repos, deps.catalogue, older, head.epoch === epoch ? head.hlc : null);
+    }
+  } catch {
+    deps.logger.log('older-inventory-mark-prune-failed', {});
+  }
+}
+
+/**
+ * SYNC-0312 (D-999) : marque des écritures du 24 retirée ligne par ligne quand l'écriture est publiée (hlc sous la tête), réécrite (horloge
+ * changée) ou disparue ; clé effacée quand il ne reste rien et que la republication du 25 est faite (le crochet de démarrage ne repasse plus).
+ */
+async function pruneOlderWrites(repos: Repositories, catalogue: SyncCatalogue, older: OlderInventoryWrites, head: Hlc | null): Promise<void> {
+  const t = catalogue.table(OLDER_INVENTORY_GUARD.table);
+  const ids = Object.keys(older.rows);
+  const rowsNow = t && ids.length > 0 ? await repos.sync.readRowsWithClocks(t, ids) : new Map<string, ExportedRow>();
+  const rows: Record<string, Hlc> = {};
+  for (const id of ids) {
+    const hlc = older.rows[id] as Hlc;
+    if (rowsNow.get(id)?.clocks.get(OLDER_INVENTORY_GUARD.field)?.hlc === hlc && (head === null || hlc > head)) rows[id] = hlc;
+  }
+  const left = Object.keys(rows).length;
+  const republished = Number((await repos.sync.getMeta(SCHEMA_REPUBLISHED_KEY)) ?? 0) || 0;
+  if (left === 0 && republished >= OLDER_INVENTORY_GUARD.sinceSv) await repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, null);
+  else if (left < ids.length) await repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, JSON.stringify({ sv: older.sv, rows }));
 }
 
 /** Lecture de la tête mémorisée et de l'intention d'ajout. */

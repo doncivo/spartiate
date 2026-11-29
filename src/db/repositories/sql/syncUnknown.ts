@@ -1,5 +1,5 @@
 import { decideReintegration, keptFieldsOf, REINTEGRATION_FAILURE_META, type ClockState, type ReintegrationDecision, type ReintegrationFailure, type StoredUnknown } from '../../../domain/sync/compat';
-import { OLDER_INVENTORY_GUARD } from '../../../domain/sync/merge';
+import { OLDER_INVENTORY_GUARD, OLDER_INVENTORY_WRITES_META, OLDER_INVENTORY_WRITE_SV } from '../../../domain/sync/merge';
 import type { SyncValue } from '../../../domain/sync/format';
 import { SYNC_CATALOGUE, type SyncTable } from '../../../domain/sync/syncTables';
 import type { Hlc, IsoDateTime } from '../../../domain/types';
@@ -225,7 +225,7 @@ export const SCHEMA_REPUBLISHED_KEY = 'schemaRepublished';
  * liste de plus de 64 identifiants, donc sans avoir vu la valeur reçue. Une réécriture faite ensuite au 25, tant que le champ attend en file,
  * garde cette base nulle (déclencheur `_au`) : l'appareil à jour inscrit l'écart et garde la valeur remplacée dans `conflict_log`. Au pire (écriture
  * légitime au 25 en file avant la première republication), un écart de trop, restaurable, jamais une perte. Une seule instruction (atomique),
- * rejouable. Renvoie le nombre de lignes.
+ * rejouable. Renvoie le nombre de lignes. SYNC-0312 : marque des écritures du 24 posée juste avant (une fois, D-999).
  */
 export async function unbaseOlderInventoryOnUpgrade(db: SqlExecutor): Promise<number> {
   const since = OLDER_INVENTORY_GUARD.sinceSv;
@@ -235,8 +235,14 @@ export async function unbaseOlderInventoryOnUpgrade(db: SqlExecutor): Promise<nu
   const where = `table_name = ? AND field = ? AND base_hlc IS NOT NULL
      AND EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = sync_field_clock.table_name AND o.row_id = sync_field_clock.row_id AND o.field = sync_field_clock.field)`;
   const params = [OLDER_INVENTORY_GUARD.table, OLDER_INVENTORY_GUARD.field];
-  const rows = await db.select<{ n: number }>(`SELECT COUNT(*) AS n FROM sync_field_clock WHERE ${where}`, params);
-  const n = Number(rows[0]?.n ?? 0);
+  const pending = await db.select<{ row_id: string; hlc: string }>(`SELECT row_id, hlc FROM sync_field_clock WHERE ${where} ORDER BY row_id`, params);
+  const n = pending.length;
+  // SYNC-0312 (D-999, ADR 0011 avenant 41 et arbitrage) : marque posée UNE SEULE FOIS (clé présente, même vide : rien n'est ajouté, une écriture
+  // faite au 25 n'est jamais marquée après coup), avant l'effacement des bases : les écritures dont la base est encore là datent d'avant la mise à
+  // jour (une réécriture au 25 en file garde la base nulle) ; une écriture déjà débasée par une version précédente n'est pas marquée (repli D-816).
+  // Le publieur les envoie au `sv` 24 tant que leur horloge porte ce hlc. Un arrêt entre la marque et l'effacement : rejoué sans effet de plus.
+  const marked = Object.fromEntries(pending.map((row) => [row.row_id, row.hlc]));
+  await db.execute('INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO NOTHING', [OLDER_INVENTORY_WRITES_META, JSON.stringify({ sv: OLDER_INVENTORY_WRITE_SV, rows: marked })]);
   if (n > 0) await db.execute(`UPDATE sync_field_clock SET base_hlc = NULL WHERE ${where}`, params);
   return n;
 }
