@@ -6,6 +6,8 @@ const starts = [...workflow.matchAll(/^ {6}- /gm)].map(match => match.index);
 const steps = starts.map((start, i) => workflow.slice(start, starts[i + 1] ?? workflow.length));
 const compile = steps.find(step => step.startsWith("      - name: Compiler l'installeur NSIS"));
 const signing = steps.find(step => step.startsWith("      - name: Signer l'installeur NSIS"));
+// CI-0311c (D-987) : la signature est dans le job `sign` ; la structure des jobs est gardée par ci0311c.test.ts.
+const signJob = workflow.slice(workflow.indexOf('\n  sign:'), workflow.indexOf('\n  publish:'));
 
 describe('CI-SEC-01 : portée de la clé updater', () => {
   it('le build front et la compilation NSIS ne reçoivent pas la clé', () => {
@@ -22,7 +24,7 @@ describe('CI-SEC-01 : portée de la clé updater', () => {
   });
 
   it('la signature est réservée aux tags et liée à la version, sans compilation', () => {
-    expect(signing).toContain("if: github.event_name == 'push' && github.ref_type == 'tag'");
+    expect(signJob).toContain("if: github.event_name == 'push' && github.ref_type == 'tag'");
     expect(signing).toContain('node scripts/release/check-version.mjs');
     expect(signing).toContain('signer sign --app-version');
     expect(signing).toContain('if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then');
@@ -41,12 +43,13 @@ describe('CI-SEC-01 : portée de la clé updater', () => {
     expect(config.bundle?.createUpdaterArtifacts ?? false).toBe(false);
   });
 
-  it('la collecte vérifie la signature avant le job de publication', () => {
-    const collect = steps.find(step => step.startsWith('      - name: Rassembler installeur, signature et latest.json'));
+  it('le job sign vérifie la signature avant le job de publication', () => {
+    const collect = steps.find(step => step.startsWith('      - name: Produire latest.json et vérifier la signature'));
     expect(collect).toContain('verify-signature.mjs');
     expect(collect).toContain('sha256sum');
     expect(steps.indexOf(compile ?? '')).toBeLessThan(steps.indexOf(signing ?? ''));
     expect(steps.indexOf(signing ?? '')).toBeLessThan(steps.indexOf(collect ?? ''));
+    expect(workflow.indexOf('\n  sign:')).toBeLessThan(workflow.indexOf(signing ?? ''));
     expect(workflow.indexOf(collect ?? '')).toBeLessThan(workflow.indexOf('  publish:'));
     expect(workflow).toContain("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')");
   });

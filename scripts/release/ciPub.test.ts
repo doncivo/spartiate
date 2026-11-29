@@ -97,11 +97,13 @@ describe('C-172 : contrôle du check « suite verte » avant publication', () =>
       expect(j[build]).toMatch(/needs:\s*garde/);
     });
   }
-  it('PC : npm ci --ignore-scripts dans le job qui reçoit la clé de signature', () => {
-    const win = jobs(wf('build-windows.yml'))['windows'] ?? '';
-    expect(win).toContain('TAURI_SIGNING_PRIVATE_KEY');
-    expect(win).toMatch(/npm ci --ignore-scripts/);
-    expect(win).not.toMatch(/npm ci\s*$/m);
+  it('PC : npm ci --ignore-scripts dans le job sign (clé de signature) comme dans le job windows (CI-0311c)', () => {
+    for (const id of ['windows', 'sign']) {
+      const job = jobs(wf('build-windows.yml'))[id] ?? '';
+      expect(job, id).toMatch(/npm ci --ignore-scripts/);
+      expect(job, id).not.toMatch(/npm ci\s*$/m);
+    }
+    expect(jobs(wf('build-windows.yml'))['sign']).toContain('TAURI_SIGNING_PRIVATE_KEY');
   });
   it('--clobber précédé d’une comparaison SHA-256 dans les deux publications', () => {
     for (const f of ['build-windows.yml', 'build-ios.yml']) {
