@@ -83,7 +83,7 @@ describe('C-084 relecture : champ de correction prérempli au format de saisie',
   });
 
   it('pourcentages et rangs des alertes, options et notes à la française', () => {
-    expect(alertText({ key: 'alertRecoveryLow', params: { cut: 7.5 } })).toBe(tProgression('alertRecoveryLow', { cut: '7,5' }));
+    expect(alertText({ key: 'alertRecoveryLow', params: { cut: 7.5 } })).toBe('Récupération basse : charge réduite de 7,5 %.');
     expect(optionText({ key: 'optionFatigueLoad', params: { cut: 7.5 } }, 'V')).toContain('−7,5 %');
     expect(progressionNoteText({ key: 'noteOutlierHeld', params: { ratio: 150.5 } }, 1)).toContain('150,5 %');
     expect(progressionNoteText({ key: 'notePosition', params: { rank: 2, cut: 7.5 } }, 1)).toContain('7,5 %');
