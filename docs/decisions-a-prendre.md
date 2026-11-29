@@ -6,7 +6,7 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 (ci-dessous). La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 et Q-52 (ci-dessous). La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
@@ -21,6 +21,16 @@ Mesure sur une base inventée de 12 mois d’usage soutenu : export habituel 13,
 - **C** : les deux, A d’abord puis B si A ne suffit pas pour 24 mois. Taille M.
 
 Réponse : « Q-50 : X ». Sans réponse, rien ne change.
+
+## Q-52 — Banc legacy : 117 fichiers sans équivalent Spartiate (CLEAN-03, CLEAN-0310, D-813, D-910)
+
+Ta réponse Q-48 B demandait de supprimer les tests du banc legacy déjà couverts par les suites Spartiate et de migrer les autres. Résultat de CLEAN-0310 : 99 des 101 tests restants portent sur des entités héritées de CircleTasks (tâches, espaces, rappels, objectifs, listes, routines de l’ancien projet) dont les dépôts sont construits sans aucun appelant de production ; aucun test Spartiate ne couvre ce comportement, car il n’existe plus dans l’app. 21 fichiers de code mort ont été supprimés avec leurs tests ; 117 fichiers restent sous plafond.
+
+- **A (recommandé)** : supprimer ces dépôts hérités et leurs tests comme code mort (preuve par fichier : aucun importeur de production, typage propre), après avoir retiré du catalogue de synchro ce qui les cite, avec relecture sync-icloud. Taille L. Pourquoi : on ne garde pas des tests d’un comportement qui n’existe plus.
+- **B** : migrer ces scénarios sur le schéma Spartiate (L ×2) : ils testeraient des tables que l’app n’utilise pas.
+- **C** : les laisser sous le plafond (117), ligne close en dette acceptée. Taille S.
+
+Réponse : « Q-52 : X ». Sans réponse, rien ne change.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
