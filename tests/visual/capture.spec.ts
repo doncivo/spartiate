@@ -261,12 +261,24 @@ const expireSignatureAt = (expiresAt: string) => async (page: Page): Promise<voi
   await page.locator('.ct-status-banner').waitFor();
 };
 /**
- * BL-163 : la carte de récupération est sous la ligne de flottaison à 956 px : attendue, puis amenée dans le cadre. Dans cette scène, aucun résumé
- * n'existe : la carte rend son état « aucune donnée importée » (section.ct-recovery), sans cadrans (run 45611919752).
+ * BL-163 : « en apprentissage J+3 » de la maquette : un résumé SYNTHÉTIQUE du jour (3 nuits valides, base incomplète, aucun score) est posé dans la
+ * base en mémoire du navigateur de test ; la carte (sous la ligne de flottaison à 956 px) est attendue avec ses cadrans et « J+3/14 », puis amenée
+ * dans le cadre. Valeurs inventées, aucune donnée réelle.
  */
 const showLearning = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    const stamp = '2026-09-23T05:00:00.000Z';
+    const device = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    await window.__ctTest?.execute(
+      "INSERT INTO recovery_day (id, date, level, recovery, abstain_reason, quality, exertion, exertion_prev_day, sleep_minutes, sleep_need_minutes, sleep_score, bedtime_sigma_minutes, target_zone_from, target_zone_to, hrv_ms, resting_hr, learning_nights, contributors, explanation_keys, computed_at, engine_version, created_at, updated_at, deleted_at, device_id, hlc) VALUES ('recovery|2026-09-23', '2026-09-23', 'A', NULL, 'baseline_incomplete', 'good', 0, 0, 450, 480, NULL, NULL, NULL, NULL, 52, 55, 3, '[]', '[]', ?, 2, ?, ?, NULL, ?, ?)",
+      [stamp, stamp, stamp, device, `001790139600000-0000-${device}`],
+    );
+  });
+  // La base est en mémoire : pas de rechargement ; un aller-retour d’onglet remonte la carte, qui relit le résumé.
+  await goTab("Plus")(page);
+  await goTab("Aujourd’hui")(page);
   const learning = page.locator('section.ct-recovery').first();
-  await learning.waitFor();
+  await learning.locator('.ct-recovery__dials').getByText('J+3/14', { exact: true }).waitFor();
   await learning.scrollIntoViewIfNeeded();
 };
 SCREENS.push(

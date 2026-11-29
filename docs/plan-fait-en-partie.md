@@ -20,6 +20,17 @@ Compte de `node scripts/release/backlog-count.mjs` sur main (c649a08e) : 0 « à
 
 Total : 7 + 2 + 6 + 10 + 25 + 8 = 58 lignes. **Temps restant de l'agent : environ 16 h** (≈ 1,15 M jetons : L 400 k, S 50 k, M ×4 600 k, REL 100 k), deux versions, en deux jours de CI (29/11 au soir → 01/12). Temps d'Ali, hors agent : les 25 constats (essais déjà écrits) et les 8 décisions. Les lots d'une même version se développent en parallèle quand ils ne touchent pas les mêmes dossiers ; CLEAN-B passe avant DATA-B (tous deux dans `src/sync`).
 
+### Complément du 29/11 : réponses CP-1 à CP-20 (D-945 à D-965)
+
+BL-149 close (20 réponses consignées). CP-8 B fait en DEC-0311 (PRD § 16.3 amendé ; C-169 et § 23.1 b closes). Les 17 réponses A gardent le comportement actuel (rien à coder ; C-194 n'attend plus CP-1, seulement Q-55). Nouveau lot, placé dans la 0.31.2 pour ne pas retarder la 0.31.1 :
+
+| Lot | Version | Travail | Taille | Durée |
+|---|---|---|---|---|
+| RECUP-NUTRI-B | 0.31.2 | CP-7 B : rythme de perte ou de prise partagé par synchro, une seule cible sur PC et iPhone (migration, catalogue de synchro, relecture sync-icloud) | M | 2 h |
+| RECUP-NUTRI-B | 0.31.2 | CP-16 B : recalcul unique des 30 derniers jours de baseline de récupération après la mise à jour (test rouge puis vert, mention au CHANGELOG : des scores passés peuvent changer) | S | 45 min |
+
+Registre après DEC-0311 : 53 « fait en partie ». Lignes en attente d'une décision d'Ali : 4 (C-179 Q-53, § 22 d Q-54, § 19.1 a et C-194 Q-55, BL-112 Q-56). **Temps restant de l'agent : environ 17 h** (16 h du plan, moins CI-B fait, plus RECUP-NUTRI-B 2 h 45, plus l'ADR 48 Mio de Q-50 C).
+
 ## Rapprochement du compte (95 ou 96)
 
 Compte de `node scripts/release/backlog-count.mjs` sur docs/backlog.md de main, commit par commit (relu le 28/11) :
