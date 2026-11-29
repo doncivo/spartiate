@@ -76,7 +76,7 @@ describe('BL-163 : les scènes attendent l’état visé avant la capture', () =
     const learning = block('showLearning');
     expect(learning).toContain('INSERT INTO recovery_day');
     expect(learning).toContain("'baseline_incomplete'");
-    expect(learning).toMatch(/learning_nights[sS]*3/);
+    expect(learning).toContain("'baseline_incomplete', 'good', 0, 0, 450, 480, NULL, NULL, NULL, NULL, 52, 55, 3, ");
     expect(learning).toContain("locator('section.ct-recovery')");
     expect(learning).toContain('ct-recovery__dials');
     expect(learning).toContain('J+3/14');
