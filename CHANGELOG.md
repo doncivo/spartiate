@@ -2,6 +2,14 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.3
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Rien ne change à l'écran.
+
+- **Synchro de l'inventaire du matériel (BL-189, avenant 41 de l'ADR 0011, D-999, D-1000)** : une modification de l'inventaire faite avant la mise à jour 0.30.5 et pas encore envoyée part maintenant avec la version de schéma où elle a été faite. L'appareil à jour garde la liste longue au lieu de la remplacer (l'écart reste inscrit et restaurable). Une marque interne illisible est signalée au journal technique puis effacée, sans perte.
+
+Rien de nouveau à constater après cette mise à jour.
+
 ## 0.31.2
 
 **Mets à jour le PC et l'iPhone le même jour.** Deux migrations : ta base passe au schéma 27 (une colonne ajoutée au profil en 26, un déclencheur de synchro pour la distance en 27 ; rien n'est effacé).
