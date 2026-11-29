@@ -59,7 +59,7 @@ export const CONSOLE_COUNTED: Readonly<Record<string, number>> = {
   'step': 1, 'update-restore-failed': 1, 'update-restore-restart-failed': 1,
 };
 const DECLARED: ReadonlySet<string> = new Set<string>(CONSOLE_CODES);
-const NUMBER_SEPARATORS: readonly string[] = [' ', '":'];
+const NUMBER_SEPARATORS: readonly string[] = [' ', ' ? ', '":'];
 const MASK = '[masqué]';
 const CONSOLE_MAX = 200;
 const WORD = /[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu;
