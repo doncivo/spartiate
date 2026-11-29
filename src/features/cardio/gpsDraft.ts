@@ -3,7 +3,8 @@ import { decodeTrack, encodeTrack, type TrackPoint } from '../../domain/cardio';
 /**
  * SEANCE-0307 (C-067, D-885) : brouillon du suivi GPS en cours, gardé dans le stockage local de la WebView de l'iPhone qui suit (jamais en
  * base : ni publié, ni exporté, ni dans les sauvegardes quotidiennes de l'app ; jamais journalisé ni envoyé, garde geolocationGuard.test.ts).
- * Ce stockage (Library/WebKit) n'est PAS exclu de la sauvegarde iCloud de l'iPhone (D-329 n'exclut que la base, backups/ et le journal) : Q-51.
+ * Ce stockage (Library/WebKit) est exclu de la sauvegarde iCloud de l'iPhone au démarrage, comme la base, backups/ et le journal
+ * (DATA-0311, Q-51 B, D-914 ; src-tauri/src/backup_exclusion.rs `webkit_dir`) ; effet à constater par Ali (H-38, UNVERIFIED).
  * Une fermeture forcée ou une relance ne perd plus le suivi. Effacé à l'abandon, à l'enregistrement de la séance qui porte le tracé et par
  * « Repartir de zéro » (sur cet appareil, ou reçu de l'autre : brouillon commencé avant l'effacement, D-887).
  */

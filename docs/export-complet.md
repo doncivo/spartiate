@@ -10,8 +10,16 @@ Plus › Export et import › « Export complet (CSV et JSON) » enregistre une 
 | `contenu.json` | Format de l’archive, version de l’app, réglages CSV, liste des fichiers (nombre de lignes, colonnes, types, unités) et des tables exclues. |
 | `data.json` | Toutes les données en JSON canonique (clés triées, lignes triées par `id`) : même fichier que l’export habituel, réimportable. |
 | `csv/<table>.csv` | Un fichier CSV par table, décrit plus bas. |
+| `csv/engine_config.csv` | Seulement s’il y a des décisions de progression : la configuration du moteur, écrite une fois (voir « Configuration du moteur partagée »). |
 
 L’archive complète est aussi une archive d’import valide : l’import ne lit que `manifest.json` et `data.json` et ignore les autres fichiers.
+
+## Configuration du moteur partagée (DATA-0311, D-913, D-935)
+
+Chaque décision de progression (`recommendation_decision.prescription`) recopiait la configuration complète du moteur (`activeConfig`, environ 0,9 Ko). Pour que l’export d’un an d’usage reste importable, elle n’est écrite qu’une fois :
+
+- Dans `data.json` : la clé racine `engine_configs` est la liste des textes exacts des configurations (une chaîne JSON chacune, dans l’ordre de première apparition) ; dans chaque prescription, `"activeConfig":"$cfg:N"` renvoie à la N-ième (la première est `0`). L’import remet le texte d’origine à l’octet près. Sans décision, la clé est absente. Une archive des versions précédentes (configuration dans chaque ligne, sans `engine_configs`) reste importable telle quelle.
+- Dans les CSV : la cellule `prescription` porte la même référence `"activeConfig":"$cfg:N"` ; `csv/engine_config.csv` (colonnes `ref` : numéro N, `config` : texte JSON de la configuration) la donne en clair, une ligne par configuration. Dans un tableur : recherche de `ref` = N.
 
 ## Format des CSV
 
@@ -548,3 +556,12 @@ Gênes déclarées (Profil › Blessures, SYNC-0291, schéma 21), écrites sur l
 | `status` | enum | — | non | `active` ou `healed` (guérie) |
 | `healed_on` | date | — | oui | jour de la guérison |
 | `checkins` | json | — | non |  |
+
+### `csv/engine_config.csv`
+
+Configurations du moteur de progression référencées par `recommendation_decision.prescription` (`"activeConfig":"$cfg:N"`). Fichier présent seulement s’il y a au moins une décision.
+
+| Colonne | Type | Unité | NULL possible | Remarque |
+| --- | --- | --- | --- | --- |
+| `ref` | int | — | non | numéro N de la référence |
+| `config` | json | — | non | configuration complète du moteur (texte JSON) |
