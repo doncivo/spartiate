@@ -386,6 +386,14 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-18
 
 - [ ] **BL-185 (date de la signature)** — Plus › À propos et diagnostic : relève la date et l'heure « Expire le … » de la signature SideStore renouvelée le 27/11. Date d'expiration lue : ____ Version : ____
 
+## 0.31.2 (données)
+
+Après la mise à jour de l'iPhone avec la version qui livre DATA-0311 (D-913, D-914). Aucune valeur réelle n'est à écrire ici ; l'essai se fait avec un suivi GPS de test de quelques minutes.
+
+### iPhone
+
+- [ ] **C-067 / H-38 (le brouillon GPS ne part pas dans la sauvegarde iCloud)** — Le brouillon du suivi GPS est gardé dans un dossier de l'app (Library/WebKit) que cette version exclut de la sauvegarde iCloud, comme la base. Essai le plus simple : (1) Réglages › [ton nom] › iCloud › Gérer le stockage › Sauvegardes › cet iPhone › Spartiate : note la taille affichée (ou « absent »). (2) Dans Spartiate, Entraînement › Cardio › « Démarrer le suivi GPS », marche cinq minutes puis ferme l'app de force (balayage vers le haut) ; rouvre-la : le suivi est retrouvé (cela prouve que le brouillon existe). (3) Termine par « Abandonner » et confirme. Le lendemain (la sauvegarde iCloud passe la nuit, iPhone branché et sur Wi-Fi), reprends l'étape 1 : la taille de Spartiate reste de quelques Ko, elle n'a pas grossi, et elle ne contient pas le brouillon. Si Spartiate occupe plus de quelques Mo, note la taille ici sans rien supprimer. Plus › À propos et diagnostic ne doit afficher aucune ligne rouge « sauvegarde iCloud ». Date : ____ Version : ____
+
 ## Table de contrôle (ID → section)
 
 Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/capability-matrix.md`) et chaque consigne « Après la mise à jour » des sections 0.28.0, 0.28.1 et 0.29.0 du CHANGELOG figure ici.
@@ -476,7 +484,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
 | BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
-| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone ; 0.31.2 (données) › iPhone |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-120 | 0.30.6 |
