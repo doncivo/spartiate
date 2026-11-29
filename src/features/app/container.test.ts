@@ -3,7 +3,7 @@ import { createStore } from 'zustand';
 import { createManualClock } from '../../domain/clock';
 import { createHlcClock, createWriteStamper, parseHlc } from '../../domain/hlc';
 import type { DeviceId, Hlc } from '../../domain/types';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { createDataAccess, SYNC_STORAGE, type RepositoryFactory, type Repositories } from '../../db/repositories';
 import { createPendingRepositories } from '../../../tests/fixtures/pendingRepositories';
 import { useAppStore } from './appStore';
