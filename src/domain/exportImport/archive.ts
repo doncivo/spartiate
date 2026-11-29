@@ -287,8 +287,8 @@ const isObjectText = (text: string): boolean => {
  */
 /**
  * Bornes de la restauration (relecture indépendante de DATA-0311) : une entrée de `engine_configs` et une prescription restaurée ne dépassent pas 64 Kio (borne
- * des colonnes `json` du catalogue, `JSON_TEXT` de syncTables.ts) ; le total restauré ne dépasse pas 128 Mio (cinq fois le plafond de lecture de 24 Mio : une
- * archive honnête, même à 48 Mio, en reste très en dessous ; une archive qui répète une grande entrée des milliers de fois est refusée avant toute allocation).
+ * des colonnes `json` du catalogue, `JSON_TEXT` de syncTables.ts) ; le total restauré ne dépasse pas 128 Mio (environ trois fois le plafond de lecture de 48 Mio et vingt-cinq fois ce que
+ * 24 mois d'usage restaurent (4 160 décisions, environ 5 Mio) ; une archive qui répète une grande entrée des milliers de fois est refusée avant toute allocation).
  */
 const CONFIG_TEXT_MAX = 64 * 1024;
 const RESTORED_TOTAL_MAX = 128 * 1024 * 1024;
@@ -633,9 +633,9 @@ export interface ParsedArchive {
  */
 /**
  * Limites de lecture d'une archive (D-104) : l'export complet (I6-03) ajoute `contenu.json` et un CSV par table (28 fichiers) à `data.json` et au
- * manifeste ; seuls ces deux-là sont lus à l'import, les autres sont ignorés. Plafonds relevés d'autant (64 fichiers, 24 Mio annoncés).
+ * manifeste ; seuls ces deux-là sont lus à l'import, les autres sont ignorés. Plafonds relevés d'autant (64 fichiers, 24 Mio puis 48 Mio en DATA-0311, ADR 0019 annoncés).
  */
-export const IMPORT_ZIP_LIMITS = { maxEntries: 64, maxBytes: 24 * 1024 * 1024 } as const;
+export const IMPORT_ZIP_LIMITS = { maxEntries: 64, maxBytes: 48 * 1024 * 1024 } as const;
 
 /**
  * FIX-EXPORT C-136 : une archive (non compressée) de plus que la limite de lecture serait refusée à l'import ; l'export ne la produit pas.

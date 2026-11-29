@@ -6,7 +6,7 @@ import { DEFAULT_PROGRESSION_CONFIG } from '../training/config';
 
 /**
  * DATA-0305 (C-136, § 21.3 a ; Q-50) : hors de `npm run test`, lancé par `npm run test:perf` (vitest.perf.config.ts). Mesure de l'export d'une base SYNTHÉTIQUE de 12 mois (valeurs inventées, aucune donnée réelle) contre le
- * plafond de lecture de 24 Mio (`IMPORT_ZIP_LIMITS.maxBytes`, aligné sur import.rs). Volumes d'un usage soutenu, arrondis au-dessus :
+ * plafond de lecture (24 Mio en DATA-0305, 48 Mio depuis l'ADR 0019 ; `IMPORT_ZIP_LIMITS.maxBytes`, aligné sur import.rs). Volumes d'un usage soutenu, arrondis au-dessus :
  * pesée quotidienne, 5 séances de 30 séries par semaine, 8 décisions de progression par séance (une par exercice), 8 repas par jour,
  * récupération quotidienne sur 16 muscles, etc. Toutes les colonnes non nulles sont remplies ; les textes nullables restent nuls sauf noms,
  * libellés et références ; la prescription tracée porte la configuration complète du moteur (`activeConfig`), comme `recordDecision`.
@@ -147,7 +147,7 @@ describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => 
     expect(Object.keys(VOLUMES).sort()).toEqual([...TRAINING_EXPORT_TABLES].sort());
   });
 
-  it('export habituel : sous le plafond de 24 Mio, relu par les limites de l’import ; garde de format à 16 Mio (D-836)', async () => {
+  it('export habituel : sous le plafond, relu par les limites de l’import ; garde de format à 16 Mio (D-836)', async () => {
     const built = await buildExportArchive(data, { date: '2026-10-31T20:00:00.000Z', sv: EXPORT_SV });
     report('export habituel', built.bytes.length);
     expect(exportFitsImportLimit(built.bytes.length)).toBe(true);
@@ -156,7 +156,7 @@ describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => 
     expect(built.bytes.length).toBeLessThanOrEqual(16 * MIB);
   });
 
-  it('export complet (data.json + CSV par table) : sous le plafond de 24 Mio, relu par les limites de l’import', async () => {
+  it('export complet (data.json + CSV par table) : sous le plafond, relu par les limites de l’import', async () => {
     const built = await buildFullExport(data, { date: '2026-10-31T20:00:00.000Z', sv: EXPORT_SV, appVersion: '0.30.5' });
     report('export complet', built.bytes.length);
     expect(exportFitsImportLimit(built.bytes.length)).toBe(true);
@@ -165,9 +165,8 @@ describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => 
 });
 
 /**
- * DATA-0311 (C-136, Q-50 C, D-913) : mêmes volumes par jour sur 24 mois. L'export complet doit rester sous le plafond de lecture de 24 Mio après la
- * compaction (configuration du moteur écrite une fois) ; sinon le plafond ne se relève PAS ici : le chiffre mesuré va à la fiche DATA-0311 et un
- * ADR décide (48 Mio, import mesuré sur l'iPhone).
+ * DATA-0311 (C-136, Q-50 C, D-913) : mêmes volumes par jour sur 24 mois. Mesure CI du 29/11 après la compaction (configuration du moteur écrite une fois) : 38,09 Mio, au-dessus des 24 Mio d'alors ; l'ADR 0019
+ * (D-938) a relevé le plafond à 48 Mio. L'export complet doit rester sous ce plafond.
  */
 describe('DATA-0311 C-136 : export d’une base synthétique de 24 mois', () => {
   const data = synthetic(2);
