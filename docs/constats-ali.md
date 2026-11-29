@@ -294,12 +294,15 @@ Après la mise à jour des deux appareils le même jour (version qui livre SEANC
 
 ### iPhone
 
+- [ ] **BL-112 (distance en séance)** — Entraînement › une séance avec « Marche du fermier » : la série montre « Distance (m) » (pas « Répétitions ») et la cible « Cible : 20 m » ; saisis 24 kg et 20 m, valide (une interaction) → « 24 kg · 20 m » ; ferme l'app de force puis rouvre → la série est toujours validée ; à la séance suivante, la proposition est dite en mètres (« 24 kg × 20 m · … » ou « +2 kg et retour au bas de la plage »). Date : ____ Version : ____
+- [ ] **BL-112 (séries de port d'avant la mise à jour)** — ouvre un exercice de port (marche du fermier) en séance : vérifie que la distance proposée a du sens ; si elle part d'une ancienne valeur de répétitions (1, 8…), corrige-la en séance (ta saisie devient la référence). Date : ____ Version : ____
 - [ ] **C-074 (jour relu à minuit, Entraînement)** — un soir avec un cycle en cours, Entraînement ouvert avant minuit ; verrouille l'iPhone, rouvre l'app après minuit : la carte Séance et la section Cycle montrent le nouveau jour (séance du jour, semaine du cycle si elle change) sans quitter l'écran. Même essai sur Nutrition › Journal : la date du jour suit. Date : ____ Version : ____
 - [ ] **C-067 (suivi GPS gardé)** — Entraînement › Cardio, « Démarrer le suivi GPS », marche une minute, puis ferme l'app de force (balayage vers le haut) et rouvre-la : le suivi est retrouvé (distance, « Suivi interrompu… ») ; « Reprendre le suivi » continue, « Arrêter et reporter » remplit le formulaire ; après « Enregistrer », rouvrir l'app ne propose plus rien. Date : ____ Version : ____
 - [ ] **C-105, D-891 (photo de progression sans annulation)** — Progrès › Corps › Photos : touche « Ajouter une photo », puis annule dans le sélecteur de l'iPhone sans choisir. Le bouton « Ajouter une photo » doit rester actif (jamais bloqué sur « Ajout… ») ; touche-le à nouveau : le sélecteur se rouvre. Note OK ou KO et si l'annulation a laissé le bouton actif. Date : ____ Version : ____
 
 ### PC
 
+- [ ] **§ 11 (réglages du moteur)** — Entraînement › Bibliothèque › Développé couché › « Réglages du moteur » : mets « Hausse maximale par séance » à 5, enregistre → « Réglages enregistrés » ; après synchro, la même fiche sur l'iPhone montre 5 ; « Revenir aux valeurs par défaut » vide le champ. Date : ____ Version : ____
 - [ ] **C-074 (jour relu, Entraînement)** — Entraînement laissé ouvert passé minuit (ou PC sorti de veille le lendemain) : la carte Séance et la section Cycle montrent le nouveau jour sans rouvrir l'écran. Date : ____ Version : ____
 - [ ] **C-068, D-890 (focus du journal des facteurs)** — Aujourd'hui, carte « Hier » du journal des facteurs : au clavier, Tab jusqu'à « Alcool », Espace coche la case ; le focus reste sur la case (l'anneau de focus ne disparaît pas) ; Tab passe à la case suivante, Espace la coche aussi, sans repartir du début. Date : ____ Version : ____
 
@@ -471,6 +474,8 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-068 | 0.30.7 (séance, nutrition, moteur) › PC |

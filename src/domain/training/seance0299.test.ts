@@ -72,8 +72,8 @@ describe('SEANCE-0299 BL-171 : note et version', () => {
     expect(explanationNotes(prescribe(input({ exercise: BENCH, history: hist, lastDecision: decision })))).toEqual([]);
   });
 
-  it('ENGINE_VERSION 5 → 6 (D-681) : les propositions d’une décision changent', () => {
-    expect(ENGINE_VERSION).toBe(6);
+  it('ENGINE_VERSION 5 → 6 (D-681), puis 7 (MOTEUR-0307, D-901 : distance prescrite)', () => {
+    expect(ENGINE_VERSION).toBe(7);
   });
 });
 

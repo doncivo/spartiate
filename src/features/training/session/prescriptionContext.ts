@@ -44,10 +44,23 @@ export async function bodyweightNow(access: DataAccess): Promise<number | null> 
 }
 
 /** Contexte complet d'un exercice, lu comme la séance active le lit (historique clos, décision de référence, profil, rangs, poids de corps). */
+/**
+ * MOTEUR-0307 (§ 11, D-902) : surcharges de l'exercice ; lecture impossible : aucune (valeurs du moteur, toujours dans les bornes). Même lecture
+ * pour la séance et la carte « Séance du jour » (FIX-0223 : même proposition).
+ */
+export async function configOverridesOf(access: DataAccess, exerciseId: string): Promise<NonNullable<PrescriptionContext['configOverrides']>> {
+  try {
+    return await (await access.repos.progression()).configOverrides(exerciseId);
+  } catch (error) {
+    logFailure('training', error);
+    return {};
+  }
+}
+
 export async function loadPrescriptionContext(access: DataAccess, exerciseId: string, exercise: Exercise | undefined, musclesOf: ((id: string) => readonly MuscleWeight[]) | undefined): Promise<PrescriptionContext> {
   const repo = await access.repos.progression();
-  const [history, reference, profile] = await Promise.all([repo.history(exerciseId), repo.lastDecision(exerciseId, reportUnreadableDecision), repo.getProfile(exerciseId)]);
+  const [history, reference, profile, configOverrides] = await Promise.all([repo.history(exerciseId), repo.lastDecision(exerciseId, reportUnreadableDecision), repo.getProfile(exerciseId), configOverridesOf(access, exerciseId)]);
   const lastPositionRank = await referencePositionRank(access, history, exerciseId, musclesOf);
   const bodyweightKg = exercise?.bodyweightFraction ? await bodyweightNow(access) : null;
-  return { history, reference, profile, lastPositionRank, bodyweightKg };
+  return { history, reference, profile, lastPositionRank, bodyweightKg, configOverrides };
 }
