@@ -50,6 +50,11 @@ describe('console de logDesktopFailure : codes déclarés seulement', () => {
     // Pas de chaînage au-delà de l'arité du code, séparation par une seule espace.
     expect(consoleLine(new Error('migration 12 13'), 'db')).toBe('[desktop:db] migration 12 [masqué]');
     expect(consoleLine(new Error('migration  12'), 'db')).not.toContain('12');
+    // Un compteur est un entier entier : suivi d'une virgule, d'un point ou de deux-points puis d'un chiffre, c'est une valeur (relecture 2).
+    expect(consoleLine(new Error('rows 82,5'), 'db')).toBe('[desktop:db] rows [masqué],[masqué]');
+    expect(consoleLine(new Error('migration 82,5 kg'), 'db')).not.toMatch(/82|kg/);
+    expect(consoleLine(new Error('step 12:30'), 'db')).not.toMatch(/12|30/);
+    expect(consoleLine(new Error('rows 3, migration 4'), 'db')).toBe('[desktop:db] rows 3, migration 4');
   });
 
   it('chemins, URL, adresses, dates, codes-barres, clés et noms saisis sont masqués', () => {
