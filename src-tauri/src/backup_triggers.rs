@@ -2442,7 +2442,6 @@ DELETE FROM sync_outbox WHERE table_name = 'profile' AND row_id = NEW.id AND fie
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'goal_rate_kg' WHERE OLD.goal_rate_kg IS NOT NEW.goal_rate_kg OR OLD.goal IS NOT NEW.goal;
      END"##,
     ),
-
     (
         "sync_progress_photo_ai",
         "progress_photo",
