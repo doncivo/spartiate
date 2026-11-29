@@ -32,32 +32,6 @@ pub const MAIN_WINDOW: &str = "main";
 /// Propriétaire des confirmations natives sur iPhone (une seule fenêtre, §23 point 3).
 const OWNER: isize = 0;
 
-/// Commandes de l'iPhone (Y-IOS-01, Y-IOS-02) : les 25 moins les trois de la fenêtre `pairing`.
-pub const IOS_SYNC_COMMANDS: [&str; 22] = [
-    "sync_folder_info",
-    "sync_folder_choose",
-    "sync_folder_forget",
-    "sync_bind_device",
-    "sync_key_status",
-    "sync_key_create",
-    "sync_scan",
-    "sync_read_journal",
-    "sync_append_journal",
-    "sync_write_state",
-    "sync_snapshot_begin",
-    "sync_snapshot_append",
-    "sync_snapshot_commit",
-    "sync_read_snapshot",
-    "sync_delete_own",
-    "sync_abandon_orphan_epoch",
-    "sync_restore_marker_get",
-    "sync_restore_marker_clear",
-    "sync_forgotten_delete",
-    "sync_key_import",
-    "sync_device_forget",
-    "sync_reset_key",
-];
-
 /// Transport du plugin folder-bookmark, géré par son `init()` (`lib.rs`, bloc iOS), sous l'échéance de `DeadlineTransport` (Y-IOS-05,
 /// ADR 0011 §32) : tout appel du plugin y passe, `pickFolder` et `confirm` exceptés par le décorateur lui-même.
 fn plugin_transport<R: Runtime>(app: &AppHandle<R>) -> SyncResult<Arc<dyn BookmarkTransport>> {

@@ -16,8 +16,6 @@ export interface BackupVersion {
   readonly size: number;
   /** Heure réelle de la sauvegarde (ms depuis l'époque Unix). */
   readonly modifiedMs: number;
-  /** Tâches non supprimées de la version ; null si elle n'est pas lisible. */
-  readonly tasks: number | null;
   readonly schemaVersion: number | null;
   /**
    * Y-TECH-04 (partie C) : identité de l'appareil qui a fait la copie (`sync_state`, ligne `is_self = 1` de la sauvegarde), lue par Rust en

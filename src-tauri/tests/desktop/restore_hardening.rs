@@ -555,7 +555,7 @@ fn p04_a_view_named_schema_migrations_or_task_is_not_read_by_the_listing() {
     conn.execute_batch("CREATE TABLE base (version INTEGER, deleted_at TEXT); INSERT INTO base VALUES (9, NULL); CREATE VIEW schema_migrations AS SELECT * FROM base; CREATE VIEW task AS SELECT * FROM base;").unwrap();
     drop(conn);
     let entries = list_backups_in(&backups).unwrap();
-    assert_eq!((entries[0].tasks, entries[0].schema_version), (None, None));
+    assert_eq!(entries[0].schema_version, None);
 }
 
 #[test]
@@ -620,10 +620,11 @@ fn p04_the_listing_does_not_count_tasks_through_a_view() {
     drop(conn);
     let entries = list_backups_in(&backups).unwrap();
     assert_eq!(entries.len(), 1);
-    assert_eq!(
-        entries[0].tasks, None,
-        "task n'est pas une table : aucun COUNT"
-    );
+    // C-150 : la liste ne lit plus `task` ; la vue n'est jamais exécutée.
+    assert!(serde_json::to_value(&entries[0])
+        .unwrap()
+        .get("tasks")
+        .is_none());
     assert_eq!(entries[0].schema_version, Some(3));
 }
 

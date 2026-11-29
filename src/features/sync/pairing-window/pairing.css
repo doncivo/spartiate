@@ -169,15 +169,31 @@ body {
 .ct-pair__qr {
   padding: 16px;
   border-radius: 16px;
-  /* Blanc fixe dans les deux thèmes : un QR clair sur fond sombre n'est pas lu par tous les appareils photo. */
-  background: #ffffff;
+  /* Blanc fixe dans les deux thèmes (jeton de tokens.css) : un QR clair sur fond sombre n'est pas lu par tous les appareils photo. */
+  background: var(--ct-pair-qr-surface);
   line-height: 0;
 }
 
+.ct-pair__qrSurface {
+  fill: var(--ct-pair-qr-surface);
+}
+
+.ct-pair__qrInk {
+  fill: var(--ct-pair-qr-ink);
+}
+
+/* Case du QR pas encore dessiné (C-134) : un texte, jamais une case vide. */
 .ct-pair__qrPlaceholder {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: 232px;
   height: 232px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ct-pair-qr-ink);
 }
 
 .ct-pair__waiting {
@@ -264,8 +280,8 @@ body {
     position: absolute;
     top: 0;
     left: 0;
-    /* Encre noire fixe : la feuille imprimée ne suit pas le thème. */
-    color: #000000;
+    /* Encre noire fixe (jeton de tokens.css) : la feuille imprimée ne suit pas le thème. */
+    color: var(--ct-pair-print-ink);
   }
 
   .ct-pair__sheetKey {

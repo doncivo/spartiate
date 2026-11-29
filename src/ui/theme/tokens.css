@@ -169,6 +169,21 @@
   --ct-focus-ink: #15171c;
   --ct-focus-launch-bg: #3a2a66;
 
+  /* Appairage (C-134, D-978) : couleurs fixes dans les deux thèmes, déclarées une seule fois. Écran de scan de l'iPhone (Appairage.html,
+     sombre dans les deux thèmes) ; fond blanc et modules noirs du QR du PC (un QR clair sur fond sombre n'est pas lu par tous les
+     appareils photo) ; encre noire de la feuille imprimée de la clé de secours (le papier ne suit pas le thème). */
+  --ct-pair-scan-bg: #15101f;
+  --ct-pair-scan-text: #ffffff;
+  --ct-pair-scan-muted: #c9bee6;
+  --ct-pair-scan-panel: #231b36;
+  --ct-pair-scan-line: #5a4f78;
+  --ct-pair-scan-done: #8fcb9f;
+  --ct-pair-scan-accent: #f2a7a0;
+  --ct-pair-scan-veil: rgba(21, 16, 31, 0.72);
+  --ct-pair-qr-surface: #ffffff;
+  --ct-pair-qr-ink: #000000;
+  --ct-pair-print-ink: #000000;
+
   /* Ombre portée des gestes de ligne (A-07). */
   --ct-swipe-shadow: rgba(0, 0, 0, 0.15);
   /* FIX-0272 : voiles et ombres, auparavant en dur dans les composants (mêmes valeurs, tous thèmes). */

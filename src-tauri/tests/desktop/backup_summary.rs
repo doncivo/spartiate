@@ -104,7 +104,7 @@ fn y_tech_04_16_a_backup_reports_its_device_platform_and_decoded_epoch() {
         )
     );
     // Les champs existants sont inchangés.
-    assert_eq!((entry.tasks, entry.schema_version), (Some(2), Some(17)));
+    assert_eq!(entry.schema_version, Some(17));
 }
 
 #[test]
@@ -155,8 +155,8 @@ fn y_tech_04_16_missing_tables_and_rows_give_none_for_the_field_only() {
         ..Spec::full()
     });
     assert_eq!(
-        (identity(&entry), entry.tasks, entry.schema_version),
-        ((None, None, None), Some(2), Some(17))
+        (identity(&entry), entry.schema_version),
+        ((None, None, None), Some(17))
     );
     // sync_meta sans la clé `epoch` : l'appareil reste connu.
     let (_dir, entry) = listed(&Spec {
@@ -237,8 +237,8 @@ fn y_tech_04_16_a_file_over_the_size_bound_is_listed_without_being_read() {
         .unwrap();
     let entry = list_backups_in(&backups).unwrap().remove(0);
     assert_eq!(
-        (identity(&entry), entry.tasks, entry.schema_version),
-        ((None, None, None), None, None)
+        (identity(&entry), entry.schema_version),
+        ((None, None, None), None)
     );
     assert_eq!(entry.size, MAX_BACKUP_BYTES + 1);
     fs::remove_file(&path).unwrap();
@@ -270,8 +270,8 @@ fn y_tech_04_17_an_unreadable_backup_stays_listed_and_the_others_are_not_affecte
             );
         } else {
             assert_eq!(
-                (identity(entry), entry.tasks, entry.schema_version),
-                ((None, None, None), None, None),
+                (identity(entry), entry.schema_version),
+                ((None, None, None), None),
                 "{}",
                 entry.name
             );
@@ -396,5 +396,8 @@ fn y_tech_04_16_a_folder_name_with_special_characters_is_read_like_any_other() {
     fs::create_dir_all(&backups).unwrap();
     make_backup(&backups.join("spartiate-daily-20261016.db"), &Spec::full());
     let entry = list_backups_in(&backups).unwrap().remove(0);
-    assert_eq!((identity(&entry).0, entry.tasks), (Some(DEVICE), Some(2)));
+    assert_eq!(
+        (identity(&entry).0, entry.schema_version),
+        (Some(DEVICE), Some(17))
+    );
 }

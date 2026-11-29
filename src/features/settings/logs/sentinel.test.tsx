@@ -51,7 +51,7 @@ describe('I-04 critère 6 : aucune sentinelle de titre dans le journal', () => {
     const backup = backupStore.get(container);
     backups.failNext('daily', 'io');
     await backup.getState().backupNow();
-    backups.versions.push({ name: 'spartiate-daily-20261007.db', kind: 'daily', stamp: '20261007', size: 10, modifiedMs: 0, tasks: 1, schemaVersion: 17 });
+    backups.versions.push({ name: 'spartiate-daily-20261007.db', kind: 'daily', stamp: '20261007', size: 10, modifiedMs: 0, schemaVersion: 17 });
     backups.failNext('restore', 'corrupt');
     await backup.getState().restore(backups.versions[0] ?? (() => { throw new Error('version'); })());
     expect(backup.getState().restorePhase).toBe('failed');

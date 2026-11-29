@@ -21,7 +21,6 @@ const daily = (day: string, at: string, extra: Partial<BackupVersion> = {}): Bac
   stamp: day,
   size: 51_200,
   modifiedMs: local(at),
-  tasks: 12,
   schemaVersion: 14,
   ...extra,
 });
@@ -229,9 +228,9 @@ describe('Sauvegarde et restauration (P-04)', () => {
 
   describe('feuille des versions (critères 4, 5, 9 et 12)', () => {
     const versions = [
-      daily('20261003', '2026-10-03T03:12:00', { tasks: 48, size: 2_411_725 }),
-      daily('20261004', '2026-10-04T21:40:00', { tasks: 1, size: 40_960 }),
-      { name: 'spartiate-pre-migration-v0013-to-v0014-20261001T080000Z.db', kind: 'pre-migration' as const, stamp: '20261001T080000Z', size: 30_720, modifiedMs: local('2026-10-01T10:00:00'), tasks: null, schemaVersion: 13 },
+      daily('20261003', '2026-10-03T03:12:00', { size: 2_411_725 }),
+      daily('20261004', '2026-10-04T21:40:00', { size: 40_960 }),
+      { name: 'spartiate-pre-migration-v0013-to-v0014-20261001T080000Z.db', kind: 'pre-migration' as const, stamp: '20261001T080000Z', size: 30_720, modifiedMs: local('2026-10-01T10:00:00'), schemaVersion: 13 },
     ];
 
     async function openSheet() {

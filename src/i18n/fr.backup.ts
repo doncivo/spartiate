@@ -18,8 +18,6 @@ export const backupFr = {
   listLabel: 'Versions sauvegardées',
   versionLabel: '{date} à {time}',
   versionDetails: '{size}',
-  versionDetailsOne: '{size}',
-  versionDetailsUnknown: '{size}',
   kindPreMigration: 'Avant mise à jour',
   kindPreRestore: 'Avant restauration',
   sizeKb: '{value} Ko',

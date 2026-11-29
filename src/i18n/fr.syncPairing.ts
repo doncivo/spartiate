@@ -102,6 +102,7 @@ export const syncPairingWindowFr = {
     step2: 'Choisis le même dossier iCloud Drive / Spartiate sur l’iPhone.',
     step3: 'Scanne ce code avec l’iPhone.',
     qrLabel: 'QR code d’association',
+    qrPreparing: 'Dessin du code…',
     noCapture: 'Ce code n’apparaît pas dans les captures d’écran',
     waiting: 'En attente de l’iPhone…',
     validMinutes: 'Code valable {n} minutes',

@@ -1937,6 +1937,43 @@ Tests SYNC-0305 : `tests/unit/sync/sync0305/olderUpgradePending.test.ts` (deux b
 Tests : `src/domain/sync/olderInventory.test.ts`, `tests/unit/sync/equip0302/olderInventoryApply.test.ts`, `olderInventoryTwoDevices.test.ts` ;
 non-régression `tests/unit/sync/equip0302`, `tests/unit/sync/versions`, `tests/unit/sync/conflicts`, `src/domain/sync`.
 
+### 41. Avenant DATA-0311b : `sv` de l'enregistrement = schéma de l'écriture pour une écriture d'avant la mise à jour (2026-11-29, D-979, proposé ; BL-189 trou 1)
+
+**Défaut restant** (point 5 de l'avenant 40, D-819) : une écriture `equipment_profile.inventory` faite au schéma 24 et encore en file quand
+l'appareil passe au 25 part, après la mise à jour, dans un enregistrement au `sv` courant (25). L'appareil à jour ne peut pas savoir qu'elle date
+du 24 : la garde du point 1 ne joue pas ; la parade de D-816 (base effacée) fait seulement inscrire l'écart, la liste longue est **remplacée puis
+restaurable**, non gardée.
+
+**Constat qui rend la correction possible sans changer le format** : le `sv` est déjà porté **par enregistrement** (`{"k":"ops","sv":n,"ops":[…]}`,
+`parseJournalRecord`, clés exactes) et **par ligne** (préfixe `<sm>.<sv>.`, authentifié par l'AAD) ; le lecteur applique chaque enregistrement
+avec `remoteSv = record.sv` (`reader.ts`). Rien n'oblige aujourd'hui tous les enregistrements d'un appareil à porter le même `sv` ; seul l'usage
+(« `sv` de l'écrivain ») le fait.
+
+**Règle proposée** (complète § 4.1, § 7.2 et le point 5 de l'avenant 40 ; ne s'applique qu'à la table et au champ gardés) :
+1. À la publication, une entrée de file `equipment_profile.inventory` dont le hlc est **antérieur à `schema_migrations.applied_at` de la
+   migration 25** (même critère que le filet de second rang du point 5) est publiée dans un enregistrement **à part**, au `sv` 24 (schéma en
+   vigueur à son écriture), par un appel `appendJournal` à part (`sv` de ligne = `sv` d'enregistrement, AAD inchangée) ; le reste de la file part
+   au `sv` courant, dans le même cycle, après lui.
+2. L'appareil à jour lit cet enregistrement avec `remoteSv = 24` : la garde du point 1 de l'avenant 40 joue (liste longue gardée, écart dans
+   `conflict_log`, `reassertField` fondé sur l'écriture écartée), exactement comme pour un appareil encore au 24.
+3. La base effacée de D-816 devient inutile pour ces écritures ; elle est gardée (sans effet : la garde passe avant la fusion), retirée par un
+   avenant suivant après une version de recul.
+4. Inchangés : `sm`, format des lignes et des enregistrements, AAD, bornes, catalogue, déclencheurs, aucune migration. `state.ctx` garde le `sv`
+   courant de l'appareil (statut des appareils, D-796) : seul l'enregistrement dit le schéma de l'écriture.
+5. Lecteurs : un lecteur au 25 ou plus avec la garde (0.30.4 et après) la fait jouer ; un lecteur au 24 lit un enregistrement au 24 comme les
+   siens ; un lecteur plus récent lit un `sv` plus ancien normalement. Aucun lecteur ne refuse un `sv` qui baisse d'un enregistrement à l'autre
+   (à prouver par un test de lecture avant le code).
+
+**Limites** : la file réécrite au 25 pendant l'attente part au 25 (hlc postérieur à la migration : écriture légitime, règle ordinaire) ; une
+écriture reçue par un instantané reste hors de portée (point 5 (a) : la fusion d'instantané ignore la base et l'instantané n'a qu'un `sv`) ; deux
+appareils anciens entre eux, non protégés (inchangé).
+
+**État** : proposé, non codé en DATA-0311b (budget M du ticket consommé par C-150, C-148 et C-134 ; un changement du sens de `sv` relève de
+l'architecte avant le code, et de la relecture sync-icloud). Tests à écrire d'abord (rouges) : `tests/unit/sync/sync0305/olderUpgradePending.test.ts`
+étendu (deux bases : liste longue **gardée**, écart inscrit, `reassertField`), lecture d'un segment dont les enregistrements passent de 24 à 25,
+publication interrompue entre les deux appels `appendJournal` (reprise sans doublon), et vecteur `tests/fixtures/sync/vectors.json` d'une ligne au
+`sv` 24 écrite par un appareil au 25.
+
 ## Conséquences
 
 - **Dépendances** (validées par l'architecte) :
