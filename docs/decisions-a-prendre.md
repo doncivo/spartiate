@@ -6,47 +6,11 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915. Ouvertes : Q-53 à Q-56. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989. Aucune question ouverte. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
-
-## Q-53 — Baisse du nombre de tests (C-179)
-
-`scripts/release/test-counts.mjs` signale une baisse du nombre de tests sans bloquer la CI.
-
-- **A (recommandé)** : bloquante, sauf si le commit la justifie par une ligne nommée (ID de ticket et raison, comme `tests/bundle/start-modules.json`). Taille S. Pourquoi : un test retiré par erreur ne passe plus en silence.
-- **B** : reste informative, ligne close en dette acceptée.
-
-Réponse : « Q-53 : X ». Sans réponse, rien ne change.
-
-## Q-54 — Signature Windows dans un job distinct (§ 22 d, D-360, D-827)
-
-La signature se fait dans le job de build ; le publish revérifie la signature depuis D-826.
-
-- **A (recommandé)** : job distinct, prouvé par le prochain vrai tag (v0.31.2) ; si le job échoue, rien n'est publié et le changement est annulé. Taille S. Pourquoi : la clé n'est plus exposée au job qui compile.
-- **B** : ligne close en dette acceptée (revérification au publish seulement).
-
-Réponse : « Q-54 : X ». Sans réponse, rien ne change.
-
-## Q-55 — Notification du check-in nutrition (§ 19.1 a, C-194, D-892)
-
-Le PRD (ch. 10, 15, 19) ne décrit ni son heure ni son texte ; le check-in reste visible dans Nutrition.
-
-- **A (recommandé)** : notification sur l'iPhone le jour du check-in hebdomadaire à 9:00, « Check-in de la semaine : à valider », réglable et désactivable dans Plus. Taille S.
-- **B** : pas de notification, ligne close.
-
-Réponse : « Q-55 : X ». Sans réponse, rien ne change.
-
-## Q-56 — Corriger la distance d'une séance close (BL-112)
-
-La distance se saisit en séance ; une fois la séance close, elle n'est plus modifiable.
-
-- **A (recommandé)** : corrigeable dans l'historique (migration du déclencheur de synchro de `distance_m`, relecture sync-icloud). Taille M.
-- **B** : non corrigeable, ligne close une fois ton constat 0.30.7 fait.
-
-Réponse : « Q-56 : X ». Sans réponse, rien ne change.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
