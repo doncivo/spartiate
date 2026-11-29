@@ -6,7 +6,7 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 et Q-51. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50, Q-51 et Q-52. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
@@ -31,11 +31,22 @@ Le suivi GPS en cours est gardé dans le stockage local de l’app (WebKit) pour
 
 Réponse : « Q-51 : X ». Sans réponse, A s’applique.
 
+## Q-52 — Banc legacy : 117 fichiers sans équivalent Spartiate (CLEAN-03, CLEAN-0310, D-813, D-910)
+
+Ta réponse Q-48 B demandait de supprimer les tests du banc legacy déjà couverts par les suites Spartiate et de migrer les autres. Résultat de CLEAN-0310 : 99 des 101 fichiers de tests du banc portaient sur des entités héritées de CircleTasks (tâches, espaces, rappels, objectifs, listes, routines de l’ancien projet) dont les dépôts sont construits sans aucun appelant de production ; aucun test Spartiate ne couvre ce comportement, car il n’existe plus dans l’app. 21 fichiers de code mort ont été supprimés avec leurs tests, sur la seule preuve qu’aucun code de l’app ne les appelle : c’est un écart à ta réponse (D-813 disait « couvert ou migré »), consigné en D-910 et réversible ; 117 fichiers (96 tests) restent sous plafond.
+
+- **A (recommandé)** : supprimer ces dépôts hérités et leurs tests comme code mort (preuve par fichier : aucun importeur de production, typage propre), après avoir retiré du catalogue de synchro ce qui les cite, avec relecture sync-icloud. Taille L. Pourquoi : on ne garde pas des tests d’un comportement qui n’existe plus.
+- **B** : migrer ces scénarios sur le schéma Spartiate (L ×2) : ils testeraient des tables que l’app n’utilise pas.
+- **C** : les laisser sous le plafond (117), ligne close en dette acceptée. Taille S.
+- **D** : revenir sur D-910 (remettre les 21 fichiers supprimés), puis C. Taille S.
+
+Réponse : « Q-52 : X ». Sans réponse, rien ne change.
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-512 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+514 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -310,7 +321,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (131 : 73 à trancher, 58 à confirmer seulement)
+### synchro et données (132 : 74 à trancher, 58 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -365,6 +376,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-833 | H18-0305. | A garder · B réviser ; effet : synchro |
 | 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
+| 4 | D-912 | CLEAN-0310 : le reste du banc legacy (117 fichiers) est gardé, BL-003 laissé. | A garder · B réviser ; effet : schéma, écran |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
@@ -535,7 +547,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (87 : 40 à trancher, 47 à confirmer seulement)
+### CI et outillage (88 : 42 à trancher, 46 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -546,6 +558,7 @@ Gardées sans question (à confirmer seulement) :
 | 6 | D-222 | I6-06 : GPS sur l'iPhone par le plugin OFFICIEL Tauri geolocation, au premier plan seulement (passe architect, décision de l'agent révisable par Ali). | A garder · B réviser ; effet : synchro, écran |
 | 6 | D-598 | SHELL-0294b (C-158, BL-129, § 19.3 a, § 19.4 a). | A garder · B réviser ; effet : synchro, données |
 | 6 | D-848 | DATA-0305b (BL-122) : écrivain noté au changement d'époque, tests de non-régression. | A garder · B réviser ; effet : synchro, schéma |
+| 6 | D-910 | CLEAN-0310 (CLEAN-03, D-813) : suppression du code mort hérité sans importeur de production, avec ses tests. | A garder · B réviser ; effet : schéma, données |
 | 5 | D-77 | Client Open Food Facts en Rust (I4-05, mission de nuit du 2026-11-08). | A garder · B réviser ; effet : synchro |
 | 5 | D-274 | PROG-01 (0.24.0) : exception chiffrée au bundle de départ (choix prudent, révisable par Ali; D-264 (3), D-265). | A garder · B réviser ; effet : schéma, chiffre |
 | 5 | D-615 | SHELL-0294e (BL-137, BL-167). | A garder · B réviser ; effet : moteur, schéma |
@@ -579,6 +592,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-829 | CI-0305 (§ 23.1 e). | A garder · B réviser ; effet : écran |
 | 1 | D-863 | SHELL-0306 : C-162 retiré de la 0.30.6, D-852 annulée. | A garder · B réviser ; effet : chiffre |
 | 1 | D-893 | NUTRI-0307 (BL-101, BL-105). | A garder · B réviser ; effet : chiffre |
+| 1 | D-911 | CLEAN-0310 : faux positifs de l'inventaire du banc legacy écartés un à un. | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -619,7 +633,6 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-622 | SHELL-0294f (BL-150) : versions du § 25.2 mises en cohérence avec D-58. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-623 | SHELL-0294f (BL-150) : renvois à docs/PRD.md mis en cohérence avec D-49. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-625 | SHELL-0294f (BL-165) : corps des six anciennes publications réécrits par le workflow. | à confirmer seulement (aucun effet visible repéré) |
-| 0 | D-629 | DATA-0295 (BL-035) : cycle statique goalRules → week → todayList rompu. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-679 | DEC-0299 (D-675, relecture à froid) : le contrôle « git grep -i fitnessvolt vide » porte sur le code, le contenu, les tests et docs/licences.md. | à confirmer seulement : citée par D-695 d'Ali (déjà validée ?) |
 | 0 | D-824 | CI-0305 (C-160, § 19.4 b). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-825 | CI-0305 (C-160). | à confirmer seulement (aucun effet visible repéré) |

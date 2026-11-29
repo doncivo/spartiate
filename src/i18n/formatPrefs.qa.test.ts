@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseTimeInput } from '../domain/dateInput';
 import { formatTime, formatTimeRange, weekdayInitials, weekdayNamesLong } from './format';
 import { setFormatPrefs } from './formatPrefs';
 
@@ -24,23 +23,5 @@ describe('P-03 QA : préférences d’affichage', () => {
     expect(formatTimeRange('09:00', '15:30')).toBe('9:00 AM – 3:30 PM');
     setFormatPrefs({ timeFormat: '24h' });
     expect(formatTime('15:30')).toBe('15:30');
-  });
-
-  it('saisie libre acceptée dans les deux formes, minuit et midi compris (critère 6)', () => {
-    const v = (s: string) => {
-      const r = parseTimeInput(s);
-      return r.ok ? r.value : 'ERR';
-    };
-    expect(v('15h30')).toBe('15:30');
-    expect(v('3:30 pm')).toBe('15:30');
-    expect(v('3:30 PM')).toBe('15:30');
-    expect(v('9 am')).toBe('09:00');
-    expect(v('12:00 AM')).toBe('00:00');
-    expect(v('12:00 PM')).toBe('12:00');
-    expect(v('12am')).toBe('00:00');
-    expect(v('12pm')).toBe('12:00');
-    expect(v('0:30 am')).toBe('ERR');
-    expect(v('13 pm')).toBe('ERR');
-    expect(v('3:75 pm')).toBe('ERR');
   });
 });

@@ -37,7 +37,7 @@ describe('réglages des récapitulatifs (N-04)', () => {
     expect(validateRecapSettings(settings([true, '07:30'], [true, '07:31'])).ok).toBe(true);
     expect(validateRecapSettings(settings([true, '21:00'], [true, '21:00']))).toEqual({ ok: false, error: 'evening-before-morning' });
     expect(validateRecapSettings(settings([true, '22:00'], [true, '21:00']))).toEqual({ ok: false, error: 'evening-before-morning' });
-    // Heure invalide (jamais produite par l'écran, qui passe par parseTimeInput).
+    // Heure invalide (jamais produite par l'écran).
     expect(validateRecapSettings({ morning: { enabled: true, time: '7h30' as never }, evening: { enabled: true, time: asLocalTime('21:00') } })).toEqual({
       ok: false,
       error: 'invalid-time',

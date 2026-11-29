@@ -6,7 +6,6 @@
  */
 export * from './common';
 export * from './dataAccess';
-export * from './observeWrites';
 export type * from './bodyRepositories';
 export type * from './spaceRepository';
 export type * from './taskRepository';
