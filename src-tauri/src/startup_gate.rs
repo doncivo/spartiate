@@ -575,6 +575,8 @@ pub fn restore_with_provisional_marker(
     }
     let written = Cell::new(false);
     let confirmed = Cell::new(false);
+    let expected = Cell::new(None::<u32>);
+    let mismatch = Cell::new(false);
     let wrapped = |step: RestoreStep| -> std::io::Result<()> {
         match step {
             RestoreStep::Staged => {
@@ -584,6 +586,7 @@ pub fn restore_with_provisional_marker(
                         .ok()
                         .flatten()
                         .ok_or_else(|| std::io::Error::other("jeton de restauration"))?;
+                expected.set(Some(token));
                 let marker = config_dir.join(crate::sync::marker::MARKER_FILE);
                 let previous = config_dir.join(PREVIOUS_MARKER_FILE);
                 let _ = std::fs::remove_file(&previous);
@@ -599,8 +602,18 @@ pub fn restore_with_provisional_marker(
                 ));
             }
             RestoreStep::Swapped => {
+                // WIN-0306 (C-143) : le marqueur n'est confirmé que si la base en place PORTE le jeton écrit au point `Staged` (même règle que
+                // `settle_provisional_marker`). Sinon il reste provisoire : le démarrage suivant le règle d'après la base.
                 if written.get() {
-                    confirmed.set(crate::sync::marker::confirm(config_dir).is_ok());
+                    let landed = expected.get().is_some()
+                        && crate::backup::database_token(&config_dir.join(crate::backup::DB_FILE))
+                            .is_ok_and(|in_place| in_place == expected.get());
+                    if landed {
+                        confirmed.set(crate::sync::marker::confirm(config_dir).is_ok());
+                    } else {
+                        mismatch.set(true);
+                        crate::applog::write("backup", "restore-token-mismatch");
+                    }
                 }
             }
             RestoreStep::OldMoved => {}
@@ -632,10 +645,12 @@ pub fn restore_with_provisional_marker(
     };
     let (state, code) = if written.get() && confirmed.get() {
         ("written", None)
+    } else if mismatch.get() {
+        ("failed", Some("restore-unconfirmed"))
     } else {
         write_marker_with_retry(&marker, std::time::Duration::from_millis(200))
     };
-    let pending = (state == "failed").then_some(marker);
+    let pending = (state == "failed" && !mismatch.get()).then_some(marker);
     Ok((
         crate::backup::RestoreOutcome {
             marker: state,

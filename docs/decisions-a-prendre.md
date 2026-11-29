@@ -36,7 +36,7 @@ Réponse : « Q-52 : X ». Sans réponse, rien ne change.
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-480 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+485 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -297,7 +297,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-712 | DEC-0301 (D-700, D-701) : « Notes du matin (30 jours) » reste dans Activité › Suivis, en dernier sous-bloc. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-820 | CLOS-0305 (lot CLOS du plan docs/plan-fait-en-partie.md) : six lignes closes, deux réécrites. | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (126 : 71 à trancher, 55 à confirmer seulement)
+### synchro et données (128 : 72 à trancher, 56 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -372,6 +372,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-421 | IMPORT-029a (0.29.0) : rapprochement des noms avec la bibliothèque. | A garder · B réviser ; effet : chiffre |
 | 1 | D-789 | IMPORT-0303 : chargement à la demande. | A garder · B réviser ; effet : chiffre |
 | 1 | D-793 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : chiffre |
+| 1 | D-873 | WIN-0306 (C-145, temporaire). | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -432,8 +433,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-818 | SYNC-0305 (BL-189, retouche de la revue de SYNC-0304). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-835 | H18-0305. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-837 | DATA-0305 (C-127, § 21.3 b) : nom du fichier d'export au jour local. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (68 : 31 à trancher, 37 à confirmer seulement)
+### écrans (70 : 32 à trancher, 38 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -468,6 +470,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-721 | PROG-0301a (D-121, D-701) : le bouclier des photos suit le sous-onglet Photos. | A garder · B réviser ; effet : écran |
 | 1 | D-770 | NOTIF-0302 (D-765) : écran ouvert par chaque notification. | A garder · B réviser ; effet : écran |
 | 1 | D-783 | SESS-0302 (D-658, BL-110). | A garder · B réviser ; effet : écran |
+| 1 | D-872 | WIN-0306 (C-145, lecteur). | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -482,6 +485,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-605 | SHELL-0294c (C-119, § 18.2 c, C-131 en partie). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-751 | CORPS-0301c (BL-179, D-704, D-705, D-706, D-719) : disposition de Corps › Mesures. | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-753 | CORPS-0301c (BL-179, D-706, D-707, D-745) : textes des repères, du poids et du pointillé. | à confirmer seulement (aucun effet visible repéré) |
+| 1 | D-874 | WIN-0306 (C-146, revue). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-330 | FIX-CONFID-IOS (0.28.0) : suppression sûre des photos et texte exact (C-089 ). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-344 | FIX-SAISIE-NUTRI (0.28.0) : saisie des nombres en français, jour courant relu, formulaire protégé (C-095 à C-098 ). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-371 | A11Y (0.28.0) : bordure des contrôles contrastée; interrupteur éteint clair porté à 3:1 (C-112; consigne d'Ali du 21/11). | à confirmer seulement (aucun effet visible repéré) |
@@ -511,7 +515,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-801 | GEST-0303 (D-653, BL-169). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (80 : 39 à trancher, 41 à confirmer seulement)
+### CI et outillage (81 : 39 à trancher, 42 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -600,5 +604,6 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-827 | CI-0305 (§ 22 d, D-360 maintenue). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-828 | CI-0305 (§ 23.1 g, C-167, BL-137). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-830 | CI-0305 (A-004). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-875 | WIN-0306 (preuve smoke). | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->

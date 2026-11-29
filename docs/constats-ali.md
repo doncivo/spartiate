@@ -288,6 +288,16 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.6 (coquille, Windows)
+
+### PC
+
+À faire sur le PC avec la version qui livre WIN-0306 (D-871 à D-875). Aucune réinstallation, aucun installeur, aucune restauration : ces gestes ne modifient pas tes données.
+
+- [ ] **C-146 (fermeture de session Windows)** — PC. Pas à pas : (1) ouvre Spartiate sur Aujourd'hui, sans rien saisir ; (2) Démarrer › ton profil › **Se déconnecter** (une déconnexion suffit ; pas besoin d'éteindre le PC) ; (3) reconnecte-toi, puis rouvre Spartiate ; (4) Plus › Journaux : cherche l'entrée « session-end-flushed » sous « window » (écritures en cours vidées avant la sortie ; écrite à la requête de fermeture, avant l'arrêt) ; « session-end-timeout » veut dire que l'interface n'a pas répondu en 3 s. Attendu : l'app se rouvre normalement, sans message de récupération, et l'une des deux entrées est présente. Si aucune des deux : note-le (« crochet non appelé »). Date : ____ Version : ____
+- [ ] **C-145 (lecteur réseau)** — PC. Seulement si tu as un lecteur réseau relié à une lettre (par exemple Z:) : Plus › Export et import › Exporter, choisis ce lecteur dans « Enregistrer sous ». Attendu (D-872 : l'export vers un lecteur réseau relié à une lettre est désormais refusé) : l'export est refusé avec « L’archive n’a pas pu être enregistrée. Rien n’a été modifié. » et aucun fichier n'apparaît sur le lecteur ; sur un disque du PC il réussit. Sans lecteur réseau : marque « non rencontré ». Date : ____ Version : ____
+- [ ] **C-145 (nom très long)** — PC. Plus › Export et import › Exporter ; dans « Enregistrer sous », efface le nom proposé et colle un nom d'environ 250 caractères (une suite de « a » suivie de « .zip ») dans un dossier de ton PC. Attendu : soit le fichier est enregistré, soit la boîte système refuse le nom elle-même ; l'app ne montre jamais de fichier caché « .ct-partial » restant dans le dossier. Date : ____ Version : ____
+
 ## 0.30.5 (essai de restauration H-18, PC)
 
 À faire une fois, sur le PC, avec la version qui livre H18-0305 (D-832 à D-835). Le but : prouver que l'app lit sans erreur une base de test fabriquée par les tests (H-18). Le fichier de test ne contient **aucune donnée à toi** : une routine « Essai H-18 » et un poids de 77,7 kg inventés. Tes vraies données ne sont jamais effacées : l'app en garde une copie « Avant restauration » avant de restaurer, et tu les retrouves à la fin.
@@ -434,6 +444,8 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | BL-179 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | BL-180 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | D-703 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone (« cm ») |
+| C-145 | 0.30.6 (coquille, Windows) › PC |
+| C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
 
 ## Doutes à trancher
