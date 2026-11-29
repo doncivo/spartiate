@@ -393,6 +393,7 @@ Après la mise à jour de l'iPhone avec la version qui livre DATA-0311 (D-913, D
 ### iPhone
 
 - [ ] **C-067 / H-38 (le brouillon GPS ne part pas dans la sauvegarde iCloud)** — Le brouillon du suivi GPS est gardé dans un dossier de l'app (Library/WebKit) que cette version exclut de la sauvegarde iCloud, comme la base. Essai le plus simple : (1) Réglages › [ton nom] › iCloud › Gérer le stockage › Sauvegardes › cet iPhone › Spartiate : note la taille affichée (ou « absent »). (2) Dans Spartiate, Entraînement › Cardio › « Démarrer le suivi GPS », marche cinq minutes puis ferme l'app de force (balayage vers le haut) ; rouvre-la : le suivi est retrouvé (cela prouve que le brouillon existe). (3) Termine par « Abandonner » et confirme. Le lendemain (la sauvegarde iCloud passe la nuit, iPhone branché et sur Wi-Fi), reprends l'étape 1 : la taille de Spartiate reste de quelques Ko, elle n'a pas grossi, et elle ne contient pas le brouillon. Si Spartiate occupe plus de quelques Mo, note la taille ici sans rien supprimer. Plus › À propos et diagnostic ne doit afficher aucune ligne rouge « sauvegarde iCloud ». Date : ____ Version : ____
+- [ ] **H-46 (import d'une grosse archive)** — Essai sur une archive de TEST synthétique, jamais tes données réelles : l'agent de test te remet un fichier `spartiate-export-complet-….zip` de plus de 24 Mio (environ 30 Mio, valeurs inventées ; sans ce fichier, note « non rencontré »). Copie-le sur l'iPhone (app Fichiers), puis dans Spartiate : Plus › Export et import › Importer, choisis le fichier : l'aperçu doit s'afficher en moins d'une minute, sans fermeture de l'app ; « Fusionner » se termine ensuite et le nombre de lignes correspond à l'aperçu. Si l'app se ferme ou se fige, note à quel moment. Fais l'essai sur une installation de laboratoire ou une sauvegarde que tu peux perdre. Date : ____ Version : ____
 
 ## Table de contrôle (ID → section)
 
@@ -440,6 +441,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | H-39 | PC › Plus |
 | H-40 | iPhone › Routines ; PC › Routines |
 | H-41 | iPhone › Plus |
+| H-46 | 0.31.2 (données) › iPhone |
 | C-078 | iPhone › Entraînement › Séance |
 | C-083 | iPhone › Entraînement › Cardio |
 | C-113 | iPhone › Réglages iOS |
