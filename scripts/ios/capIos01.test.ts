@@ -24,7 +24,7 @@ const FORBIDDEN = [
 ];
 
 /** Clés d'usage de l'app (Rappels Apple : K-05, fusionné ; écart 8 de l'ADR 0015 soldé). */
-const USAGE_KEYS = ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription', 'NSFaceIDUsageDescription', 'NSHealthShareUsageDescription', 'NSLocationWhenInUseUsageDescription'];
+const USAGE_KEYS = ['NSCameraUsageDescription', 'NSFaceIDUsageDescription', 'NSHealthShareUsageDescription', 'NSLocationWhenInUseUsageDescription'];
 
 /** Heuristique de langue : au moins deux mots français courants et aucun mot anglais courant. */
 function looksFrench(text: string): boolean {
@@ -37,10 +37,10 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
   const contract = JSON.parse(read('scripts/ios/plist-contract.json')) as Json;
   const plist = parsePlist(read('src-tauri/Info.ios.plist')) as Json;
 
-  it('entrées vision et speech du contrat, bien formé, clés interdites déclarées', () => {
+  it('entrée vision du contrat (plus de speech, D-415), bien formé, clés interdites déclarées', () => {
     const plugins = contract['plugins'] as Json;
     expect(plugins['vision']).toEqual({ story: 'CAP-IOS-01', usageDescriptions: ['NSCameraUsageDescription'] });
-    expect(plugins['speech']).toEqual({ story: 'CAP-IOS-01', usageDescriptions: ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'] });
+    expect(plugins['speech']).toBeUndefined();
     expect(plugins['healthkit']).toEqual({ story: 'SPA-006', usageDescriptions: ['NSHealthShareUsageDescription'] });
     expect(contract['forbiddenKeys']).toEqual(FORBIDDEN);
     expect(contract['formatVersion']).toBe(1);
@@ -63,12 +63,12 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
     // SHELL-0294b (BL-129, C-158) : test qui figeait les textes hérités de CircleTasks (« liste de tâches », « vous dictez ») réécrit.
     expect(plist['NSCameraUsageDescription']).toMatch(/code d'association/);
     expect(plist['NSCameraUsageDescription']).toMatch(/code-barres d'un aliment/);
-    expect(plist['NSMicrophoneUsageDescription']).toMatch(/seulement pendant que tu dictes/);
+    expect(Object.hasOwn(plist, 'NSMicrophoneUsageDescription')).toBe(false);
+    expect(Object.hasOwn(plist, 'NSSpeechRecognitionUsageDescription')).toBe(false);
     for (const key of USAGE_KEYS) {
       expect(String(plist[key]), key).not.toMatch(/tâche/i);
       expect(String(plist[key]), key).not.toMatch(/\b(vous|votre|vos)\b/i);
     }
-    expect(plist['NSSpeechRecognitionUsageDescription']).toMatch(/sur l'iPhone, sans rien envoyer/);
     expect(plist['NSHealthShareUsageDescription']).toMatch(/lit ton poids et tes pas/);
     expect(plist['NSHealthShareUsageDescription']).toMatch(/Aucune autre donnée de Santé n’est consultée/);
     expect(plist['NSHealthShareUsageDescription']).toBe(
@@ -84,7 +84,7 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
   });
 
   it('contrat négatif : clé retirée = échec, pour chaque clé de la capture', () => {
-    for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) {
+    for (const key of ['NSCameraUsageDescription']) {
       const without = Object.fromEntries(Object.entries(plist).filter(([name]) => name !== key));
       const { errors } = checkPlistContract(contract, without);
       expect(errors.some((e) => e.startsWith(`${key} absente`)), key).toBe(true);
@@ -92,7 +92,7 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
   });
 
   it('contrat négatif : texte vide ou blanc = échec', () => {
-    for (const key of ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) {
+    for (const key of ['NSCameraUsageDescription']) {
       for (const blank of ['', '   ']) {
         expect(checkPlistContract(contract, { ...plist, [key]: blank }).errors, key).toContain(`${key} : description d'usage vide`);
       }
@@ -101,7 +101,7 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
 
   it('contrat négatif : un texte anglais est détecté par le contrôle de langue des tests', () => {
     expect(looksFrench('Spartiate uses the microphone only while you dictate a task.')).toBe(false);
-    expect(looksFrench(String(plist['NSMicrophoneUsageDescription']))).toBe(true);
+    expect(looksFrench(String(plist['NSCameraUsageDescription']))).toBe(true);
   });
 
   it('contrat négatif : chaque clé interdite ajoutée = échec nommant la clé', () => {
@@ -118,9 +118,10 @@ describe('contrat Info.plist de la capture sur iPhone (CAP-IOS-01, I-05)', () =>
     expect(validateContract({ formatVersion: 1, plugins: {}, forbiddenKeys: ['UIBackgroundModes'] })).toEqual([]);
   });
 
-  it('build-ios.yml : contrôle du contrat, plugins vision et speech compilés pour l’iPhone et jamais pour Windows', () => {
+  it('build-ios.yml : contrôle du contrat, plugin vision compilé pour l’iPhone et jamais pour Windows', () => {
     const workflow = read('.github/workflows/build-ios.yml');
     expect(workflow).toContain('node scripts/ios/check-plist-contract.mjs scripts/ios/plist-contract.json info/Info.plist');
-    expect(workflow).toMatch(/for CRATE in [^;\n]*tauri-plugin-vision[^;\n]*tauri-plugin-speech/);
+    expect(workflow).toMatch(/for CRATE in [^;\n]*tauri-plugin-vision/);
+    expect(workflow).not.toContain('tauri-plugin-speech');
   });
 });

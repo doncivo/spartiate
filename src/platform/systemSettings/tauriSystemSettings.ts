@@ -1,6 +1,6 @@
 import { SystemSettingsError, type SystemSettings } from './index';
 
-/** Commande Rust (src-tauri/src/speech/ios.rs, méthode Swift `openAppSettings` qui résout toujours) : seul fichier qui la nomme. */
+/** Commande Rust (src-tauri/src/app_settings.rs, méthode Swift `openAppSettings` du plugin vision, qui résout toujours) : seul fichier qui la nomme. */
 export const SETTINGS_OPEN_COMMAND = 'app_settings_open';
 
 export type SettingsInvoker = (command: string) => Promise<unknown>;

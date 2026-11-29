@@ -128,12 +128,10 @@ describe('contrat des permissions Info.plist', () => {
     const { errors, warnings } = checkPlistContract(camera, plist);
     expect(errors).toEqual(['NSCameraUsageDescription : description d\'usage vide', 'NSMicrophoneUsageDescription : description d\'usage vide']);
     expect(warnings).toEqual(['NSFaceIDUsageDescription présente mais absente de plist-contract.json']);
-    // Contrat versionné (CAP-IOS-01 y ajoute vision et speech) : la caméra non textuelle est refusée, le micro et la reconnaissance manquent.
+    // Contrat versionné (speech retiré en SHELL-0311) : la caméra non textuelle est refusée.
     expect(checkPlistContract(contract, { NSCameraUsageDescription: true, NSFaceIDUsageDescription: 'Déverrouiller Spartiate.', NSRemindersFullAccessUsageDescription: 'Lire les rappels.' }).errors).toEqual([
       'UIFileSharingEnabled absente (plugin journal, ios-demarrage)',
       'LSSupportsOpeningDocumentsInPlace absente (plugin journal, ios-demarrage)',
-      'NSMicrophoneUsageDescription absente (plugin speech, CAP-IOS-01)',
-      'NSSpeechRecognitionUsageDescription absente (plugin speech, CAP-IOS-01)',
       'NSSupportsLiveActivities absente (plugin live-activity, SPA-007)',
       'NSHealthShareUsageDescription absente (plugin healthkit, SPA-006)',
       'NSLocationWhenInUseUsageDescription absente (plugin geolocation, I6-06)',

@@ -2,8 +2,8 @@ import type { OsFamily, Runtime } from '../runtime';
 
 /**
  * Ouverture de la page de l'app dans Réglages iOS (ADR 0015 écart 6, audit des impasses) : **un seul point d'appel** de la commande Rust
- * de Réglages (`tauriSystemSettings.ts`), partagé par la dictée, le scan (caméra) et, plus tard, Rappels (K-05) et les notifications
- * (N-01). Indépendant du plugin Speech. Absent (PC, navigateur) : aucune action « Ouvrir les réglages » n'est proposée.
+ * de Réglages (`tauriSystemSettings.ts`), partagé par le scan (caméra) et, plus tard, Rappels (K-05) et les notifications
+ * (N-01). Absent (PC, navigateur) : aucune action « Ouvrir les réglages » n'est proposée.
  */
 export interface SystemSettings {
   /** Ouvre Réglages › Spartiate ; rejette `SystemSettingsError` (code `settings-open-failed`), jamais un bouton muet. */
@@ -47,7 +47,7 @@ export function openSystemSettings(runtime: Runtime, os: OsFamily): SystemSettin
 }
 
 /**
- * API du lot K (Rappels Apple) : ouvre Réglages › Spartiate par le même ouvreur que la dictée et le scan (commande Rust de Réglages),
+ * API du lot K (Rappels Apple) : ouvre Réglages › Spartiate par le même ouvreur que le scan (commande Rust de Réglages),
  * jamais par le plugin de lecture de code QR. Sans ouvreur (PC, navigateur) : rejette `settings-unavailable`, l'appelant garde son texte.
  */
 export async function openAppSettings(): Promise<void> {

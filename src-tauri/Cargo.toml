@@ -79,9 +79,8 @@ tauri-plugin-notification = "=2.5.1"
 tauri-plugin-notification-actions = { path = "plugins/notification-actions" }
 # Signet de sécurité du dossier iCloud Drive/Spartiate et accès aux fichiers (ADR 0011 §22, Y-IOS-01) : plugin Swift local, appelé par Rust seul.
 tauri-plugin-folder-bookmark = { path = "plugins/folder-bookmark" }
-# Vision (lecture des photos de listes) et dictée sur l'appareil (CAP-IOS-01, ADR 0015) : plugins Swift locaux, appelés par Rust seul, iPhone seulement.
+# Vision (lecture des photos de listes ; porte aussi l'ouverture de Réglages iOS, SHELL-0311) : plugin Swift local, appelé par Rust seul, iPhone seulement.
 tauri-plugin-vision = { path = "plugins/vision" }
-tauri-plugin-speech = { path = "plugins/speech" }
 tauri-plugin-healthkit = { path = "plugins/healthkit" }
 # Live Activity du compteur de 60 s (SPA-007, H-4) : plugin Swift local, appelé par Rust seul, iPhone seulement.
 tauri-plugin-live-activity = { path = "plugins/live-activity" }
