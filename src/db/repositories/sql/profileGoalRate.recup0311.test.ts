@@ -88,4 +88,18 @@ describe('RECUP-0311 : dépôt du profil, rythme partagé', () => {
     await repo.save({ goal: 'loss', heightCm: 180 }, 2026);
     expect((await db.driver.select<{ field: string }>("SELECT field FROM sync_outbox WHERE table_name = 'profile' ORDER BY field")).map((r) => r.field)).toEqual(['height_cm']);
   });
+  it('aucune valeur transitoire : un changement d’objectif sans rythme n’écrit jamais de valeur non nulle dans goal_rate_kg, ni dans la base ni dans la file', async () => {
+    const db = await open();
+    const repo = await db.data.repos.profile();
+    await repo.save({ goal: 'loss' }, 2026);
+    await db.driver.execute('CREATE TEMP TABLE rate_trace (v REAL)');
+    await db.driver.execute('CREATE TEMP TRIGGER rate_trace_au AFTER UPDATE OF goal_rate_kg ON profile BEGIN INSERT INTO rate_trace VALUES (NEW.goal_rate_kg); END');
+    await db.driver.execute('DELETE FROM sync_outbox');
+    db.clock.advance(1_000);
+    await repo.save({ goal: 'gain' }, 2026);
+    expect(await db.driver.select('SELECT v FROM rate_trace WHERE v IS NOT NULL')).toEqual([]);
+    expect(await rateOf(db)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+    expect((await db.driver.select<{ field: string }>("SELECT field FROM sync_outbox WHERE table_name = 'profile' ORDER BY field")).map((r) => r.field)).toEqual(['goal', 'goal_rate_kg']);
+  });
+
 });
