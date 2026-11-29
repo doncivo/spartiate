@@ -6,6 +6,8 @@
 //! Les migrations de schéma sont gérées côté TypeScript (src/db/migrator.ts, ADR 0002) :
 //! aucune migration n'est déclarée dans tauri-plugin-sql.
 
+/// Ouverture de Réglages iOS (SHELL-0311, ancienne commande de la dictée, retirée) : logique testée sous Windows, commande iOS.
+pub mod app_settings;
 /// Essai du modèle local d'Apple (IOS-029b, Foundation Models) ; iPhone seulement, aucune commande sur PC.
 #[cfg(target_os = "ios")]
 mod apple_intelligence;
@@ -46,8 +48,6 @@ pub mod off;
 pub mod session_end;
 /// Expiration de la signature SideStore (I-02, ADR 0013 section 3) : analyse compilée partout, commande iOS seulement.
 pub mod signing;
-/// Dictée sur l'appareil et Réglages iOS (CAP-IOS-01, ADR 0015 §2) ; la logique est testée sous Windows, les commandes sont iOS.
-pub mod speech;
 /// Démarrage sûr et restauration (P-04-iOS) : porte de démarrage, plugin SQL enregistré après la récupération (iPhone), marqueur en attente.
 pub mod startup_gate;
 /// Synchronisation par iCloud Drive (ADR 0011, lot Y1 : Y-08, Y-01).
@@ -134,12 +134,10 @@ pub fn run() {
         .plugin(tauri_plugin_barcode_scanner::init())
         .plugin(tauri_plugin_geolocation::init())
         .plugin(tauri_plugin_vision::init())
-        .plugin(tauri_plugin_speech::init())
         .plugin(tauri_plugin_healthkit::init())
         .plugin(tauri_plugin_live_activity::init())
         .plugin(tauri_plugin_apple_intelligence::init())
         .manage(ocr::vision::VisionState::default())
-        .manage(speech::SpeechState::default())
         .manage(sync::commands_ios::SyncState::default());
     // FILES-IOS-01 : plugin ct-files (sélecteur « Enregistrer dans Fichiers », appelé par Rust seul) et état de l'export ; purge des
     // temporaires restants au démarrage (`ios_setup`).
@@ -202,14 +200,10 @@ pub fn run() {
         off::off_search,
         // I-02 (ADR 0013 section 3.1) : dates du profil de signature (lecture de embedded.mobileprovision), iOS seulement.
         signing::app_signing_info,
-        // CAP-IOS-01 (ADR 0015) : Vision derrière les commandes OCR du PC, dictée sur l'appareil, Réglages iOS. Rust seul appelle les plugins.
+        // CAP-IOS-01 (ADR 0015) : Vision derrière les commandes OCR du PC et l'ouverture de Réglages iOS (dictée retirée, D-415). Rust seul appelle les plugins.
         ocr::ocr_status,
         ocr::ocr_recognize,
-        speech::ios::speech_status,
-        speech::ios::speech_request_permissions,
-        speech::ios::speech_listen,
-        speech::ios::speech_stop,
-        speech::ios::app_settings_open,
+        app_settings::app_settings_open,
         healthkit::healthkit_status,
         healthkit::healthkit_authorize,
         healthkit::healthkit_body_mass_today,

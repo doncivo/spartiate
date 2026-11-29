@@ -46,6 +46,7 @@ Tout chemin de la forme `src/…`, `src-tauri/…`, `scripts/…`, `tests/…`, 
 | `src/domain/recovery/` | I5 | domain-logic |
 | `src/db/repositories/recoveryDayRepository.ts` | I5 | data-model |
 | `tests/unit/sync/workoutClosure.test.ts` | I1 | sync-icloud |
+| `src/platform/speech` | SHELL-0311 (plugin Speech retiré, D-926 : citée par le chapitre 19 du PRD et la fiche ios-mobile, figés) | ios-mobile |
 
 ## Dépendances gardées sans usage jusqu'à SPA-002 (D-30)
 

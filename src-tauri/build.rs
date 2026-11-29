@@ -37,11 +37,7 @@ fn main() {
             "reveal_exported_file",
             "ocr_status",
             "ocr_recognize",
-            // Dictée sur l'appareil et Réglages iOS (CAP-IOS-01, ADR 0015) : iPhone uniquement.
-            "speech_status",
-            "speech_request_permissions",
-            "speech_listen",
-            "speech_stop",
+            // Réglages iOS (CAP-IOS-01, ADR 0015 ; SHELL-0311 : la dictée est retirée, D-415) : iPhone uniquement.
             "app_settings_open",
             // Synchronisation (ADR 0011 section 11.1) : 24 commandes ; capabilities sync.json (main, 21) et sync-pairing.json (pairing, 3).
             "sync_folder_info",

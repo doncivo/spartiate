@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * CAP-IOS-01 (ADR 0015 §4.1) et I-05 critère 6 : cohérence TypeScript / Rust / Swift sans Mac.
- * - un seul fichier nomme chaque commande (`nativeOcr.ts`, `tauriSpeech.ts`) ;
- * - la prise de développement `__ctSpeech` est retirée du build ; aucune demande d'autorisation au démarrage ;
+ * - un seul fichier nomme chaque commande (`nativeOcr.ts`, `tauriSystemSettings.ts`) ;
+ * - le plugin Speech est retiré (SHELL-0311, D-415) : aucune commande `speech_*`, aucune prise `__ctSpeech` ; aucune demande d'autorisation au démarrage ;
  * - les demandes d'autorisation de l'app n'existent que dans une liste blanche, appelées depuis des gestionnaires de geste.
  */
 const root = resolve(__dirname, '..', '..');
@@ -26,8 +26,8 @@ const CONTENTS = new Map(sources('src').map((file) => [file, read(file)] as cons
 const filesNaming = (needle: RegExp): string[] => [...CONTENTS].filter(([, text]) => needle.test(text)).map(([file]) => file);
 
 describe('commandes de la capture sur iPhone : un seul fichier les nomme', () => {
-  it('speech_* : tauriSpeech.ts seul ; app_settings_open : tauriSystemSettings.ts seul', () => {
-    expect(filesNaming(/['"]speech_[a-z_]+['"]/)).toEqual(['src/platform/speech/tauriSpeech.ts']);
+  it('speech_* : plus aucun fichier ; app_settings_open : tauriSystemSettings.ts seul', () => {
+    expect(filesNaming(/['"]speech_[a-z_]+['"]/)).toEqual([]);
     expect(filesNaming(/['"]app_settings_open['"]/)).toEqual(['src/platform/systemSettings/tauriSystemSettings.ts']);
   });
 
@@ -42,24 +42,15 @@ describe('commandes de la capture sur iPhone : un seul fichier les nomme', () =>
   });
 
   it('les noms de commande du TypeScript = le manifeste Rust = la capability iOS', () => {
-    const adapter = read('src/platform/speech/tauriSpeech.ts') + read('src/platform/systemSettings/tauriSystemSettings.ts');
+    const adapter = read('src/platform/systemSettings/tauriSystemSettings.ts');
     const ocr = read('src/platform/ocr/nativeOcr.ts');
     const build = read('src-tauri/build.rs');
     const capability = JSON.parse(read('src-tauri/capabilities/capture-ios.json')) as { permissions: string[] };
     const names = [...adapter.matchAll(/_COMMAND = '([a-z_]+)'/g), ...ocr.matchAll(/_COMMAND = '([a-z_]+)'/g)].map((m) => m[1] as string);
-    expect(names.sort()).toEqual(['app_settings_open', 'ocr_recognize', 'ocr_status', 'speech_listen', 'speech_request_permissions', 'speech_status', 'speech_stop']);
+    expect(names.sort()).toEqual(['app_settings_open', 'ocr_recognize', 'ocr_status']);
     for (const name of names) {
       expect(build, name).toContain(`"${name}"`);
       expect(capability.permissions, name).toContain(`allow-${name.replaceAll('_', '-')}`);
-    }
-  });
-
-  it('tous les codes Rust du contrat sont traités par l’adaptateur de dictée', () => {
-    const contract = JSON.parse(read('tests/fixtures/capture/speech-contract.json')) as { swiftToRust: Record<string, string>; rustOnly: Record<string, string> };
-    const adapter = read('src/platform/speech/tauriSpeech.ts');
-    for (const code of ['speech-microphone-denied', 'speech-recognition-denied', 'speech-on-device-unavailable', 'speech-busy', 'speech-unavailable']) {
-      expect(Object.values({ ...contract.swiftToRust, ...contract.rustOnly })).toContain(code);
-      expect(adapter).toContain(`'${code}'`);
     }
   });
 
@@ -74,11 +65,8 @@ describe('commandes de la capture sur iPhone : un seul fichier les nomme', () =>
 });
 
 describe('prise de développement et démarrage', () => {
-  it('__ctSpeech : lue sous import.meta.env.DEV seulement (retirée du build de production)', () => {
-    const files = filesNaming(/__ctSpeech/);
-    expect(files).toEqual(['src/platform/speech/index.ts']);
-    const code = read(files[0] as string);
-    expect(code).toMatch(/if \(import\.meta\.env\.DEV\) \{\s*const injected = \(globalThis as \{ __ctSpeech/);
+  it('__ctSpeech : plus aucun fichier (dictée retirée, D-415)', () => {
+    expect(filesNaming(/__ctSpeech/)).toEqual([]);
   });
 
   it('le démarrage (bootstrap, startup, synchro) n’appelle aucune demande d’autorisation', () => {
@@ -86,10 +74,7 @@ describe('prise de développement et démarrage', () => {
     for (const file of startup) {
       expect(read(file), file).not.toMatch(/\.requestPermissions?\s*\(|Notification\.requestPermission|getUserMedia\s*\(/);
     }
-    // Le branchement de la dictée au démarrage ne lit aucun état : il ne fait que créer le reconnaisseur paresseux.
-    const bootstrap = read('src/features/app/bootstrap.ts');
-    expect(bootstrap).toContain('openSpeechRecognizer(');
-    expect(bootstrap).not.toMatch(/speech\.(permissions|requestPermissions|isAvailable)/);
+    expect(read('src/features/app/bootstrap.ts')).not.toMatch(/speech/i);
   });
 
   it('I-05 critère 6 : liste blanche des appels de demande d’autorisation des écrans', () => {

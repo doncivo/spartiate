@@ -122,7 +122,7 @@ describe('lot (e) : plugins reminders et web-auth retirés', () => {
     expect(read('src-tauri/plugins/README.md')).not.toMatch(/reminders|web-auth/);
   });
   it('les plugins conservés sont toujours là', () => {
-    for (const name of ['files', 'folder-bookmark', 'haptics', 'notification-actions', 'privacy-shield', 'speech', 'vision']) expect(present(`src-tauri/plugins/${name}`), name).toBe(true);
+    for (const name of ['files', 'folder-bookmark', 'haptics', 'notification-actions', 'privacy-shield', 'vision']) expect(present(`src-tauri/plugins/${name}`), name).toBe(true);
   });
 });
 

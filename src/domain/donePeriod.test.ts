@@ -7,7 +7,6 @@ import {
   groupDoneByDay,
   isInDonePeriod,
   localDateOfInstant,
-  localMidnightIso,
   localTimeOfInstant,
   shiftDonePeriod,
 } from './donePeriod';
@@ -48,8 +47,9 @@ describe('périodes de tâches terminées (T-07)', () => {
 
   it('instants : minuit local de début, minuit local du lendemain de la fin (exclu)', () => {
     const range = donePeriodInstants(donePeriodOf('week', d('2026-09-23')));
-    expect(range.from).toBe(localMidnightIso(d('2026-09-21')));
-    expect(range.to).toBe(localMidnightIso(d('2026-09-28')));
+    // C-176 : attendus écrits en dur (minuit de Paris en heure d'été = 22:00 UTC la veille), plus recalculés par `localMidnightIso`.
+    expect(range.from).toBe('2026-09-20T22:00:00.000Z');
+    expect(range.to).toBe('2026-09-27T22:00:00.000Z');
   });
 
   it('conversion d’un instant en date et heure locales', () => {

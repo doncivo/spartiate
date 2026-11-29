@@ -23,7 +23,6 @@ import { openHaptics, type Haptics } from '../../platform/haptics';
 import { openAuthenticator, type AppAuthenticator } from '../../platform/biometric';
 import { openPrivacyShield, type PrivacyShield } from '../../platform/privacyShield';
 import { openSigning, type SigningPlatform } from '../../platform/signing';
-import { openSpeechRecognizer, setSpeechRecognizer, unavailableSpeech } from '../../platform/speech';
 import { openSystemSettings, setSystemSettings } from '../../platform/systemSettings';
 import type { SyncPlatform } from '../../platform/sync/types';
 import { createSyncService } from '../../sync';
@@ -338,11 +337,7 @@ export async function bootstrapApp(options: BootstrapAppOptions = {}): Promise<A
           }),
         )
       : null;
-    // CAP-IOS-01 : dictée de l'iPhone (plugin Speech), branchée SANS lire d'état ni demander d'autorisation (I-05 critère 6) ; PC et navigateur
-    // gardent « indisponible » (Win + H).
-    const speech = openSpeechRecognizer(runtime, os, { log: (code) => logFailure('capture', code) });
-    if (speech !== unavailableSpeech) setSpeechRecognizer(speech);
-    // Réglages iOS : module commun (dictée, caméra du scan), aucun appel au démarrage.
+    // Réglages iOS : module commun (caméra du scan, notifications), aucun appel au démarrage (dictée retirée, D-415).
     const settings = openSystemSettings(runtime, os);
     if (settings) setSystemSettings(settings);
     const deps: Parameters<typeof createAppContainer>[0] = {

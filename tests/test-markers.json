@@ -1,9 +1,9 @@
 {
   "version": 1,
   "totaux": {
-    "skipProjet": 18,
+    "skipProjet": 20,
     "skipCondition": 1,
-    "pause": 21,
+    "pause": 15,
     "plafond": 19,
     "interdit": 0
   },
@@ -30,9 +30,6 @@
       "pause": 1
     },
     "src/features/notifications/supplementWake.test.ts": {
-      "pause": 2
-    },
-    "src/features/nutrition/search/OffSearch.test.tsx": {
       "pause": 1
     },
     "src/features/nutrition/search/Plate.test.tsx": {
@@ -47,17 +44,8 @@
     "src/features/security/appLockScreenFailure.test.tsx": {
       "pause": 1
     },
-    "src/features/settings/injuries/InjuriesSection.muscles.test.tsx": {
-      "pause": 1
-    },
     "src/features/settings/logs/logsUnavailable.test.tsx": {
       "plafond": 1
-    },
-    "src/features/training/import/ProgramImportView.review.test.tsx": {
-      "pause": 1
-    },
-    "src/features/training/session/ExerciseProgression.c080.test.tsx": {
-      "pause": 1
     },
     "src/features/training/session/ReplaceExercise.seance0292.test.tsx": {
       "pause": 1
@@ -71,11 +59,11 @@
     "src/platform/haptics/haptics.test.ts": {
       "pause": 1
     },
-    "src/platform/speech/speech.test.ts": {
-      "pause": 1
-    },
     "tests/e2e/BL-119-zoom-pc.spec.ts": {
       "skipProjet": 1
+    },
+    "tests/e2e/BL-136-reglages-sous-ecrans.spec.ts": {
+      "skipProjet": 2
     },
     "tests/e2e/GEST-0303-gestes-iphone.spec.ts": {
       "skipProjet": 1

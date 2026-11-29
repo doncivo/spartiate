@@ -110,7 +110,7 @@ describe('lot M : Rust et capabilities (iOS seulement)', () => {
     expect(workflow).toContain('in_ios "$CRATE" || { echo "::error::$CRATE absent de la compilation iOS"; exit 1; }');
     expect(workflow).toContain('if in_win "$CRATE"; then echo "::error::$CRATE présent dans la compilation Windows"; exit 1; fi');
     const loop = workflow.split('\n').find((l) => l.trim().startsWith('for CRATE in ')) ?? '';
-    for (const crate of ['tauri-plugin-biometric','tauri-plugin-ct-haptics','tauri-plugin-privacy-shield','tauri-plugin-vision','tauri-plugin-speech']) expect(loop.split(/\s+/)).toContain(crate);
+    for (const crate of ['tauri-plugin-biometric','tauri-plugin-ct-haptics','tauri-plugin-privacy-shield','tauri-plugin-vision']) expect(loop.split(/\s+/)).toContain(crate);
   });
 });
 

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '../../../../tests/setup/settle';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { FoodDraft } from '../../../domain/nutrition/food';
@@ -251,9 +252,7 @@ describe('I4-05 : courses et doubles appuis', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer une fiche perso' }));
     await screen.findByLabelText('Nom de la fiche');
     release();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 60));
-    });
+    await settle(db.driver);
     expect(screen.getByLabelText('Nom de la fiche')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await screen.findByLabelText('Code-barres');

@@ -62,7 +62,8 @@ describe('générateur HLC', () => {
   it('repart de la graine lue en base', () => {
     const seed = formatHlc({ ms: T0 + 5_000, counter: 3, deviceId: IPHONE });
     const hlc = createHlcClock({ clock: createManualClock(T0), deviceId: PC, seed });
-    expect(hlc.last()).toBe(formatHlc({ ms: T0 + 5_000, counter: 3, deviceId: PC }));
+    // C-176 : attendu décrit champ par champ, plus recalculé par `formatHlc`.
+    expect(parseHlc(String(hlc.last()))).toEqual({ ms: T0 + 5_000, counter: 3, deviceId: PC });
     expect(parseHlc(hlc.now())).toEqual({ ms: T0 + 5_000, counter: 4, deviceId: PC });
   });
 

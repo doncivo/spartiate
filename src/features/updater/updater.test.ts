@@ -77,7 +77,7 @@ describe('mise à jour PC (D-03)', () => {
       desktop.nextCheck = new Error('réseau absent');
       await expect(store().getState().check()).resolves.toBe('failed');
       expect(store().getState()).toMatchObject({ status: 'checkFailed', bannerVisible: false });
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('réseau absent'));
+      expect(warn).toHaveBeenCalledWith('[desktop:updater-check] [masqué] [masqué]');
       await expect(db.data.repos.settings.get('desktop.updater')).resolves.toEqual({ lastCheckAt: null, lastFailure: { stage: 'check', kind: 'other' } });
     });
 

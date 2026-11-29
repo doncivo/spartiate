@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { DbStepError, JournalModeError, describeError } from '../../db/errorText';
 import { migrate } from '../../db/migrator';
 import { migrations } from '../../db/migrations';

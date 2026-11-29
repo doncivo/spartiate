@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SqlDriver } from '../../db/driver';
-import { exportSqliteWasmImage, openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { exportSqliteWasmImage, openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import type { MigrationBackup } from '../../db/migrationBackup';
 import { legacyMigrations as migrations } from '../../../tests/fixtures/legacy-schema';
 import type { MigrateOptions, MigrateReport } from '../../db/migrator';
