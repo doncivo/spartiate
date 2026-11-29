@@ -25,4 +25,12 @@ describe('logDesktopFailure : copie console assainie', () => {
     logDesktopFailure('backup-now', Object.assign(new Error('x'), { code: 'E20261128' }));
     expect(String(warn.mock.calls[0]?.[0])).toBe('[desktop:backup-now] unknown');
   });
+
+  it('le code porté par le message (texte seul ou Error) est gardé, sans le détail', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    logDesktopFailure('signing', 'signing-status-unreadable');
+    logDesktopFailure('signing', new Error('profile-unreadable : 82,4 kg dans C:/Users/Prenom/x'));
+    logDesktopFailure('signing', new Error('Le chemin C:/Users/Prenom est illisible'));
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(['[desktop:signing] signing-status-unreadable', '[desktop:signing] profile-unreadable', '[desktop:signing] unknown']);
+  });
 });
