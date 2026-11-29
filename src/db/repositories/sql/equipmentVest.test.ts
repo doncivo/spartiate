@@ -101,7 +101,7 @@ async function archive(db: TestDb, sv: number, patch: Record<string, unknown> = 
 
 describe('EQUIP-0302 : export et import du poids du gilet', () => {
   it('schéma 25 : la version d’export suit la dernière migration ; le poids revient tel quel', async () => {
-    expect(EXPORT_SV).toBe(25);
+    expect(EXPORT_SV).toBe(26); // RECUP-0311 : la 0026 suit ; la 0025 reste lue
     const a = await open(A);
     await (await a.data.repos.equipmentProfiles()).create(profile({ vestKg: 7.5 }));
     const exported = await (await a.data.repos.exportImport()).readExportData();

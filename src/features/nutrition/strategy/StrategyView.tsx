@@ -93,7 +93,7 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
   const [editing, setEditing] = useState(false);
   const { profile, target, targets } = snapshot;
   // NUTRI-0299 (BL-173, D-669) : la sorte vient du profil (lecture seule), le rythme des préférences (réglé ici).
-  const goal = effectiveGoal(profile?.goal ?? null, prefs.goal);
+  const goal = effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null);
   // D-295 : la plus proche des cibles à venir (acceptée, datée après aujourd'hui, en vigueur à sa date).
   const upcoming = upcomingTargets(targets, snapshot.today)[0] ?? null;
   const profileComplete = profile !== null && profile.sex !== null && profile.birthYear !== null && profile.heightCm !== null;
@@ -131,11 +131,31 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
     }
   }
 
-  /** Le rythme s'enregistre avec la sorte suivie (forme de `nutrition.prefs` inchangée, aucun champ de plus). */
+  /**
+   * RECUP-0311 (D-951) : le rythme s'enregistre au PROFIL (publié : une seule cible sur le PC et l'iPhone) quand l'objectif vient du profil ; profil sans
+   * objectif : dans `nutrition.prefs` comme avant (réglage local). Échec d'écriture : l'écran revient à la valeur gardée (C-104).
+   */
   function changeRate(value: string): void {
     setRate(value);
     const n = parseNumber(value);
-    if (goal.kind !== 'maintain' && typeof n === 'number' && n >= MIN_RATE_KG && n <= GOAL_RATE_MAX_KG) void update({ ...prefs, goal: { kind: goal.kind, weeklyRateKg: n } });
+    if (goal.kind === 'maintain' || typeof n !== 'number' || n < MIN_RATE_KG || n > GOAL_RATE_MAX_KG) return;
+    if (profile?.goal === 'loss' || profile?.goal === 'gain') void saveRateToProfile(n);
+    else void update({ ...prefs, goal: { kind: goal.kind, weeklyRateKg: n } });
+  }
+  async function saveRateToProfile(n: number): Promise<void> {
+    setError(null);
+    try {
+      await (await data.repos.profile()).save({ goalRateKg: n }, Number(snapshot.today.slice(0, 4)));
+    } catch {
+      setRate(String(goal.kind === 'maintain' ? '' : goal.weeklyRateKg));
+      setError(tNutrition('writeError'));
+      return;
+    }
+    try {
+      await onChanged();
+    } catch {
+      setError(tNutrition('writeError'));
+    }
   }
   const rateParsed = parseNumber(rate);
   const rateInvalid = goal.kind !== 'maintain' && !(typeof rateParsed === 'number' && rateParsed >= MIN_RATE_KG && rateParsed <= GOAL_RATE_MAX_KG);

@@ -292,6 +292,8 @@ const PROFILE_TABLE = table(
     c('units', 'text', true, { max: 32 }),
     createdAt,
     deletedAt,
+    // RECUP-0311 (migration 0026, D-951) : rythme de perte ou de prise (kg par semaine, nul = aucun rythme choisi), publié, capturé par son propre déclencheur.
+    c('goal_rate_kg', 'real', true),
   ],
   { idKind: 'natural', purgeable: false, natural: { is: isProfileId, expected: () => PROFILE_ID } },
 );

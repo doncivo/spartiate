@@ -8,9 +8,10 @@ describe('effectiveGoal : sorte du profil, rythme des préférences', () => {
     expect(effectiveGoal('loss', { kind: 'maintain' })).toEqual({ kind: 'loss', weeklyRateKg: 0.25 });
     expect(effectiveGoal('gain', { kind: 'maintain' })).toEqual({ kind: 'gain', weeklyRateKg: 0.25 });
   });
-  it('même sorte au profil et aux préférences : le rythme des préférences est gardé', () => {
-    expect(effectiveGoal('loss', { kind: 'loss', weeklyRateKg: 0.5 })).toEqual({ kind: 'loss', weeklyRateKg: 0.5 });
-    expect(effectiveGoal('gain', { kind: 'gain', weeklyRateKg: 0.15 })).toEqual({ kind: 'gain', weeklyRateKg: 0.15 });
+  // RECUP-0311 (CP-7 B, D-951) : test qui figeait D-691 (rythme des préférences gardé pour la même sorte) réécrit : le rythme du profil, publié, fait foi.
+  it('même sorte au profil et aux préférences : le rythme du profil fait foi, celui des préférences (local) n’est plus lu', () => {
+    expect(effectiveGoal('loss', { kind: 'loss', weeklyRateKg: 0.5 }, 0.4)).toEqual({ kind: 'loss', weeklyRateKg: 0.4 });
+    expect(effectiveGoal('gain', { kind: 'gain', weeklyRateKg: 0.15 })).toEqual({ kind: 'gain', weeklyRateKg: 0.25 });
   });
   it('sorte différente (profil changé, par exemple sur l’autre appareil) : jamais le rythme d’une autre sorte, le défaut', () => {
     expect(effectiveGoal('gain', { kind: 'loss', weeklyRateKg: 0.5 })).toEqual({ kind: 'gain', weeklyRateKg: 0.25 });

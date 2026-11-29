@@ -188,6 +188,11 @@ export async function finishOnboarding(deps: FinishDeps, draft: OnboardingDraft,
     if (changed('weightKg') && draft.weightKg !== null && !untouchedHealthWeight) await (await repos.bodyWeights()).saveManual({ date: deps.today, kg: draft.weightKg, timezone: deps.timeZone }, deps.today);
 
     const goal = nutritionGoalOf(draft);
+    // RECUP-0311 (D-951) : le rythme choisi à l'accueil va aussi au profil publié (une seule cible sur les deux appareils), avec une sorte identique.
+    if (changed('nutritionGoal') && goal !== null && goal.kind !== 'maintain') {
+      const profiles = await repos.profile();
+      if ((await profiles.get())?.goal === goal.kind) await profiles.save({ goalRateKg: goal.weeklyRateKg }, deps.year);
+    }
     if (changed('nutritionGoal') || changed('activity')) {
       const prefs = parseNutritionPrefs(await repos.settings.get('nutrition.prefs'));
       await repos.settings.set('nutrition.prefs', { ...prefs, activity: changed('activity') ? draft.activity : prefs.activity, goal: changed('nutritionGoal') ? goal : prefs.goal });

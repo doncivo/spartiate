@@ -27,6 +27,7 @@ interface ProfileRow extends SqlRow, SyncRow {
   readonly goal: string | null;
   readonly experience: string | null;
   readonly units: string | null;
+  readonly goal_rate_kg: number | null;
 }
 
 interface WeightRow extends SqlRow, SyncRow {
@@ -46,6 +47,7 @@ const rowToProfile = (row: ProfileRow): Profile => ({
   goal: row.goal as BodyGoal | null,
   experience: row.experience as Experience | null,
   units: row.units as Units | null,
+  goalRateKg: row.goal_rate_kg ?? null,
   ...readSyncMeta(row),
 });
 
@@ -60,7 +62,7 @@ const rowToWeight = (row: WeightRow): BodyWeight => ({
   ...readSyncMeta(row),
 });
 
-const COLUMNS = { sex: 'sex', birthYear: 'birth_year', heightCm: 'height_cm', goal: 'goal', experience: 'experience', units: 'units' } as const;
+const COLUMNS = { sex: 'sex', birthYear: 'birth_year', heightCm: 'height_cm', goal: 'goal', experience: 'experience', units: 'units', goalRateKg: 'goal_rate_kg' } as const;
 
 export function createProfileRepository(db: SqlExecutor, stamper: WriteStamper): ProfileRepository {
   const read = async (): Promise<ProfileRow | undefined> => (await db.select<ProfileRow>('SELECT * FROM profile WHERE id = ?', [PROFILE_ID]))[0];
@@ -79,14 +81,19 @@ export function createProfileRepository(db: SqlExecutor, stamper: WriteStamper):
         goal: current ? (current.goal as BodyGoal | null) : null,
         experience: current ? (current.experience as Experience | null) : null,
         units: current ? (current.units as Units | null) : null,
+        goalRateKg: current ? current.goal_rate_kg ?? null : null,
         ...Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)),
       };
       if (validateProfile(merged, currentYear).length > 0) throw new RepositoryError('invalid', 'profile', PROFILE_ID);
+      // RECUP-0311 : le rythme suit l'objectif. Il est effacé quand l'objectif change (sauf rythme donné avec le nouvel objectif) ou n'est ni une perte ni une prise.
+      const goalChanged = current !== undefined && (current.goal ?? null) !== (merged.goal ?? null);
+      const rateGiven = input.goalRateKg !== undefined;
+      const rate = merged.goal !== 'loss' && merged.goal !== 'gain' ? null : goalChanged && !rateGiven ? null : (merged.goalRateKg ?? null);
       const stamp = stamper.next();
-      const values = (Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]).map((key) => merged[key] ?? null);
+      const values = (Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]).map((key) => (key === 'goalRateKg' ? rate : merged[key] ?? null));
       if (!current) {
         await db.execute(
-          'INSERT INTO profile (id, sex, birth_year, height_cm, goal, experience, units, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO profile (id, sex, birth_year, height_cm, goal, experience, units, goal_rate_kg, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [PROFILE_ID, ...values, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
         );
       } else {

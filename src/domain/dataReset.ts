@@ -148,6 +148,7 @@ export const RESET_SETTINGS: Readonly<Record<SettingKey, ResetFate>> = {
   'training.injuries': 'wiped', // BLESSURES : donnée de santé ; reliquat de la reprise dans `injury` (SYNC-0291, D-465).
   'nutrition.prefs': 'wiped',
   'nutrition.favorites': 'wiped',
+  'nutrition.goalRateShared': 'wiped', // RECUP-0311 : marqueur de la reprise du rythme ; le profil effacé, la reprise n'a plus d'objet.
   'recovery.notificationPrefs': 'kept',
   'supplements.notificationPrefs': 'kept', // I6-05 : préférence de l'appareil (rappels), comme celles de la récupération.
   'recovery.bedtimeProposal': 'wiped',

@@ -50,13 +50,15 @@ describe('BL-173 : objectif lu du profil', () => {
     expect(within(r).getByRole('button', { name: 'Rythme : 0,25 kg / semaine' })).toBeInTheDocument();
   });
 
-  it('le rythme se règle en Stratégie et s’enregistre avec la sorte du profil, sans autre champ', async () => {
+  // RECUP-0311 (CP-7 B, D-951) : test qui figeait D-691 (rythme dans `nutrition.prefs`, local) réécrit : le rythme s'enregistre au profil publié.
+  it('le rythme se règle en Stratégie et s’enregistre au profil (publié), les préférences locales restent intactes', async () => {
     await setProfileGoal('loss');
     open();
     const r = await region();
     fireEvent.click(await within(r).findByRole('button', { name: 'Rythme : 0,25 kg / semaine' }));
     fireEvent.change(within(r).getByLabelText('Vitesse visée (kg / semaine)'), { target: { value: '0,5' } });
-    await waitFor(async () => expect(await storedPrefs()).toEqual({ ...PREFS, goal: { kind: 'loss', weeklyRateKg: 0.5 } }));
+    await waitFor(async () => expect((await (await db.data.repos.profile()).get())?.goalRateKg).toBe(0.5));
+    expect(await storedPrefs()).toBeNull();
     expect(await within(r).findByRole('button', { name: 'Rythme : 0,50 kg / semaine' })).toBeInTheDocument();
   });
 

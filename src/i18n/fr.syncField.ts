@@ -104,7 +104,7 @@ export const syncFieldFr = {
     deleted_at: 'suppression',
   },
   settings: { value: 'valeur' },
-  profile: { sex: 'sexe', birth_year: 'année de naissance', height_cm: 'taille', goal: 'objectif', experience: 'expérience', units: 'unités', deleted_at: 'suppression' },
+  profile: { sex: 'sexe', birth_year: 'année de naissance', height_cm: 'taille', goal: 'objectif', experience: 'expérience', units: 'unités', goal_rate_kg: 'rythme de l’objectif', deleted_at: 'suppression' },
   body_weight: { date: 'date', kg: 'poids', source: 'origine', timezone: 'fuseau horaire', health_uuid: 'échantillon Santé', measured_at: 'heure de mesure', deleted_at: 'suppression' },
   exercise: {
     name_fr: 'nom',

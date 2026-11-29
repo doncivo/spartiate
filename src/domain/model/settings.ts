@@ -145,6 +145,8 @@ export interface SettingsValues {
   'nutrition.prefs': unknown;
   /** I4-06 : favoris de la recherche d'aliments, valeur BRUTE lue par `parseFavorites` ({ v: 1, items }) ; locale, jamais synchronisée (D-79). FIX-0181 (D-171) : lue une seule fois pour la reprise dans la table publiée `food_favorite`, puis remise à null. */
   'nutrition.favorites': unknown;
+  /** RECUP-0311 (D-951) : le rythme local de `nutrition.prefs` a été repris (ou écarté) dans le profil publié ; une seule fois par appareil ; local. */
+  'nutrition.goalRateShared': boolean | null;
   /** I5-02 (point 2.3) : notifications de récupération (coucher, matin), désactivées par défaut. Valeur BRUTE lue par `parseRecoveryNotificationPrefs` ; locale, jamais synchronisée. */
   'recovery.notificationPrefs': unknown;
   /** I6-05 (D-212) : rappels de compléments sur cet appareil (iPhone), désactivés par défaut. Valeur BRUTE lue par `parseSupplementNotificationPrefs` ; locale, jamais synchronisée. */
@@ -227,6 +229,7 @@ export const SETTINGS_DEFINITIONS: { readonly [K in SettingKey]: SettingDefiniti
   'training.declaredFatigue': { scope: 'local', defaultValue: null },
   'nutrition.prefs': { scope: 'local', defaultValue: null },
   'nutrition.favorites': { scope: 'local', defaultValue: null },
+  'nutrition.goalRateShared': { scope: 'local', defaultValue: null },
   'recovery.notificationPrefs': { scope: 'local', defaultValue: null },
   'supplements.notificationPrefs': { scope: 'local', defaultValue: null },
   'recovery.bedtimeProposal': { scope: 'local', defaultValue: null },
