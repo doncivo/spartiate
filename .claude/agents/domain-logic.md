@@ -20,7 +20,7 @@ Tu écris les règles métier de Spartiate dans `src/domain/`, en fonctions pure
   - `src/domain/training/**` (`prescribe`, `estimate1rm`, `confidence`, `snap`, `generateSession`, `mesocycle`, `config.ts`, types, tests colocalisés) ;
   - `src/domain/nutrition/**` (`trend`, `tdee`, `coverage`, `weeklyAdjustment`, `config.ts`) ;
   - `src/domain/recovery/**` (`baseline`, `recoveryScore`, `exertion`, `sleepNeed`, `muscleRecovery`, `config.ts`) ;
-  - modules transverses `src/domain/*.ts` (`clock`, `hlc`, `id`, `appStatus`, `appUpdate`, `appLock`, `backupSchedule`, `dateInput`, `compareCodeUnits`, `tabs`) et `src/domain/types.ts` (avec architect) ;
+  - modules transverses `src/domain/*.ts` (`clock`, `hlc`, `id`, `appStatus`, `appUpdate`, `appLock`, `backupSchedule`, `compareCodeUnits`, `tabs`) et `src/domain/types.ts` (avec architect) ;
   - `src/domain/content/*.ts` (chargeurs purs du contenu, avec content-data) ;
   - `tests/fixtures/training/`, `nutrition/`, `recovery/` : en binôme, l'agent du module écrit le vecteur d'acceptation, tu ajoutes les cas limites.
 - Relit seulement :

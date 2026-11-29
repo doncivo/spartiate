@@ -24,11 +24,12 @@ Réponse : « Q-50 : X ». Sans réponse, rien ne change.
 
 ## Q-52 — Banc legacy : 117 fichiers sans équivalent Spartiate (CLEAN-03, CLEAN-0310, D-813, D-910)
 
-Ta réponse Q-48 B demandait de supprimer les tests du banc legacy déjà couverts par les suites Spartiate et de migrer les autres. Résultat de CLEAN-0310 : 99 des 101 tests restants portent sur des entités héritées de CircleTasks (tâches, espaces, rappels, objectifs, listes, routines de l’ancien projet) dont les dépôts sont construits sans aucun appelant de production ; aucun test Spartiate ne couvre ce comportement, car il n’existe plus dans l’app. 21 fichiers de code mort ont été supprimés avec leurs tests ; 117 fichiers restent sous plafond.
+Ta réponse Q-48 B demandait de supprimer les tests du banc legacy déjà couverts par les suites Spartiate et de migrer les autres. Résultat de CLEAN-0310 : 99 des 101 fichiers de tests du banc portaient sur des entités héritées de CircleTasks (tâches, espaces, rappels, objectifs, listes, routines de l’ancien projet) dont les dépôts sont construits sans aucun appelant de production ; aucun test Spartiate ne couvre ce comportement, car il n’existe plus dans l’app. 21 fichiers de code mort ont été supprimés avec leurs tests, sur la seule preuve qu’aucun code de l’app ne les appelle : c’est un écart à ta réponse (D-813 disait « couvert ou migré »), consigné en D-910 et réversible ; 117 fichiers (96 tests) restent sous plafond.
 
 - **A (recommandé)** : supprimer ces dépôts hérités et leurs tests comme code mort (preuve par fichier : aucun importeur de production, typage propre), après avoir retiré du catalogue de synchro ce qui les cite, avec relecture sync-icloud. Taille L. Pourquoi : on ne garde pas des tests d’un comportement qui n’existe plus.
 - **B** : migrer ces scénarios sur le schéma Spartiate (L ×2) : ils testeraient des tables que l’app n’utilise pas.
 - **C** : les laisser sous le plafond (117), ligne close en dette acceptée. Taille S.
+- **D** : revenir sur D-910 (remettre les 21 fichiers supprimés), puis C. Taille S.
 
 Réponse : « Q-52 : X ». Sans réponse, rien ne change.
 
