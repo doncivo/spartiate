@@ -12,7 +12,7 @@ import { explanationText } from '../../src/i18n/progressionText';
  * machine, D-103) ne passent pas par ces catalogues. Une exception se nomme ici avec sa raison.
  */
 const root = resolve(import.meta.dirname, '..', '..');
-const FORMATTERS = /\b(formatLocaleNumber|formatInt|formatCount|formatVolume|formatMeters|formatTenth|orDash)\(|\bformatMeters\b/;
+const FORMATTERS = /\b(formatLocaleNumber|formatInt|formatCount|formatVolume|formatMeters|formatTenth|formatSigned|progressionNumber|orDash)\(|\bformatMeters\b/;
 const UNIT = /\{(\w+)\} ?(kcal|pas|m|g|ml|mL|kJ|mg)(?![\wé])/g;
 /** `fichier:clé:paramètre` → raison. */
 const EXCEPTIONS: ReadonlyMap<string, string> = new Map([

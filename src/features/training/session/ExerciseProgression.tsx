@@ -125,7 +125,7 @@ const loadText = progressionLoad;
 function valueText(metric: Prescription['metric'], loadKg: number, values: readonly number[], held: Held): string {
   // MOTEUR-0307 (BL-112) : distance, « 24 kg × 20 m · 20 m » (mètres dans `reps`).
   if (metric === 'distance') {
-    const meters = values.map((m) => tProgression('valueMeters', { m })).join(tProgression('repsJoin'));
+    const meters = values.map((m) => tProgression('valueMeters', { m: progressionNumber(m) })).join(tProgression('repsJoin'));
     return loadKg > 0 ? tProgression('valueLoadDistance', { load: loadText(loadKg, held), meters }) : meters;
   }
   if (metric === 'time') {

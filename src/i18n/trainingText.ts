@@ -16,6 +16,12 @@ export const tTraining: CatalogTranslator<typeof trainingFr> = translate;
 /** Nombre affiché avec la virgule française : 2.5 → « 2,5 ». */
 export const formatNumber = (n: number): string => String(n).replace('.', ',');
 
+/** SHELL-0311b (C-084) : partie entière groupée par milliers, espace fine insécable (U+202F) ; « 1250 » → « 1 250 », « 2,5 » inchangé. */
+const groupThousands = (text: string): string => text.replace(/^(-?)(\d+)/, (_m, sign: string, whole: string) => sign + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
+
+/** SHELL-0311b (C-084, D-809) : mètres d'un exercice de distance, « 1 250 », « 22,5 » (virgule française). */
+export const formatMeters = (n: number): string => groupThousands(formatNumber(n));
+
 /** ERGO-02 (D-261) : charge d'exercice affichée, « 2 × 26 kg » pour deux haltères (`dumbbellsHeld` = 2), sinon « 26 kg ». */
 export const formatExerciseLoad = (kg: number, held: 1 | 2 | null): string =>
   tTraining(held === 2 ? 'loadPair' : 'loadSingle', { load: formatNumber(kg) });

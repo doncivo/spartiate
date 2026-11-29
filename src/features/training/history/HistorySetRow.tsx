@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { SET_KINDS, correctionIssues, entryOf, validateSetBounds, validateSetEntry, type ExerciseMetric, type LoadField, type SetEntry, type SetKind, type WorkoutSet } from '../../../domain/training';
 import type { SetCorrection } from '../../../db/repositories/workoutRepository';
-import { formatExerciseLoad, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
+import { formatExerciseLoad, formatMeters, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { Icon } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { NONE } from '../../../i18n/units';
@@ -40,7 +40,7 @@ export function valueText(set: WorkoutSet, held: Held = null): string {
   // MOTEUR-0307 (BL-112) : série d'un exercice de distance, « 24 kg · 20 m ».
   const meters = set.distanceM ?? null;
   if (reps === null && meters !== null)
-    return loadKg === null ? tTraining('sessionDoneDistance', { n: formatNumber(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(loadKg, held), n: formatNumber(meters) });
+    return loadKg === null ? tTraining('sessionDoneDistance', { n: formatMeters(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(loadKg, held), n: formatMeters(meters) });
   if (reps === null) return loadKg === null ? NONE : formatExerciseLoad(loadKg, held);
   return loadKg === null ? tPlural(tTraining, reps, 'sessionDoneRepsOne', 'sessionDoneReps', { reps }) : tTraining('sessionDoneLoad', { load: formatExerciseLoad(loadKg, held), reps });
 }

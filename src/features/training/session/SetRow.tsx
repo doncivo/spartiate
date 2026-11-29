@@ -5,7 +5,7 @@ import { Check, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { defaultEntry, draftEntryPatch, validateSetEntry, type LoadField, type SetEntry, type SetKind, type WorkoutSet, type WorkoutSource } from '../../../domain/training';
 import { stepLoad } from '../../../domain/training/loadGrid';
-import { formatExerciseLoad, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
+import { formatExerciseLoad, formatMeters, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { useKeyboardSelect } from './keyboardSelect';
@@ -52,12 +52,12 @@ export function targetText(set: WorkoutSet, timed: boolean, source: WorkoutSourc
   const { targetRepsMin: min, targetRepsMax: max, targetLoadKg: load } = set;
   if (source === 'copy' && min !== null && min === max) {
     if (timed) return tTraining('sessionLastDuration', { n: min });
-    if (distance) return load === null ? tTraining('sessionLastDistance', { n: min }) : tTraining('sessionLastLoadDistance', { load: formatExerciseLoad(load, held), n: min });
+    if (distance) return load === null ? tTraining('sessionLastDistance', { n: formatMeters(min) }) : tTraining('sessionLastLoadDistance', { load: formatExerciseLoad(load, held), n: formatMeters(min) });
     return load === null ? tPlural(tTraining, min, 'sessionLastRepsOne', 'sessionLastReps', { reps: min }) : tTraining('sessionLastLoad', { load: formatExerciseLoad(load, held), reps: min });
   }
   if (min !== null && max !== null) {
     if (timed) return min === max ? tTraining('sessionTargetDuration', { n: min }) : tTraining('sessionTargetDurationRange', { min, max });
-    if (distance) return min === max ? tTraining('sessionTargetDistance', { n: min }) : tTraining('sessionTargetDistanceRange', { min, max });
+    if (distance) return min === max ? tTraining('sessionTargetDistance', { n: formatMeters(min) }) : tTraining('sessionTargetDistanceRange', { min: formatMeters(min), max: formatMeters(max) });
     return min === max ? tPlural(tTraining, min, 'sessionTargetRepsOne', 'sessionTargetReps') : tTraining('sessionTargetRange', { min, max });
   }
   return load === null ? null : tTraining('sessionTargetLoad', { load: formatExerciseLoad(load, held) });
@@ -66,7 +66,7 @@ export function targetText(set: WorkoutSet, timed: boolean, source: WorkoutSourc
 function doneText(set: WorkoutSet, held: Held): string {
   const meters = set.distanceM ?? null;
   if (meters !== null && set.reps === null)
-    return set.loadKg === null ? tTraining('sessionDoneDistance', { n: formatNumber(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(set.loadKg, held), n: formatNumber(meters) });
+    return set.loadKg === null ? tTraining('sessionDoneDistance', { n: formatMeters(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(set.loadKg, held), n: formatMeters(meters) });
   if (set.durationSec !== null && set.reps === null)
     return set.loadKg === null ? tTraining('sessionDoneDuration', { n: set.durationSec }) : tTraining('sessionDoneLoadDuration', { load: formatExerciseLoad(set.loadKg, held), n: set.durationSec });
   if (set.loadKg === null) return tPlural(tTraining, set.reps ?? 0, 'sessionDoneRepsOne', 'sessionDoneReps', { reps: set.reps ?? 0 });

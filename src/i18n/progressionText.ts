@@ -2,6 +2,7 @@ import type { AlertParams, ConstraintAlert, ExplainedOption, Explanation, Explan
 import { catalogText, type CatalogTranslator } from './catalogText';
 import { progressionFr } from './fr.progression';
 import type { ParamNames } from './types';
+import { formatLocaleNumber } from './units';
 
 /** Textes de la prescription (I2-01) ; importé seulement par le composant à la demande `ExerciseProgression`. */
 export type ProgressionTextKey = keyof typeof progressionFr;
@@ -19,8 +20,8 @@ export const progressionDay = (iso: string): string => new Date(iso).toLocaleDat
 /** Nombre d'haltères tenus (ERGO-02) : `null` hors exercice à haltères. */
 type Held = 1 | 2 | null;
 
-/** Nombre à la française : 62.5 → « 62,5 ». */
-export const progressionNumber = (n: number): string => String(n).replace('.', ',');
+/** Nombre à la française : 62.5 → « 62,5 », 1500 → « 1 500 » (SHELL-0311b, C-084 : espace fine insécable, comme `formatLocaleNumber`). */
+export const progressionNumber = (n: number): string => formatLocaleNumber(n, { maximumFractionDigits: 20 });
 
 /** ERGO-02 (D-261) : charge affichée, « 2 × 26 kg » pour deux haltères (la valeur reste celle d'un haltère). */
 export const progressionLoad = (n: number, held: Held): string => tProgression(held === 2 ? 'loadPair' : 'loadSingle', { load: progressionNumber(n) });
@@ -149,7 +150,7 @@ export function explanationText(explanation: Explanation, held: Held): string {
   const source = numbersOf(explanation.params);
   const params: Record<string, string | number> = { ...source };
   if (typeof source['load'] === 'number') params['load'] = progressionLoad(source['load'], held);
-  for (const name of ['delta', 'cut'] as const) {
+  for (const name of ['delta', 'cut', 'm', 'sec'] as const) {
     const value = source[name];
     if (typeof value === 'number') params[name] = progressionNumber(value);
   }
