@@ -6,11 +6,39 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989. Aucune question ouverte. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989. Ouvertes : Q-57 à Q-59. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
+
+## Q-57 — Banc legacy : 8 dépôts hérités et 116 fichiers qui testent le moteur de synchro (CLEAN-03, BL-133, BL-003, BL-042)
+
+Après CLEAN-0311 (Q-52 A), 116 fichiers restent : ils testent du code vivant (conflits, versions, purge, reprise, mise à jour) en se servant des tables héritées (tâches, rappels, projets…) comme support. Rien n'est perdu à les garder ; le coût est un ancien schéma maintenu pour les tests.
+
+- **A** : migrer ces scénarios sur des tables Spartiate, puis supprimer les 8 dépôts hérités, BL-003 et le schéma ancien des tests. Taille L ×2 (environ 10 h), relecture sync-icloud fichier par fichier.
+- **B (recommandé)** : les garder sous le plafond actuel (116, jamais relevé), lignes closes en dette acceptée. Pourquoi : la couverture du moteur reste entière et le gain d'une migration est surtout esthétique.
+- **C** : migrer seulement les familles « conflits » et « versions » (les plus utiles), garder le reste. Taille L.
+
+Réponse : « Q-57 : X ». Sans réponse, rien ne change.
+
+## Q-58 — Tests qui recalculent leur attendu avec le code (C-176)
+
+53 assertions sont relevées et figées dans `tests/self-computed-tests.json` (la liste ne peut que baisser, garde en CI depuis SHELL-0311).
+
+- **A** : les réécrire toutes avec des attendus écrits en dur. Taille M (environ 3 h).
+- **B (recommandé)** : garder la liste figée et la faire baisser au fil des tickets qui touchent ces fichiers ; ligne close en dette acceptée. Pourquoi : la garde empêche déjà tout nouveau cas.
+
+Réponse : « Q-58 : X ». Sans réponse, rien ne change.
+
+## Q-59 — Séparateur de milliers : nombres passés par variable (C-084)
+
+La garde voit les nombres interpolés directement avant une unité ; elle ne voit pas ceux passés par une variable ou un objet. Ton constat sur « Ischio-jambiers » reste à faire (docs/constats-ali.md, 0.30.6).
+
+- **A (recommandé)** : un type « nombre formaté » obligatoire dans les catalogues pour les grandeurs ≥ 1 000 (kcal, pas, m, g, ml), vérifié par le compilateur. Taille M (environ 2 h).
+- **B** : ligne close après ton constat, sans garde de plus.
+
+Réponse : « Q-59 : X ». Sans réponse, rien ne change.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
