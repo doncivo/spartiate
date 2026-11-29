@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { settle } from '../../../../tests/setup/settle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -34,7 +35,7 @@ describe('Profil › Blessures : catalogue des muscles indisponible', () => {
       </AppContainerProvider>,
     );
     expect((await screen.findByText(tInjuries('errorMuscles'))).getAttribute('role')).toBe('alert');
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle(db.driver);
     expect(unhandled).toEqual([]);
   });
 });

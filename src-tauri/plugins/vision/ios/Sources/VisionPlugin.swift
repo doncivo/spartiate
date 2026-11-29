@@ -19,6 +19,7 @@ import Foundation
 import ImageIO
 import Tauri
 import Vision
+import UIKit
 import WebKit
 
 // MARK: - Codes et arguments
@@ -303,6 +304,20 @@ class VisionPlugin: Plugin {
       ])
     }
     return lines
+  }
+
+  /// SHELL-0311 (C-141) : ouvre la page de l'app dans Réglages iOS (ex-méthode du plugin Speech, retiré) ; résout toujours, avec
+  /// `opened: false` si iOS refuse. Appelée par Rust seul (`app_settings_open`, src-tauri/src/app_settings.rs).
+  @objc public func openAppSettings(_ invoke: Invoke) {
+    DispatchQueue.main.async {
+      guard let url = URL(string: UIApplication.openSettingsURLString), UIApplication.shared.canOpenURL(url) else {
+        invoke.resolve(["opened": false])
+        return
+      }
+      UIApplication.shared.open(url, options: [:]) { success in
+        invoke.resolve(["opened": success])
+      }
+    }
   }
 }
 

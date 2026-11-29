@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "total": 53,
+  "fichiers": {
+    "src/db/migrator.test.ts": {
+      "recalcul": 2
+    },
+    "src/domain/appleReminders.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/bodyProgress/weightEvolution.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/exportImport/archive.test.ts": {
+      "recalcul": 6
+    },
+    "src/domain/exportImport/fullExport.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/exportImport/zip.test.ts": {
+      "determinisme": 1
+    },
+    "src/domain/notificationActions.test.ts": {
+      "recalcul": 2
+    },
+    "src/domain/notificationId.test.ts": {
+      "determinisme": 1,
+      "recalcul": 1
+    },
+    "src/domain/notificationPlan.test.ts": {
+      "recalcul": 2
+    },
+    "src/domain/nutrition/checkIn.firstTarget.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/nutrition/foodSearch.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/nutrition/recipe.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/occurrenceDedup.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/onboarding/draft.test.ts": {
+      "recalcul": 3
+    },
+    "src/domain/recovery/bedtimeProposal.test.ts": {
+      "determinisme": 1
+    },
+    "src/domain/recovery/exertion.nutri0292.test.ts": {
+      "recalcul": 2
+    },
+    "src/domain/recoveryNotificationPlan.test.ts": {
+      "determinisme": 1
+    },
+    "src/domain/sync/format.bounds.test.ts": {
+      "recalcul": 2
+    },
+    "src/domain/sync/format.test.ts": {
+      "determinisme": 1
+    },
+    "src/domain/sync/limits.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/sync/merge.test.ts": {
+      "recalcul": 3
+    },
+    "src/domain/sync/parse.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/training/exerciseSheet.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/training/generateSession.sess01.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/training/prescribe.property.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/training/programImport.test.ts": {
+      "determinisme": 1,
+      "recalcul": 1
+    },
+    "src/domain/training/sessionGestures.test.ts": {
+      "determinisme": 1
+    },
+    "src/domain/training/warmup.test.ts": {
+      "recalcul": 1
+    },
+    "src/domain/week.test.ts": {
+      "recalcul": 1
+    },
+    "src/i18n/weeklyReviewText.test.ts": {
+      "recalcul": 2
+    },
+    "src/platform/appVersion.test.ts": {
+      "determinisme": 1
+    },
+    "src/platform/backup/recovery.test.ts": {
+      "recalcul": 1
+    },
+    "tests/bundle/bundleMeasure.test.ts": {
+      "recalcul": 2,
+      "determinisme": 1
+    },
+    "tests/unit/syncCodec.test.ts": {
+      "recalcul": 1
+    }
+  }
+}

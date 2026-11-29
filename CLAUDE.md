@@ -10,7 +10,7 @@ Documents de l'ancien projet : docs/archive/circletasks/ (lecture seule, liens d
 
 ## Stack
 React 18, Vite, TypeScript strict, Zustand, SQLite (plugin Tauri SQL vendored dans src-tauri/vendor/tauri-plugin-sql), Rust (Tauri 2),
-plugins Swift pour iOS (haptics, notification-actions, files, folder-bookmark, privacy-shield, speech, vision ; healthkit et
+plugins Swift pour iOS (haptics, notification-actions, files, folder-bookmark, privacy-shield, vision ; healthkit et
 live-activity à venir ; reminders et web-auth supprimés en SPA-001b), plugin officiel barcode-scanner. Tests : Vitest, Testing Library, Playwright, cargo test.
 
 ## Couches (ADR 0001) — dépendances dans ce sens uniquement

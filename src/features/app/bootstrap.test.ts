@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { migrate } from '../../db/migrator';
 import { legacyMigrations as migrations } from '../../../tests/fixtures/legacy-schema';
 import { useAppStore } from './appStore';

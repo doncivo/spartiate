@@ -5,7 +5,7 @@
 //! `CallError::Timeout` (donc un code visible) au lieu de se figer. Le fil dédié reste bloqué jusqu'à la réponse de Swift ; tout
 //! « drapeau occupé » déplacé dans la fermeture n'est donc rendu qu'à ce moment-là (une seconde demande est refusée `busy`, visible).
 //!
-//! Compilé partout : les plugins Vision et Speech sont testés sous Windows avec un faux transport.
+//! Compilé partout : le plugin Vision (OCR, Réglages) est testé sous Windows avec un faux transport.
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;

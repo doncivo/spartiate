@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createUnavailableFiles } from '../../platform';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import type { RecoveryDayOutput } from '../../domain/recovery';
 import type { LocalDate } from '../../domain/types';
 import { bootstrapApp } from './bootstrap';

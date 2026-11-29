@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { migrate } from '../../db/migrator';
 import { migrations } from '../../db/migrations';
 import { createUnavailableBackup } from '../../platform/backup';

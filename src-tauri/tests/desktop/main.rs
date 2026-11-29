@@ -3,6 +3,7 @@
 //! Les tests sont ici et non dans `src/` pour cette raison (les tests unitaires de la lib sont
 //! désactivés dans Cargo.toml).
 
+mod app_settings;
 mod applog;
 mod backup;
 mod backup_exclusion;
@@ -32,7 +33,6 @@ mod restore_recovery;
 mod restore_wal_guard;
 mod robustness_0294d;
 mod signing;
-mod speech;
 mod sql_closed;
 mod sqlite_engine;
 mod support;

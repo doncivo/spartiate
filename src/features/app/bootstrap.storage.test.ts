@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createUnavailableFiles } from '../../platform';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { legacyMigrations } from '../../../tests/fixtures/legacy-schema';
 import { LEGACY_STORAGE } from '../../../tests/fixtures/legacy-schema/catalogue';
 import { createStorage, SYNC_STORAGE } from '../../db/repositories';

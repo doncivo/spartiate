@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DbError, type SqlDriver } from '../../db/driver';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { createSerializedDriver } from '../../db/serializedDriver';
 import { useAppStore } from './appStore';
 import { bootstrapDatabase } from './bootstrap';

@@ -1,6 +1,6 @@
-//! CAP-IOS-01 (ADR 0015 §4.1) : contrôle statique des plugins Swift `vision` et `speech` contre leurs contrats
+//! CAP-IOS-01 (ADR 0015 §4.1) : contrôle statique du plugin Swift `vision` (OCR et ouverture de Réglages ; `speech` retiré en SHELL-0311, D-415) contre son contrat
 //! (`tests/fixtures/capture/*-contract.json`) et le Rust : mêmes méthodes et champs, chaque code de rejet connu de Rust, aucune chaîne
-//! française en Swift, aucune permission `vision:` ni `speech:` (Rust seul appelle), crates sous `cfg(target_os = "ios")` seulement,
+//! française en Swift, aucune permission `vision:` (Rust seul appelle), crates sous `cfg(target_os = "ios")` seulement,
 //! interdits de fichier, de réseau et de repli en ligne, capability exacte.
 
 use std::collections::BTreeSet;
@@ -8,11 +8,8 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 const VISION_SWIFT: &str = include_str!("../../plugins/vision/ios/Sources/VisionPlugin.swift");
-const SPEECH_SWIFT: &str = include_str!("../../plugins/speech/ios/Sources/SpeechPlugin.swift");
 const VISION_CONTRACT: &str = include_str!("../../../tests/fixtures/capture/vision-contract.json");
-const SPEECH_CONTRACT: &str = include_str!("../../../tests/fixtures/capture/speech-contract.json");
 const VISION_RS: &str = include_str!("../../src/ocr/vision.rs");
-const SPEECH_RS: &str = include_str!("../../src/speech/mod.rs");
 const LIB_RS: &str = include_str!("../../src/lib.rs");
 const BUILD_RS: &str = include_str!("../../build.rs");
 const CARGO_TOML: &str = include_str!("../../Cargo.toml");
@@ -26,18 +23,11 @@ struct Plugin {
     contract: &'static str,
 }
 
-const PLUGINS: [Plugin; 2] = [
-    Plugin {
-        name: "vision",
-        swift: VISION_SWIFT,
-        contract: VISION_CONTRACT,
-    },
-    Plugin {
-        name: "speech",
-        swift: SPEECH_SWIFT,
-        contract: SPEECH_CONTRACT,
-    },
-];
+const PLUGINS: [Plugin; 1] = [Plugin {
+    name: "vision",
+    swift: VISION_SWIFT,
+    contract: VISION_CONTRACT,
+}];
 
 /// Swift sans commentaires (`//` en début de ligne ou en fin de ligne hors chaîne).
 fn code_of(swift: &str) -> String {
@@ -236,16 +226,8 @@ fn cap_ios_01_5_reject_codes_are_the_contract_codes_and_go_through_one_function(
             "{} : correspondances",
             plugin.name
         );
-        let rust = if plugin.name == "vision" {
-            VISION_RS
-        } else {
-            SPEECH_RS
-        };
-        let rust_manifest = if plugin.name == "vision" {
-            include_str!("../../src/ocr/mod.rs")
-        } else {
-            SPEECH_RS
-        };
+        let rust = VISION_RS;
+        let rust_manifest = include_str!("../../src/ocr/mod.rs");
         for target in mapping.values() {
             let target = target.as_str().unwrap();
             assert!(
@@ -349,7 +331,7 @@ fn cap_ios_01_every_method_resolves_or_rejects_on_all_paths() {
         }
     }
     // `openAppSettings` résout dans tous ses chemins, y compris l'échec d'ouverture (constat 5 de l'ADR 0015).
-    let settings = methods_of(&code_of(SPEECH_SWIFT))
+    let settings = methods_of(&code_of(VISION_SWIFT))
         .into_iter()
         .find(|(name, _)| name == "openAppSettings")
         .unwrap()
@@ -362,101 +344,7 @@ fn cap_ios_01_every_method_resolves_or_rejects_on_all_paths() {
 }
 
 #[test]
-fn cap_ios_01_11_dictation_is_on_device_only_and_nothing_is_written_or_sent() {
-    let code = code_of(SPEECH_SWIFT);
-    assert_eq!(
-        code.matches("requiresOnDeviceRecognition").count(),
-        1,
-        "une seule affectation de requiresOnDeviceRecognition"
-    );
-    assert!(code.contains("request.requiresOnDeviceRecognition = true"));
-    assert!(
-        !code.contains("requiresOnDeviceRecognition = false")
-            && !code.contains("requiresOnDeviceRecognition=false")
-    );
-    // Sans modèle hors ligne : refus avant toute requête.
-    let start = code.find("private func startListening").unwrap();
-    let body = &code[start..];
-    assert!(
-        body.find("supportsOnDeviceRecognition").unwrap()
-            < body.find("recognitionTask(with:").unwrap(),
-        "le modèle hors ligne est vérifié avant toute tâche"
-    );
-    assert!(body.contains("reject(invoke, .onDeviceUnavailable)"));
-    // Décision d'Ali : aucun chemin ne peut envoyer l'audio à Apple. Ordre dans `startListening` : reconnaisseur français non nul, modèle hors ligne
-    // présent, PUIS création de la requête, affectation de `requiresOnDeviceRecognition = true`, PUIS seulement la tâche.
-    let order = [
-        "frenchRecognizer()",
-        "supportsOnDeviceRecognition",
-        "Listening(invoke:",
-        "requiresOnDeviceRecognition = true",
-        "recognitionTask(with:",
-    ];
-    let positions: Vec<usize> = order
-        .iter()
-        .map(|needle| {
-            body.find(needle)
-                .unwrap_or_else(|| panic!("{needle} absent de startListening"))
-        })
-        .collect();
-    assert!(
-        positions.windows(2).all(|w| w[0] < w[1]),
-        "ordre des garde-fous : {positions:?}"
-    );
-    assert!(body.contains("reject(invoke, .recognizerUnavailable)"));
-    // Une seule requête et une seule tâche dans tout le plugin ; aucune autre sorte de requête (fichier, URL).
-    assert_eq!(
-        code.matches("SFSpeechAudioBufferRecognitionRequest()")
-            .count(),
-        1
-    );
-    assert_eq!(code.matches("recognitionTask(with:").count(), 1);
-    for forbidden in [
-        "SFSpeechURLRecognitionRequest",
-        "SFSpeechRecognitionRequest(",
-        "defaultTaskHint",
-        "requiresOnDeviceRecognition =",
-    ] {
-        let allowed = usize::from(forbidden == "requiresOnDeviceRecognition =");
-        assert_eq!(code.matches(forbidden).count(), allowed, "{forbidden}");
-    }
-    // Tampon audio : directement à la requête.
-    assert!(code.contains("request.append(buffer)"));
-    // Session désactivée, moteur arrêté, tap retiré à chaque fin.
-    for needle in [
-        "setActive(false, options: .notifyOthersOnDeactivation)",
-        "engine.stop()",
-        "removeTap(onBus: 0)",
-        "request.endAudio()",
-        "task?.cancel()",
-    ] {
-        assert!(code.contains(needle), "{needle} absent");
-    }
-    // Arrêts natifs.
-    for needle in [
-        "didEnterBackgroundNotification",
-        "interruptionNotification",
-        "routeChangeNotification",
-        "mediaServicesWereResetNotification",
-    ] {
-        assert!(code.contains(needle), "{needle} absent");
-    }
-    // Reconnaissance sans parole : domaine ET code vérifiés ; fin typée `ended`, jamais `interrupted`.
-    assert!(
-        code.contains("nsError.domain == noSpeechErrorDomain && nsError.code == noSpeechErrorCode")
-    );
-    assert!(code.contains("finish(session, \"ended\", immediate: true)"));
-    // `background` n'est pas une cause de `stop` (seul l'observateur natif l'émet).
-    let stop = methods_of(&code)
-        .into_iter()
-        .find(|(name, _)| name == "stop")
-        .unwrap()
-        .1;
-    assert!(stop.contains("[\"user\", \"time-limit\"]") && !stop.contains("background"));
-    assert!(
-        !code.contains("willResignActive"),
-        "le Centre de contrôle et les bannières n'arrêtent pas la dictée"
-    );
+fn cap_ios_01_11_nothing_is_written_or_sent() {
     for plugin in PLUGINS {
         let code = code_of(plugin.swift);
         for forbidden in [
@@ -483,11 +371,7 @@ fn cap_ios_01_11_dictation_is_on_device_only_and_nothing_is_written_or_sent() {
             );
         }
     }
-    // FileManager : interdit dans speech ; dans vision, seulement dans `cleanTemporaryUploads` (suppression des copies WKFileUpload, aucune écriture).
-    assert!(
-        !code.contains("FileManager"),
-        "speech : FileManager interdit"
-    );
+    // FileManager : dans vision, seulement dans `cleanTemporaryUploads` (suppression des copies WKFileUpload, aucune écriture).
     let vision = code_of(VISION_SWIFT);
     assert_eq!(
         vision.matches("FileManager").count(),
@@ -515,14 +399,23 @@ fn cap_ios_01_11_dictation_is_on_device_only_and_nothing_is_written_or_sent() {
         assert!(!vision.contains(forbidden), "vision : {forbidden} interdit");
     }
     // Pas de mode d'arrière-plan demandé par le code.
-    assert!(!code.contains("beginBackgroundTask"));
+    assert!(!vision.contains("beginBackgroundTask"));
 }
 
 #[test]
 fn cap_ios_01_5_vision_runs_off_the_main_and_ipc_queues_with_a_time_guard() {
     let code = code_of(VISION_SWIFT);
     assert!(code.contains("visionQueue.async"));
-    assert!(!code.contains("DispatchQueue.main") && !code.contains("Thread.isMainThread"));
+    // SHELL-0311 : `openAppSettings` (ex-plugin Speech) est la seule méthode qui passe par le fil principal (UIApplication l'exige) ; la lecture
+    // de texte n'y passe jamais.
+    let settings = methods_of(&code)
+        .into_iter()
+        .find(|(name, _)| name == "openAppSettings")
+        .expect("openAppSettings")
+        .1;
+    assert!(settings.contains("DispatchQueue.main.async"));
+    let reading = code.replace(&settings, "");
+    assert!(!reading.contains("DispatchQueue.main") && !reading.contains("Thread.isMainThread"));
     for needle in [
         "kCGImageSourceShouldCache",
         "kCGImagePropertyPixelWidth",
@@ -545,18 +438,11 @@ fn cap_ios_01_5_vision_runs_off_the_main_and_ipc_queues_with_a_time_guard() {
 
 #[test]
 fn cap_ios_01_5_plugins_are_called_by_rust_only() {
-    for (name, build, lib) in [
-        (
-            "vision",
-            include_str!("../../plugins/vision/build.rs"),
-            include_str!("../../plugins/vision/src/lib.rs"),
-        ),
-        (
-            "speech",
-            include_str!("../../plugins/speech/build.rs"),
-            include_str!("../../plugins/speech/src/lib.rs"),
-        ),
-    ] {
+    for (name, build, lib) in [(
+        "vision",
+        include_str!("../../plugins/vision/build.rs"),
+        include_str!("../../plugins/vision/src/lib.rs"),
+    )] {
         assert!(
             build.contains("const COMMANDS: &[&str] = &[];"),
             "{name} : aucune commande déclarée"
@@ -576,7 +462,7 @@ fn cap_ios_01_5_plugins_are_called_by_rust_only() {
     {
         let path = entry.expect("entrée").path();
         let text = std::fs::read_to_string(&path).expect("capability");
-        for needle in ["\"vision:", "\"speech:"] {
+        for needle in ["\"vision:"] {
             assert!(
                 !text.contains(needle),
                 "{} accorde une permission de plugin",
@@ -594,7 +480,7 @@ fn cap_ios_01_15_crates_are_ios_dependencies_only_and_registered_for_ios_only() 
         if line.starts_with('[') {
             section = line.trim().to_owned();
         }
-        if line.starts_with("tauri-plugin-vision") || line.starts_with("tauri-plugin-speech") {
+        if line.starts_with("tauri-plugin-vision") {
             found += 1;
             assert_eq!(
                 section, "[target.'cfg(target_os = \"ios\")'.dependencies]",
@@ -602,7 +488,7 @@ fn cap_ios_01_15_crates_are_ios_dependencies_only_and_registered_for_ios_only() 
             );
         }
     }
-    assert_eq!(found, 2);
+    assert_eq!(found, 1);
     let lines: Vec<&str> = LIB_RS.lines().collect();
     let line_of = |needle: &str| {
         lines
@@ -617,38 +503,30 @@ fn cap_ios_01_15_crates_are_ios_dependencies_only_and_registered_for_ios_only() 
         "#[cfg(target_os = \"ios\")]"
     );
     let plugin_stmt = crate::support::stmt_text(&lines, plugins);
-    assert!(
-        plugin_stmt.contains("tauri_plugin_speech::init()")
-            && plugin_stmt.contains("SpeechState::default()")
-            && plugin_stmt.contains("VisionState::default()")
-    );
-    // Commandes de dictée : dans le gestionnaire iOS seulement.
-    let first_speech_command = line_of("speech::ios::speech_status");
-    let handler = (0..first_speech_command)
+    assert!(!plugin_stmt.contains("speech") && plugin_stmt.contains("VisionState::default()"));
+    // Commande d'ouverture de Réglages : dans le gestionnaire iOS seulement.
+    let settings_command = line_of("app_settings::app_settings_open");
+    let handler = (0..settings_command)
         .rev()
         .find(|i| lines[*i].contains("invoke_handler"))
         .expect("gestionnaire");
     assert_eq!(
         crate::support::stmt_attr(&lines, handler),
         "#[cfg(target_os = \"ios\")]",
-        "les commandes speech_* ne sont que dans le gestionnaire iOS"
+        "app_settings_open n'est que dans le gestionnaire iOS"
     );
     assert_eq!(
-        LIB_RS.matches("speech::ios::").count(),
-        5,
-        "cinq commandes, une fois chacune"
+        LIB_RS.matches("app_settings::app_settings_open").count(),
+        1,
+        "une commande, une fois"
+    );
+    assert!(
+        !LIB_RS.contains("speech"),
+        "plus aucune trace du plugin Speech"
     );
     assert!(LIB_RS.contains("#[cfg(any(desktop, target_os = \"ios\"))]\npub mod ocr;"));
     // Manifeste des commandes.
-    for command in [
-        "speech_status",
-        "speech_request_permissions",
-        "speech_listen",
-        "speech_stop",
-        "app_settings_open",
-        "ocr_status",
-        "ocr_recognize",
-    ] {
+    for command in ["app_settings_open", "ocr_status", "ocr_recognize"] {
         assert!(
             BUILD_RS.contains(&format!("\"{command}\"")),
             "{command} absent de build.rs"
@@ -666,16 +544,12 @@ fn cap_ios_01_15_capture_capability_is_ios_only_with_the_exact_list_and_ocr_stay
         serde_json::json!([
             "allow-ocr-status",
             "allow-ocr-recognize",
-            "allow-speech-status",
-            "allow-speech-request-permissions",
-            "allow-speech-listen",
-            "allow-speech-stop",
             "allow-app-settings-open"
         ])
     );
     let ocr: Value = serde_json::from_str(OCR_CAPABILITY).expect("capability valide");
     assert_eq!(ocr["platforms"], serde_json::json!(["windows"]));
-    // Aucune autre capability n'accorde les commandes de dictée ni de Réglages.
+    // Aucune autre capability n'accorde les commandes de Réglages ni de dictée (retirée).
     for entry in
         std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities"))
             .expect("capabilities")

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createManualClock } from '../../domain/clock';
 import type { SqlDriver } from '../../db/driver';
-import { openSqliteWasmDriver } from '../../db/drivers/sqliteWasm';
+import { openSqliteWasmDriver } from '../../../tests/fixtures/db/sqliteWasmKit';
 import { findUpdateBackup, type MigrationBackup } from '../../db/migrationBackup';
 import { migrations } from '../../db/migrations';
 import { migrate, type Migration } from '../../db/migrator';

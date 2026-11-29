@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { declareInjury, markHealed, type InjuriesValue } from './training/injuries';
-import { INJURY_FIRE_TIME, injuryNotificationId, planInjuryNotifications } from './injuryNotificationPlan';
+import { INJURY_FIRE_TIME, planInjuryNotifications } from './injuryNotificationPlan';
 import type { LocalDate, LocalDateTime } from './types';
 
 const d = (s: string): LocalDate => s as LocalDate;
@@ -20,7 +20,7 @@ describe('planInjuryNotifications (iPhone, ADR 0012)', () => {
   it("une notification à 09:00 au jour d'échéance (début + 14 jours)", () => {
     const plan = planInjuryNotifications({ now: at('2026-11-02T08:00'), injuries: declare(EMPTY, 'a', '2026-11-01') });
     expect(INJURY_FIRE_TIME).toBe('09:00');
-    expect(plan.items).toEqual([{ kind: 'injury', id: injuryNotificationId(d('2026-11-15')), fireAt: '2026-11-15T09:00' }]);
+    expect(plan.items).toEqual([{ kind: 'injury', id: 'injury:2026-11-15', fireAt: '2026-11-15T09:00' }]);
   });
   it("échéance dépassée : aujourd'hui à 09:00 si pas encore passé, sinon rien (la carte suffit)", () => {
     const injuries = declare(EMPTY, 'a', '2026-10-01');
