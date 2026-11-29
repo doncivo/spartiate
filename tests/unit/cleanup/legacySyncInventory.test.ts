@@ -33,9 +33,16 @@ describe('inventaire du banc legacy (BL-133)', () => {
 
   // TECH-0298 (CLEAN-03, BL-133) : plafond exact du banc legacy. Un fichier nouveau est refusé, une baisse non reportée aussi ; le plafond ne fait que baisser,
   // à chaque lot migré, par un commit qui le justifie (docs/TECH-0298.md).
-  it('plafond exact : 129 fichiers (101 tests) sur le banc legacy, aucune hausse', () => {
-    expect(rows.length).toBe(129);
-    expect(rows.filter((r) => r.test).length).toBe(101);
+  it('plafond exact : 120 fichiers (97 tests) sur le banc legacy, aucune hausse', () => {
+    expect(rows.length).toBe(120);
+    expect(rows.filter((r) => r.test).length).toBe(97);
+  });
+
+  // CLEAN-0310 (lot 2) : un nom d'entité héritée qui désigne autre chose (table Spartiate `routines`, tableau local, élément du DOM) n'est pas une dépendance.
+  it('faux positifs vérifiés (nom d’entité sans dépôt hérité) : non comptés', () => {
+    for (const path of ['src/ui/TabRail.test.tsx', 'src/db/repositories/sql/exerciseRepository.test.ts', 'src/db/repositories/sql/workoutRepository.ts', 'src/features/onboarding/onboardingData.ts', 'src/features/onboarding/onboardingData.test.ts', 'src/features/training/cycle/CycleView.tsx', 'src/features/training/session/GeneratedSession.tsx', 'src/features/training/session/ReplaceExercise.tsx', 'src/domain/routineStats.perf.test.ts']) {
+      expect(paths.has(path), path).toBe(false);
+    }
   });
 
   it('les dépendances réelles restent comptées : simulateur, kit qui l’importe, dépôt hérité appelé', () => {
