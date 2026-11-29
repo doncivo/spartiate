@@ -1,4 +1,4 @@
-import { DEFAULT_PROGRESSION_CONFIG } from './config';
+import { DEFAULT_PROGRESSION_CONFIG, type TunableKey } from './config';
 import type { DecisionReference, Exercise, ExerciseSession, PrescribeInput, ProgressionEquipment, ProgressionProfileState, RecoverySnapshot, RepTarget, RoutineExerciseSpec } from './types';
 import type { IsoDateTime } from '../types';
 
@@ -15,6 +15,8 @@ export interface PrescriptionContext {
   readonly profile: ProgressionProfileState | null;
   readonly lastPositionRank: number | null;
   readonly bodyweightKg: number | null;
+  /** MOTEUR-0307 (§ 11, D-902) : surcharges de l'exercice (`progression_profile.config_overrides`) ; absent ou vide : aucune. */
+  readonly configOverrides?: Readonly<Partial<Record<TunableKey, number>>>;
 }
 
 export interface PrescriptionInputArgs {
@@ -39,6 +41,7 @@ export function prescriptionInputOf(a: PrescriptionInputArgs): PrescribeInput {
   // Référence du moteur : décision d'une séance close avec une valeur retenue (un refus ne fixe rien).
   const lastDecision: DecisionReference | null = d !== null && d.loadKg !== null ? { decidedAt: d.decidedAt, accepted: d.accepted, loadKg: d.loadKg, reps: d.reps, ...(d.revert === true ? { revert: true } : {}) } : null;
   const { exercise } = a;
+  const overrides = a.context.configOverrides;
   return {
     exercise: {
       id: a.exerciseId,
@@ -46,6 +49,7 @@ export function prescriptionInputOf(a: PrescriptionInputArgs): PrescribeInput {
       equipment: exercise?.equipment ?? [],
       ...(exercise === undefined ? {} : { kind: exercise.kind, bodyweightFraction: exercise.bodyweightFraction }),
       ...(exercise?.equipment.includes('assisted-pull-up-machine') === true ? { assisted: true } : {}),
+      ...(overrides !== undefined && Object.keys(overrides).length > 0 ? { configOverrides: overrides } : {}),
     },
     history: a.context.history,
     lastDecision,

@@ -108,7 +108,8 @@ export function prescribe(input: PrescribeInput): Prescription {
   // catalogue en `bodyweight-reps` (la charge saisie y est une assistance, FIX-ASSIST) restent hors moteur. Identifiant écrit ici comme dans
   // `prescriptionInputOf` (`ASSISTED_EQUIPMENT_ID`) : importer `assisted.ts` scindait un bloc partagé référencé par le départ.
   const assistedUnloaded = metric !== 'load-reps' && (input.exercise.assisted === true || input.exercise.equipment.includes('assisted-pull-up-machine'));
-  if ((metric === 'bodyweight-reps' || metric === 'time') && !assistedUnloaded) return prescribeUnloaded(input);
+  // MOTEUR-0307 (BL-112, D-900) : distance (portés) progressée en mètres puis en charge, même module.
+  if ((metric === 'bodyweight-reps' || metric === 'time' || metric === 'distance') && !assistedUnloaded) return prescribeUnloaded(input);
   if (metric !== 'load-reps') {
     reasons.add('unsupported-metric');
     return finish({ status: 'unsupported', headline: 'unsupported', sets: [], loadKg: null, deltaKg: null, reference: null, ladderSetIndex: null, estimated1rmKg: null, confidence: 0, recalibration: null });
@@ -517,6 +518,11 @@ export const LOADING_BELT_ID = 'loading-belt';
 /** EQUIP-0302 (D-674) : gilet lesté du catalogue du matériel ; son poids est celui du profil (`vestKg`). */
 export const WEIGHTED_VEST_ID = 'weighted-vest';
 
+/** MOTEUR-0307 (D-900) : pas d'un exercice de distance, `maxGainPerSession` des mètres arrondi en dessous, au moins 1 m. */
+export function distanceStepM(meters: number, config: ProgressionConfig): number {
+  return Math.max(1, Math.floor(meters * config.maxGainPerSession + EPS));
+}
+
 /** Pas d'un chronométré : `maxGainPerSession` du temps tenu arrondi en dessous, au moins 1 s, au plus `timeStepMaxSec`. */
 export function timeStepSec(seconds: number, config: ProgressionConfig): number {
   return Math.min(config.timeStepMaxSec, Math.max(1, Math.floor(seconds * config.maxGainPerSession + EPS)));
@@ -568,15 +574,22 @@ export function ballastLoads(profile: PrescribeInput['equipment']): number[] {
 
 type Valued = HistorySet & { readonly loadKg: number; readonly reps: number };
 
-/** Série validée de l'exercice : valeur (répétitions ou secondes) mise dans `reps`, lest dans `loadKg` (absent : 0) ; null si inéligible. */
-function valued(set: HistorySet, timed: boolean): Valued | null {
-  const value = timed ? (set.durationSec ?? null) : set.reps;
+type Mode = 'reps' | 'time' | 'distance';
+
+/**
+ * Série validée de l'exercice : valeur (répétitions, secondes ou mètres) mise dans `reps`, lest ou charge tenue dans `loadKg` (absent : 0) ;
+ * null si inéligible. MOTEUR-0307 (D-900) : distance arrondie au mètre ; série d'avant sans distance, les répétitions valent des mètres (la
+ * séance demandait alors la plage en mètres dans le champ des répétitions).
+ */
+function valued(set: HistorySet, mode: Mode): Valued | null {
+  const meters = set.distanceM ?? null;
+  const value = mode === 'time' ? (set.durationSec ?? null) : mode === 'distance' ? (meters === null ? set.reps : Number.isFinite(meters) ? Math.round(meters) : null) : set.reps;
   const lest = set.loadKg ?? 0;
   if (!set.done || value === null || !Number.isInteger(value) || value < 1 || !Number.isFinite(lest) || lest < 0) return null;
   return { ...set, loadKg: lest, reps: value };
 }
 
-const isWork = (set: HistorySet, timed: boolean): boolean => set.setKind === 'work' || (timed && set.setKind === 'timed');
+const isWork = (set: HistorySet, mode: Mode): boolean => set.setKind === 'work' || (mode === 'time' && set.setKind === 'timed');
 
 /** Échelle : première série sous `goal`, sinon la première sous la meilleure, sinon la première. */
 function unloadedLadderIndex(values: readonly number[], goal: number): number {
@@ -591,7 +604,9 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   const config = withExerciseOverrides(input.config, input.exercise.configOverrides);
   const { target } = input;
   const timed = input.exercise.metric === 'time';
-  const metric: 'bodyweight-reps' | 'time' = timed ? 'time' : 'bodyweight-reps';
+  const distance = input.exercise.metric === 'distance';
+  const mode: Mode = timed ? 'time' : distance ? 'distance' : 'reps';
+  const metric: 'bodyweight-reps' | 'time' | 'distance' = timed ? 'time' : distance ? 'distance' : 'bodyweight-reps';
   const reasons = new Set<ReasonCode>();
   type Core = Omit<Prescription, 'reasons' | 'engineVersion' | 'activeConfig' | 'metric' | 'options' | 'deload' | 'rirTarget' | 'inactivityCut'> &
     Partial<Pick<Prescription, 'deload' | 'rirTarget' | 'options' | 'positionRank' | 'positionCut'>>;
@@ -613,9 +628,9 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   const valid: SessionEstimate[] = [];
   let latestPartial = false;
   for (const session of ordered) {
-    const work = session.sets.filter((s) => isWork(s, timed));
+    const work = session.sets.filter((s) => isWork(s, mode));
     if (work.length === 0 || session.deload === true) continue;
-    const eligible = work.map((s) => valued(s, timed)).filter((s): s is Valued => s !== null);
+    const eligible = work.map((s) => valued(s, mode)).filter((s): s is Valued => s !== null);
     if (eligible.length < config.minCompletedFraction * work.length) {
       latestPartial = true;
       continue;
@@ -635,7 +650,8 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   const lastWorked = muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked;
   const paused = lastWorked !== null && inactivityCut(daysBetween(lastWorked, input.now, input.utcOffsetMinutes), config) > 0;
   const low = isLowRecovery(input.recovery, config);
-  const grid = ballastLoads(input.equipment);
+  // Distance : grille de la charge tenue (haltères, kettlebells du profil), pas celle du lest.
+  const grid = distance ? (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? []) : ballastLoads(input.equipment);
   /** Décharge (moitié des séries, lest × 0,8 vers le bas au lest disponible) des valeurs `values` au lest `lest`. */
   const deloaded = (lest: number, values: readonly number[]): { readonly loadKg: number; readonly values: readonly number[] } => {
     const sets = input.deloadSets ?? deloadSetCount(target.sets);
@@ -739,12 +755,40 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   if (low) return result('recovery-low', lest, refValues, null);
   if (fatigued) {
     const fewer = refValues.map((v) => Math.max(1, v - config.fatigueRepsCut));
-    const options = !timed && fewer.some((v, i) => v < (refValues[i] ?? v)) ? [{ kind: 'fatigue-reps', loadKg: lest, reps: fewer } as const] : [];
+    const options = mode === 'reps' && fewer.some((v, i) => v < (refValues[i] ?? v)) ? [{ kind: 'fatigue-reps', loadKg: lest, reps: fewer } as const] : [];
     return result('fatigue', lest, refValues, null, { options });
   }
 
   // 3. Progression.
   const extraValue = (index: number, value: number): number[] => refValues.map((v, i) => (i === index ? value : v));
+  if (distance) {
+    // MOTEUR-0307 (D-900) : double progression en mètres à charge constante ; haut de plage partout → cran de charge suivant et retour au bas
+    // de plage si le travail (charge × mètres) monte d'au plus `maxGainPerSession` ; sinon (cran trop lourd, maximum, aucune grille, aucune
+    // charge) un pas de mètres sur chaque série. Jamais de 1RM.
+    const best = Math.max(...refValues);
+    const allTop = complete && Math.min(...refValues) >= target.repMax;
+    if (allTop && Math.min(...refValues) === best) {
+      reasons.add('top-reached');
+      if (hard) {
+        reasons.add('hard-blocks-increase');
+        return result('hold-hard', lest, refValues, null);
+      }
+      if (easy) reasons.add('easy-confirms');
+      const next = grid.length === 0 ? null : nextLoadAbove(lest, grid);
+      if (next !== null && lest > 0 && next * target.repMin <= lest * best * (1 + config.maxGainPerSession) + EPS) {
+        return result('increase', roundKg(next), Array.from({ length: target.sets }, () => target.repMin), null);
+      }
+      reasons.add(grid.length === 0 ? 'increment-unknown' : next === null ? 'equipment-max' : 'gain-capped');
+      reasons.add('distance-step');
+      return result('distance-increase', lest, refValues.map((v) => v + distanceStepM(v, config)), null);
+    }
+    reasons.add('rep-ladder');
+    reasons.add('distance-step');
+    const goal = allTop ? best : target.repMax;
+    const index = unloadedLadderIndex(refValues, goal);
+    const from = refValues[index] ?? goal;
+    return result('distance-ladder', lest, extraValue(index, Math.min(goal, from + distanceStepM(from, config))), index);
+  }
   if (timed) {
     const best = Math.max(...refValues);
     const allTop = complete && Math.min(...refValues) >= target.repMax;

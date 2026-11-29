@@ -444,7 +444,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     loadKg: patch.loadKg === undefined ? row.load_kg : patch.loadKg,
     durationSec: patch.durationSec === undefined ? row.duration_sec : patch.durationSec,
     rir: patch.rir === undefined ? row.rir : patch.rir,
+    // MOTEUR-0307 (BL-112) : distance gardée ou remplacée comme les autres valeurs (colonne de la migration 0023, publiée avec la séance close).
+    distanceM: patch.distanceM === undefined ? (row.distance_m ?? null) : patch.distanceM,
   });
+
+  /**
+   * MOTEUR-0307 (BL-112) : `distance_m` n'a aucun déclencheur (migration 0023) : elle ne change que sur une séance OUVERTE (la clôture publie la
+   * ligne entière) ; changée sur une séance close : `'invalid'` (sa correction après clôture demanderait un déclencheur propre).
+   */
+  const distanceOnOpen = async (row: SetRow, patch: Partial<SetEntry>): Promise<void> => {
+    if (patch.distanceM !== undefined && patch.distanceM !== (row.distance_m ?? null)) await requireOpen(row.workout_id);
+  };
 
   return {
     async start(input) {
@@ -752,6 +762,7 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
 
     async updateSet(setId, patch) {
       const row = await requireSet(setId);
+      await distanceOnOpen(row, patch);
       const kind = patch.setKind ?? (row.set_kind as SetKind);
       if (!(SET_KINDS as readonly string[]).includes(kind)) invalid('workout_set', setId);
       const entry = mergedEntry(row, patch);
@@ -770,21 +781,22 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       }
       const stamp = stamper.next();
       await db.execute(
-        `UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, target_reps_min = ?, target_reps_max = ?, target_load_kg = ?,
+        `UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, target_reps_min = ?, target_reps_max = ?, target_load_kg = ?,
            updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, min, max, load, stamp.at, stamp.deviceId, stamp.hlc, setId],
+        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
       return requireSetRow(setId);
     },
 
     async validateSet(setId, entryInput) {
       const row = await requireSet(setId);
+      await distanceOnOpen(row, entryInput ?? {});
       const entry = mergedEntry(row, entryInput ?? {});
       if (validateSetEntry(entry, row.set_kind as SetKind).length > 0) invalid('workout_set', setId);
       const stamp = stamper.next();
       await db.execute(
-        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
+        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
       return requireSetRow(setId);
     },

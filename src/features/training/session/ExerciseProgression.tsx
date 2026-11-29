@@ -5,11 +5,11 @@ import { prescribe } from '../../../domain/training/prescribe';
 import { holdForDeclaredFatigue, type DeclaredFatigue } from '../../../domain/training/declaredFatigue';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
 import { loadGrid } from '../../../domain/training/loadGrid';
-import { prescriptionInputOf } from '../../../domain/training/prescriptionInput';
+import { prescriptionInputOf, type PrescriptionContext } from '../../../domain/training/prescriptionInput';
 import { revertForSession, revertProposal, type RevertTarget } from '../../../domain/training/revertPrescription';
 import { warmupForExercise, type WarmupSet } from '../../../domain/training/warmup';
 import { DIFFICULTIES, type Difficulty, type Exercise, type ExerciseSession, type MuscleWeight, type Prescription, type ProgressionEquipment, type RecoverySnapshot, type RepTarget } from '../../../domain/training/types';
-import { DURATION_MAX_SEC, type WorkoutSet, type WorkoutWithSets } from '../../../domain/training/session';
+import { DISTANCE_MAX_M, DURATION_MAX_SEC, type WorkoutSet, type WorkoutWithSets } from '../../../domain/training/session';
 import type { IsoDateTime } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { ProgressionProfileRecord, RecommendationDecisionRecord } from '../../../db/repositories/progressionRepository';
@@ -18,7 +18,7 @@ import { Button } from '../../../ui';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
 import { heldFor, type Held } from '../loadDisplay';
-import { bodyweightNow, referencePositionRank, reportUnreadableDecision as reportUnreadable } from './prescriptionContext';
+import { bodyweightNow, configOverridesOf, referencePositionRank, reportUnreadableDecision as reportUnreadable } from './prescriptionContext';
 import './Progression.css';
 
 /**
@@ -87,6 +87,8 @@ interface Loaded {
   readonly lastPositionRank: number | null;
   /** Poids de corps (tendance, sinon dernière pesée) pour un exercice lesté ou assisté ; null : inconnu ou sans objet. */
   readonly bodyweightKg: number | null;
+  /** MOTEUR-0307 (§ 11, D-902) : surcharges de l'exercice ; vide : valeurs du moteur. */
+  readonly configOverrides: NonNullable<PrescriptionContext['configOverrides']>;
 }
 
 type Load = { readonly status: 'loading' } | { readonly status: 'error' } | ({ readonly status: 'ready' } & Loaded);
@@ -123,6 +125,9 @@ const EXPLAIN_KEYS: Readonly<Record<ExplanationKey, ProgressionTextKey>> = {
   ballastNone: 'explainBallastNone',
   timeIncrease: 'explainTimeIncrease',
   timeLadder: 'explainTimeLadder',
+  distanceLadder: 'explainDistanceLadder',
+  distanceIncrease: 'explainDistanceIncrease',
+  distanceLoadIncrease: 'explainDistanceLoadIncrease',
   holdHardNoLoad: 'explainHoldHardNoLoad',
   deloadNoLoad: 'explainDeloadNoLoad',
   inactivityNoLoad: 'explainInactivityNoLoad',
@@ -136,6 +141,7 @@ const EXPLAIN_KEYS: Readonly<Record<ExplanationKey, ProgressionTextKey>> = {
 /** ERGO-02b : phrase d'un écart en kg pour deux haltères (« +2 kg par haltère »), l'écart du moteur étant celui d'un haltère (D-261). */
 const PAIR_KEYS: Partial<Record<ProgressionTextKey, ProgressionTextKey>> = {
   explainIncrease: 'explainIncreasePair',
+  explainDistanceLoadIncrease: 'explainDistanceLoadIncreasePair',
   explainIncreaseUnknownStep: 'explainIncreaseUnknownStepPair',
   explainRecalibration: 'explainRecalibrationPair',
   explainPosition: 'explainPositionPair',
@@ -182,6 +188,11 @@ const loadText = (n: number, held: Held): string => tProgression(held === 2 ? 'l
  * « Lest 2 kg × 8 · 8 · 8 » ; chronométré : « 49 s · 49 s · 49 s » (secondes dans `reps`), précédé du lest s'il y en a un.
  */
 function valueText(metric: Prescription['metric'], loadKg: number, values: readonly number[], held: Held): string {
+  // MOTEUR-0307 (BL-112) : distance, « 24 kg × 20 m · 20 m » (mètres dans `reps`).
+  if (metric === 'distance') {
+    const meters = values.map((m) => tProgression('valueMeters', { m })).join(tProgression('repsJoin'));
+    return loadKg > 0 ? tProgression('valueLoadDistance', { load: loadText(loadKg, held), meters }) : meters;
+  }
   if (metric === 'time') {
     const secs = values.map((sec) => tProgression('valueSeconds', { sec })).join(tProgression('repsJoin'));
     return loadKg > 0 ? tProgression('valueBallast', { load: loadText(loadKg, held), reps: secs }) : secs;
@@ -218,7 +229,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     void (async () => {
       try {
         const repo = await access.repos.progression();
-        const [history, reference, own, profile, cycle, rawLink] = await Promise.all([
+        const [history, reference, own, profile, cycle, rawLink, configOverrides] = await Promise.all([
           repo.history(exerciseId),
           // I4-08 : décision illisible ignorée par le repository, journalisée par son nom d'événement fixe (jamais son contenu).
           repo.lastDecision(exerciseId, reportUnreadable),
@@ -227,6 +238,8 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
           loadCurrentCycle(access, localDayOf(Date.parse(workout.startedAt))),
           // Lien local d'une séance proposée (I4-08) : illisible ou d'une autre séance, il ne vaut rien.
           access.repos.settings.get('training.cycleSession').catch(() => null),
+          // MOTEUR-0307 (§ 11, D-902) : surcharges de l'exercice passées au moteur (lecture impossible : aucune).
+          configOverridesOf(access, exerciseId),
         ]);
         const link = parseSessionLink(rawLink);
         // I4-08 point 5 : le deload du cycle ne vaut que pour une séance issue de la routine du cycle (démarrée ou proposée depuis elle).
@@ -244,7 +257,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         if (!alive) return;
         const plan = cycleDeload ? cycle.state.plan : null;
         const cycleDeloadPlan = plan?.deloadSets !== undefined && plan.deloadLoad !== undefined ? { sets: plan.deloadSets, load: plan.deloadLoad } : null;
-        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), lastPositionRank, bodyweightKg });
+        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), lastPositionRank, bodyweightKg, configOverrides });
       } catch {
         if (alive) setLoad({ status: 'error' });
       }
@@ -362,11 +375,13 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
           // Autant de séries que proposées (deload, Recovery bas : moins de séries) ; les autres restent vides, à Ali de décider.
           // MOTEUR-0281a : chronométré, la valeur est une durée ; exercice sans charge, un lest nul n'écrit aucune charge.
           const timedValue = prescription.metric === 'time';
+          // MOTEUR-0307 (BL-112) : exercice de distance, la valeur est une distance (m).
+          const distanceValue = prescription.metric === 'distance';
           const loadKg = isUnloaded(prescription) && chosen.loadKg === 0 ? null : chosen.loadKg;
           for (const [i, s] of work.slice(0, chosen.reps.length).entries()) {
-            if (s.done || s.reps !== null || s.loadKg !== null || s.durationSec !== null) continue;
+            if (s.done || s.reps !== null || s.loadKg !== null || s.durationSec !== null || (s.distanceM ?? null) !== null) continue;
             const value = chosen.reps[i] ?? null;
-            await workouts.updateSet(s.id, timedValue ? { loadKg, durationSec: value } : { loadKg, reps: value });
+            await workouts.updateSet(s.id, timedValue ? { loadKg, durationSec: value } : distanceValue ? { loadKg, distanceM: value } : { loadKg, reps: value });
           }
           // I2-03 : rampe sur la charge retenue, avant la première série de travail (rien si l'exercice en a déjà une).
           const ramp = rampFor(chosen.loadKg);
@@ -404,7 +419,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     // MOTEUR-0281a : sans charge, un lest vide vaut 0 ; chronométré, la valeur est une durée (secondes).
     const loadKg = unloaded && editing.load.trim() === '' ? 0 : parse(editing.load);
     const reps = parse(editing.reps);
-    const maxValue = prescription?.metric === 'time' ? DURATION_MAX_SEC : 999;
+    const maxValue = prescription?.metric === 'time' ? DURATION_MAX_SEC : prescription?.metric === 'distance' ? DISTANCE_MAX_M : 999;
     if (loadKg === null || loadKg > 1000 || reps === null || !Number.isInteger(reps) || reps < 1 || reps > maxValue) {
       setError(tProgression('editInvalid'));
       return;
@@ -560,7 +575,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
               />
             </label>
             <label className="ct-progression__field">
-              <span className="ct-training__label">{tProgression(p.metric === 'time' ? 'editSeconds' : 'editReps')}</span>
+              <span className="ct-training__label">{tProgression(p.metric === 'time' ? 'editSeconds' : p.metric === 'distance' ? 'editMeters' : 'editReps')}</span>
               <input
                 className="ct-session__input"
                 inputMode="numeric"

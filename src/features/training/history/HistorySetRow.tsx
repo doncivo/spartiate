@@ -37,6 +37,10 @@ export function valueText(set: WorkoutSet, held: Held = null): string {
   const { loadKg, reps, durationSec } = set;
   if (reps === null && durationSec !== null)
     return loadKg === null ? tTraining('sessionDoneDuration', { n: durationSec }) : tTraining('sessionDoneLoadDuration', { load: formatExerciseLoad(loadKg, held), n: durationSec });
+  // MOTEUR-0307 (BL-112) : série d'un exercice de distance, « 24 kg · 20 m ».
+  const meters = set.distanceM ?? null;
+  if (reps === null && meters !== null)
+    return loadKg === null ? tTraining('sessionDoneDistance', { n: formatNumber(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(loadKg, held), n: formatNumber(meters) });
   if (reps === null) return loadKg === null ? NONE : formatExerciseLoad(loadKg, held);
   return loadKg === null ? tPlural(tTraining, reps, 'sessionDoneRepsOne', 'sessionDoneReps', { reps }) : tTraining('sessionDoneLoad', { load: formatExerciseLoad(loadKg, held), reps });
 }

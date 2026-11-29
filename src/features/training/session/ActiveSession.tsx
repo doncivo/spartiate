@@ -849,6 +849,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                     held={held}
                     loadField={exercise === undefined ? 'load' : loadFieldOf(exercise)}
                     timed={isTimedExercise(exercise, set)}
+                    distance={exercise?.metric === 'distance'}
                     source={workout.source}
                     busy={locked}
                     checkEntry={(entry, kind) => import('./outlierCheck').then((m) => m.checkOutlier(access, exercise, set, entry, kind, workout.sets, held !== null))}

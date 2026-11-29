@@ -261,6 +261,8 @@ export interface HistorySet {
   readonly confirmed?: boolean;
   /** MOTEUR-0281a : durée tenue (secondes) d'une série chronométrée ; absent ou null : aucune. */
   readonly durationSec?: number | null;
+  /** MOTEUR-0307 (BL-112) : distance parcourue (m) d'un exercice de distance ; absent ou null : aucune (séries d'avant : mètres dans `reps`). */
+  readonly distanceM?: number | null;
 }
 
 /** Séance close, réduite aux séries d'UN exercice. */
@@ -422,6 +424,8 @@ export type ReasonCode =
   | 'ballast-added'
   | 'ballast-unavailable'
   | 'time-step'
+  // MOTEUR-0307 (BL-112) : exercice de distance, pas de mètres.
+  | 'distance-step'
   | 'unsupported-metric'
   // SESS-01d : « Fatigué » déclaré au démarrage, la hausse prévue est remplacée par la charge de référence (`holdForDeclaredFatigue`).
   | 'declared-fatigue';
@@ -444,7 +448,10 @@ export type PrescriptionHeadline =
   // MOTEUR-0281a : lest ajouté (poids du corps) ; secondes ajoutées à toutes les séries, ou à une seule (chronométré).
   | 'ballast-add'
   | 'time-increase'
-  | 'time-ladder';
+  | 'time-ladder'
+  // MOTEUR-0307 (BL-112) : mètres ajoutés à toutes les séries (charge suivante impossible ou au-delà de +10 %), ou à une seule.
+  | 'distance-increase'
+  | 'distance-ladder';
 
 /**
  * Choix facultatif présenté avec la proposition (I2-02, D-72 points 7 et 8), jamais appliqué d'office : Ali le choisit ou l'ignore.
@@ -472,7 +479,7 @@ export interface PrescriptionReference {
 }
 
 export interface Prescription {
-  /** `to-enter` : aucune charge (Ali saisit) ; `unsupported` : métrique hors moteur (distance, traction assistée du catalogue). */
+  /** `to-enter` : aucune charge (Ali saisit) ; `unsupported` : métrique hors moteur (traction assistée du catalogue). */
   readonly status: 'prescribed' | 'to-enter' | 'unsupported';
   readonly headline: PrescriptionHeadline;
   readonly reasons: readonly ReasonCode[];
@@ -505,9 +512,10 @@ export interface Prescription {
   readonly positionBasisKg?: number;
   /**
    * MOTEUR-0281a : exercice sans charge (absent : charge × répétitions). `bodyweight-reps` : `loadKg` est le lest (0 : aucun) ; `time` : chaque
-   * `sets[i].reps` est une durée en secondes (convention de `defaultRepRange`), `loadKg` le lest éventuel.
+   * `sets[i].reps` est une durée en secondes (convention de `defaultRepRange`), `loadKg` le lest éventuel. MOTEUR-0307 : `distance`, chaque
+   * `sets[i].reps` est une distance en mètres entiers, `loadKg` la charge tenue.
    */
-  readonly metric?: 'bodyweight-reps' | 'time';
+  readonly metric?: 'bodyweight-reps' | 'time' | 'distance';
   readonly engineVersion: number;
   readonly activeConfig: ProgressionConfig;
 }

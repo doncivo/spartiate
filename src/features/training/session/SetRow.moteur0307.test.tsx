@@ -58,3 +58,10 @@ describe('MOTEUR-0307 : saisie de la distance en séance', () => {
     expect(screen.getByText('24 kg · 20 m')).toBeInTheDocument();
   });
 });
+
+describe('MOTEUR-0307 : historique', () => {
+  it('série de distance close : « 24 kg · 20 m » dans l’historique', async () => {
+    const { valueText } = await import('../history/HistorySetRow');
+    expect(valueText(make({ done: true, loadKg: 24, distanceM: 20 } as Partial<WorkoutSet>))).toBe('24 kg · 20 m');
+  });
+});

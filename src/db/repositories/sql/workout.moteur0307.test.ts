@@ -36,6 +36,8 @@ describe('MOTEUR-0307 : distance saisie à la validation', () => {
     await r.validateSet(b.id, { distanceM: 19.5 });
     await expect(r.validateSet(b.id, { distanceM: 0 })).rejects.toMatchObject({ code: 'invalid' });
     await r.close(W);
+    // Colonne sans déclencheur (0023) : jamais changée sur une séance close.
+    await expect(r.updateSet(a.id, { distanceM: 30 })).rejects.toMatchObject({ code: 'invalid' });
     const history = await (await db.data.repos.progression()).history('farmer-carry');
     expect(history[0]?.sets.map((s) => [s.loadKg, s.reps, s.distanceM])).toEqual([
       [24, null, 20],

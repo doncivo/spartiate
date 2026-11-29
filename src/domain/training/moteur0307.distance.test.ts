@@ -37,7 +37,7 @@ describe('MOTEUR-0307 : distance, vecteurs', () => {
     expect(p.loadKg).toBe(20);
     expect(p.sets).toEqual([30 + 3, 30, 30].map((reps) => ({ reps, loadKg: 20 })));
     expect(p.ladderSetIndex).toBe(0);
-    expect(p.reasons).toEqual(['history-reference', 'provisional', 'rep-ladder', 'distance-step']);
+    expect(p.reasons).toEqual(['history-reference', 'rep-ladder', 'distance-step']);
     expect(p.estimated1rmKg).toBeNull();
     expect(explainPrescription(p)).toEqual({ key: 'distanceLadder', params: { delta: 3, set: 1 } });
   });
