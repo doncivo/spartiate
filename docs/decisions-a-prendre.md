@@ -52,7 +52,7 @@ Réponse : « Q-56 : X ». Sans réponse, rien ne change.
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-514 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+520 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -327,7 +327,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (132 : 74 à trancher, 58 à confirmer seulement)
+### synchro et données (133 : 75 à trancher, 58 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -405,6 +405,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-789 | IMPORT-0303 : chargement à la demande. | A garder · B réviser ; effet : chiffre |
 | 1 | D-793 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : chiffre |
 | 1 | D-873 | WIN-0306 (C-145, temporaire). | A garder · B réviser ; effet : chiffre |
+| 1 | D-930 | SHELL-0311 (BL-136) : e2e des autres sous-écrans de Réglages et agent utilisateur iPhone par spec. | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -553,7 +554,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (88 : 42 à trancher, 46 à confirmer seulement)
+### CI et outillage (93 : 45 à trancher, 48 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -581,6 +582,8 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-852 | SHELL-0306 (C-162, § 22). | A garder · B réviser ; effet : schéma |
 | 3 | D-282 | FIX-0241 (0.25.0) : pluriels français des compteurs. | A garder · B réviser ; effet : chiffre, écran |
 | 3 | D-611 | SHELL-0294d (BL-002, BL-144, CSP). | A garder · B réviser ; effet : moteur |
+| 3 | D-926 | SHELL-0311 (C-141, § 22 a) : plugin Speech retiré, app_settings_open en module neutre. | A garder · B réviser ; effet : données |
+| 3 | D-928 | SHELL-0311 (A-004) : pauses des tests sur signal, plafonds inscrits. | A garder · B réviser ; effet : moteur, chiffre |
 | 2 | D-400 | COQUILLE-PC-c (0.28.1) : Dynamic Type iOS par font: -apple-system-body (§ 18.6, C-113, D-372). | A garder · B réviser ; effet : chiffre, écran |
 | 2 | D-401 | COQUILLE-PC (0.28.1) : zoom PC 150 % (§ 18.6) non testé, à examiner par Ali. | A garder · B réviser ; effet : chiffre, écran |
 | 2 | D-610 | SHELL-0294c (BL-143, BL-164, BL-033 et bundle de départ). | A garder · B réviser ; effet : chiffre |
@@ -588,6 +591,7 @@ Gardées sans question (à confirmer seulement) :
 | 2 | D-636 | DATA-0295 (BL-166) : trois tests de non-régression de resolveInflight, verts d'emblée. | A garder · B réviser ; effet : moteur |
 | 2 | D-643 | CLEAN-0296 (§ 18.4 b) : le --check des icônes est lancé par la CI. | A garder · B réviser ; effet : chiffre |
 | 2 | D-831 | CI-0305 (BL-161 à BL-163). | A garder · B réviser ; effet : moteur |
+| 2 | D-925 | SHELL-0311 (C-162, § 22 b) : la console de logDesktopFailure ne montre que des codes déclarés. | A garder · B réviser ; effet : chiffre |
 | 1 | D-105 | CI : projet dom à 2 workers (12/11/2026). | A garder · B réviser ; effet : écran |
 | 1 | D-363 | TESTS-FIGES (0.28.0) : seuil de couverture de src/domain/training à 90 % (C-170, § 11.6 ). | A garder · B réviser ; effet : chiffre |
 | 1 | D-372 | A11Y (0.28.0) : Dynamic Type iOS reporté en 0.28.1, avec capture CI et constat d'Ali (C-113, H-19a ). | A garder · B réviser ; effet : écran |
@@ -650,5 +654,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-858 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-861 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-875 | WIN-0306 (preuve smoke). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-927 | SHELL-0311 (BL-145) : la garde des couches voit les tests de features qui franchissent db/drivers et platform/tauri. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-929 | SHELL-0311 (C-176) : recensement des tests qui se recalculent. | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->
