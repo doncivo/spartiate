@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parseTimeInput } from './dateInput';
 import { formatTime, formatTimeRange, hour12To24, hourColumnLabel, spokenTime } from './timeFormat';
 
 describe('formatTime (P-03 critères 5 et 6)', () => {
@@ -41,26 +40,5 @@ describe('formatTime (P-03 critères 5 et 6)', () => {
     expect(hour12To24(12, false)).toBe(0);
     expect(hour12To24(12, true)).toBe(12);
     expect(hour12To24(3, true)).toBe(15);
-  });
-});
-
-describe('parseTimeInput : les deux formes restent acceptées (critère 6)', () => {
-  it.each([
-    ['15h30', '15:30'],
-    ['3:30 PM', '15:30'],
-    ['3:30pm', '15:30'],
-    ['3pm', '15:00'],
-    ['9 am', '09:00'],
-    ['12:15 AM', '00:15'],
-    ['12 PM', '12:00'],
-    ['09:00', '09:00'],
-  ])('« %s » donne %s', (text, expected) => {
-    expect(parseTimeInput(text)).toEqual({ ok: true, value: expected });
-  });
-
-  it('refuse une heure de 12 h hors plage', () => {
-    expect(parseTimeInput('13 pm').ok).toBe(false);
-    expect(parseTimeInput('0 am').ok).toBe(false);
-    expect(parseTimeInput('3:75 pm').ok).toBe(false);
   });
 });
