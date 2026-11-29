@@ -77,7 +77,6 @@ describe('valeurs (critère 3)', () => {
     expect(text('task', 'time', null)).toBe('(vide)');
     expect(text('task', 'project_id', null)).toBe('Sans projet');
     expect(text('task', 'status', 'done')).toBe('terminée');
-    expect(text('event', 'kind', 'birthday')).toBe('Anniversaire');
     expect(text('routine', 'schedule_type', 'daily')).toBe('daily');
     expect(text('task', 'project_id', '40000000-0000-4000-8000-000000000001', 'Clients')).toBe('« Clients »');
   });

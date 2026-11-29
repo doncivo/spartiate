@@ -116,7 +116,7 @@ export interface TaskRepository {
   listTrash(since: IsoDateTime, filter: SpaceFilter): Promise<Task[]>;
   /**
    * T-08 : purge physique des tâches supprimées avant `before` (et de leurs rappels) ; renvoie le
-   * nombre de tâches purgées. La date limite est calculée par src/domain/taskTrash (30 jours) ;
+   * nombre de tâches purgées. La date limite (30 jours) est calculée par l'appelant (tests/unit/sync/purgeKit.ts depuis CLEAN-0311) ;
    * condition de synchro (tous les appareils ont lu la suppression) : Y-09, ordre 4.
    */
   purgeDeletedBefore(before: IsoDateTime): Promise<number>;

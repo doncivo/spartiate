@@ -29,9 +29,9 @@ describe('textes des autorisations (I-05 critère 9)', () => {
   const found: Found[] = [];
   walk(fr, [], (item) => found.push(item));
 
-  it('les autorisations de l’app sont couvertes : notifications, caméra du QR', () => {
+  // CLEAN-0311 : le texte « allowExplain » (notifications) vivait dans fr.notifications.ts, retiré avec le catalogue hérité (aucun écran ne le lisait).
+  it('les autorisations de l’app sont couvertes : caméra du QR', () => {
     const paths = found.map((f) => f.path);
-    expect(paths.some((p) => p.endsWith('allowExplain'))).toBe(true);
     expect(paths.some((p) => p.endsWith('cameraExplain'))).toBe(true);
   });
 

@@ -20,7 +20,7 @@ Tu gères les notifications de Spartiate. Le PC n'en émet aucune (choix CircleT
   - `src/platform/notifications/**` : `types.ts` (`NotificationScheduler`, `NotificationRequest`, `ReplaceReport`, `NOTIFICATION_LIMIT = 64`), `unavailable.ts`, `fake.ts`, `fakeActions.ts`, `tauriNotifications.ts`, `tauriNotificationActions.ts`, `notificationLedger.ts`, `notificationClock.ts`, `validate.ts`, `resolver.ts`, `actions.ts`, `consistency.test.ts` ;
   - `src/domain/notificationPlan.ts` et son test (planificateur pur, avec domain-logic) ;
   - `src/features/notifications/**` (nouveau : réglages, aperçus, composition des textes, ledger local) ;
-  - `src/i18n/fr.notifications.ts`, `fr.notificationBody.ts`, `fr.notificationPreviews.ts` ;
+  - `fr.notificationBody.ts`, `fr.notificationPreviews.ts` ;
   - `src-tauri/capabilities/notifications-ios.json` (liste exacte, avec ios-mobile).
 - Relit seulement :
   - `src-tauri/plugins/notification-actions/**` (ios-mobile), `src/platform/signing/**` (expiration) ;
