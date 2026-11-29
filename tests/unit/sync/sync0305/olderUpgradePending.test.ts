@@ -83,18 +83,21 @@ describe('SYNC-0305 : appareil ancien mis à jour avec une écriture d’inventa
     expect(SCHEMA_REPUBLISHED_KEY).toBe(SCHEMA_REPUBLISHED_META);
   });
 
-  it('écriture du 24 publiée après la mise à jour : écart inscrit chez l’appareil à jour, liste longue gardée au journal ; journal « nombre seulement »', async () => {
+  // SYNC-0312 (D-999) : test qui figeait la limite D-819 (liste longue remplacée puis restaurable) réécrit : publiée au `sv` 24, elle est gardée.
+  it('écriture du 24 publiée après la mise à jour : liste longue GARDÉE chez l’appareil à jour, écart inscrit ; journal « nombre seulement »', async () => {
     const { a, b } = await olderWriteThenUpgrade();
     expect(unbasedEvents(b)).toEqual([{ event: 'older-inventory-unbased', detail: { rows: 1, at: 'startup' } }]);
     expect(JSON.stringify(b.logger.entries)).not.toContain(P);
     await send(b, a);
+    expect(await available(a)).toEqual(LONG);
     const onA = await logged(a);
     expect(onA.map((r) => r.field)).toEqual(['inventory']);
-    expect(decoded(onA[0]?.discarded_value)).toEqual(LONG);
-    expect(decoded(onA[0]?.kept_value)).toEqual(VEST);
+    expect(decoded(onA[0]?.kept_value)).toEqual(LONG);
+    expect(decoded(onA[0]?.discarded_value)).toEqual(VEST);
   });
 
-  it('« Restaurer » sur l’appareil à jour : la liste longue revient des deux côtés, sans écart de plus', async () => {
+  // SYNC-0312 (D-999) : réécrit avec le précédent (la valeur écartée est désormais celle de l’appareil mis à jour).
+  it('« Restaurer » sur l’appareil à jour : la liste écartée revient des deux côtés, sans écart de plus', async () => {
     const { a, b } = await olderWriteThenUpgrade();
     await send(b, a);
     const onA = await logged(a);
@@ -102,8 +105,8 @@ describe('SYNC-0305 : appareil ancien mis à jour avec une écriture d’inventa
     const column = SYNC_CATALOGUE.column('equipment_profile', 'inventory') as SyncColumn;
     await a.data.repos.syncConflicts.writeField(t, column, P, JSON.parse(onA[0]?.discarded_value ?? 'null') as string);
     await send(a, b);
-    expect(await available(a)).toEqual(LONG);
-    expect(await available(b)).toEqual(LONG);
+    expect(await available(a)).toEqual(VEST);
+    expect(await available(b)).toEqual(VEST);
     expect((await logged(a)).length).toBe(1);
     expect(await logged(b)).toEqual([]);
   });
