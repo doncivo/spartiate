@@ -64,15 +64,19 @@ const sameProfile = (a: ExportProfile, b: ExportProfile): boolean => PROFILE_FIE
 const sameWeight = (a: ExportWeight, b: ExportWeight): boolean => WEIGHT_FIELDS.every((f) => a[f] === b[f]);
 
 function mergeProfile(local: ExportProfile, incoming: ExportProfile): ExportProfile {
+  const goal = incoming.goal ?? local.goal;
+  // RECUP-0311 : le rythme suit l'objectif. Celui de l'archive (avec son objectif) prime ; sinon le rythme local n'est gardé que si l'objectif final est le même et est une perte ou une prise.
+  const kept = goal === local.goal && (goal === 'loss' || goal === 'gain') ? (local.goalRateKg ?? null) : null;
+  const goalRateKg = incoming.goalRateKg ?? kept;
   return {
     id: local.id,
     sex: incoming.sex ?? local.sex,
     birthYear: incoming.birthYear ?? local.birthYear,
     heightCm: incoming.heightCm ?? local.heightCm,
-    goal: incoming.goal ?? local.goal,
+    goal,
     experience: incoming.experience ?? local.experience,
     units: incoming.units ?? local.units,
-    ...(incoming.goalRateKg === undefined && local.goalRateKg === undefined ? {} : { goalRateKg: incoming.goalRateKg ?? local.goalRateKg ?? null }),
+    goalRateKg: goal === 'loss' || goal === 'gain' ? goalRateKg : null,
   };
 }
 

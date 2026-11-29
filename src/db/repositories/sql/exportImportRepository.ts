@@ -241,7 +241,10 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
       try {
         if (profile) {
           // RECUP-0311 : une archive sans rythme (schéma < 26) garde le rythme actuel au lieu de l'effacer (et de publier cet effacement).
-          const currentRate = profile.goalRateKg === undefined ? ((await db.select<Row & { goal_rate_kg: number | null }>('SELECT goal_rate_kg FROM profile WHERE id = ?', [PROFILE_ID]))[0]?.goal_rate_kg ?? null) : profile.goalRateKg;
+          // Le rythme suit l'objectif (règle du dépôt du profil) : gardé seulement si l'objectif final est le même, une perte ou une prise ; sinon nul.
+          const before = (await db.select<Row & { goal: string | null; goal_rate_kg: number | null }>('SELECT goal, goal_rate_kg FROM profile WHERE id = ?', [PROFILE_ID]))[0];
+          const onGoal = profile.goal === 'loss' || profile.goal === 'gain';
+          const currentRate = !onGoal ? null : profile.goalRateKg !== undefined ? profile.goalRateKg : before !== undefined && before.goal === profile.goal ? before.goal_rate_kg : null;
           await upsert(tableOf('profile'), PROFILE_ID, { sex: profile.sex, birth_year: profile.birthYear, height_cm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units, goal_rate_kg: currentRate });
         }
         if (deleteProfile) await softDelete(tableOf('profile'), PROFILE_ID);

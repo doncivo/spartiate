@@ -1,4 +1,5 @@
 import {
+  GOAL_RATE_MAX_KG,
   PROFILE_ID,
   validateManualWeight,
   validateProfile,
@@ -97,10 +98,20 @@ export function createProfileRepository(db: SqlExecutor, stamper: WriteStamper):
           [PROFILE_ID, ...values, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
         );
       } else {
-        await db.execute(
-          `UPDATE profile SET ${Object.values(COLUMNS).map((c) => `${c} = ?`).join(', ')}, deleted_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-          [...values, stamp.at, stamp.deviceId, stamp.hlc, PROFILE_ID],
-        );
+        // RECUP-0311 : un changement d'objectif sur un profil SANS rythme doit tout de même PUBLIER `goal_rate_kg = NULL` (horloge de champ à l'hlc du changement),
+        // pour qu'un rythme de l'ancienne sorte réglé ailleurs avant la synchro ne survive pas. Le déclencheur ne capture qu'un changement de valeur : la
+        // colonne passe d'abord par une valeur transitoire (hlc inchangé, base de l'horloge correcte), puis par NULL dans la mise à jour qui suit.
+        const forceRateClock = goalChanged && rate === null && current.goal_rate_kg === null;
+        if (forceRateClock) await db.execute('UPDATE profile SET goal_rate_kg = ? WHERE id = ?', [GOAL_RATE_MAX_KG, PROFILE_ID]);
+        try {
+          await db.execute(
+            `UPDATE profile SET ${Object.values(COLUMNS).map((c) => `${c} = ?`).join(', ')}, deleted_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+            [...values, stamp.at, stamp.deviceId, stamp.hlc, PROFILE_ID],
+          );
+        } catch (error) {
+          if (forceRateClock) await db.execute('UPDATE profile SET goal_rate_kg = NULL WHERE id = ?', [PROFILE_ID]);
+          throw error;
+        }
       }
       const saved = await read();
       if (!saved) throw new RepositoryError('not-found', 'profile', PROFILE_ID);
