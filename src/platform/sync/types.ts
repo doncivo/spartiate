@@ -1,7 +1,7 @@
 /**
  * Contrat de la synchronisation par iCloud Drive (ADR 0011, section 11 ; Y-01 à Y-09).
  *
- * `SyncPlatform` est la seule porte vers les 24 commandes Rust `sync_*` (dossier, clé, appairage, fichiers chiffrés, marqueur de
+ * `SyncPlatform` est la seule porte vers les 25 commandes Rust `sync_*` (dossier, clé, appairage, fichiers chiffrés, marqueur de
  * restauration ; oubli d'un appareil et réinitialisation, lot Y4) : du texte clair JSON circule, jamais un chemin ; la clé seulement aux deux points de la section 2.1. `SyncService`
  * est le service exposé par le conteneur (`AppContainer.sync`), implémenté par `src/sync` (lot Y2).
  *

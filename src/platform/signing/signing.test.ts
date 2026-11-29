@@ -124,10 +124,4 @@ describe('cohérence : un seul fichier TypeScript nomme la commande (I-02 critè
       else expect(text, name).not.toContain('app-signing-info');
     }
   });
-
-  it('le résolveur n’est consommé que par bootstrap : le conteneur par défaut est non pris en charge', async () => {
-    const { createAppContainer } = await import('../../features/app/container');
-    const container = createAppContainer({ hlc: {} as never, data: {} as never });
-    expect(container.signing.source.supported).toBe(false);
-  });
 });

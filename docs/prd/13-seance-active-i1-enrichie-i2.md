@@ -29,11 +29,11 @@ Chaque série écrite dans SQLite à la validation (repository, transaction) ; r
 
 ### 13.5 Fin de séance
 
-Résumé (durée, séries, volume hors drop / partielles / chrono, PR, écart, prochaine séance) ; image partageable ; écriture Apple Santé (plugin, si `CONFIRMED`) : un `HKWorkout` `traditionalStrengthTraining` avec début, fin, énergie estimée ; **les séries restent dans Spartiate** (`H-3` : l'écriture dépend de l'entitlement HealthKit).
+Résumé (durée, séries, volume hors drop / partielles / chrono, PR, écart, prochaine séance) ; image partageable ; aucune écriture dans Apple Santé : **les séances et les séries restent dans Spartiate** (HealthKit en lecture seule, D-860).
 
 ### 13.6 Rattachement d'une séance Watch
 
-Si un `HKWorkout` de force chevauche ≥ 50 % de la séance : lier (UUID stocké), ne pas écrire ; sinon proposer l'écriture. Jamais de double écriture.
+Si une séance de force lue dans Santé chevauche ≥ 50 % de la séance : lier (UUID stocké) ; sinon ne rien faire. Aucune écriture dans Santé (D-860).
 
 ### 13.7 Tests
 

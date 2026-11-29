@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DeviceId, Hlc, IsoDateTime } from '../types';
-import type { EpochCarryNotice, EpochCarryNoticeItem } from './epochCarryNotice';
+import type { DeviceId, Hlc, IsoDateTime } from '../../domain/types';
+import type { EpochCarryNotice, EpochCarryNoticeItem } from '../../domain/sync/epochCarryNotice';
 import {
   CARRY_REPORT_TABLES,
   EMPTY_CARRY_REPORT_BODY,
@@ -20,9 +20,9 @@ import {
   shortRowId,
   type EpochCarryNamedItem,
   type EpochCarryReportBody,
-} from './epochCarryReport';
+} from '../../domain/sync/epochCarryReport';
 import { LEGACY_SYNC_CATALOGUE, SYNC_TABLES, syncColumn } from '../../../tests/fixtures/legacy-schema/catalogue';
-import { SYNC_CATALOGUE } from './syncTables';
+import { SYNC_CATALOGUE } from '../../domain/sync/syncTables';
 import { SEED_DEVICE_ID } from '../../db/seed/defaultSpaces';
 
 /** Y-TECH-05 (critères 1 à 5, 7, 8, 11, 15) : règles pures du compte rendu du report d'époque. */

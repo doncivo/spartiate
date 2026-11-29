@@ -60,7 +60,7 @@ Un identifiant désigne une seule hypothèse (D-45). Aucune promotion depuis la 
 | H-2 | Tauri 2 iOS supporte iOS 18 avec la WebView requise sans régression | INHERITED | Cible iOS 18 attestée par le code CircleTasks ; revalidation sur l'IPA Spartiate re-signée en SPA-004 |
 | H-3a | L'entitlement HealthKit est présent dans l'artefact signé (`codesign -d --entitlements`) et survit à la re-signature SideStore (AltSign) | **UNVERIFIED — risque I0** | SPA-003 |
 | H-3b | Autorisation Santé accordée, lecture de `bodyMass` et `stepCount` sur l'IPA SideStore | **UNVERIFIED — risque I0** | SPA-006 |
-| H-3c | Écriture puis suppression d'un échantillon **créé par Spartiate** (jamais d'une autre source) | UNVERIFIED | I1 (séance), I5 (reste) |
+| H-3c | Écriture puis suppression d'un échantillon **créé par Spartiate** (jamais d'une autre source) | Sans objet : HealthKit en lecture seule (D-860, décision d'Ali du 28/11) | — |
 
 Les renvois « H-3 » du texte désignent la famille H-3a, H-3b, H-3c (D-59).
 | H-4 | Une extension WidgetKit (Live Activity) peut être injectée dans le projet généré par `tauri ios init` et passée par SideStore | **UNVERIFIED — risque I0** | SPA-007 |

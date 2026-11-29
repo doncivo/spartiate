@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeviceSyncStatus } from '../../platform/sync/types';
-import { acceptsUnknownFrom, canRead, compareVersions, keepsUnknownFields, newerDevices, newerKind, type DeviceState, type VersionRelation } from './compat';
-import { SYNC_FORMAT_MAJOR } from './format';
+import { acceptsUnknownFrom, canRead, compareVersions, keepsUnknownFields, newerDevices, newerKind, type DeviceState, type VersionRelation } from '../../domain/sync/compat';
+import { SYNC_FORMAT_MAJOR } from '../../domain/sync/format';
 
 /** Y-07 critère 1 : classement d'un appareil distant (ADR 0011 §7.2). */
 

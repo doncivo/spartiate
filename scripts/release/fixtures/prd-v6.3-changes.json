@@ -312,6 +312,118 @@
       "old": "```xml\n<key>com.apple.developer.healthkit</key><true/>\n<key>com.apple.developer.healthkit.access</key><array/>\n<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)fr.spartiate.app</string></array>\n```",
       "new": "```xml\n<key>com.apple.developer.healthkit</key><true/>\n```\n\nUne seule clé (décision d'Ali du 26/11/2026, D-648, Q-33) : ni `com.apple.developer.healthkit.access` ni `keychain-access-groups`, car la signature ad hoc de la CI ne développe pas `$(AppIdentifierPrefix)` et changer le groupe du Trousseau d'une app installée peut rendre illisible la clé de synchro qu'il garde (D-598).",
       "why": "Q-33 : Ali garde une seule clé (HealthKit) ; le § 19.4 dit ce que l'app porte, la clé de synchro du Trousseau n'est pas touchée."
+    },
+    {
+      "id": "dec0810-18-rupture",
+      "decision": "D-858",
+      "section": "18",
+      "old": "Point de rupture unique `≥ 900 px` = disposition PC (H-19a : aucune largeur intermédiaire, pas d'iPad).",
+      "new": "Point de rupture unique `≥ 1 024 px` (`PC_MIN_WIDTH_PX`, `src/ui/useLayout.ts`) = disposition PC (H-19a : aucune largeur intermédiaire, pas d'iPad ; D-858, décision d'Ali du 28/11 : le PRD dit ce qui est livré).",
+      "why": "Q-44 A (C-188) : la rupture livrée est 1 024 px (D-47), le PRD disait encore 900 px."
+    },
+    {
+      "id": "dec0810-18-ctrlk",
+      "decision": "D-859",
+      "section": "18",
+      "old": "`Ctrl+K` recherche",
+      "new": "`Ctrl+K` palette de commandes (D-480, D-859)",
+      "why": "Q-44 A (C-188) : Ctrl+K ouvre la palette de commandes livrée (D-480)."
+    },
+    {
+      "id": "dec0810-06-healthkit",
+      "decision": "D-860",
+      "section": "06",
+      "old": "| **HealthKit lecture / écriture** (plugin Swift) |",
+      "new": "| **HealthKit lecture seule** (plugin Swift ; poids de corps et pas, aucune écriture dans Apple Santé, D-860) |",
+      "why": "Q-44 A (C-188) : le plugin livré ne demande aucune autorisation d'écriture (`toShare: []`)."
+    },
+    {
+      "id": "dec0810-07-healthkit",
+      "decision": "D-860",
+      "section": "07",
+      "old": "pesée de test écrite, lue, supprimée ;",
+      "new": "poids de corps lu (aucune écriture, D-860) ;",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule."
+    },
+    {
+      "id": "dec0810-08-healthkit",
+      "decision": "D-860",
+      "section": "08",
+      "old": "synchro des tables I1, écriture HealthKit si `CONFIRMED`, Diagnostic",
+      "new": "synchro des tables I1, Diagnostic",
+      "why": "Q-44 A (C-188) : aucune écriture HealthKit (D-860)."
+    },
+    {
+      "id": "dec0810-10-healthkit",
+      "decision": "D-860",
+      "section": "10",
+      "old": "| HealthKit écriture séances / pesées | Fin de première séance | Séances dans l'app seulement |",
+      "new": "| HealthKit lecture (poids de corps, pas) | Fin de première séance | Saisie manuelle ; aucune écriture dans Apple Santé (D-860) |",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule."
+    },
+    {
+      "id": "dec0810-13-healthkit",
+      "decision": "D-860",
+      "section": "13",
+      "old": "écriture Apple Santé (plugin, si `CONFIRMED`) : un `HKWorkout` `traditionalStrengthTraining` avec début, fin, énergie estimée ; **les séries restent dans Spartiate** (`H-3` : l'écriture dépend de l'entitlement HealthKit).",
+      "new": "aucune écriture dans Apple Santé : **les séances et les séries restent dans Spartiate** (HealthKit en lecture seule, D-860).",
+      "why": "Q-44 A (C-188) : pas d'`HKWorkout` écrit."
+    },
+    {
+      "id": "dec0810-19-healthkit",
+      "decision": "D-860",
+      "section": "19",
+      "old": "| `healthkit` | Lecture / écriture Apple Santé (§ 16.2), observer queries |",
+      "new": "| `healthkit` | Lecture seule d'Apple Santé (§ 16.2 ; poids de corps et pas, aucune écriture, D-860) |",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule."
+    },
+    {
+      "id": "dec0810-26-h3c",
+      "decision": "D-860",
+      "section": "26",
+      "old": "| H-3c | Écriture puis suppression d'un échantillon **créé par Spartiate** (jamais d'une autre source) | UNVERIFIED | I1 (séance), I5 (reste) |",
+      "new": "| H-3c | Écriture puis suppression d'un échantillon **créé par Spartiate** (jamais d'une autre source) | Sans objet : HealthKit en lecture seule (D-860, décision d'Ali du 28/11) | — |",
+      "why": "Q-44 A (C-188) : aucune écriture HealthKit, l'hypothèse n'a plus d'objet."
+    },
+    {
+      "id": "dec0810-23-ci",
+      "decision": "D-861",
+      "section": "23",
+      "old": "| `tests.yml` | push de branche, PR |",
+      "new": "| `tests.yml` | PR vers `main`, push sur `main` (D-861 ; un push de branche seul ne lance rien, D-482) |",
+      "why": "Q-44 A (C-188) : déclencheurs réels de la CI."
+    },
+    {
+      "id": "dec0810-28-ci",
+      "decision": "D-861",
+      "section": "28",
+      "old": "à chaque push de branche.",
+      "new": "à chaque pull request vers main et à chaque push sur main (D-861).",
+      "why": "Q-44 A (C-188) : déclencheurs réels de la CI."
+    },
+    {
+      "id": "dec0810-13-hkworkout",
+      "decision": "D-860",
+      "section": "13",
+      "old": "Si un `HKWorkout` de force chevauche ≥ 50 % de la séance : lier (UUID stocké), ne pas écrire ; sinon proposer l'écriture. Jamais de double écriture.",
+      "new": "Si une séance de force lue dans Santé chevauche ≥ 50 % de la séance : lier (UUID stocké) ; sinon ne rien faire. Aucune écriture dans Santé (D-860).",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
+    },
+    {
+      "id": "dec0810-03-healthkit",
+      "decision": "D-860",
+      "section": "03",
+      "old": "Plugin Swift `healthkit` (lecture, écriture, observer queries)",
+      "new": "Plugin Swift `healthkit` (lecture seule, observer queries ; D-860)",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
+    },
+    {
+      "id": "dec0810-16-healthkit",
+      "decision": "D-860",
+      "section": "16",
+      "old": "types lecture / écriture",
+      "new": "types lus (poids de corps, pas ; aucune écriture, D-860)",
+      "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
     }
   ]
 }
