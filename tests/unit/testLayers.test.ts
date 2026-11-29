@@ -68,7 +68,42 @@ function violations(): Map<string, string[]> {
   return found;
 }
 
+/**
+ * Relecture SHELL-0311 : la garde ne lit que les tests de src ; une fixture pourrait ré-exporter un driver à leur place. Les fixtures et aides de
+ * test (`tests/fixtures`, `tests/setup`) qui importent `src/db/drivers` ou `src/platform/tauri` sont donc listées, exactes dans les deux sens :
+ * le kit SQLite WASM est la seule porte.
+ */
+const FIXTURE_DRIVER_KITS: readonly string[] = [];
+const ROOT = resolve(SRC, '..');
+
+function fixtureDriverImporters(): string[] {
+  const out: string[] = [];
+  const scan = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) scan(path);
+      else if (/\.(?:ts|tsx)$/.test(entry.name)) {
+        const text = readFileSync(path, 'utf8');
+        for (const match of text.matchAll(/(?:from|import\()\s*'(\.[^']*)'/g)) {
+          const target = relative(ROOT, resolve(join(path, '..'), match[1] ?? '')).split(sep).join('/');
+          if (target === 'src/db/drivers' || target.startsWith('src/db/drivers/') || target === 'src/platform/tauri' || target.startsWith('src/platform/tauri/')) {
+            out.push(relative(ROOT, path).split(sep).join('/'));
+            break;
+          }
+        }
+      }
+    }
+  };
+  scan(join(ROOT, 'tests', 'fixtures'));
+  scan(join(ROOT, 'tests', 'setup'));
+  return out.sort();
+}
+
 describe('BL-145 : les tests respectent les couches (ADR 0001)', () => {
+  it('seules les fixtures listées importent un driver ou platform/tauri (le kit SQLite WASM)', () => {
+    expect(fixtureDriverImporters()).toEqual([...FIXTURE_DRIVER_KITS].sort());
+  });
+
   const found = violations();
 
   it('aucun test ne franchit une couche, hors exceptions motivées', () => {
