@@ -1,12 +1,12 @@
 /* Écran « Associer au PC » de l'iPhone (Appairage.html : fond #15101F, textes #FFFFFF et #C9BEE6, cadre #2A2140, étapes #231B36). */
 .ct-ios-pair {
-  --ct-ios-pair-bg: #15101f;
-  --ct-ios-pair-text: #ffffff;
-  --ct-ios-pair-muted: #c9bee6;
-  --ct-ios-pair-panel: #231b36;
-  --ct-ios-pair-line: #5a4f78;
-  --ct-ios-pair-done: #8fcb9f;
-  --ct-ios-pair-accent: #f2a7a0;
+  --ct-ios-pair-bg: var(--ct-pair-scan-bg);
+  --ct-ios-pair-text: var(--ct-pair-scan-text);
+  --ct-ios-pair-muted: var(--ct-pair-scan-muted);
+  --ct-ios-pair-panel: var(--ct-pair-scan-panel);
+  --ct-ios-pair-line: var(--ct-pair-scan-line);
+  --ct-ios-pair-done: var(--ct-pair-scan-done);
+  --ct-ios-pair-accent: var(--ct-pair-scan-accent);
   position: fixed;
   inset: var(--ct-safe-area-top) var(--ct-safe-area-right) var(--ct-safe-area-bottom) var(--ct-safe-area-left);
   z-index: 1000;
@@ -171,7 +171,7 @@
   margin: 72px 28px 0;
   padding: 10px 16px;
   border-radius: 12px;
-  background: rgba(21, 16, 31, 0.72);
+  background: var(--ct-pair-scan-veil);
   font-size: 15px;
   text-align: center;
 }
@@ -221,7 +221,7 @@
 .ct-ios-pair--scan .ct-ios-pair__outline {
   width: calc(100% - 56px);
   margin-bottom: 40px;
-  background: rgba(21, 16, 31, 0.72);
+  background: var(--ct-pair-scan-veil);
 }
 
 /* Pendant le scan : tout le reste de l'app est transparent et masqué (la caméra est derrière la WebView). */
@@ -234,25 +234,4 @@ html.ct-scanning body > *:not(.ct-ios-pair--scan) {
   visibility: hidden;
 }
 
-/* Écran de scan sombre dans les deux thèmes (maquette Appairage.html) : mêmes valeurs en thème sombre, choix explicite (P-02 critère 5). */
-:root[data-theme='dark'] .ct-ios-pair {
-  --ct-ios-pair-bg: #15101f;
-  --ct-ios-pair-text: #ffffff;
-  --ct-ios-pair-muted: #c9bee6;
-  --ct-ios-pair-panel: #231b36;
-  --ct-ios-pair-line: #5a4f78;
-  --ct-ios-pair-done: #8fcb9f;
-  --ct-ios-pair-accent: #f2a7a0;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .ct-ios-pair {
-    --ct-ios-pair-bg: #15101f;
-    --ct-ios-pair-text: #ffffff;
-    --ct-ios-pair-muted: #c9bee6;
-    --ct-ios-pair-panel: #231b36;
-    --ct-ios-pair-line: #5a4f78;
-    --ct-ios-pair-done: #8fcb9f;
-    --ct-ios-pair-accent: #f2a7a0;
-  }
-}
+/* Écran de scan sombre dans les deux thèmes (maquette Appairage.html) : jetons fixes `--ct-pair-scan-*` de tokens.css (C-134, D-978). */

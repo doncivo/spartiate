@@ -162,13 +162,18 @@ export function PairingView({ platform, texts = pairingTexts(), now = Date.now, 
         if (!cancelled) setQr(() => factory);
       },
       () => {
-        if (!cancelled) setLoad({ kind: 'failed' });
+        // C-134 : dessin impossible, rien de sensible ne reste (QR, clé de secours, feuille d'impression).
+        if (cancelled) return;
+        slot.clear();
+        setPrinting(false);
+        setSheet(false);
+        setLoad({ kind: 'failed' });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [secrets, qr, loadQr]);
+  }, [secrets, qr, loadQr, slot]);
 
   // Compte à rebours depuis `expiresAt` ; à l'échéance, état vidé puis fenêtre détruite.
   const expiresAt = secrets?.expiresAt ?? null;
@@ -299,11 +304,11 @@ export function PairingView({ platform, texts = pairingTexts(), now = Date.now, 
           <div className="ct-pair__qr">
             {drawn ? (
               <svg role="img" aria-label={texts.window.qrLabel} viewBox={`0 0 ${String(drawn.size)} ${String(drawn.size)}`} width={232} height={232} shapeRendering="crispEdges">
-                <rect width={drawn.size} height={drawn.size} fill="#ffffff" />
-                <path d={drawn.d} fill="#000000" />
+                <rect className="ct-pair__qrSurface" width={drawn.size} height={drawn.size} />
+                <path className="ct-pair__qrInk" d={drawn.d} />
               </svg>
             ) : (
-              <span className="ct-pair__qrPlaceholder" />
+              <span className="ct-pair__qrPlaceholder">{texts.window.qrPreparing}</span>
             )}
           </div>
           <span className="ct-pair__waiting" role="status">
