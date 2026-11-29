@@ -39,8 +39,17 @@ describe('console de logDesktopFailure : codes déclarés seulement', () => {
     expect(consoleLine(new Error('carry-banner-failed {"name":"Error"}'))).toBe('[desktop:sync] carry-banner-failed {"name":"Error"}');
   });
 
-  it("un nombre n'est gardé que juste après un mot déclaré", () => {
-    expect(consoleLine(new Error('poids 82 impossible 7'), 'db')).toBe('[desktop:db] [masqué] [masqué] impossible 7');
+  it("un nombre n'est gardé qu'après un code porteur de compteur : jamais après un mot de liaison, un autre mot ou un nom d'erreur (relecture)", () => {
+    expect(consoleLine(new Error('poids 82 impossible 7'), 'db')).toBe('[desktop:db] [masqué] [masqué] impossible [masqué]');
+    expect(consoleLine(new Error('pour 82,5 kg'))).not.toMatch(/82|kg/);
+    expect(consoleLine(new Error('le 29.11.26'))).not.toMatch(/29|26/);
+    expect(consoleLine(new Error('au 12:30'))).not.toMatch(/12|30/);
+    expect(consoleLine(new Error('nutrition 82 75 60'))).not.toMatch(/82|75|60/);
+    expect(consoleLine(new Error('step 3 88 bpm'))).not.toMatch(/88|bpm/);
+    expect(consoleLine(new Error('InvalidWeightError 82'))).not.toContain('82');
+    // Pas de chaînage au-delà de l'arité du code, séparation par une seule espace.
+    expect(consoleLine(new Error('migration 12 13'), 'db')).toBe('[desktop:db] migration 12 [masqué]');
+    expect(consoleLine(new Error('migration  12'), 'db')).not.toContain('12');
   });
 
   it('chemins, URL, adresses, dates, codes-barres, clés et noms saisis sont masqués', () => {
