@@ -6,8 +6,8 @@ Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGEL
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé. Rien ne change à l'écran.
 
-- **Nettoyage du code hérité (D-910 à D-912)** : 21 fichiers de code mort venus de l'ancien projet (import CSV, règles de tâches, listes de la semaine, saisie d'heures…) sont retirés avec leurs tests ; aucun écran ne les utilisait. L'ancien banc de tests passe de 131 à 117 fichiers.
-- **À trancher (Q-52)** : les 117 fichiers restants testent des entités de l'ancien projet que l'app n'utilise plus ; la question Q-52 de `docs/decisions-a-prendre.md` te propose de les retirer comme code mort.
+- **Nettoyage du code hérité (D-910 à D-912)** : 21 fichiers retirés : 12 modules de code mort venus de l'ancien projet (import CSV, règles de tâches, listes de la semaine, saisie d'heures…) et leurs 9 tests ; aucun écran ne les utilisait. L'ancien banc de tests passe de 131 à 117 fichiers.
+- **À trancher (Q-52)** : la plupart des 117 fichiers restants testent des entités de l'ancien projet que l'app n'utilise plus ; la question Q-52 de `docs/decisions-a-prendre.md` te propose de retirer ces dépôts hérités et leurs tests comme code mort.
 
 Rien de nouveau à constater après cette mise à jour.
 
