@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logFailure } from '../../platform/desktop/log';
 import { recoveryCodeOf, RecoveryFailure } from './RecoveryFailure';
+
+vi.mock('../../platform/desktop/log', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), logFailure: vi.fn() }));
 
 /** P-04-iOS, revue I1 : écran « Restauration interrompue » : une action utile par cause, jamais un « Réessayer » vain. */
 describe('RecoveryFailure', () => {
@@ -44,5 +47,20 @@ describe('RecoveryFailure', () => {
     expect(screen.getByText(/module de base de données n’a pas démarré/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     expect(recoveryCodeOf('autre')).toBe('unknown');
+  });
+});
+
+/** DATA-0305b (C-129) : une mise de côté qui rejette (au lieu de rendre un état) n'immobilise pas l'écran sur « en cours » : échec dit et journalisé. */
+describe('RecoveryFailure, rejet de la mise de côté', () => {
+  afterEach(() => cleanup());
+
+  it('rejet : alerte avec le code « unknown », plus de bouton bloqué, rejet journalisé, aucun rechargement', async () => {
+    const reload = vi.fn();
+    render(<RecoveryFailure message="startup-recovery: recovery-conflict" setAside={() => Promise.reject(new TypeError('pont'))} reload={reload} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mettre les fichiers en conflit de côté' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Code : unknown');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.mocked(logFailure)).toHaveBeenCalledWith('backup', expect.stringContaining('TypeError'));
   });
 });

@@ -41,6 +41,9 @@ pub mod mobile_call;
 #[cfg(any(desktop, target_os = "ios"))]
 pub mod ocr;
 pub mod off;
+/// Fermeture de session Windows (C-146) : vidange de l'interface avant la sortie immédiate de la boucle d'événements.
+#[cfg(desktop)]
+pub mod session_end;
 /// Expiration de la signature SideStore (I-02, ADR 0013 section 3) : analyse compilée partout, commande iOS seulement.
 pub mod signing;
 /// Dictée sur l'appareil et Réglages iOS (CAP-IOS-01, ADR 0015 §2) ; la logique est testée sous Windows, les commandes sont iOS.
