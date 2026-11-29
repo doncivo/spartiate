@@ -47,3 +47,7 @@ Origine : BL-112 (reste de MOTEUR-0307), réponse d'Ali Q-56 A (D-989, 29/11). C
 - Constats d'Ali : docs/constats-ali.md, 0.31.2 (distance corrigée) › iPhone ; PC.
 - Hors ticket (déjà au registre, BL-112) : contrôle de charge aberrante sans objet pour la distance ; ancienne valeur de répétitions lue comme
   des mètres (`valued()`).
+
+## Relecture sync-icloud (D-26)
+
+APPROUVÉ : capture de `distance_m` au modèle exact de la 0023, sans double capture ; séance ouverte jamais publiée par ce déclencheur ; republication 26 → 27 inutile (aucune distance n'a pu changer sur une séance close avant la 0027 : `requireOpen` partout, `correctSet` n'écrivait pas `distance_m`) ; un appareil plus ancien applique la distance reçue. Réserves non bloquantes : (A) `corrected_from` est un seul champ : si un appareil resté à l'ancien schéma gagne une correction concurrente, son texte à 4 clés retire `distanceM` ; les mesures convergent, seule la trace « 20 → 1 200 m » se perd (couvert par « mets à jour le même jour ») ; (B) le commentaire de `tests/sim/syncDevice.ts:164` présente `v26` comme la 0.31.1, qui est au schéma 25 : à corriger au prochain passage dans ce banc.
