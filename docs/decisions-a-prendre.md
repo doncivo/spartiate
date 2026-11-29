@@ -232,7 +232,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-580 | DATA-0293 (C-040, dépôt). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-585 | CONTENT-0293 (C-042). | à confirmer seulement (aucun effet visible repéré) |
 
-### récupération (49 : 20 à trancher, 29 à confirmer seulement)
+### récupération (48 : 19 à trancher, 29 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -255,7 +255,6 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-603 | SHELL-0294b (BL-162, BL-163). | A garder · B réviser ; effet : écran |
 | 1 | D-762 | CORPS-0301d (D-714) : appui sur le rappel des mesures. | A garder · B réviser ; effet : écran |
 | 1 | D-772 | NOTIF-0302 : appuis multiples, rejoués ou sans cible. | A garder · B réviser ; effet : écran |
-| 1 | D-852 | SHELL-0306 (C-162, § 22 b). | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -291,7 +290,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-851 | SHELL-0306 (C-164). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (128 : 71 à trancher, 57 à confirmer seulement)
+### synchro et données (129 : 72 à trancher, 57 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -346,6 +345,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-833 | H18-0305. | A garder · B réviser ; effet : synchro |
 | 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
+| 4 | D-852 | SHELL-0306 (C-162, § 22 b). | A garder · B réviser ; effet : schéma, chiffre |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
