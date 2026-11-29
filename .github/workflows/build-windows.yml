@@ -1,7 +1,9 @@
 # Build et publication de l'app PC (PRD section 7, ADR 0006, story D-03 critères 10 et 11).
-# Tag vX.Y.Z : build NSIS signé (clé updater), vérification de la signature, latest.json, publication sur spartiate-releases.
-# Lancement manuel : build seul, installeur NON signé en artefact, jamais de publication.
-# Le job publish ne tourne que sur un push de tag vX.Y.Z.
+# Tag vX.Y.Z : job windows (compilation NSIS, aucun secret de signature, installeur NON signé en artefact), job sign (seul à recevoir la clé
+# updater : signature, latest.json, vérification), job publish (revérification, publication sur spartiate-releases).
+# Lancement manuel : compilation seule, installeur NON signé en artefact, ni sign ni publish.
+# CI-0311c (§ 22 d, D-987) : si sign échoue, publish ne démarre pas et rien n'est publié.
+# Les jobs sign et publish ne tournent que sur un push de tag vX.Y.Z.
 # Le tag iOS (ios-vX.Y.Z) est distinct et ne déclenche pas ce workflow.
 name: Build Windows
 
@@ -87,7 +89,7 @@ jobs:
         uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
 
       # Le cache n'est lisible que par ce dépôt. Exclure les binaires finaux casserait la compilation incrémentale.
-      # Hors tag : cache lecture/écriture. Le dossier bundle est exclu (aucun .sig ni installeur résiduel).
+      # Hors tag : cache lecture/écriture. Le dossier bundle est exclu (aucune signature ni installeur résiduel).
       - name: Cache cargo
         if: github.ref_type != 'tag'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -112,22 +114,91 @@ jobs:
             !src-tauri/target/release/bundle
           key: cargo-windows-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
 
-      # CI-PUB (C-172) : ce job reçoit la clé de signature ; aucun script d'installation (seul fsevents, macOS, en a un) ne s'exécute ici.
+      # Aucun script d'installation (seul fsevents, macOS, en a un) ne s'exécute ici ; ce job ne reçoit aucun secret de signature (D-987).
       - run: npm ci --ignore-scripts
 
-      # CI-SEC-01 : compilation et beforeBuildCommand sans clé updater ; signature du fichier produit dans l'étape suivante.
+      # CI-SEC-01 : compilation et beforeBuildCommand sans clé updater ; la signature se fait dans le job sign.
       - name: Compiler l'installeur NSIS
         run: |
           set -euo pipefail
           rm -rf src-tauri/target/release/bundle
           if [ "${GITHUB_EVENT_NAME}" != "push" ] || [ "${GITHUB_REF_TYPE}" != "tag" ]; then
-            echo "::warning::Lancement manuel : installeur non signé, pas de latest.json."
+            echo "::warning::Installeur non signé : la signature se fait dans le job sign (tag seulement)."
           fi
           npx tauri build --ci --bundles nsis
 
-      # Seule cette étape reçoit la clé updater ; aucun build front ou Rust dans ce processus.
+      - name: Rassembler l'installeur non signé
+        id: collect
+        run: |
+          set -euo pipefail
+          VERSION=$(node scripts/release/check-version.mjs)
+          DIR=src-tauri/target/release/bundle/nsis
+          EXE="Spartiate_${VERSION}_x64-setup.exe"
+          # BL-043 : avis de licence des composants tiers, copiés de public/ dans dist/ (embarqué dans l'exécutable de l'installeur).
+          test -s dist/THIRD-PARTY-NOTICES.txt || { echo "::error::dist/THIRD-PARTY-NOTICES.txt absent ou vide"; exit 1; }
+          # Le front est embarqué dans l'exécutable de l'application (comme sur iPhone) : ses chemins d'assets y figurent en clair.
+          grep -q "THIRD-PARTY-NOTICES.txt" src-tauri/target/release/spartiate.exe || { echo "::error::THIRD-PARTY-NOTICES.txt non embarqué dans spartiate.exe"; exit 1; }
+          test -f "${DIR}/${EXE}" || { echo "::error::Installeur absent : ${DIR}/${EXE}"; ls -l "${DIR}" || true; exit 1; }
+          rm -rf dist-release && mkdir dist-release
+          cp "${DIR}/${EXE}" dist-release/
+          # Le job sign contrôle ce SHA-256 sur l'artefact téléchargé : l'installeur signé est celui compilé ici.
+          echo "sha256=$(sha256sum "dist-release/${EXE}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          ls -l dist-release
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Spartiate-windows-unsigned
+          path: dist-release/*
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  # CI-0311c (§ 22 d, D-987, D-360) : signature dans un job distinct de la compilation. Checkout sans identifiants, node sans cache,
+  # `npm ci --ignore-scripts` : seul ce job reçoit la clé updater et son mot de passe, aucun build front ou Rust n'y tourne.
+  # S'il échoue, publish ne démarre pas : rien n'est publié.
+  sign:
+    name: Signer l'installeur
+    needs: windows
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      sha256: ${{ steps.collect.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: Spartiate-windows-unsigned
+          path: dist-release
+
+      # L'installeur reçu doit être celui compilé par le job windows.
+      - name: Contrôler l'installeur reçu
+        env:
+          EXPECTED_SHA256: ${{ needs.windows.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node scripts/release/check-version.mjs)
+          EXE="dist-release/Spartiate_${VERSION}_x64-setup.exe"
+          test -f "$EXE" || { echo "::error::Installeur non signé absent de l'artefact."; ls -l dist-release; exit 1; }
+          ACTUAL=$(sha256sum "$EXE" | cut -d' ' -f1)
+          [ -n "${EXPECTED_SHA256:-}" ] && [ "$ACTUAL" = "$EXPECTED_SHA256" ] || { echo "::error::SHA-256 de l'installeur différent de celui du job windows"; exit 1; }
+
+      # Seule cette étape reçoit la clé updater et son mot de passe (noms seulement, jamais de valeur dans le dépôt ni les journaux).
       - name: Signer l'installeur NSIS
-        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -142,36 +213,24 @@ jobs:
             exit 1
           fi
           VERSION=$(node scripts/release/check-version.mjs)
-          EXE="src-tauri/target/release/bundle/nsis/Spartiate_${VERSION}_x64-setup.exe"
-          test -f "$EXE" || { echo "::error::Installeur absent avant signature."; exit 1; }
+          EXE="dist-release/Spartiate_${VERSION}_x64-setup.exe"
           npx --no-install tauri signer sign --app-version "$VERSION" "$EXE"
 
-      - name: Rassembler installeur, signature et latest.json
+      - name: Produire latest.json et vérifier la signature
         id: collect
         run: |
           set -euo pipefail
           VERSION=$(node scripts/release/check-version.mjs)
-          DIR=src-tauri/target/release/bundle/nsis
           EXE="Spartiate_${VERSION}_x64-setup.exe"
-          # BL-043 : avis de licence des composants tiers, copiés de public/ dans dist/ (embarqué dans l'exécutable de l'installeur).
-          test -s dist/THIRD-PARTY-NOTICES.txt || { echo "::error::dist/THIRD-PARTY-NOTICES.txt absent ou vide"; exit 1; }
-          # Le front est embarqué dans l'exécutable de l'application (comme sur iPhone) : ses chemins d'assets y figurent en clair.
-          grep -q "THIRD-PARTY-NOTICES.txt" src-tauri/target/release/spartiate.exe || { echo "::error::THIRD-PARTY-NOTICES.txt non embarqué dans spartiate.exe"; exit 1; }
-          test -f "${DIR}/${EXE}" || { echo "::error::Installeur absent : ${DIR}/${EXE}"; ls -l "${DIR}" || true; exit 1; }
-          rm -rf dist-release && mkdir dist-release
-          cp "${DIR}/${EXE}" dist-release/
-          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            test -f "${DIR}/${EXE}.sig" || { echo "::error::Signature .sig absente : étape de signature incomplète."; exit 1; }
-            cp "${DIR}/${EXE}.sig" dist-release/
-            # Notes : section de CHANGELOG.md « ## [X.Y.Z] » ou « ## X.Y.Z », script commun PC et iPhone (I-06) ; absente sur un tag = échec.
-            NOTES=$(node scripts/release/release-notes.mjs "${VERSION}") || { echo "::error::Aucune section « ## ${VERSION} » dans CHANGELOG.md : publication refusée"; exit 1; }
-            BASE="https://github.com/${RELEASES_REPO}/releases/download/v${VERSION}"
-            node scripts/release/make-latest-json.mjs "${VERSION}" "dist-release/${EXE}" "dist-release/${EXE}.sig" "${BASE}" "${NOTES}" > dist-release/latest.json
-            cat dist-release/latest.json
-            # Vérification hors ligne avec la clé publique de tauri.conf.json avant toute publication.
-            node scripts/release/verify-signature.mjs "dist-release/${EXE}" "dist-release/${EXE}.sig" "${VERSION}"
-            echo "sha256=$(sha256sum "dist-release/${EXE}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          fi
+          test -f "dist-release/${EXE}.sig" || { echo "::error::Signature absente : étape de signature incomplète."; exit 1; }
+          # Notes : section de CHANGELOG.md « ## [X.Y.Z] » ou « ## X.Y.Z », script commun PC et iPhone (I-06) ; absente sur un tag = échec.
+          NOTES=$(node scripts/release/release-notes.mjs "${VERSION}") || { echo "::error::Aucune section « ## ${VERSION} » dans CHANGELOG.md : publication refusée"; exit 1; }
+          BASE="https://github.com/${RELEASES_REPO}/releases/download/v${VERSION}"
+          node scripts/release/make-latest-json.mjs "${VERSION}" "dist-release/${EXE}" "dist-release/${EXE}.sig" "${BASE}" "${NOTES}" > dist-release/latest.json
+          cat dist-release/latest.json
+          # Vérification hors ligne avec la clé publique de tauri.conf.json avant toute publication.
+          node scripts/release/verify-signature.mjs "dist-release/${EXE}" "dist-release/${EXE}.sig" "${VERSION}"
+          echo "sha256=$(sha256sum "dist-release/${EXE}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           ls -l dist-release
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -185,7 +244,7 @@ jobs:
   # Publication : uniquement sur push de tag vX.Y.Z. L'environnement « releases » porte le jeton de
   # publication (lui seul l'a), sans approbation manuelle (décision d'Ali du 2026-10-07, docs/decisions.md).
   publish:
-    needs: windows
+    needs: sign
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: releases
@@ -218,7 +277,7 @@ jobs:
       - name: Publier sur spartiate-releases
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          EXPECTED_SHA256: ${{ needs.windows.outputs.sha256 }}
+          EXPECTED_SHA256: ${{ needs.sign.outputs.sha256 }}
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
@@ -231,11 +290,11 @@ jobs:
           for f in "$EXE" "$EXE.sig" dist-release/latest.json; do
             test -f "$f" || { echo "::error::Fichier absent : $f"; ls -l dist-release; exit 1; }
           done
-          # latest.json doit annoncer la version du tag, et l'installeur doit être celui vérifié par le job windows.
+          # latest.json doit annoncer la version du tag, et l'installeur doit être celui vérifié par le job sign.
           ANNOUNCED=$(node -p "require('./dist-release/latest.json').version")
           [ "$ANNOUNCED" = "$VERSION" ] || { echo "::error::latest.json annonce ${ANNOUNCED}, le tag vaut ${VERSION}"; exit 1; }
           ACTUAL=$(sha256sum "$EXE" | cut -d' ' -f1)
-          [ -n "${EXPECTED_SHA256:-}" ] && [ "$ACTUAL" = "$EXPECTED_SHA256" ] || { echo "::error::SHA-256 de l'installeur différent de celui vérifié"; exit 1; }
+          [ -n "${EXPECTED_SHA256:-}" ] && [ "$ACTUAL" = "$EXPECTED_SHA256" ] || { echo "::error::SHA-256 de l'installeur différent de celui vérifié par le job sign"; exit 1; }
           NOTES=$(node -p "require('./dist-release/latest.json').notes")
           if gh release create "$TAG" "$EXE" "$EXE.sig" dist-release/latest.json \
             --repo "$RELEASES_REPO" --title "Spartiate ${VERSION}" --notes "$NOTES" --latest; then
