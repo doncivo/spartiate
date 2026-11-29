@@ -71,6 +71,7 @@ describe('export / import de la progression (0.3.1)', () => {
     const data = JSON.parse(new TextDecoder().decode(readZip(archive.bytes).find((e) => e.name === 'data.json')?.data)) as { training: Record<string, Record<string, unknown>[]> };
     delete data.training['progression_profile'];
     delete data.training['recommendation_decision'];
+    delete (data as Record<string, unknown>)['engine_configs']; // DATA-0311 : une archive 0.3.0 n'a jamais eu cette clé
     for (const row of data.training['workout_set'] ?? []) delete row['difficulty'];
     const bytes = new TextEncoder().encode(JSON.stringify(data));
     const manifest = { app: 'spartiate', sv: 5, date: '2026-11-07T10:00:00.000Z', sha256: sha256Hex(bytes) };
