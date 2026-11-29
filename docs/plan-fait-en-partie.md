@@ -4,6 +4,22 @@ Rédigé le 2026-11-28, après la publication de la 0.30.4. Compte de `node scri
 
 Budgets : S ≈ 50 k, M ≈ 150 k, L ≈ 400 k jetons (CLAUDE.md). Durée indicative, CI et relectures comprises : S ≈ 45 min, M ≈ 2 h, L ≈ 5 h.
 
+## Plan du 29/11 (après la 0.31.0, D-913 à D-916)
+
+Compte de `node scripts/release/backlog-count.mjs` sur main (c649a08e) : 0 « à faire », **57 « fait en partie »**, **1 « à trancher par Ali »** (C-136, Q-50), 30 constats d'Ali. Réponses d'Ali du 29/11 : Q-50 C (D-913), Q-51 B (D-914), Q-52 A (D-915). Les 58 lignes sont classées une fois chacune ; le texte « reste » de chaque ligne a été relu en entier.
+
+| Lot | Version | Lignes | Taille | Durée | Contenu |
+|---|---|---|---|---|---|
+| CLEAN-B (Q-52 A) | 0.31.1 | CLEAN-03, BL-133, BL-003, BL-004, C-132, C-133, BL-042 (7) | L | 5 h | Dépôts hérités et leurs tests supprimés (preuve par fichier), `targetReminders` et `deleteExternalEventsOf` retirés du catalogue de synchro, catalogues i18n hérités et clés mortes, modules sans importeur ; relecture sync-icloud. |
+| CI-B | 0.31.1 | BL-163, § 23.1 e (2) | S | 45 min | Scène « en apprentissage J+3 » (résumé de 3 nuits) et relecture des paires du run `visual` ; run vert de la spec de saisie décimale sur iphone-webkit. |
+| DATA-B (Q-50 C, Q-51 B) | 0.31.2 | C-136, C-067, C-148, C-150, C-134, BL-189 (6) | M ×2 | 4 h | Export complet compacté, mesure sur 24 mois (ADR 48 Mio seulement si nécessaire) ; Library/WebKit exclu de la sauvegarde iCloud et essai dans docs/constats-ali.md ; `read_summary` sans `task`, fsync du dossier, `immutable` ; code mort de la synchro ; fenêtre d'appairage (couleurs, QR, marqueur) ; trou 1 de BL-189 par avenant de l'architecte. |
+| SHELL-B | 0.31.2 | C-085, C-084, C-162, § 22 b, C-141, § 22 a, BL-145, A-004, C-176, BL-136 (10) | M ×2 | 4 h | `tProgression` typé depuis l'émetteur du domaine ; séparateur de milliers ; console de `logDesktopFailure` par codes déclarés ; plugin Speech retiré (compilation iPhone) ; couches des tests ; plafonds e2e sur signal ; recensement des tests qui se recalculent ; e2e des sous-écrans de Réglages. |
+| REL | 0.31.1, 0.31.2 | — | S ×2 | 2 h 20 | Version, CHANGELOG, reprise, une compilation iPhone par version, PC et iPhone le même jour. |
+| CONSTAT | — | BL-005, C-068, C-074, C-103, C-105, C-120, C-131, C-145, C-146, C-153, C-154, C-155, C-156, C-159, BL-118, BL-126, BL-169, BL-174, BL-184, § 13.3 b, § 18.1 e, § 18.3 a, § 18.6 c, § 19.1 b, § 23.1 c (25) | 0 | Ali | Code livré ; l'essai est dans docs/constats-ali.md ; la ligne passe à « fait » sur le constat, ou revient en lot sur un défaut. C-067 reçoit en plus l'essai de D-914. |
+| DÉCISION | — | C-169, § 23.1 b (CP-8), C-194 (CP-1 et Q-55), BL-149 (CP-1 à CP-20), C-179 (Q-53), § 22 d (Q-54), § 19.1 a (Q-55), BL-112 (Q-56 ; constat 0.30.7 aussi) (8) | — | Ali | Rien ne change sans réponse ; la ligne rejoint un lot ou est close. |
+
+Total : 7 + 2 + 6 + 10 + 25 + 8 = 58 lignes. **Temps restant de l'agent : environ 16 h** (≈ 1,15 M jetons : L 400 k, S 50 k, M ×4 600 k, REL 100 k), deux versions, en deux jours de CI (29/11 au soir → 01/12). Temps d'Ali, hors agent : les 25 constats (essais déjà écrits) et les 8 décisions. Les lots d'une même version se développent en parallèle quand ils ne touchent pas les mêmes dossiers ; CLEAN-B passe avant DATA-B (tous deux dans `src/sync`).
+
 ## Rapprochement du compte (95 ou 96)
 
 Compte de `node scripts/release/backlog-count.mjs` sur docs/backlog.md de main, commit par commit (relu le 28/11) :

@@ -6,41 +6,47 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50, Q-51 et Q-52. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915. Ouvertes : Q-53 à Q-56. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A) ; les autres sont acceptés par Ali le 28/11.
 
-## Q-50 — Taille de l’export complet (C-136, DATA-0305, D-836)
+## Q-53 — Baisse du nombre de tests (C-179)
 
-Mesure sur une base inventée de 12 mois d’usage soutenu : export habituel 13,49 Mio (56 % du plafond de 24 Mio), export complet 22,74 Mio (95 %). Vers 12 mois et demi d’usage, l’export complet sera refusé (rien n’est perdu, mais tu ne pourras plus l’exporter) ; l’export habituel tient environ 21 mois.
+`scripts/release/test-counts.mjs` signale une baisse du nombre de tests sans bloquer la CI.
 
-- **A (recommandé)** : rendre l’export complet plus compact (la configuration du moteur, environ 1,2 Ko, n’est plus répétée dans chaque décision de progression ; gain mesuré avant fusion), plafond inchangé. Taille M. Pourquoi : rien ne change pour l’import sur l’iPhone, et la marge revient sans décision d’architecture.
-- **B** : relever le plafond à 48 Mio par un ADR (import plus long et plus de mémoire sur l’iPhone, à mesurer). Taille S.
-- **C** : les deux, A d’abord puis B si A ne suffit pas pour 24 mois. Taille M.
+- **A (recommandé)** : bloquante, sauf si le commit la justifie par une ligne nommée (ID de ticket et raison, comme `tests/bundle/start-modules.json`). Taille S. Pourquoi : un test retiré par erreur ne passe plus en silence.
+- **B** : reste informative, ligne close en dette acceptée.
 
-Réponse : « Q-50 : X ». Sans réponse, rien ne change.
+Réponse : « Q-53 : X ». Sans réponse, rien ne change.
 
-## Q-51 — Brouillon GPS et sauvegarde iCloud de l’iPhone (C-067, SEANCE-0307, D-885)
+## Q-54 — Signature Windows dans un job distinct (§ 22 d, D-360, D-827)
 
-Le suivi GPS en cours est gardé dans le stockage local de l’app (WebKit) pour survivre à une fermeture forcée. Ce stockage n’est pas exclu de la sauvegarde iCloud de l’iPhone (D-329 n’exclut que la base, les sauvegardes quotidiennes et le journal) : pendant un suivi, les positions de ce suivi peuvent figurer dans une sauvegarde iCloud de l’iPhone, jusqu’à la suivante.
+La signature se fait dans le job de build ; le publish revérifie la signature depuis D-826.
 
-- **A (recommandé)** : accepter. Le brouillon est transitoire : il est effacé à l’enregistrement de la séance, à l’abandon et par « Repartir de zéro ». Taille S, rien à faire.
-- **B** : exclure Library/WebKit de la sauvegarde iCloud par ct-files `excludeFromBackup`. Taille S à M, à prouver sur l’iPhone (H-38).
+- **A (recommandé)** : job distinct, prouvé par le prochain vrai tag (v0.31.2) ; si le job échoue, rien n'est publié et le changement est annulé. Taille S. Pourquoi : la clé n'est plus exposée au job qui compile.
+- **B** : ligne close en dette acceptée (revérification au publish seulement).
 
-Réponse : « Q-51 : X ». Sans réponse, A s’applique.
+Réponse : « Q-54 : X ». Sans réponse, rien ne change.
 
-## Q-52 — Banc legacy : 117 fichiers sans équivalent Spartiate (CLEAN-03, CLEAN-0310, D-813, D-910)
+## Q-55 — Notification du check-in nutrition (§ 19.1 a, C-194, D-892)
 
-Ta réponse Q-48 B demandait de supprimer les tests du banc legacy déjà couverts par les suites Spartiate et de migrer les autres. Résultat de CLEAN-0310 : 99 des 101 fichiers de tests du banc portaient sur des entités héritées de CircleTasks (tâches, espaces, rappels, objectifs, listes, routines de l’ancien projet) dont les dépôts sont construits sans aucun appelant de production ; aucun test Spartiate ne couvre ce comportement, car il n’existe plus dans l’app. 21 fichiers de code mort ont été supprimés avec leurs tests, sur la seule preuve qu’aucun code de l’app ne les appelle : c’est un écart à ta réponse (D-813 disait « couvert ou migré »), consigné en D-910 et réversible ; 117 fichiers (96 tests) restent sous plafond.
+Le PRD (ch. 10, 15, 19) ne décrit ni son heure ni son texte ; le check-in reste visible dans Nutrition.
 
-- **A (recommandé)** : supprimer ces dépôts hérités et leurs tests comme code mort (preuve par fichier : aucun importeur de production, typage propre), après avoir retiré du catalogue de synchro ce qui les cite, avec relecture sync-icloud. Taille L. Pourquoi : on ne garde pas des tests d’un comportement qui n’existe plus.
-- **B** : migrer ces scénarios sur le schéma Spartiate (L ×2) : ils testeraient des tables que l’app n’utilise pas.
-- **C** : les laisser sous le plafond (117), ligne close en dette acceptée. Taille S.
-- **D** : revenir sur D-910 (remettre les 21 fichiers supprimés), puis C. Taille S.
+- **A (recommandé)** : notification sur l'iPhone le jour du check-in hebdomadaire à 9:00, « Check-in de la semaine : à valider », réglable et désactivable dans Plus. Taille S.
+- **B** : pas de notification, ligne close.
 
-Réponse : « Q-52 : X ». Sans réponse, rien ne change.
+Réponse : « Q-55 : X ». Sans réponse, rien ne change.
+
+## Q-56 — Corriger la distance d'une séance close (BL-112)
+
+La distance se saisit en séance ; une fois la séance close, elle n'est plus modifiable.
+
+- **A (recommandé)** : corrigeable dans l'historique (migration du déclencheur de synchro de `distance_m`, relecture sync-icloud). Taille M.
+- **B** : non corrigeable, ligne close une fois ton constat 0.30.7 fait.
+
+Réponse : « Q-56 : X ». Sans réponse, rien ne change.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
