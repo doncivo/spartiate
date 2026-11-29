@@ -71,6 +71,17 @@ describe('MOTEUR-0311 : distance corrigée au journal', () => {
     expect(onCorrect).not.toHaveBeenCalled();
   });
 
+  it('relecture : exercice à répétitions (metric « load-reps »), aucun champ « Distance (m) »', () => {
+    render(
+      <ol>
+        <HistorySetRow set={{ ...set, reps: 8, distanceM: null } as unknown as WorkoutSet} number={1} timedExercise={false} metric="load-reps" busy={false} onCorrect={vi.fn(async () => true)} />
+      </ol>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
+    expect(screen.queryByLabelText('Distance (m)')).toBeNull();
+    expect(screen.getByLabelText('Répétitions')).toBeInTheDocument();
+  });
+
   it('série corrigée : « corrigée : 20 → 25 m »', () => {
     mount({ distanceM: 25, correctedAt: '2026-11-21T08:00:00.000Z', correctedFrom: { reps: null, loadKg: 24, durationSec: null, rir: null, distanceM: 20 } } as unknown as Partial<WorkoutSet>);
     expect(screen.getByText('corrigée : 20 → 25 m')).toBeInTheDocument();

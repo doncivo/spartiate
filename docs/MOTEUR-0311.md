@@ -29,9 +29,18 @@ Origine : BL-112 (reste de MOTEUR-0307), réponse d'Ali Q-56 A (D-989, 29/11). C
   `fr.training.ts` (`historyCorrectedDistance`) ; banc `v26` (`tests/sim/syncDevice.ts`).
 - Fichiers de synchro touchés (relecture sync-icloud) : `src/domain/sync/syncTables.ts` (commentaire seul : la distance a désormais un
   déclencheur ; aucune colonne ni attribut changé). Rien dans `src/sync/**` ni `src-tauri/src/sync/**`.
-- qa-test : rouge 7ecc382b (migration absente, dépôt, journal, deux bases : 9 échecs) ; vert : voir le commit suivant. Locaux : typecheck, lint, migrations (31 fichiers, 262 tests), historique, dépôt des séances, parse, synchro (moteur0311, data0292, data0293), triggers, export / import (72 fichiers), contrôles documentaires ; Rust desktop 904 tests, fmt, clippy. `exportImportBodyProgress.test.ts` (« ligne hors bornes ») dépasse 5 s sur ce poste, aussi sur 504561a4 sans ce ticket (vérifié : même échec, délai) ; `workoutDifficulty` et `privacy` : délai sous charge (cargo en parallèle), verts relancés seuls. Attentes de version
+- qa-test : rouge 509c8520 (9 échecs) ; vert 0719e4bc (SHA après mise à jour avec main ; avant : 7ecc382b, 779368a9). Locaux : typecheck, lint, migrations (31 fichiers, 262 tests), historique, dépôt des séances, parse, synchro (moteur0311, data0292, data0293), triggers, export / import (72 fichiers), contrôles documentaires ; Rust desktop 904 tests, fmt, clippy. `exportImportBodyProgress.test.ts` (« ligne hors bornes ») dépasse 5 s sur ce poste, aussi sur 504561a4 sans ce ticket (vérifié : même échec, délai) ; `workoutDifficulty` et `privacy` : délai sous charge (cargo en parallèle), verts relancés seuls. Attentes de version
   26 → 27 cherchées par script (EXPORT_SV, sv du manifeste, nombre de déclencheurs, Rust, identity).
-- code-reviewer : relecture : voir la PR.
+- code-reviewer : relecture de la PR #293, changements demandés puis appliqués (commit « MOTEUR-0311 : relecture de code … ») : fiche aux SHA
+  rebasés ; test « charge seule corrigée, la distance reste 20 » (`workout.moteur0311.test.ts` : ni `distanceM` ni `correctedFrom.distanceM` changés,
+  `distance_m` absente de la file), vert d'emblée (garde contre une régression de `mergedEntry` / de l'`UPDATE` de `correctSet`, pas une preuve
+  rouge) ; suggestions : cas `metric="load-reps"` sans « Distance (m) » au journal, tests directs de `correctedFromJson` (aller-retour avec
+  `distanceM`, ancien texte sans la clé, valeur hors bornes), verts d'emblée eux aussi. Relecture sync-icloud : en cours.
+
+## Passe code-reviewer
+
+- Changements demandés (PR #293) : 1. SHA de la fiche ; 2. test de non-régression de la distance sur une correction de charge seule ; 3. cas
+  `metric="load-reps"` et tests directs du texte `corrected_from`. Tous appliqués ; tests ajoutés verts d'emblée (le code était déjà correct).
 
 ## Reste
 

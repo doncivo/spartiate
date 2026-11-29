@@ -63,6 +63,16 @@ describe('MOTEUR-0311 : correction d’une distance d’une séance close', () =
     expect((await r.getClosed(W))?.sets[0]?.distanceM).toBe(20);
   });
 
+  it('relecture : charge seule corrigée, la distance reste 20 (ni valeur d’avant changée, ni distance_m en file)', async () => {
+    const { r, a } = await closedCarry();
+    const fixed = await r.correctSet(a.id, { loadKg: 26 });
+    expect(fixed).toMatchObject({ loadKg: 26, distanceM: 20 });
+    expect(fixed.correctedFrom).toMatchObject({ loadKg: 24, distanceM: 20 });
+    const queued = await outbox(a.id);
+    expect(queued).toContain('load_kg');
+    expect(queued).not.toContain('distance_m');
+  });
+
   it('le moteur relit la distance corrigée (historique de progression)', async () => {
     const { r, a } = await closedCarry();
     await r.correctSet(a.id, { distanceM: 30 });
