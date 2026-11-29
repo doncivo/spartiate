@@ -40,4 +40,7 @@ de progression), 12 (mésocycle, deload), 13 (séance active), 14 (fiche d'exerc
 
 - BL-112 : corriger la distance d'une série d'une séance close (historique) demande un déclencheur propre pour `distance_m` (migration,
   relecture sync-icloud), non fait ; le contrôle de charge aberrante ne s'applique pas aux séries de distance (lu sur les répétitions).
-- Constats d'Ali : docs/constats-ali.md, 0.30.7 (iPhone : distance en séance ; PC : réglages du moteur).
+- BL-112 : `valued()` prend toute ancienne valeur de répétitions ≥ 1 comme des mètres ; une valeur de remplissage (1, 8) fausserait la proposition :
+  constat d'Ali (ouvrir un exercice de port, vérifier la distance proposée, la corriger en séance au besoin).
+- Constats d'Ali : docs/constats-ali.md, 0.30.7 (iPhone : distance en séance, ancienne valeur de répétitions ; PC : réglages du moteur).
+- Relecture (PR #277) : approuvée ; suggestions appliquées (assertion « hors du départ » de `ProgressionTuning.tsx`, constat ci-dessus).

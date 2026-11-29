@@ -296,6 +296,8 @@ Après la mise à jour des deux appareils le même jour (version qui livre MOTEU
 
 - [ ] **BL-112 (distance en séance)** — Entraînement › une séance avec « Marche du fermier » : la série montre « Distance (m) » (pas « Répétitions ») et la cible « Cible : 20 m » ; saisis 24 kg et 20 m, valide (une interaction) → « 24 kg · 20 m » ; ferme l'app de force puis rouvre → la série est toujours validée ; à la séance suivante, la proposition est dite en mètres (« 24 kg × 20 m · … » ou « +2 kg et retour au bas de la plage »). Date : ____ Version : ____
 
+- [ ] **BL-112 (séries de port d'avant la mise à jour)** — ouvre un exercice de port (marche du fermier) en séance : vérifie que la distance proposée a du sens ; si elle part d'une ancienne valeur de répétitions (1, 8…), corrige-la en séance (ta saisie devient la référence). Date : ____ Version : ____
+
 ### PC
 
 - [ ] **§ 11 (réglages du moteur)** — Entraînement › Bibliothèque › Développé couché › « Réglages du moteur » : mets « Hausse maximale par séance » à 5, enregistre → « Réglages enregistrés » ; après synchro, la même fiche sur l'iPhone montre 5 ; « Revenir aux valeurs par défaut » vide le champ. Date : ____ Version : ____
