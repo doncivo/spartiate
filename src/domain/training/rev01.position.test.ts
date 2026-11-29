@@ -88,8 +88,9 @@ describe('REV-01 constat 6 : suites de la relecture à froid', () => {
     const p = prescribe(input({ history: hist(), target: target(8, 10), positionRank: 2, lastPositionRank: 1 }));
     const e = explainPrescription(p);
     expect(e.key).toBe('position');
+    if (e.key !== 'position') return;
     const delta = 60 - (p.loadKg ?? 0);
-    expect(e.params['cut']).toBe(Math.round((delta / 60) * 1000) / 10);
+    expect(e.params.cut).toBe(Math.round((delta / 60) * 1000) / 10);
   });
 
   it('poids de corps inconnu mais aucun historique (« à saisir ») : aucune note sur un 1RM', () => {

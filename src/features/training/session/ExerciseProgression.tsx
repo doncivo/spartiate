@@ -1,6 +1,6 @@
 import { tPlural } from '../../../i18n/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { confidenceBand, confidencePercent, constraintAlerts, explainOption, explainPrescription, explanationNotes, isUnloaded, type ExplanationKey, type OptionKey } from '../../../domain/training/explain';
+import { confidenceBand, confidencePercent, constraintAlerts, explainOption, explainPrescription, explanationNotes, isUnloaded } from '../../../domain/training/explain';
 import { prescribe } from '../../../domain/training/prescribe';
 import { holdForDeclaredFatigue, type DeclaredFatigue } from '../../../domain/training/declaredFatigue';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
@@ -13,7 +13,7 @@ import { DISTANCE_MAX_M, DURATION_MAX_SEC, type WorkoutSet, type WorkoutWithSets
 import type { IsoDateTime } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { ProgressionProfileRecord, RecommendationDecisionRecord } from '../../../db/repositories/progressionRepository';
-import { progressionDay, progressionNoteText, tProgression, type ProgressionTextKey } from '../../../i18n/progressionText';
+import { alertText, explanationText, optionText, progressionDay, progressionLoad, progressionNoteText, progressionNumber, tProgression } from '../../../i18n/progressionText';
 import { Button } from '../../../ui';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
@@ -93,75 +93,10 @@ interface Loaded {
 
 type Load = { readonly status: 'loading' } | { readonly status: 'error' } | ({ readonly status: 'ready' } & Loaded);
 
-const EXPLAIN_KEYS: Readonly<Record<ExplanationKey, ProgressionTextKey>> = {
-  toEnter: 'explainToEnter',
-  unsupported: 'explainUnsupported',
-  decision: 'explainDecision',
-  increase: 'explainIncrease',
-  increaseUnknownStep: 'explainIncreaseUnknownStep',
-  repLadder: 'explainRepLadder',
-  recalibration: 'explainRecalibration',
-  holdHard: 'explainHoldHard',
-  extraRep: 'explainExtraRep',
-  extraRepCapped: 'explainExtraRepCapped',
-  extraRepMax: 'explainExtraRepMax',
-  fatigue: 'explainFatigue',
-  inactivity: 'explainInactivity',
-  inactivityHeld: 'explainInactivityHeld',
-  deload: 'explainDeload',
-  recoveryLow: 'explainRecoveryLow',
-  recoveryLowSet: 'explainRecoveryLowSet',
-  redDay: 'explainRedDay',
-  redDayHeld: 'explainRedDayHeld',
-  position: 'explainPosition',
-  positionHeld: 'explainPositionHeld',
-  assistDecrease: 'explainAssistDecrease',
-  assistDecreaseUnknownStep: 'explainAssistDecreaseUnknownStep',
-  extraRepAssistMin: 'explainExtraRepAssistMin',
-  inactivityAssistHeld: 'explainInactivityAssistHeld',
-  recoveryLowAssistHeld: 'explainRecoveryLowAssistHeld',
-  bodyweightRepLadder: 'explainBodyweightRepLadder',
-  ballastAdd: 'explainBallastAdd',
-  ballastNone: 'explainBallastNone',
-  timeIncrease: 'explainTimeIncrease',
-  timeLadder: 'explainTimeLadder',
-  distanceLadder: 'explainDistanceLadder',
-  distanceIncrease: 'explainDistanceIncrease',
-  distanceLoadIncrease: 'explainDistanceLoadIncrease',
-  holdHardNoLoad: 'explainHoldHardNoLoad',
-  deloadNoLoad: 'explainDeloadNoLoad',
-  inactivityNoLoad: 'explainInactivityNoLoad',
-  recoveryLowNoLoad: 'explainRecoveryLowNoLoad',
-  redDayNoLoad: 'explainRedDayNoLoad',
-  decisionNoLoad: 'explainDecisionNoLoad',
-  revert: 'explainRevert',
-  declaredFatigue: 'explainDeclaredFatigue',
-  declaredFatigueNoLoad: 'explainDeclaredFatigueNoLoad',
-};
-/** ERGO-02b : phrase d'un écart en kg pour deux haltères (« +2 kg par haltère »), l'écart du moteur étant celui d'un haltère (D-261). */
-const PAIR_KEYS: Partial<Record<ProgressionTextKey, ProgressionTextKey>> = {
-  explainIncrease: 'explainIncreasePair',
-  explainDistanceLoadIncrease: 'explainDistanceLoadIncreasePair',
-  explainIncreaseUnknownStep: 'explainIncreaseUnknownStepPair',
-  explainRecalibration: 'explainRecalibrationPair',
-  explainPosition: 'explainPositionPair',
-  explainInactivity: 'explainInactivityPair',
-  explainRedDay: 'explainRedDayPair',
-  explainAssistDecrease: 'explainAssistDecreasePair',
-  explainAssistDecreaseUnknownStep: 'explainAssistDecreaseUnknownStepPair',
-};
-const OPTION_KEYS: Readonly<Record<OptionKey, ProgressionTextKey>> = {
-  optionFatigueLoad: 'optionFatigueLoad',
-  optionFatigueReps: 'optionFatigueReps',
-  optionStallVariant: 'optionStallVariant',
-  optionStallRange: 'optionStallRange',
-  optionStallMiniDeload: 'optionStallMiniDeload',
-};
 const BAND_KEYS = { low: 'bandLow', medium: 'bandMedium', high: 'bandHigh' } as const;
-const DIFFICULTY_KEYS: Readonly<Record<Difficulty, ProgressionTextKey>> = { easy: 'easy', ok: 'ok', hard: 'hard' };
+const DIFFICULTY_KEYS: Readonly<Record<Difficulty, 'easy' | 'ok' | 'hard'>> = { easy: 'easy', ok: 'ok', hard: 'hard' };
 
-/** Nombre à la française : 62.5 → « 62,5 ». */
-const kg = (n: number): string => String(n).replace('.', ',');
+const kg = progressionNumber;
 const parse = (text: string): number | null => {
   const t = text.trim().replace(',', '.');
   return t === '' || !/^\d+(\.\d+)?$/.test(t) ? null : Number(t);
@@ -182,7 +117,7 @@ function targetOf(sets: readonly WorkoutSet[], exercise: Exercise | undefined, r
 }
 
 /** ERGO-02 (D-261) : charge affichée, « 2 × 26 kg » pour deux haltères (la valeur reste celle d'un haltère). */
-const loadText = (n: number, held: Held): string => tProgression(held === 2 ? 'loadPair' : 'loadSingle', { load: kg(n) });
+const loadText = progressionLoad;
 /**
  * MOTEUR-0281a : valeur d'une proposition ou d'un choix. Charge × répétitions ; poids du corps : « Poids du corps × 10 · 10 · 9 » ou
  * « Lest 2 kg × 8 · 8 · 8 » ; chronométré : « 49 s · 49 s · 49 s » (secondes dans `reps`), précédé du lest s'il y en a un.
@@ -442,14 +377,9 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     if (load.status === 'error' || prescription === null) return <p className="ct-progression__muted">{tProgression('loadError')}</p>;
     const p = prescription;
     const explanation = explainPrescription(p);
-    const params: Record<string, string | number> = { ...explanation.params };
-    if (typeof params['load'] === 'number') params['load'] = loadText(params['load'], held);
-    for (const key of ['delta', 'cut'] as const) if (typeof params[key] === 'number') params[key] = kg(params[key]);
     // I2-04 : précisions (séance partielle ignorée, matériel à vérifier) dans la même phrase, lues d'un trait.
     const notes = explanationNotes(p).map((n) => progressionNoteText(n, held));
-    const explainKey = EXPLAIN_KEYS[explanation.key];
-    const sentenceKey = held === 2 && typeof explanation.params['delta'] === 'number' ? (PAIR_KEYS[explainKey] ?? explainKey) : explainKey;
-    const sentence = [tProgression(sentenceKey, params), ...notes].join(' ');
+    const sentence = [explanationText(explanation, held), ...notes].join(' ');
     const value = p.status === 'unsupported' ? tProgression('noProposal') : p.loadKg === null ? tProgression('toEnter') : valueText(p.metric, p.loadKg, p.sets.map((s) => s.reps), held);
     const proposed = p.status === 'prescribed' && p.loadKg !== null;
     const alerts = constraintAlerts(p);
@@ -478,7 +408,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         {proposed && alerts.length > 0 ? (
           <ul className="ct-progression__alerts" aria-label={tProgression('alertsLabel')}>
             {alerts.map((a) => (
-              <li key={a.key}>{tProgression(a.key, a.params)}</li>
+              <li key={a.key}>{alertText(a)}</li>
             ))}
           </ul>
         ) : null}
@@ -530,7 +460,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
                 {options.map((o) => {
                   const e = explainOption(o, p.activeConfig);
                   const chosen = o.loadKg !== null && o.reps !== null ? { loadKg: o.loadKg, reps: o.reps } : null;
-                  const text = tProgression(OPTION_KEYS[e.key], { ...e.params, value: chosen === null ? '' : tProgression('value', { load: loadText(chosen.loadKg, held), reps: repsText(chosen.reps) }) });
+                  const text = optionText(e, chosen === null ? '' : tProgression('value', { load: loadText(chosen.loadKg, held), reps: repsText(chosen.reps) }));
                   return (
                     <div key={o.kind} className="ct-progression__option">
                       <p className="ct-progression__sentence">{text}</p>
