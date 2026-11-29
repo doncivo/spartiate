@@ -1,0 +1,17 @@
+# SHELL-0311b — lot SHELL-B, partie 2 : C-085 et C-084 (0.31.2)
+
+Origine : docs/plan-fait-en-partie.md (SHELL-B), lignes C-085 et C-084 de docs/backlog.md. Chapitres : 18 (textes, ton), 11 (§ 11.4, explications du moteur). Budget M. Décisions D-970 et D-971. Le constat d'Ali sur « Ischio-jambiers » (docs/constats-ali.md, 0.30.6) n'est pas touché.
+
+## Critères (Given / When / Then)
+
+- C-085 : Given le moteur qui explique une prescription, When une clé est émise, Then ses paramètres ont le type exact de la table du domaine, et `tProgression` n'accepte que les paires clé / paramètres du catalogue ; `tests/untyped-translators.json` ne garde que `tDynamic` (plafond 1).
+- C-085 : Given les 247 rendus relevés avant la migration (tous les textes du catalogue, phrases pour un et deux haltères, notes), When on les rend après, Then ils sont identiques.
+- C-084 : Given une série de distance de 1 250 m, When la séance, l'historique, la fiche d'exercice ou la proposition du moteur l'affichent, Then « 1 250 m » avec l'espace fine insécable (U+202F) ; sous 1 000, rien ne change.
+- C-084 : Given un nombre brut devant kcal, pas, m, g ou ml dans un appel de texte, When la garde tourne, Then elle échoue ; seule exception nommée : `errorWeight` (kg borné à 300).
+
+## Passes
+
+- product-owner : critères ci-dessus ; C-084 reste « fait en partie » (balayage par script des appels à objet simple, pas des paramètres passés par variable).
+- agent du module : domaine (`explain.ts`, unions discriminées), `progressionText.ts` (traducteur typé, ponts typés), `ExerciseProgression.tsx` (plus de tables de clés ni de paramètres libres), `trainingText.ts` (`formatMeters`), `SetRow`, `HistorySetRow`, `LibraryView`. Aucun module ajouté au départ.
+- qa-test : C-085 rouge 32a2890d, vert 60192031 ; C-084 rouge c7b05e58, vert 202e9e9d. Ciblés : 508 tests verts sur 56 fichiers (séance, historique, bibliothèque, i18n), typage et lint propres ; un test de `ExerciseProgression.test.tsx` a dépassé son délai sous charge, relancé seul : 12/12. Aucun délai allongé. Bundle : voir le rapport.
+- code-reviewer : voir la PR.

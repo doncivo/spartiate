@@ -281,7 +281,7 @@ export function constraintAlerts(p: Prescription): ConstraintAlert[] {
     if (a.key === 'alertInactivity') return { key: a.key, params: { cut: percent(p.inactivityCut ?? 0) } };
     if (a.key === 'alertRecoveryLow' && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDay', params: { cut: recoveryCut(p) } };
     if (a.key === 'alertRecoveryLow') return { key: p.reasons.includes('recovery-set-removed') ? 'alertRecoveryLowSet' : a.key, params: { cut: recoveryCut(p) } };
-    return { key: a.key, params: {} };
+    return a.key === 'alertDeload' ? { key: 'alertDeload', params: {} } : { key: 'alertFatigue', params: {} };
   });
 }
 
