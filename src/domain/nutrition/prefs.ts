@@ -7,7 +7,7 @@
 import { addDays, weekdayOf } from '../localDate';
 import { isWeekday, type LocalDate, type Weekday } from '../types';
 import { ACTIVITY_LEVELS, NUTRITION_CONFIG, type ActivityLevel } from './config';
-import type { BodyGoal } from '../bodyProfile';
+import { GOAL_RATE_MAX_KG as PROFILE_GOAL_RATE_MAX_KG, type BodyGoal } from '../bodyProfile';
 import type { CheckInStyle, Goal } from './checkIn';
 
 export interface NutritionPrefs {
@@ -19,7 +19,7 @@ export interface NutritionPrefs {
 
 export const CHECK_IN_STYLES: readonly CheckInStyle[] = ['guided', 'collaborative', 'manual'];
 /** Vitesse hebdomadaire maximale acceptée à la saisie (le moteur borne encore à 1 % du poids par semaine). */
-export const GOAL_RATE_MAX_KG = 1;
+export const GOAL_RATE_MAX_KG = PROFILE_GOAL_RATE_MAX_KG;
 /** Rythme pris quand le profil vise une perte ou une prise sans rythme gardé pour cette sorte (visible et modifiable en Stratégie). */
 export const DEFAULT_GOAL_RATE_KG = 0.25;
 
@@ -59,10 +59,10 @@ export function parseNutritionPrefs(raw: unknown): NutritionPrefs {
  * celui d'une perte pour une prise, par exemple après un changement du profil sur l'autre appareil) ; sinon `DEFAULT_GOAL_RATE_KG`. Profil sans
  * objectif : l'ancien choix des préférences est gardé (rien de perdu ; maintien par défaut, Q-7). Avis de data-model consigné dans docs/NUTRI-0299.md.
  */
-export function effectiveGoal(profileGoal: BodyGoal | null, prefsGoal: Goal): Goal {
+export function effectiveGoal(profileGoal: BodyGoal | null, prefsGoal: Goal, profileRateKg: number | null = null): Goal {
   if (profileGoal === null) return prefsGoal;
   if (profileGoal === 'maintain') return { kind: 'maintain' };
-  return { kind: profileGoal, weeklyRateKg: prefsGoal.kind === profileGoal ? prefsGoal.weeklyRateKg : DEFAULT_GOAL_RATE_KG };
+  return { kind: profileGoal, weeklyRateKg: profileRateKg ?? DEFAULT_GOAL_RATE_KG };
 }
 
 export interface CheckInPeriod {

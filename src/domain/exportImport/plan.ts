@@ -59,18 +59,24 @@ const TRAINING_ALWAYS_SINCE_SV = 5;
 const PROFILE_FIELDS = ['sex', 'birthYear', 'heightCm', 'goal', 'experience', 'units'] as const;
 const WEIGHT_FIELDS = ['date', 'kg', 'source', 'timezone', 'healthUuid', 'measuredAt'] as const;
 
-const sameProfile = (a: ExportProfile, b: ExportProfile): boolean => PROFILE_FIELDS.every((f) => a[f] === b[f]);
+// RECUP-0311 : un rythme absent de l'archive (`undefined`) ne diffère jamais de celui d'ici.
+const sameProfile = (a: ExportProfile, b: ExportProfile): boolean => PROFILE_FIELDS.every((f) => a[f] === b[f]) && (b.goalRateKg === undefined || (a.goalRateKg ?? null) === b.goalRateKg);
 const sameWeight = (a: ExportWeight, b: ExportWeight): boolean => WEIGHT_FIELDS.every((f) => a[f] === b[f]);
 
 function mergeProfile(local: ExportProfile, incoming: ExportProfile): ExportProfile {
+  const goal = incoming.goal ?? local.goal;
+  // RECUP-0311 : le rythme suit l'objectif. Celui de l'archive (avec son objectif) prime ; sinon le rythme local n'est gardé que si l'objectif final est le même et est une perte ou une prise.
+  const kept = goal === local.goal && (goal === 'loss' || goal === 'gain') ? (local.goalRateKg ?? null) : null;
+  const goalRateKg = incoming.goalRateKg ?? kept;
   return {
     id: local.id,
     sex: incoming.sex ?? local.sex,
     birthYear: incoming.birthYear ?? local.birthYear,
     heightCm: incoming.heightCm ?? local.heightCm,
-    goal: incoming.goal ?? local.goal,
+    goal,
     experience: incoming.experience ?? local.experience,
     units: incoming.units ?? local.units,
+    goalRateKg: goal === 'loss' || goal === 'gain' ? goalRateKg : null,
   };
 }
 
