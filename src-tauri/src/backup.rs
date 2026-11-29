@@ -411,6 +411,11 @@ fn remove_orphan_tmp(dir: &Path) {
     }
 }
 
+/// Synchronise un dossier (fsync) : rend durable un renommage fait dedans. DATA-0311b (C-150) : à compléter (test rouge).
+pub fn sync_dir(dir: &Path) -> io::Result<()> {
+    fs::File::open(dir)?.sync_all()
+}
+
 /// Copie cohérente de `source` vers `target` : `VACUUM INTO` vers un `.tmp` (lecture seule de la source : le `-wal` est pris en compte,
 /// aucune copie de `-wal` nécessaire), `sync_all`, puis renommage ; une copie partielle ne porte jamais son nom final, et une cible
 /// existante n'est remplacée qu'au renommage.

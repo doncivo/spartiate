@@ -160,4 +160,11 @@ describe('Faux en mémoire et service indisponible', () => {
     expect(service.available()).toBe(false);
     await expect(service.list()).rejects.toMatchObject({ reason: 'unavailable' });
   });
+
+  it("C-150 : une version ne porte plus de compte de tâches (table absente de Spartiate), service mémoire compris", async () => {
+    const service = createMemoryBackup();
+    await service.createDaily({ day: "20261016", replace: false });
+    const [entry] = (await service.list()).versions;
+    expect(entry && Object.keys(entry)).not.toContain("tasks");
+  });
 });

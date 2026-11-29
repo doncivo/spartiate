@@ -6,6 +6,7 @@
 mod app_settings;
 mod applog;
 mod backup;
+mod backup_c150;
 mod backup_exclusion;
 mod backup_safety;
 mod backup_summary;
