@@ -2,6 +2,8 @@
 
 Réponse Q-46 A d'Ali du 28/11 (D-808) : seuls ces 20 choix prudents de l'agent te sont présentés ; les choix prudents non listés ici sont acceptés. Réponse attendue : « CP-n : X » (ex. « CP-1 : A »). Tailles : S petit, M moyen, L gros chantier.
 
+**Réponses d'Ali du 29/11 (D-945 à D-964, BL-149 close) :** CP-1 A, CP-2 A, CP-3 A, CP-4 A, CP-5 A, CP-6 A, **CP-7 B** (rythme partagé par synchro : lot RECUP-NUTRI-B, 0.31.2), **CP-8 B** (PRD § 16.3 amendé, DEC-0311), CP-9 A, CP-10 A, CP-11 A, CP-12 A, CP-13 A, CP-14 A, CP-15 A, **CP-16 B** (recalcul unique des 30 derniers jours : lot RECUP-NUTRI-B, 0.31.2, annoncé au CHANGELOG), CP-17 A, CP-18 A, CP-19 A, CP-20 A. Les réponses A gardent le comportement actuel.
+
 ## CP-1 : coupure de courant du PC (D-584)
 Aujourd'hui : la base est réglée pour aller vite ; une coupure brutale peut faire perdre les dernières validations, que l'app retrouve ensuite par son journal de synchro.
 - A. Garder : rapide, perte possible de quelques secondes de saisie (S, rien à faire).

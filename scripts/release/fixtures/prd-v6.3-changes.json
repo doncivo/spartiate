@@ -424,6 +424,14 @@
       "old": "types lecture / écriture",
       "new": "types lus (poids de corps, pas ; aucune écriture, D-860)",
       "why": "Q-44 A (C-188) : HealthKit en lecture seule, aucune écriture (relecture de SHELL-0306)."
+    },
+    {
+      "id": "dec0311-16-cardio-muscle",
+      "decision": "D-952",
+      "section": "16",
+      "old": " ; cardio importé retire 10 / 25 / 40 % aux jambes, 5 / 10 / 20 % au reste ;",
+      "new": " ; le cardio importé ne compte que dans l'Exertion et ne retire aucune récupération aux muscles (D-498, D-952) ;",
+      "why": "CP-8 B (Ali, 29/11) : le cardio ne touche que l'Exertion ; confirme D-498."
     }
   ]
 }

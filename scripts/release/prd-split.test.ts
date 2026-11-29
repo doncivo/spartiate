@@ -1,7 +1,7 @@
 // SPA-001a, critère 8 quater (D-49) : le PRD v6.3 en chapitres conserve le texte de la v6.2, aux seules corrections listées près.
 // Source : docs/archive/PRD-v6.2.md (copie du commit de départ). Corrections : scripts/release/fixtures/prd-v6.3-changes.json
 // (D-47 à D-59 au découpage ; ensuite, seulement une décision d'Ali inscrite dans docs/decisions.md : D-130, FIX-0172 ;
-// ou une mise en cohérence sans changement de fond, une D- chacune, révisable par Ali : D-619 à D-624, BL-150 et BL-148, SHELL-0294f ; ou une décision d'Ali : D-648, Q-33, DEC-0298).
+// ou une mise en cohérence sans changement de fond, une D- chacune, révisable par Ali : D-619 à D-624, BL-150 et BL-148, SHELL-0294f ; ou une décision d'Ali : D-648, Q-33, DEC-0298 ; D-952, CP-8 B, DEC-0311).
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,10 +44,10 @@ describe('conservation du contenu v6.2 → v6.3', () => {
   it('les corrections listées sont motivées par une décision approuvée', () => {
     expect(changes.length).toBeGreaterThan(0);
     for (const change of changes) {
-      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861']).toContain(change.decision);
+      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952']).toContain(change.decision);
       expect(change.why.length).toBeGreaterThan(10);
     }
-    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861']));
+    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952']));
   });
   it('un fichier par section, nommé d’après son titre et son numéro, dans l’ordre', () => {
     expect(files).toEqual(source.map((section, index) => chapterFileName(section.heading, sectionNumber(section.heading, index))));
