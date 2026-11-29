@@ -208,12 +208,13 @@ describe('MOTEUR-0281a : contraintes, validation, référence', () => {
       expect(ranks.every((r) => r >= 0)).toBe(true);
       expect([...ranks].sort((x, y) => x - y)).toEqual(ranks);
     }
-    expect(ENGINE_VERSION).toBe(6); // SEANCE-0292b (D-542) : 4 → 5 ; SEANCE-0299 (D-681) : 5 → 6
-    expect(bw({ history }).engineVersion).toBe(6);
+    expect(ENGINE_VERSION).toBe(7); // SEANCE-0292b (D-542) : 4 → 5 ; SEANCE-0299 (D-681) : 5 → 6 ; MOTEUR-0307 (D-901) : 6 → 7
+    expect(bw({ history }).engineVersion).toBe(7);
   });
 
-  it('A11 portés (distance) et traction assistée du catalogue : toujours hors moteur', () => {
-    expect(prescribe(input({ exercise: FARMER, history: [bwSession(3, 20, [30])] })).status).toBe('unsupported');
+  // MOTEUR-0307 (D-900) : les portés sont prescrits en mètres (séries d'avant : mètres saisis dans les répétitions).
+  it('A11 portés prescrits en mètres ; traction assistée du catalogue : toujours hors moteur', () => {
+    expect(prescribe(input({ exercise: FARMER, history: [bwSession(3, 20, [30])] })).metric).toBe('distance');
     const assisted = { id: 'pull-up-assisted', metric: 'bodyweight-reps', equipment: ['assisted-pull-up-machine', 'resistance-band', 'pull-up-bar'] } as const;
     expect(prescribe(input({ exercise: assisted, history: [bwSession(3, 30, [10, 10, 10])] })).status).toBe('unsupported');
   });

@@ -120,3 +120,15 @@ export const bwSession = (daysBefore: number, ballastKg: number | null, reps: re
   const s = session(daysBefore, 0, reps, over);
   return { ...s, sets: s.sets.map((x) => ({ ...x, loadKg: ballastKg })) };
 };
+
+/** MOTEUR-0307 (BL-112) : séance close d'un exercice de distance (portés) : charge tenue `loadKg` (null : aucune), mètres par série. */
+export function distanceSession(daysBefore: number, loadKg: number | null, meters: readonly (number | null)[], over: Partial<ExerciseSession> = {}): ExerciseSession {
+  seq += 1;
+  return {
+    workoutId: `d-${String(daysBefore).padStart(3, '0')}-${String(seq)}`,
+    endedAt: daysAgo(daysBefore),
+    difficulty: null,
+    sets: meters.map((distanceM, position) => set(loadKg, null, { position, distanceM })),
+    ...over,
+  };
+}
