@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
  * les lit : un test de `src/<couche>` n'importe pas une couche que cette couche n'a pas le droit d'importer. Les fixtures partagées vivent
  * dans `tests/fixtures`, jamais dans une autre couche de `src`. Les exceptions sont nommées et motivées ; une exception qui n'a plus lieu d'être
  * est refusée (la liste ne ment pas).
- * Limite écrite (relecture à froid) : la règle ESLint « features → db/drivers, platform/tauri » n'est pas reprise ici, onze tests de features
- * ouvrent une vraie base par le driver sqliteWasm (moteur SQL de test, sans équivalent dans tests/fixtures).
+ * SHELL-0311 (BL-145) : la règle ESLint « features → db/drivers, platform/tauri » est reprise ici (`FORBIDDEN_SUBPATHS`) : un test de `src/features`
+ * qui ouvre une vraie base passe par le kit `tests/fixtures/db/sqliteWasmKit.ts` (moteur SQL de test), jamais par le driver.
  */
 const SRC = resolve(import.meta.dirname, '..', '..', 'src');
 
@@ -19,6 +19,11 @@ const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
   i18n: ['db', 'features', 'ui', 'sync', 'platform'],
   ui: ['db', 'features', 'sync', 'platform'],
   platform: ['features', 'ui'],
+};
+
+/** Sous-dossiers interdits en plus de la couche (règle ESLint des features, qui ignore les tests). */
+const FORBIDDEN_SUBPATHS: Readonly<Record<string, readonly string[]>> = {
+  features: ['db/drivers', 'platform/tauri'],
 };
 
 /** Exceptions : fichier (relatif à src, séparateur /) → motif. */
@@ -40,15 +45,21 @@ function violations(): Map<string, string[]> {
   for (const file of walk(SRC)) {
     const parts = relative(SRC, file).split(sep);
     const layer = parts[0] ?? '';
-    const forbidden = FORBIDDEN[layer];
-    if (forbidden === undefined) continue;
+    const forbidden = FORBIDDEN[layer] ?? [];
+    const subpaths = FORBIDDEN_SUBPATHS[layer] ?? [];
+    if (forbidden.length === 0 && subpaths.length === 0) continue;
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(/(?:from|import\()\s*'(\.[^']*)'/g)) {
       const target = relative(SRC, resolve(join(file, '..'), match[1] ?? '')).split(sep);
       const targetLayer = target[0] ?? '';
       // src/domain/sync est du domaine pur (ADR 0011) : ce n'est pas la couche src/sync.
       const sameDomain = layer === 'domain' && targetLayer === 'domain';
-      if (!sameDomain && forbidden.includes(targetLayer)) {
+      const targetPath = target.join('/');
+      const subpath = subpaths.find((path) => targetPath === path || targetPath.startsWith(`${path}/`));
+      if (subpath !== undefined) {
+        const key = parts.join('/');
+        found.set(key, [...(found.get(key) ?? []), `${subpath} (${match[1] ?? ''})`]);
+      } else if (!sameDomain && forbidden.includes(targetLayer)) {
         const key = parts.join('/');
         found.set(key, [...(found.get(key) ?? []), `${targetLayer} (${match[1] ?? ''})`]);
       }
