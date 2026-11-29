@@ -2,6 +2,19 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.30.7
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé. Le moteur de progression passe en version 7 (seuls les exercices de port changent, voir plus bas).
+
+- **Distance dans les exercices de port (D-900, D-901)** : en séance, un port se saisit en mètres (« Distance (m) ») et l'historique l'affiche (« 24 kg · 20 m »). Le moteur fait monter les mètres par pas de 10 %, puis passe au cran de charge suivant en revenant au bas de la plage. Une ancienne série sans distance compte ses répétitions comme des mètres : vérifie la première proposition (constat 0.30.7).
+- **Réglages du moteur par exercice (D-902)** : la fiche d'un exercice a un bloc « Réglages du moteur » ; tes réglages sont pris en compte par la séance et la carte « Séance du jour ».
+- **Suivi GPS gardé (D-885 à D-887)** : si l'app se ferme pendant un suivi, il est retrouvé à la réouverture (« Reprendre le suivi », « Arrêter et reporter » ou « Abandonner le suivi »). Il reste sur l'appareil, n'est ni synchronisé ni exporté, et s'efface à l'enregistrement, à l'abandon et à « Repartir de zéro ». La question Q-51 te demande s'il doit aussi être exclu de la sauvegarde iCloud de l'iPhone.
+- **Plus d’échec muet (D-880 à D-882)** : la carte « Séance du jour » dit quand la séance n'a pas pu être lue, avec « Réessayer » ; les autres écrans d'entraînement disent ou notent leurs échecs ; la carte et le cycle passent au jour suivant à minuit.
+- **Graphique de la fiche d’exercice (D-883)** : deux axes lisibles et une description pour VoiceOver.
+- **Récupération et Corps (D-890, D-891)** : le journal des facteurs garde ton curseur pendant la saisie ; « Ajouter une photo » ne reste plus bloqué si tu fermes le sélecteur sans choisir.
+
+Après la mise à jour : la liste est dans `docs/constats-ali.md` (section 0.30.7).
+
 ## 0.30.6
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
