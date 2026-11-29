@@ -11,9 +11,11 @@ import { currentPurgeHorizon, defaultSyncLogger, purgeDeletedRows } from '../../
  */
 type PurgeDeps = Pick<AppContainer, 'clock' | 'data'> & Partial<Pick<AppContainer, 'sync' | 'hlc'>>;
 
+/** Délai avant purge physique (30 jours), écrit ici depuis le retrait de src/domain/taskTrash (CLEAN-0311). */
+const PURGE_AFTER_MS = 30 * 86_400_000;
 /** Purge physique des lignes supprimées depuis plus de 30 jours ; avec synchro, horizon de la synchro et règle des traces (Y-09). */
 export async function purgeExpired(deps: PurgeDeps): Promise<number> {
-  if (!deps.sync || !deps.hlc) return deps.data.transaction((repos) => repos.tasks.purgeDeletedBefore(new Date(deps.clock.nowMs() - 30 * 86_400_000).toISOString() as IsoDateTime));
+  if (!deps.sync || !deps.hlc) return deps.data.transaction((repos) => repos.tasks.purgeDeletedBefore(new Date(deps.clock.nowMs() - PURGE_AFTER_MS).toISOString() as IsoDateTime));
   const now = deps.clock.nowMs();
   const horizon = await currentPurgeHorizon(deps.data.repos, deps.hlc.deviceId, now);
   return (await purgeDeletedRows({ catalogue: LEGACY_SYNC_CATALOGUE, data: deps.data, logger: defaultSyncLogger }, horizon, now)).count;

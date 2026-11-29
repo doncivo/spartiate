@@ -52,7 +52,7 @@ Gardés (C-133, BL-042) : `notificationPlan`, `quietHours`, `eventReminders`, `t
 
 ## Passe qa-test
 
-Rouge `864b3ade` : `legacyRepositories.test` (3 échecs), plafond 116/95, `legacyCatalogues.test` (échec) ; `legacyTablesRemote.test` est vert dès son premier passage (comportement existant, documenté ici et en D-919). Vert : voir le commit de fin de lot.
+Rouge `81d4ccbc`, vert `7a69c795` (puis `48aea5c7`, `af6c34fe`) : `legacyRepositories.test` (3 échecs), plafond 116/95, `legacyCatalogues.test` (échec) ; `legacyTablesRemote.test` est vert dès son premier passage (comportement existant, documenté ici et en D-919).
 
 ## Reste
 

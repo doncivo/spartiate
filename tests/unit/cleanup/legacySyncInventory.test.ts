@@ -1,4 +1,4 @@
-  // CLEAN-0311 (D-915) : 117 -> 116 (dépôt des objectifs retiré). TECH-0298 (CLEAN-03, BL-133) : plafond exact : l'inventaire du banc legacy (scripts/cleanup/legacySyncInventory.mjs) ne compte que les fichiers qui en dépendent
+// BL-133 (CLEAN-03) : l'inventaire du banc legacy (scripts/cleanup/legacySyncInventory.mjs) ne compte que les fichiers qui en dépendent
 // vraiment : un appareil simulé atteint par import (direct ou par un kit), l'ancien schéma, ou un dépôt hérité appelé.
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
