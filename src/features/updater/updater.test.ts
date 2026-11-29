@@ -74,10 +74,10 @@ describe('mise à jour PC (D-03)', () => {
     });
 
     it('réseau absent ou latest.json inaccessible : non bloquant, journalisé, état « échec » (critère 6)', async () => {
-      desktop.nextCheck = new Error('network-absent');
+      desktop.nextCheck = new Error('réseau absent');
       await expect(store().getState().check()).resolves.toBe('failed');
       expect(store().getState()).toMatchObject({ status: 'checkFailed', bannerVisible: false });
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('network-absent'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('réseau absent'));
       await expect(db.data.repos.settings.get('desktop.updater')).resolves.toEqual({ lastCheckAt: null, lastFailure: { stage: 'check', kind: 'other' } });
     });
 

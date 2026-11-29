@@ -24,3 +24,7 @@ Origine : docs/plan-fait-en-partie.md (SHELL-A, 16 lignes) et deux décisions d'
 - code-reviewer : relecture : voir la PR.
 - Limite C-121 : un ancêtre masqué par une classe CSS (sans attribut `hidden`, sans style en ligne calculé) n'est pas détecté ; seuls `hidden`, `display` et `visibility` calculés le sont.
 - Relecture : D-860 étendu aux chapitres 03, 13 (ligne 36) et 16 ; assertion `HKWorkout` rétablie ; console : un code de 4 chiffres ou plus n'est pas imprimé ; le filtre « code seul » a été abandonné (9 fichiers de CI rouges), liste noire de motifs abandonnée à l'audit (nombres nus, dates, noms, EAN, UUID, base64 passaient) au profit d'une liste blanche.
+
+## C-162 retiré de la version (D-863)
+
+Après deux essais écartés (code seul : CI rouge, run 46204825574 ; liste blanche : « 82 kg » et des UUID passaient, relecture de confidentialité), `src/platform/desktop/log.ts`, `src/features/updater/updater.test.ts` reviennent à leur état de main et `logConsole.test.ts` est retiré ; C-162 et § 22 b restent « fait en partie » (D-863).
