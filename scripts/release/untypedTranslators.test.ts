@@ -14,9 +14,9 @@ const BASELINE = 'tests/untyped-translators.json';
 /**
  * Relevé de main 7f1885f2 (26/11/2026) : 43 avec la règle élargie après la relecture à froid. Plafond égal à la liste figée : abaissé à
  * chaque migration, il ne remonte jamais. CLEAN-0297 (D-645) : 24 → 2 (`tDynamic`, clé calculée de `t()` ; `tProgression`, paramètres
- * dynamiques du moteur).
+ * dynamiques du moteur). SHELL-0311b (D-970) : 2 → 1, `tProgression` typé de bout en bout ; `tDynamic` reste, voulu.
  */
-const PLAFOND = 2;
+const PLAFOND = 1;
 
 /** Un texte de type est libre s'il contient `Record<string` ou un alias libre déjà connu (mot entier). */
 const loose = (typeText: string, aliases: ReadonlySet<string>): boolean =>
