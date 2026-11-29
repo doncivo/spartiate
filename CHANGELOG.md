@@ -4,9 +4,10 @@ Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGEL
 
 ## 0.31.2 (en préparation)
 
-**Mets à jour le PC et l'iPhone le même jour.** Une migration : ta base passe au schéma 26 (une colonne ajoutée au profil, rien n'est effacé).
+**Mets à jour le PC et l'iPhone le même jour.** Deux migrations : ta base passe au schéma 27 (une colonne ajoutée au profil en 26, un déclencheur de synchro pour la distance en 27 ; rien n'est effacé).
 
 - **Rythme de perte ou de prise partagé (CP-7 B, D-951, D-966 à D-968)** : le rythme (kg par semaine) est désormais une donnée du profil, synchronisée : une seule cible sur le PC et l'iPhone. L'écran « Stratégie » est inchangé. À la mise à jour, chaque appareil reprend son rythme local une fois ; si le PC et l'iPhone en avaient deux différents, la valeur déjà synchronisée l'emporte, sinon la dernière modifiée.
+- **Distance corrigeable dans l'historique (BL-112, Q-56 A, D-989, D-996 à D-998)** : la distance d'une série d'une séance terminée (marche du fermier…) se corrige dans Entraînement › Historique, comme la charge et les répétitions : « Corriger » ouvre « Distance (m) », la valeur d'avant reste affichée (« corrigée : 20 → 25 m »), la correction se synchronise et la prochaine proposition du moteur part de la valeur corrigée. Ta base passe au schéma 27 (un déclencheur ajouté, aucune donnée modifiée).
 - **Récupération (CP-16 B, D-960, D-969)** : les 30 derniers jours sont recalculés une fois avec la règle actuelle des valeurs écartées ; des scores passés peuvent changer.
 
 ## 0.31.1

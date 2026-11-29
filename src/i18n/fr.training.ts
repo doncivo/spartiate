@@ -504,6 +504,7 @@ export const trainingFr = {
   historyCorrectedReps: '{from} → {to} répétitions',
   historyCorrectedRepsOne: '{from} → {to} répétition',
   historyCorrectedDuration: '{from} → {to} s',
+  historyCorrectedDistance: '{from} → {to} m',
   historyCorrectedRir: 'RIR {from} → {to}',
   historyCorrect: 'Corriger',
   historyCorrectSave: 'Enregistrer la correction',

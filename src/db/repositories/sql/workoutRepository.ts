@@ -449,8 +449,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
   });
 
   /**
-   * MOTEUR-0307 (BL-112) : `distance_m` n'a aucun déclencheur (migration 0023) : elle ne change que sur une séance OUVERTE (la clôture publie la
-   * ligne entière) ; changée sur une séance close : `'invalid'` (sa correction après clôture demanderait un déclencheur propre).
+   * MOTEUR-0307 (BL-112) : `updateSet` / `validateSet` ne changent `distance_m` que sur une séance OUVERTE (la clôture publie la ligne entière) ;
+   * changée sur une séance close : `'invalid'`. MOTEUR-0311 (Q-56 A) : la correction d'une séance close passe par `correctSet` (déclencheur propre, 0027).
    */
   const distanceOnOpen = async (row: SetRow, patch: Partial<SetEntry>): Promise<void> => {
     if (patch.distanceM !== undefined && patch.distanceM !== (row.distance_m ?? null)) await requireOpen(row.workout_id);
@@ -964,18 +964,26 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const difficulty = patch.difficulty === undefined ? (row.difficulty ?? null) : patch.difficulty;
       if (difficulty !== null && !(DIFFICULTIES as readonly string[]).includes(difficulty)) invalid('workout_set', setId);
       const unchanged =
-        kind === row.set_kind && entry.reps === row.reps && entry.loadKg === row.load_kg && entry.durationSec === row.duration_sec && entry.rir === row.rir && difficulty === (row.difficulty ?? null);
+        kind === row.set_kind &&
+        entry.reps === row.reps &&
+        entry.loadKg === row.load_kg &&
+        entry.durationSec === row.duration_sec &&
+        entry.rir === row.rir &&
+        (entry.distanceM ?? null) === (row.distance_m ?? null) &&
+        difficulty === (row.difficulty ?? null);
       if (unchanged) return rowToSet(row);
       const stamp = stamper.next();
-      await db.execute('UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
+      // MOTEUR-0311 (Q-56 A, D-989) : la distance se corrige comme la charge (déclencheur propre `sync_workout_set_distance_au`, 0027) ; sa valeur d'avant rejoint `corrected_from`.
+      await db.execute('UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
         kind,
         entry.reps,
         entry.loadKg,
         entry.durationSec,
         entry.rir,
+        entry.distanceM ?? null,
         difficulty,
         stamp.at,
-        serializeCorrectedFrom({ reps: row.reps, loadKg: row.load_kg, durationSec: row.duration_sec, rir: row.rir }),
+        serializeCorrectedFrom({ reps: row.reps, loadKg: row.load_kg, durationSec: row.duration_sec, rir: row.rir, distanceM: row.distance_m ?? null }),
         stamp.at,
         stamp.deviceId,
         stamp.hlc,

@@ -1,6 +1,6 @@
 //! H18-0305 (§ 23.1 c, H-18) : sauvegarde de test SYNTHÉTIQUE que Ali restaure sur son PC pour promouvoir H-18 (parité base Wasm / plugin
 //! natif). Le fichier `tests/fixtures/backup/h18/spartiate-daily-20260101.db` est produit par la base Wasm des tests
-//! (`scripts/release/h18TestBackup.test.ts`, schéma 26, routine « Essai H-18 », poids 77,7 kg). Ces tests prouvent, par le code réel de
+//! (`scripts/release/h18TestBackup.test.ts`, schéma 27, routine « Essai H-18 », poids 77,7 kg). Ces tests prouvent, par le code réel de
 //! restauration (la commande passe par `restore_with_provisional_marker`) : le fichier est accepté, la liste le montre, la restauration
 //! met les valeurs d'essai en place sans file d'envoi ni identité de synchro d'un autre appareil, le marqueur suspend la synchro, et la copie
 //! « Avant restauration » ramène exactement les données d'avant (la base d'essai n'a jamais pu être publiée : aucun cycle sans choix).
@@ -34,7 +34,7 @@ fn fixture() -> PathBuf {
         .join(NAME)
 }
 
-/// Dossier de données d'un PC : la base « réelle » d'Ali (schéma 26, sans les valeurs d'essai, avec une écriture non publiée et un état de
+/// Dossier de données d'un PC : la base « réelle » d'Ali (schéma 27, sans les valeurs d'essai, avec une écriture non publiée et un état de
 /// publication), un dossier de synchro configuré, et la sauvegarde de test posée dans `backups/`.
 fn pc_with_test_backup() -> tempfile::TempDir {
     let dir = scratch();
@@ -73,10 +73,10 @@ fn h18_the_test_backup_is_accepted_at_the_current_schema_and_listed() {
     assert_eq!(
         check_backup_file(&path, APP_SCHEMA_VERSION)
             .expect("la sauvegarde de test doit être acceptée"),
-        26
+        27
     );
     assert_eq!(
-        APP_SCHEMA_VERSION, 26,
+        APP_SCHEMA_VERSION, 27,
         "le fichier de test est au schéma courant"
     );
     let dir = pc_with_test_backup();
@@ -84,7 +84,7 @@ fn h18_the_test_backup_is_accepted_at_the_current_schema_and_listed() {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].name, NAME);
     assert_eq!(entries[0].kind, "daily");
-    assert_eq!(entries[0].schema_version, Some(26));
+    assert_eq!(entries[0].schema_version, Some(27));
     assert_eq!(
         entries[0].device_id, None,
         "aucune identité d'appareil dans le fichier de test"
@@ -103,7 +103,7 @@ fn h18_restoring_the_test_backup_shows_the_test_values_and_never_queues_them() {
         NO_FAIL,
     )
     .unwrap();
-    assert_eq!(outcome.schema_version, 26);
+    assert_eq!(outcome.schema_version, 27);
     assert_eq!(
         outcome.safety_copy.as_deref(),
         Some("spartiate-pre-restore-20261129T090000Z.db")

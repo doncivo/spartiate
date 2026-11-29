@@ -395,6 +395,18 @@ Après la mise à jour de l'iPhone avec la version qui livre DATA-0311 (D-913, D
 - [ ] **C-067 / H-38 (le brouillon GPS ne part pas dans la sauvegarde iCloud)** — Le brouillon du suivi GPS est gardé dans un dossier de l'app (Library/WebKit) que cette version exclut de la sauvegarde iCloud, comme la base. Essai le plus simple : (1) Réglages › [ton nom] › iCloud › Gérer le stockage › Sauvegardes › cet iPhone › Spartiate : note la taille affichée (ou « absent »). (2) Dans Spartiate, Entraînement › Cardio › « Démarrer le suivi GPS », marche cinq minutes puis ferme l'app de force (balayage vers le haut) ; rouvre-la : le suivi est retrouvé (cela prouve que le brouillon existe). (3) Termine par « Abandonner » et confirme. Le lendemain (la sauvegarde iCloud passe la nuit, iPhone branché et sur Wi-Fi), reprends l'étape 1 : la taille de Spartiate reste de quelques Ko, elle n'a pas grossi, et elle ne contient pas le brouillon. Si Spartiate occupe plus de quelques Mo, note la taille ici sans rien supprimer. Plus › À propos et diagnostic ne doit afficher aucune ligne rouge « sauvegarde iCloud ». Date : ____ Version : ____
 - [ ] **H-46 (import d'une grosse archive)** — Essai sur une archive de TEST synthétique, jamais tes données réelles : l'agent de test te remet un fichier `spartiate-export-complet-….zip` de plus de 24 Mio (environ 30 Mio, valeurs inventées ; sans ce fichier, note « non rencontré »). Copie-le sur l'iPhone (app Fichiers), puis dans Spartiate : Plus › Export et import › Importer, choisis le fichier : l'aperçu doit s'afficher en moins d'une minute, sans fermeture de l'app ; « Fusionner » se termine ensuite et le nombre de lignes correspond à l'aperçu. Si l'app se ferme ou se fige, note à quel moment. Fais l'essai sur une installation de laboratoire ou une sauvegarde que tu peux perdre. Date : ____ Version : ____
 
+## 0.31.2 (distance corrigée)
+
+Après la mise à jour du PC et de l'iPhone avec la version qui livre MOTEUR-0311 (Q-56 A, D-989, D-996 à D-998). Ta base passe au schéma 27. Essai sur une séance close d'un exercice de port (marche du fermier) ; si tu n'en as pas, fais-en une courte de test (une série), puis corrige-la.
+
+### iPhone
+
+- [ ] **BL-112 (distance d'une séance close corrigée)** — Entraînement › Historique › ouvre la séance de port › sur la série « 24 kg · 20 m », touche « Corriger » : le champ s'appelle « Distance (m) » (pas « Répétitions ») et montre « 20 » ; écris « 1200 » puis « Enregistrer la correction » → la série montre « 24 kg · 1200 m » et « corrigée : 20 → 1200 m ». Rouvre « Corriger » : le champ relit « 1200 » (sans espace) ; écris « 22,5 » et enregistre → « 24 kg · 22,5 m ». Date : ____ Version : ____
+
+### PC
+
+- [ ] **BL-112 (distance corrigée reçue)** — après une synchro, Entraînement › Historique › la même séance : la série montre la distance corrigée sur l'iPhone (« 24 kg · 22,5 m », « corrigée : … ») ; corrige-la ici au clavier (Entrée enregistre), synchronise, et vérifie sur l'iPhone que la nouvelle valeur arrive. À la séance suivante de cet exercice, la proposition part de la distance corrigée. Date : ____ Version : ____
+
 ## Table de contrôle (ID → section)
 
 Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/capability-matrix.md`) et chaque consigne « Après la mise à jour » des sections 0.28.0, 0.28.1 et 0.29.0 du CHANGELOG figure ici.
@@ -484,7 +496,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
-| BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone ; 0.31.2 (distance corrigée) › iPhone ; PC |
 | § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone ; 0.31.1 (données) › iPhone |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
