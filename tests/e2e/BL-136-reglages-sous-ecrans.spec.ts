@@ -21,11 +21,12 @@ const PALETTE_SCREENS = [
   { command: 'Plus : journaux', title: 'Journaux' },
 ] as const;
 /** Sous-écrans de Plus ouverts par leur ligne de la liste (iPhone), avec leur titre. */
-const PLUS_ROWS = [
+// Journaux n'a pas de ligne dans Plus : il s'ouvre depuis « À propos et diagnostic » (même chemin que I-04 et lot-f-qa).
+const PLUS_ROWS: readonly { readonly row: RegExp; readonly then?: string; readonly title: string }[] = [
   { row: /^Profil et poids/, title: 'Profil et poids' },
   { row: /^Export et import/, title: 'Export et import' },
-  { row: /^Journaux/, title: 'Journaux' },
-] as const;
+  { row: /^À propos et diagnostic/, then: 'Ouvrir l’écran des journaux', title: 'Journaux' },
+];
 
 /** Mesure le débordement ; échoue (NaN) si la zone centrale est absente, jamais une mesure à vide. */
 async function overflow(page: Page): Promise<{ doc: number; main: number }> {
@@ -80,11 +81,12 @@ test.describe('iPhone, agent utilisateur iPhone : sous-écrans de Plus', () => {
     expect(await page.evaluate(() => navigator.userAgent)).toContain('iPhone');
   });
 
-  for (const { row, title } of PLUS_ROWS) {
+  for (const { row, then, title } of PLUS_ROWS) {
     test(`${title} : s'ouvre depuis Plus, sans débordement horizontal`, async ({ page }) => {
       await openToday(page);
       await page.getByRole('navigation').getByText('Plus', { exact: true }).click();
       await page.getByRole('button', { name: row }).first().click();
+      if (then) await page.getByRole('button', { name: then }).click();
       // Écran chargé à la demande : son titre est le signal à attendre avant de mesurer.
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       const o = await overflow(page);
