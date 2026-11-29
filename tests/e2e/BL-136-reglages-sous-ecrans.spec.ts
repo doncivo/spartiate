@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPlusEntry } from './helpers/settings';
 import { openToday } from './helpers/today';
 
 /**
@@ -85,7 +86,9 @@ test.describe('iPhone, agent utilisateur iPhone : sous-écrans de Plus', () => {
     test(`${title} : s'ouvre depuis Plus, sans débordement horizontal`, async ({ page }) => {
       await openToday(page);
       await page.getByRole('navigation').getByText('Plus', { exact: true }).click();
-      await page.getByRole('button', { name: row }).first().click();
+      // « À propos et diagnostic » n'est pas une ligne à ouvrir sur l'iPhone (contenu déjà dans Plus) : openPlusEntry ne clique que si elle existe.
+      if (then) await openPlusEntry(page, row);
+      else await page.getByRole('button', { name: row }).first().click();
       if (then) await page.getByRole('button', { name: then }).click();
       // Écran chargé à la demande : son titre est le signal à attendre avant de mesurer.
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
