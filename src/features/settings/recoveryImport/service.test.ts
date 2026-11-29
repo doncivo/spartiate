@@ -164,7 +164,7 @@ describe('service d’import des fichiers Raccourcis (I5-01 points 1.3, 1.6)', (
     expect(diag).toHaveLength(1);
     expect(Object.keys(diag[0]?.counts ?? {}).sort()).toEqual(['excluded_no_asleep', 'excluded_short', 'ignored_episodes', 'nights_known', 'nights_long', 'nights_short', 'retained', 'rules_version']);
     // FIX-0172 : sur les 7 jours avant aujourd’hui, 6 nuits de 8 h retenues (longues) et une de 2 h 30 écartée ; aucune courte.
-    expect(diag[0]?.counts).toMatchObject({ nights_short: 0, nights_long: 6, rules_version: 3 });
+    expect(diag[0]?.counts).toMatchObject({ nights_short: 0, nights_long: 6, rules_version: SLEEP_RULES_VERSION });
     expect(diag[0]?.counts).toMatchObject({ excluded_short: 1, excluded_no_asleep: 0 });
     expect(Object.values(diag[0]?.counts ?? {}).every((v) => Number.isInteger(v))).toBe(true);
   });

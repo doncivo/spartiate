@@ -148,10 +148,12 @@ const LIST_ERR_CODE: Readonly<Record<ShortcutSanteListError, number>> = { '': 0,
 
 /**
  * Version de la règle du sommeil. 2 (I5-06) : nuit = plus long épisode, siestes et blocs « Au lit » ignorés. 3 (FIX-0172) : dette à compensation
- * partielle (D-130), épisodes et réveil par les seuls segments endormis (D-131), stades Apple Watch (D-132). Un changement recalcule une fois
- * les 30 derniers jours, même sans fichier importé (D-133).
+ * partielle (D-130), épisodes et réveil par les seuls segments endormis (D-131), stades Apple Watch (D-132). 4 (RECUP-0311, CP-16 B, D-960,
+ * D-969) : valeurs de baseline écartées contre la moyenne et le σ des autres nuits (D-345), appliquées aux 30 derniers jours une fois après la mise à
+ * jour (des scores passés peuvent changer). Un changement recalcule une fois les 30 derniers jours, même sans fichier importé (D-133) ; jamais sur le
+ * PC, dont l'import n'est pas pris en charge (il reçoit les résumés de l'iPhone, § 16.4).
  */
-export const SLEEP_RULES_VERSION = 3;
+export const SLEEP_RULES_VERSION = 4;
 const RECOMPUTE_DAYS = 30;
 const SAMPLE_WINDOW_DAYS = 60;
 const WORKOUT_WINDOW_DAYS = 45;
