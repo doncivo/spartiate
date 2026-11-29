@@ -10,7 +10,8 @@ import { NONE } from '../../../i18n/units';
 
 /**
  * Une série d'une séance close dans le journal (I1-03) : type, valeurs, RIR et état écrits en toutes lettres (« Validée », « Non validée »,
- * « corrigée » : jamais la couleur seule). « Corriger » ouvre la saisie de la charge, des répétitions (ou de la durée), du RIR et du type ;
+ * « corrigée » : jamais la couleur seule). « Corriger » ouvre la saisie de la charge, des répétitions (ou de la durée, ou de la distance :
+ * MOTEUR-0311, Q-56 A), du RIR et du type ;
  * la saisie suit les règles du domaine avant tout envoi au repository. Champs à 17 px (pas de zoom iOS), Entrée enregistre, Échap annule.
  */
 
@@ -28,6 +29,8 @@ interface Draft {
   readonly reps: string;
   readonly duration: string;
   readonly rir: string;
+  /** MOTEUR-0311 (BL-112) : distance (m) d'un exercice de distance, au format de saisie (1200, sans séparateur de milliers). */
+  readonly distance: string;
 }
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
@@ -67,6 +70,9 @@ export function correctionText(set: WorkoutSet, held: Held = null): string {
   if (reps !== null) changes.push(tTraining(set.reps === 1 ? 'historyCorrectedRepsOne' : 'historyCorrectedReps', reps));
   const duration = pair(from.durationSec, set.durationSec);
   if (duration !== null) changes.push(tTraining('historyCorrectedDuration', duration));
+  // MOTEUR-0311 : distance d'avant gardée seulement si la série en avait une (texte plus ancien : aucune).
+  const distance = from.distanceM === undefined ? null : pair(from.distanceM, set.distanceM ?? null);
+  if (distance !== null) changes.push(tTraining('historyCorrectedDistance', distance));
   const rir = pair(from.rir, set.rir);
   if (rir !== null) changes.push(tTraining('historyCorrectedRir', rir));
   return changes.length === 0 ? tTraining('historyCorrected') : tTraining('historyCorrectedFrom', { changes: changes.join(tTraining('historyCorrectedJoin')) });
@@ -95,10 +101,12 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
   const [issue, setIssue] = useState<string | null>(null);
   const label = set.setKind === 'warmup' ? tTraining('sessionWarmupSet') : tTraining('sessionSet', { n: number });
   const corrected = set.correctedAt !== undefined && set.correctedAt !== null;
+  // MOTEUR-0311 (Q-56 A, D-989) : exercice de distance (bibliothèque), ou série validée en mètres sans répétitions (exercice inconnu) : la saisie porte sur la distance.
+  const distanceMode = !timedExercise && (metric === 'distance' || (metric === undefined && set.reps === null && (set.distanceM ?? null) !== null));
 
   const open = (): void => {
     setIssue(null);
-    setDraft({ kind: set.setKind, load: text(set.loadKg), reps: text(set.reps), duration: text(set.durationSec), rir: text(set.rir) });
+    setDraft({ kind: set.setKind, load: text(set.loadKg), reps: text(set.reps), duration: text(set.durationSec), rir: text(set.rir), distance: text(set.distanceM ?? null) });
   };
   const cancel = (): void => {
     setIssue(null);
@@ -107,7 +115,8 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
 
   async function save(current: Draft): Promise<void> {
     const timed = current.kind === 'timed' || timedExercise;
-    const fields = [current.load, timed ? current.duration : current.reps, current.rir];
+    const meters = !timed && distanceMode;
+    const fields = [current.load, timed ? current.duration : meters ? current.distance : current.reps, current.rir];
     if (fields.some((f) => f.trim() !== '' && parseNumber(f) === null)) {
       setIssue(tTraining('sessionErrorValues'));
       return;
@@ -115,10 +124,15 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
     // Les répétitions (ou la durée) non saisies dans ce formulaire gardent leur valeur.
     const entry: SetEntry = {
       loadKg: parseNumber(current.load),
-      reps: timed ? set.reps : parseNumber(current.reps),
+      reps: timed || meters ? set.reps : parseNumber(current.reps),
       durationSec: timed ? parseNumber(current.duration) : set.durationSec,
       rir: parseNumber(current.rir),
+      ...(meters ? { distanceM: parseNumber(current.distance) } : {}),
     };
+    if (meters && set.done && (entry.distanceM ?? null) === null && entry.reps === null) {
+      setIssue(tTraining('sessionErrorDistance'));
+      return;
+    }
     const issues = set.done ? validateSetEntry(entry, current.kind) : validateSetBounds(entry);
     if (issues.length > 0) {
       setIssue(tTraining(issues.includes('empty') ? 'sessionErrorEmpty' : issues.length === 1 && issues[0] === 'duration' && entry.durationSec === null ? 'sessionErrorDuration' : 'sessionErrorValues'));
@@ -131,7 +145,9 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
     setIssue(null);
     const patch: SetCorrection = timed
       ? { setKind: current.kind, loadKg: entry.loadKg, durationSec: entry.durationSec, rir: entry.rir }
-      : { setKind: current.kind, loadKg: entry.loadKg, reps: entry.reps, rir: entry.rir };
+      : meters
+        ? { setKind: current.kind, loadKg: entry.loadKg, distanceM: entry.distanceM ?? null, rir: entry.rir }
+        : { setKind: current.kind, loadKg: entry.loadKg, reps: entry.reps, rir: entry.rir };
     if (await onCorrect(patch)) setDraft(null);
   }
 
@@ -146,7 +162,7 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
     }
   };
 
-  const field = (key: 'load' | 'reps' | 'duration' | 'rir', labelKey: TrainingPlainKey, mode: 'decimal' | 'numeric') => (
+  const field = (key: 'load' | 'reps' | 'duration' | 'rir' | 'distance', labelKey: TrainingPlainKey, mode: 'decimal' | 'numeric') => (
     <label className="ct-session__field">
       <span className="ct-training__label">{tTraining(labelKey)}</span>
       <input
@@ -185,7 +201,7 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
         <>
           <div className="ct-session__fields">
             {field('load', held === 2 ? 'sessionLoadPerDumbbell' : LOAD_LABEL[loadField], 'decimal')}
-            {draft.kind === 'timed' || timedExercise ? field('duration', 'sessionDuration', 'numeric') : field('reps', 'sessionReps', 'numeric')}
+            {draft.kind === 'timed' || timedExercise ? field('duration', 'sessionDuration', 'numeric') : distanceMode ? field('distance', 'sessionDistance', 'decimal') : field('reps', 'sessionReps', 'numeric')}
             {field('rir', 'sessionRir', 'numeric')}
           </div>
           <div className="ct-session__set-actions">

@@ -91,7 +91,7 @@ export interface WorkoutSet extends RowMeta {
   /** DATA-0293 (BL-135, D-481) : série ajoutée en séance, en plus du programme ; absent ou null : série du programme (ou séance d'avant). */
   readonly added?: boolean | null;
   /** DATA-0293 (C-072, Q-13 B) : valeurs d'avant la dernière correction ; absent ou null : jamais corrigée (ou d'avant). */
-  readonly correctedFrom?: { readonly reps: number | null; readonly loadKg: number | null; readonly durationSec: number | null; readonly rir: number | null } | null;
+  readonly correctedFrom?: { readonly reps: number | null; readonly loadKg: number | null; readonly durationSec: number | null; readonly rir: number | null; readonly distanceM?: number | null } | null;
   /** DATA-0293 (BL-112) : distance parcourue en mètres (exercice à distance) ; absent ou null : non saisie. */
   readonly distanceM?: number | null;
 }

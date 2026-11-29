@@ -30,7 +30,7 @@ const set = {
 } as unknown as WorkoutSet;
 
 const mount = (over: Partial<WorkoutSet> = {}) => {
-  const onCorrect = vi.fn(async () => true);
+  const onCorrect = vi.fn(async (_patch: unknown) => true);
   render(
     <ol>
       <HistorySetRow set={{ ...set, ...over }} number={1} timedExercise={false} metric="distance" busy={false} onCorrect={onCorrect} />

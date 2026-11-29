@@ -27,7 +27,7 @@ const read = async (db: TestDb): Promise<ExportData> => (await db.data.repos.exp
 describe('export / import de la nutrition (I4-02)', () => {
   it('quatre tables exportées après le mésocycle, parents d’abord ; schéma 8 (puis 9 avec les recettes, I4-07)', () => {
     expect(TRAINING_EXPORT_TABLES.slice(0, TRAINING_EXPORT_TABLES.indexOf('cardio_session') + 1).slice(-16, -12)).toEqual(['food', 'food_portion', 'meal_entry', 'nutrition_target']); // SYNC-0291 : positions comptées jusqu’à cardio_session (tables de la 0021 ensuite).
-    expect(EXPORT_SV).toBe(26); // RECUP-0311 : schéma 26 (rythme de l’objectif).
+    expect(EXPORT_SV).toBe(27); // MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
     // Historique : // SYNC-0291 : schéma 21 ; PROG-04 : schéma 20 ; PROG-01 : schéma 19 ; FIX-0181 : schéma 15 (favoris publiés) ; RESET-01 : schéma 16 (data_reset, jamais exportée) ; I6-05 : schéma 17 (compléments). ; I6-06 : schéma 18 (cardio).
   });
 

@@ -196,7 +196,7 @@ export interface WorkoutRepository {
   /** Résumé § 13.5 (durée, séries, tonnage hors échauffement / drop / partielles / chrono, records contre les séances closes antérieures). */
   summary(workoutId: string): Promise<WorkoutSummary>;
   /**
-   * Corrige une série d'une séance close (charge, répétitions, durée, RIR, type) : écriture champ par champ (déclencheurs : une entrée de
+   * Corrige une série d'une séance close (charge, répétitions, durée, distance (MOTEUR-0311), RIR, type) : écriture champ par champ (déclencheurs : une entrée de
    * file et une horloge par champ modifié), `corrected_at` daté (correction tracée, § 13.8). Rien de modifié : rien n'est écrit. Séance
    * ouverte : `'invalid'` (utiliser `updateSet`) ; saisie hors règles : `'invalid'`. Aucune autre table n'est touchée (une future
    * `recommendation_decision` reste en place).
