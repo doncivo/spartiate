@@ -45,12 +45,25 @@ describe('RECUP-0311 : reprise du rythme local', () => {
     expect(await marker(db)).toBe(true);
   });
 
-  it('rythme local d’une autre sorte que le profil : non repris (jamais celui d’une perte pour une prise)', async () => {
+  it('rythme local d’une autre sorte que le profil : non repris (jamais celui d’une perte pour une prise), marqueur posé', async () => {
     const db = await open();
     await (await db.data.repos.profile()).save({ goal: 'gain' }, 2026);
     await db.data.repos.settings.set('nutrition.prefs', prefs({ kind: 'loss', weeklyRateKg: 0.4 }));
     await adoptLocalGoalRate(db.data, TODAY);
     expect(await rate(db)).toBeNull();
+    expect(await marker(db)).toBe(true);
+  });
+
+  it('profil en maintien : rien à reprendre, le marqueur n’est pas posé (un objectif de perte ou de prise réveillera la reprise)', async () => {
+    const db = await open();
+    await (await db.data.repos.profile()).save({ goal: 'maintain' }, 2026);
+    await db.data.repos.settings.set('nutrition.prefs', prefs({ kind: 'loss', weeklyRateKg: 0.4 }));
+    await adoptLocalGoalRate(db.data, TODAY);
+    expect(await marker(db)).toBeNull();
+    expect(await rate(db)).toBeNull();
+    await (await db.data.repos.profile()).save({ goal: 'loss' }, 2026);
+    await adoptLocalGoalRate(db.data, TODAY);
+    expect(await rate(db)).toBe(0.4);
     expect(await marker(db)).toBe(true);
   });
 
