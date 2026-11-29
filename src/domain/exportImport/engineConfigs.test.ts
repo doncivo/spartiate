@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildExportArchive, canonicalDataJson, parseExportArchive, trainingColumns, type ExportData, type TrainingRow } from './archive';
+import { buildExportArchive, canonicalDataJson, IMPORT_ZIP_LIMITS, parseExportArchive, trainingColumns, type ExportData, type TrainingRow } from './archive';
 import { buildFullExport } from './fullExport';
 import { compactEngineConfigs, expandEngineConfigs } from './engineConfigs';
 import { buildZip, readZip } from './zip';
@@ -50,15 +50,17 @@ describe('compactEngineConfigs / expandEngineConfigs', () => {
   });
 });
 
+const EX_ID = '00000001-0000-4000-8000-000000000001';
+const uid = (i: number): string => `00000002-0000-4000-8000-${String(i).padStart(12, '0')}`;
 const row = (id: string, prescription: string): TrainingRow => ({
   id,
-  values: { ...Object.fromEntries(trainingColumns('recommendation_decision').map((c) => [c, null])), exercise_id: 'bench', engine_version: 2, prescription, reasons: '[]', accepted: 1, chosen_reps: '[8]', decided_at: '2026-11-01T10:00:00.000Z' },
+  values: { ...Object.fromEntries(trainingColumns('recommendation_decision').map((c) => [c, null])), exercise_id: EX_ID, engine_version: 2, prescription, reasons: '[]', accepted: 1, chosen_reps: '[8]', decided_at: '2026-11-01T10:00:00.000Z' },
 });
 const DATA = (prescriptions: string[]): ExportData => ({
   profile: null,
   weights: [],
   settings: {},
-  training: { recommendation_decision: prescriptions.map((p, i) => row(`d${String(i).padStart(4, '0')}`, p)) },
+  training: { recommendation_decision: prescriptions.map((p, i) => row(uid(i), p)) },
 });
 const OPTS = { currentSv: 99, currentYear: 2026 };
 const DATE = '2026-11-04T09:30:00.000Z';
@@ -89,7 +91,7 @@ describe('data.json compact', () => {
     const old = JSON.parse(canonicalDataJson(DATA(list))) as Record<string, unknown>;
     delete old['engine_configs'];
     const training = old['training'] as Record<string, Record<string, unknown>[]>;
-    training['recommendation_decision']!.forEach((r, i) => (r['prescription'] = list[i]));
+    (training['recommendation_decision'] ?? []).forEach((r, i) => (r['prescription'] = list[i]));
     const parsed = await parseExportArchive(archiveOfJson(old), OPTS);
     expect(prescriptionsOf(parsed.data)).toEqual(list);
   });
@@ -115,24 +117,24 @@ describe('export complet', () => {
     const list = Array.from({ length: 20 }, (_, i) => presc(CONFIG_A, `,"i":${String(i)}`));
     const data = DATA(list);
     const full = await buildFullExport(data, { date: DATE, sv: 25, appVersion: '0.31.2' });
-    const files = new Map(readZip(full.bytes).map((e) => [e.name, dec(e.data)] as const));
+    const files = new Map(readZip(full.bytes, IMPORT_ZIP_LIMITS).map((e) => [e.name, dec(e.data)] as const));
     const csv = files.get('csv/recommendation_decision.csv') ?? '';
     expect(csv).not.toContain('maxRepsForEstimate');
     expect(csv.match(/\$cfg:0/g)?.length).toBe(20);
     const ref = files.get('csv/engine_config.csv') ?? '';
-    expect(ref.split('\r\n')[0]).toBe('﻿ref;config');
+    expect(ref.split('\r\n')[0]).toBe('ref;config');
     expect(ref).toContain(CONFIG_A.replace(/"/g, '""'));
     expect(ref.split('\r\n').filter(Boolean)).toHaveLength(2);
     const contenu = JSON.parse(files.get('contenu.json') ?? '{}') as { references?: { file: string }[] };
     expect(contenu.references?.map((r) => r.file)).toEqual(['csv/engine_config.csv']);
     const simple = await buildExportArchive(data, { date: DATE, sv: 25 });
-    expect(files.get('data.json')).toBe(dec(readZip(simple.bytes).find((e) => e.name === 'data.json')?.data));
+    expect(files.get('data.json')).toBe(dec(readZip(simple.bytes, IMPORT_ZIP_LIMITS).find((e) => e.name === 'data.json')?.data));
     const parsed = await parseExportArchive(full.bytes, OPTS);
     expect(prescriptionsOf(parsed.data)).toEqual(list);
   });
 
   it('sans décision, aucun fichier engine_config.csv', async () => {
     const full = await buildFullExport({ profile: null, weights: [], settings: {} }, { date: DATE, sv: 25, appVersion: '0.31.2' });
-    expect(readZip(full.bytes).some((e) => e.name === 'csv/engine_config.csv')).toBe(false);
+    expect(readZip(full.bytes, IMPORT_ZIP_LIMITS).some((e) => e.name === 'csv/engine_config.csv')).toBe(false);
   });
 });

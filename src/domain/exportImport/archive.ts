@@ -31,6 +31,7 @@ import { SYNC_CATALOGUE, type SyncTable } from '../../domain/sync/syncTables';
 import { sha256Hex } from './sha256';
 import { RECIPE_COOKED_WEIGHT_MAX_G, RECIPE_INGREDIENT_GRAMS_MAX, RECIPE_INGREDIENT_NAME_MAX, RECIPE_NAME_MAX, RECIPE_SERVINGS_MAX } from '../nutrition/recipeTypes';
 import { buildZip, readZip, ZipError, type ZipEntry } from './zip';
+import { compactEngineConfigs, expandEngineConfigs, referencedConfigs } from './engineConfigs';
 import { todayLocal } from '../clock';
 
 
@@ -252,14 +253,62 @@ export function canonicalDataJson(data: ExportData): string {
     if (value !== undefined && value !== DEFAULT_THEME) settings[key] = value;
   }
   const training: Record<string, Record<string, TrainingValue>[]> = {};
+  let engineConfigs: string[] = [];
   for (const name of TRAINING_EXPORT_TABLES) {
     const rows = [...trainingRows(data, name)].sort(byId);
     if (rows.length === 0) continue;
     const columns = [...trainingColumns(name), ...(ARCHIVE_EXTRA_COLUMNS[name] ?? []), 'id'].sort();
-    training[name] = rows.map((r) => Object.fromEntries(columns.map((col) => [col, col === 'id' ? r.id : (r.values[col] ?? null)])));
+    const list = rows.map((r) => Object.fromEntries(columns.map((col) => [col, col === 'id' ? r.id : (r.values[col] ?? null)])));
+    if (name === 'recommendation_decision') {
+      // DATA-0311 (D-913) : la configuration du moteur, recopiée dans chaque prescription, n'est écrite qu'une fois (`engine_configs`).
+      const compacted = compactEngineConfigs(list.map((r) => (typeof r['prescription'] === 'string' ? r['prescription'] : '')));
+      engineConfigs = compacted.configs;
+      if (engineConfigs.length > 0) list.forEach((r, i) => typeof r['prescription'] === 'string' && (r['prescription'] = compacted.values[i] ?? ''));
+    }
+    training[name] = list;
   }
-  // Sans données d'entraînement, la clé est absente : mêmes octets qu'une archive 0.2.2 (équivalence et hash inchangés).
-  return Object.keys(training).length === 0 ? JSON.stringify({ body_weight: weights, profile, settings }) : JSON.stringify({ body_weight: weights, profile, settings, training });
+  // Sans données d'entraînement, la clé est absente : mêmes octets qu'une archive 0.2.2 (équivalence et hash inchangés) ; `engine_configs` seulement s'il y a une configuration à partager.
+  if (Object.keys(training).length === 0) return JSON.stringify({ body_weight: weights, profile, settings });
+  return engineConfigs.length === 0 ? JSON.stringify({ body_weight: weights, profile, settings, training }) : JSON.stringify({ body_weight: weights, engine_configs: engineConfigs, profile, settings, training });
+}
+
+const isObjectText = (text: string): boolean => {
+  try {
+    const v: unknown = JSON.parse(text);
+    return typeof v === 'object' && v !== null && !Array.isArray(v);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * DATA-0311 : restaure les prescriptions d'une archive qui partage la configuration du moteur (`engine_configs`) ; sans cette clé (archive des versions
+ * précédentes) rien ne change. Table mal formée, référence inconnue ou entrée jamais référencée : archive refusée.
+ */
+function expandSharedConfigs(raw: Record<string, unknown>): void {
+  const shared = raw['engine_configs'];
+  const training = raw['training'] as Record<string, unknown> | undefined;
+  const list = training?.['recommendation_decision'];
+  if (shared === undefined) {
+    // Référence sans table : archive tronquée, refusée (jamais une prescription sans sa configuration).
+    if (Array.isArray(list) && list.some((item) => typeof item === 'object' && item !== null && referencedConfigs(String((item as Record<string, unknown>)['prescription'])) !== null)) throw new ArchiveError('invalid-data');
+    return;
+  }
+  if (!Array.isArray(shared) || shared.length === 0 || !shared.every((c) => typeof c === 'string' && isObjectText(c)) || !Array.isArray(list)) throw new ArchiveError('invalid-data');
+  const used = new Set<number>();
+  for (const item of list as unknown[]) {
+    if (typeof item !== 'object' || item === null) continue;
+    const entry = item as Record<string, unknown>;
+    if (typeof entry['prescription'] !== 'string') continue;
+    const ref = referencedConfigs(entry['prescription']);
+    if (ref !== null) used.add(ref);
+    try {
+      entry['prescription'] = expandEngineConfigs([entry['prescription']], shared as string[])[0];
+    } catch {
+      throw new ArchiveError('invalid-data');
+    }
+  }
+  if (used.size !== shared.length) throw new ArchiveError('invalid-data');
 }
 
 /** Forme stricte d'un hlc (copie de `isStrictHlc`, `domain/sync` n'étant pas importable ici) : 15 chiffres, compteur hexadécimal, UUID v4 d'appareil. */
@@ -612,7 +661,8 @@ export function parseExportArchive(bytes: Uint8Array, options: { readonly curren
     } catch {
       throw new ArchiveError('invalid-data');
     }
-    if (!isObject(raw) || !(exactKeys(raw, ['body_weight', 'profile', 'settings']) || exactKeys(raw, ['body_weight', 'profile', 'settings', 'training']))) throw new ArchiveError('invalid-data');
+    if (!isObject(raw) || !(exactKeys(raw, ['body_weight', 'profile', 'settings']) || exactKeys(raw, ['body_weight', 'profile', 'settings', 'training']) || exactKeys(raw, ['body_weight', 'engine_configs', 'profile', 'settings', 'training']))) throw new ArchiveError('invalid-data');
+    expandSharedConfigs(raw);
     const base = { profile: parseProfile(raw['profile'], options.currentYear), weights: parseWeights(raw['body_weight']), settings: parseSettings(raw['settings']) };
     const read: ExportData = 'training' in raw ? { ...base, training: parseTraining(raw['training']) } : base;
     const data: ExportData = { ...read, archiveSv: manifest.sv };

@@ -45,7 +45,7 @@ const VOLUMES: Readonly<Record<TrainingTable, number>> = {
 
 const pad = (n: number, w: number): string => String(n).padStart(w, '0');
 const uuid = (table: number, i: number): string => `${pad(table, 8)}-0000-4000-8000-${pad(i, 12)}`;
-const dayOf = (i: number): string => new Date(Date.UTC(2025, 10, 1) + (i % DAYS) * 86_400_000).toISOString().slice(0, 10);
+const dayOf = (i: number): string => new Date(Date.UTC(2025, 10, 1) + (i % (2 * DAYS)) * 86_400_000).toISOString().slice(0, 10);
 
 /** Prescription tracée réaliste (forme de `Prescription`, moteur 2, quatre séries, configuration complète). */
 const PRESCRIPTION = JSON.stringify({
@@ -123,9 +123,10 @@ function rows(name: TrainingTable, count: number, tableIndex: number): TrainingR
   }));
 }
 
-function syntheticYear(): ExportData {
-  const weights: ExportWeight[] = Array.from({ length: DAYS }, (_, i) => ({ id: `weight|${dayOf(i)}|manual`, date: dayOf(i), kg: 82 + (i % 30) / 10, source: 'manual', timezone: 'Europe/Paris', healthUuid: null, measuredAt: `${dayOf(i)}T06:45:00.000Z` }));
-  const training = Object.fromEntries(TRAINING_EXPORT_TABLES.map((name, t) => [name, rows(name, VOLUMES[name], t + 1)]));
+/** `years` : 1 = 12 mois (volumes ci-dessus), 2 = 24 mois (mêmes volumes par jour, DATA-0311). */
+function synthetic(years: 1 | 2): ExportData {
+  const weights: ExportWeight[] = Array.from({ length: DAYS * years }, (_, i) => ({ id: `weight|${dayOf(i)}|manual`, date: dayOf(i), kg: 82 + (i % 30) / 10, source: 'manual', timezone: 'Europe/Paris', healthUuid: null, measuredAt: `${dayOf(i)}T06:45:00.000Z` }));
+  const training = Object.fromEntries(TRAINING_EXPORT_TABLES.map((name, t) => [name, rows(name, VOLUMES[name] * years, t + 1)]));
   return {
     profile: { id: 'profile|singleton', sex: 'male', birthYear: 1990, heightCm: 181, goal: null, experience: null, units: 'metric' },
     weights,
@@ -135,12 +136,12 @@ function syntheticYear(): ExportData {
 }
 
 const MIB = 1024 * 1024;
-const report = (label: string, bytes: number): void => {
-  process.stdout.write(`DATA-0305 C-136 ${label} 12 mois : ${String(bytes)} octets (${(bytes / MIB).toFixed(2)} Mio)\n`);
+const report = (label: string, bytes: number, months = 12): void => {
+  process.stdout.write(`DATA-0305 C-136 ${label} ${String(months)} mois : ${String(bytes)} octets (${(bytes / MIB).toFixed(2)} Mio)\n`);
 };
 
 describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => {
-  const data = syntheticYear();
+  const data = synthetic(1);
 
   it('chaque table exportée a un volume annoncé (aucune table oubliée de la mesure)', () => {
     expect(Object.keys(VOLUMES).sort()).toEqual([...TRAINING_EXPORT_TABLES].sort());
@@ -160,5 +161,27 @@ describe('DATA-0305 C-136 : export d’une base synthétique de 12 mois', () => 
     report('export complet', built.bytes.length);
     expect(exportFitsImportLimit(built.bytes.length)).toBe(true);
     expect(readZip(built.bytes, IMPORT_ZIP_LIMITS).length).toBeGreaterThan(3);
+  });
+});
+
+/**
+ * DATA-0311 (C-136, Q-50 C, D-913) : mêmes volumes par jour sur 24 mois. L'export complet doit rester sous le plafond de lecture de 24 Mio après la
+ * compaction (configuration du moteur écrite une fois) ; sinon le plafond ne se relève PAS ici : le chiffre mesuré va à la fiche DATA-0311 et un
+ * ADR décide (48 Mio, import mesuré sur l'iPhone).
+ */
+describe('DATA-0311 C-136 : export d’une base synthétique de 24 mois', () => {
+  const data = synthetic(2);
+
+  it('export complet : sous le plafond de 24 Mio, relu par les limites de l’import', async () => {
+    const built = await buildFullExport(data, { date: '2026-10-31T20:00:00.000Z', sv: EXPORT_SV, appVersion: '0.31.2' });
+    report('export complet', built.bytes.length, 24);
+    expect(exportFitsImportLimit(built.bytes.length)).toBe(true);
+    expect(readZip(built.bytes, IMPORT_ZIP_LIMITS).length).toBeGreaterThan(3);
+  });
+
+  it('export habituel : mesuré et rapporté', async () => {
+    const built = await buildExportArchive(data, { date: '2026-10-31T20:00:00.000Z', sv: EXPORT_SV });
+    report('export habituel', built.bytes.length, 24);
+    expect(built.bytes.length).toBeGreaterThan(0);
   });
 });
