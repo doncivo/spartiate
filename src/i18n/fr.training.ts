@@ -526,7 +526,7 @@ export const trainingFr = {
   sheetTrend: '8 semaines',
   sheetTrendChart: 'Évolution du 1RM estimé sur 8 semaines',
   /** SEANCE-0307 (§ 14.2 a) : nom de l'image du graphique, repères des axes et en-têtes du tableau des valeurs (alternative accessible). */
-  sheetTrendChartLabel: '1RM estimé, {n} séances : de {first} ({firstDate}) à {last} ({lastDate}).',
+  sheetTrendChartLabel: '1RM estimé (nombre de séances : {n}) : de {first} ({firstDate}) à {last} ({lastDate}).',
   sheetTrendKg: '{n} kg',
   sheetTrendColSession: 'Séance',
   sheetTrendColValue: '1RM estimé',

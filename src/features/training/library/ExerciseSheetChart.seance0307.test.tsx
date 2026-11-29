@@ -61,7 +61,7 @@ describe('§ 14.2 a : graphique de la fiche, axes et alternative accessible', ()
     fireEvent.change(await screen.findByLabelText('Rechercher un exercice'), { target: { value: BENCH } });
     fireEvent.click(screen.getAllByRole('button', { name: BENCH })[0] as HTMLElement);
     const sheet = await screen.findByRole('article', { name: BENCH });
-    const chart = await within(sheet).findByRole('img', { name: /^1RM estimé, 3 séances : de \d+ kg \(.+\) à \d+ kg \(.+\)\.$/ });
+    const chart = await within(sheet).findByRole('img', { name: /^1RM estimé \(nombre de séances : 3\) : de \d+ kg \(.+\) à \d+ kg \(.+\)\.$/ });
     expect(chart).not.toHaveAttribute('aria-hidden');
     // Axe des charges : deux repères en kg ; axe du temps : première et dernière séance.
     const yTicks = [...chart.querySelectorAll('.ct-sheet__axis--y text')].map((t) => t.textContent);
