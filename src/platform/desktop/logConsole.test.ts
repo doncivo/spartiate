@@ -31,6 +31,6 @@ describe('logDesktopFailure : copie console assainie', () => {
     logDesktopFailure('signing', 'signing-status-unreadable');
     logDesktopFailure('signing', new Error('profile-unreadable : 82,4 kg dans C:/Users/Prenom/x'));
     logDesktopFailure('signing', new Error('Le chemin C:/Users/Prenom est illisible'));
-    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(['[desktop:signing] signing-status-unreadable', '[desktop:signing] profile-unreadable', '[desktop:signing] unknown']);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(['[desktop:signing] signing-status-unreadable', '[desktop:signing] profile-unreadable', '[desktop:signing] error']);
   });
 });

@@ -18,16 +18,21 @@ const ready = new Promise<LogJournal>((resolve) => {
 });
 
 /**
- * C-162 : la console ne reçoit jamais le message brut (chemin, valeur corporelle, jeton), seulement un code d'erreur de forme sûre (`error.code`,
- * sinon `error.name`, sinon `unknown`). Le détail assaini va au journal persistant (`codeAndDetailOf`, chargé avec lui) ; ce petit contrôle reste ici
+ * C-162 : la console ne reçoit jamais le message brut (chemin, valeur corporelle, jeton), seulement un code d'erreur de forme sûre (`error.code`, sinon premier mot du message ou du texte s'il a la forme d'un code, sinon `error.name`, sinon `unknown`). Le détail assaini va au journal persistant (`codeAndDetailOf`, chargé avec lui) ; ce petit contrôle reste ici
  * pour que `sanitize.ts` n'entre pas dans le bundle de départ.
  */
 const SAFE_CODE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/;
+/** Forme d'un code porté par un message : minuscules, chiffres, tirets, points, deux-points ; jamais 4 chiffres de suite ni une suite hexadécimale. */
+const MESSAGE_CODE = /^[a-z][a-z0-9._:-]{0,63}$/;
+const isSafe = (value: string): boolean => !/[0-9]{4,}|[0-9a-f]{16,}/i.test(value);
 function consoleCode(error: unknown): string {
-  const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; name?: unknown }) : null;
-  const value = typeof candidate?.code === 'string' ? candidate.code : candidate?.name;
-  if (typeof value === 'string' && SAFE_CODE.test(value) && !/[0-9]{4,}|[0-9a-f]{16,}/i.test(value)) return value;
-  return 'unknown';
+  const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; name?: unknown; message?: unknown }) : null;
+  if (typeof candidate?.code === 'string') return SAFE_CODE.test(candidate.code) && isSafe(candidate.code) ? candidate.code : 'unknown';
+  const text = (typeof error === 'string' ? error : typeof candidate?.message === 'string' ? candidate.message : '').trim();
+  const first = text.split(/\s/, 1)[0] ?? '';
+  if (MESSAGE_CODE.test(first) && isSafe(first)) return first;
+  const name = typeof candidate?.name === 'string' ? candidate.name.toLowerCase() : '';
+  return MESSAGE_CODE.test(name) && isSafe(name) ? name : 'unknown';
 }
 
 export function logDesktopFailure(scope: string, error: unknown): void {
