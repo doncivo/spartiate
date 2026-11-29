@@ -42,3 +42,9 @@ Non-régression (deux bases, conflit, instantané, reset, oubli, reprise) : aucu
 ## Passe code-reviewer
 
 CHANGEMENTS DEMANDÉS puis corrigés : trois exceptions devenues inutiles retirées de `scripts/release/hardcodedColors.test.ts` (CI rouge, run 46287810560) ; SHA de cette fiche remplacés par ceux de la branche après rebase. Vérifié sans défaut : anciennes sauvegardes listées sans `tasks` (`backup_c150`), textes retirés sans lecteur, `immutable=1` seulement sans `-wal`, `-shm`, `-journal`, jetons `--ct-pair-*` fixes dans les deux thèmes (contraste du QR 21:1), bundle inchangé. Suggestion laissée à Ali (D-976) : un échec de fsync du dossier n'est écrit qu'au journal technique ; la copie reste complète.
+
+## Relecture sync-icloud (D-26)
+
+APPROUVÉ : `IOS_SYNC_COMMANDS` et `is_cloud_attributes` sans usage (la liste qui fait foi reste `capabilities/sync-ios.json`) ; fonctions passées `pub` pures, hors commandes Tauri ; 4 tests déplacés dans `tests/desktop/sync_io_events.rs`, enfin exécutés ; effacement de l'emplacement secret de l'appairage sans copie restante ; `immutable=1` sûr (sauvegarde écrite par `VACUUM INTO` puis renommée, jamais modifiée sur place). Remarques laissées : `sync-dead-code.mjs` compte aussi les mots des commentaires ; une exception de `qrPath` (useMemo) n'efface pas l'emplacement ; commentaire de `IosPairingScreen.css:1` à reprendre.
+
+Avenant 41 (BL-189 trou 1), avis de principe favorable, trois réserves à lever avant le code : (1) marquer les entrées en file au crochet `unbaseOlderInventoryOnUpgrade` (dans `sync_meta`) plutôt que comparer le hlc à `applied_at` (un hlc peut avancer d'une heure) ; garder D-816 en filet ; (2) prouver que la migration 25 ne réécrit pas `inventory` (la valeur est lue à la publication) ; (3) changement de sens de `sv` (schéma de l'écriture) : décision de l'architecte, avec les tests rouges listés dans l'avenant.
