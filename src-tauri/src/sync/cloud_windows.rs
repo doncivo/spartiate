@@ -19,9 +19,6 @@ use windows::Win32::Storage::CloudFilters::{
     CF_PIN_STATE_PINNED, CF_SET_PIN_FLAG_NONE, CF_SYNC_ROOT_INFO_PROVIDER,
     CF_SYNC_ROOT_PROVIDER_INFO,
 };
-use windows::Win32::Storage::FileSystem::{
-    FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
-};
 
 use super::files::FsError;
 
@@ -50,15 +47,6 @@ pub fn expose_placeholders() {
             super::log::event("placeholder-mode-failed", &previous.to_string());
         }
     });
-}
-
-/// Un attribut indique-t-il un fichier dont les données ne sont pas sur le disque ?
-pub fn is_cloud_attributes(attributes: u32) -> bool {
-    attributes
-        & (FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
-            | FILE_ATTRIBUTE_RECALL_ON_OPEN.0
-            | FILE_ATTRIBUTE_OFFLINE.0)
-        != 0
 }
 
 /// Code d'erreur Win32 (dans un HRESULT `0x8007xxxx`, un NTSTATUS cloud `0xC000CFxx` ou brut) vers l'erreur de fichier.
@@ -182,75 +170,4 @@ pub fn sync_root_provider(path: &Path) -> Option<String> {
 /// Le fournisseur est-il iCloud ?
 pub fn is_icloud_provider(name: &str) -> bool {
     name.to_lowercase().contains("icloud")
-}
-
-#[cfg(test)]
-mod io_event_tests {
-    use super::{io_error, win_io};
-    use crate::sync::files::FsError;
-    use crate::sync::log;
-    use std::sync::Mutex;
-
-    /// La capture reçoit les événements de tous les fils : les tests de ce module s'exécutent l'un après l'autre.
-    static SERIE: Mutex<()> = Mutex::new(());
-
-    /// 0.2.5 : une erreur d'E/S ordinaire (lecture, écriture, `sync_all`, fichier verrouillé par iCloud) n'est plus muette : elle porte
-    /// un événement fixe selon sa cause, comme les statuts NT (0.2.4).
-    #[test]
-    fn io_error_signale_la_cause() {
-        let _serie = SERIE.lock().unwrap_or_else(|e| e.into_inner());
-        let capture = log::capture();
-        assert_eq!(
-            io_error(&std::io::Error::from_raw_os_error(32)),
-            FsError::Io
-        );
-        assert_eq!(io_error(&std::io::Error::from_raw_os_error(5)), FsError::Io);
-        let lines = capture.lines();
-        assert!(
-            lines
-                .iter()
-                .any(|l| l.starts_with("sync:io-sharing-violation")),
-            "{lines:?}"
-        );
-        assert!(
-            lines.iter().any(|l| l.starts_with("sync:io-access-denied")),
-            "{lines:?}"
-        );
-    }
-
-    /// Les erreurs `windows::core::Error` converties en `Io` (informations de fichier, suppression) portent aussi leur cause.
-    #[test]
-    fn win_io_signale_la_cause() {
-        let _serie = SERIE.lock().unwrap_or_else(|e| e.into_inner());
-        let capture = log::capture();
-        let locked =
-            windows::core::Error::from_hresult(windows::core::HRESULT(0x8007_0020_u32 as i32));
-        assert_eq!(win_io(&locked), FsError::Io);
-        let other =
-            windows::core::Error::from_hresult(windows::core::HRESULT(0x8000_4005_u32 as i32));
-        assert_eq!(win_io(&other), FsError::Io);
-        let lines = capture.lines();
-        assert!(
-            lines
-                .iter()
-                .any(|l| l.starts_with("sync:io-sharing-violation")),
-            "{lines:?}"
-        );
-        assert!(
-            lines.iter().any(|l| l.starts_with("sync:io-other")),
-            "{lines:?}"
-        );
-    }
-
-    /// Une erreur cloud reconnue garde sa catégorie, sans événement d'E/S.
-    #[test]
-    fn erreur_cloud_inchangee() {
-        let _serie = SERIE.lock().unwrap_or_else(|e| e.into_inner());
-        let capture = log::capture();
-        assert_eq!(
-            io_error(&std::io::Error::from_raw_os_error(121)),
-            FsError::CloudPending
-        );
-        assert!(!capture.lines().iter().any(|l| l.starts_with("sync:io-")));
-    }
 }

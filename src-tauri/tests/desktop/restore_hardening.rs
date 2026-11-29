@@ -621,7 +621,10 @@ fn p04_the_listing_does_not_count_tasks_through_a_view() {
     let entries = list_backups_in(&backups).unwrap();
     assert_eq!(entries.len(), 1);
     // C-150 : la liste ne lit plus `task` ; la vue n'est jamais exécutée.
-    assert!(serde_json::to_value(&entries[0]).unwrap().get("tasks").is_none());
+    assert!(serde_json::to_value(&entries[0])
+        .unwrap()
+        .get("tasks")
+        .is_none());
     assert_eq!(entries[0].schema_version, Some(3));
 }
 

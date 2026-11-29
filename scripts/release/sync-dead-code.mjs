@@ -1,3 +1,4 @@
+/* global console, process, URL */
 // DATA-0311b (C-148) : relevé déterministe du code sans appelant dans src-tauri/src/sync/**. Chaque fn, const, static, struct, enum, type
 // ou trait défini là est cherché par mot entier dans src-tauri/src et src-tauri/tests (hors de sa propre définition) ; un nom sans aucune
 // autre occurrence n'a pas d'appelant. Les `#[allow(dead_code)]` et `#[allow(unused…)]` (qui masquent le relevé du compilateur) et les modules `#[cfg(test)]` de la bibliothèque sont aussi relevés : `test = false` (Cargo.toml) fait

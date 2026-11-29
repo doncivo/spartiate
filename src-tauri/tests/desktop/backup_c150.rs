@@ -3,7 +3,9 @@
 //! (D-977).
 
 use rusqlite::Connection;
-use spartiate_lib::backup::{check_backup_file, list_backups_in, sync_dir, APP_SCHEMA_VERSION, BACKUP_DIR};
+use spartiate_lib::backup::{
+    check_backup_file, list_backups_in, sync_dir, APP_SCHEMA_VERSION, BACKUP_DIR,
+};
 use std::fs;
 use std::path::Path;
 
@@ -14,8 +16,10 @@ fn scratch() -> tempfile::TempDir {
 /// Sauvegarde au schéma courant ; `old_task` ajoute la table `task` de l’ancien projet (la liste doit l’ignorer).
 fn make_backup(path: &Path, old_task: bool) {
     let conn = Connection::open(path).unwrap();
-    conn.query_row("PRAGMA journal_mode = DELETE", [], |r| r.get::<_, String>(0))
-        .unwrap();
+    conn.query_row("PRAGMA journal_mode = DELETE", [], |r| {
+        r.get::<_, String>(0)
+    })
+    .unwrap();
     conn.execute_batch(&format!(
         "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);
          INSERT INTO schema_migrations (version) VALUES ({APP_SCHEMA_VERSION});"
@@ -71,7 +75,10 @@ fn c150_checking_a_wal_header_backup_leaves_no_journal_and_no_byte_changed() {
         let _ = fs::remove_file(format!("{}{suffix}", path.display()));
     }
     let before = fs::read(&path).unwrap();
-    assert_eq!(check_backup_file(&path, APP_SCHEMA_VERSION).unwrap(), APP_SCHEMA_VERSION);
+    assert_eq!(
+        check_backup_file(&path, APP_SCHEMA_VERSION).unwrap(),
+        APP_SCHEMA_VERSION
+    );
     assert_eq!(fs::read(&path).unwrap(), before);
     assert!(journals(&backups).is_empty(), "{:?}", journals(&backups));
 }
