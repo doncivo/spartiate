@@ -48,7 +48,18 @@ export const CONSOLE_CODES = [
   'updater-last-check', 'updater-restore', 'v', 'window-title', 'écritures',
 ] as const;
 export type ConsoleCode = (typeof CONSOLE_CODES)[number];
+/**
+ * Codes porteurs de compteur (relecture SHELL-0311) : seuls ces codes (mot suivi d'interpolations chez les appelants, ou clé d'objet JSON) ouvrent
+ * la porte à un nombre, au plus `arité` nombres, séparés par une seule espace (ou `":` pour une clé JSON), sans chaînage. Un mot de liaison, un
+ * autre code ou un nom d'erreur ne l'ouvre jamais. Relevé par `scripts/cleanup/consoleCodes.mjs --write`.
+ */
+export const CONSOLE_COUNTED: Readonly<Record<string, number>> = {
+  'app-downgraded': 2, 'app-updated': 2, 'carry-banner-failed': 1, 'dedup-failures-unreadable': 1, 'migration': 1, 'older-inventory-unbased': 1,
+  'recovery-set-aside-rejected': 1, 'restore-failed': 1, 'restore-marker-failed': 1, 'restore-marker-retry-failed': 1, 'rows': 1, 'schema-newer': 2,
+  'step': 1, 'update-restore-failed': 1, 'update-restore-restart-failed': 1,
+};
 const DECLARED: ReadonlySet<string> = new Set<string>(CONSOLE_CODES);
+const NUMBER_SEPARATORS: readonly string[] = [' ', '":'];
 const MASK = '[masqué]';
 const CONSOLE_MAX = 200;
 const WORD = /[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu;
@@ -59,12 +70,21 @@ function consoleLine(error: unknown): string {
   const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; message?: unknown }) : null;
   const message = error instanceof Error ? error.message : typeof candidate?.message === 'string' ? candidate.message : String(error);
   const code = typeof candidate?.code === 'string' && DECLARED.has(candidate.code) ? `${candidate.code} ` : '';
-  let afterDeclared = false;
-  const masked = message.replace(WORD, (word) => {
-    const keep = DECLARED.has(word) || ERROR_NAME.test(word);
-    const count = !keep && afterDeclared && COUNTER.test(word);
-    afterDeclared = keep || count;
-    return keep || count ? word : MASK;
+  let remaining = 0;
+  let previousEnd = -1;
+  const masked = message.replace(WORD, (word, offset: number) => {
+    let out = MASK;
+    if (DECLARED.has(word) || ERROR_NAME.test(word)) {
+      out = word;
+      remaining = DECLARED.has(word) ? (CONSOLE_COUNTED[word] ?? 0) : 0;
+    } else if (remaining > 0 && COUNTER.test(word) && NUMBER_SEPARATORS.includes(message.slice(previousEnd, offset))) {
+      out = word;
+      remaining -= 1;
+    } else {
+      remaining = 0;
+    }
+    previousEnd = offset + word.length;
+    return out;
   });
   return `${code}${masked.length > CONSOLE_MAX ? `${masked.slice(0, CONSOLE_MAX)}…` : masked}`;
 }

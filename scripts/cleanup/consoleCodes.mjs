@@ -70,6 +70,39 @@ export function declaredWords() {
   return [...words].sort();
 }
 
+/** Codes porteurs de compteur : mot statique suivi directement d'interpolations (`migration ${n}`, `schema-newer ${a} ${b}`) ; arité = nombre d'interpolations. Clés d'objet JSON : arité 1. */
+export function countedCodes() {
+  const counted = new Map();
+  for (const file of journalFiles()) {
+    for (const body of callBodies(readFileSync(file, 'utf8'))) {
+      for (const m of body.matchAll(/([a-z][a-z0-9.-]*)((?:[ ]\$\{[^}]*\})+)/g)) {
+        if (/\d{4}/.test(m[1])) continue;
+        counted.set(m[1], Math.max(counted.get(m[1]) ?? 0, (m[2].match(/\$\{/g) ?? []).length));
+      }
+      for (const key of body.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*[:,}]/g)) counted.set(key[1], Math.max(counted.get(key[1]) ?? 0, 1));
+    }
+  }
+  // Ni lettre isolée ni mot générique (`k`, `v`, `message`, `code`…) : ils ne portent pas un compteur, ils nomment une valeur quelconque.
+  const GENERIC = new Set(['message', 'code', 'error', 'event', 'reason', 'name', 'shown']);
+  return new Map([...counted].filter(([code]) => code.length >= 3 && !GENERIC.has(code)).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/** Table mise en forme `'code': arité,`, 150 signes par ligne au plus. */
+export function formatCounted(counted) {
+  const lines = [];
+  let line = '  ';
+  for (const [code, arity] of counted) {
+    const item = `'${code}': ${String(arity)}, `;
+    if ((line + item).length > 150) {
+      lines.push(line.trimEnd());
+      line = '  ';
+    }
+    line += item;
+  }
+  lines.push(line.trimEnd());
+  return lines.join('\n');
+}
+
 /** Liste mise en forme, 150 signes par ligne au plus. */
 export function formatList(words) {
   const lines = [];
@@ -93,6 +126,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const file = join(ROOT, 'src', 'platform', 'desktop', 'log.ts');
     const text = readFileSync(file, 'utf8');
     const next = text.replace(/(export const CONSOLE_CODES = \[\n)[\s\S]*?(\n\] as const;)/, (_all, open, close) => open + formatList(words) + close);
-    writeFileSync(file, next);
+    const withCounted = next.replace(/(export const CONSOLE_COUNTED: Readonly<Record<string, number>> = \{\n)[\s\S]*?(\n\};)/, (_all, open, close) => open + formatCounted(countedCodes()) + close);
+    writeFileSync(file, withCounted);
   } else console.log(words.join('\n'));
 }
