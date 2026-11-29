@@ -78,3 +78,13 @@ Origine : docs/plan-fait-en-partie.md (« Plan du 29/11 », SHELL-B, lignes C-16
 - Preuve iOS (Speech retiré, `app_settings.rs`, Swift) : `build-ios.yml` de fin de lot, puis constat d'Ali du bouton « Ouvrir les réglages » (refus de caméra) ; aucun `CONFIRMED` (D-36).
 - Preuve CI des specs BL-136 et de la suite complète ; BL-136, C-141, § 22 a et C-176 restent « fait en partie » au registre pour ces raisons.
 - Hors de cette passe : C-085 (`tProgression` typé) et C-084 (séparateur de milliers), prévus à la suite du lot.
+
+## Passe code-reviewer (relecture indépendante)
+
+| Défaut | Correctif | Rouge | Vert |
+|---|---|---|---|
+| C-162 : les mots de liaison de `CONSOLE_CODES` (le, au, pour, des, une, k, v) ouvraient la porte aux nombres et la porte se chaînait : « pour 82,5 kg », « le 29.11.26 », « au 12:30 », « nutrition 82 75 60 », « step 3 88 bpm » (FC), « InvalidWeightError 82 » passaient | `CONSOLE_COUNTED` : sous-liste fermée de codes porteurs de compteur relevée par script, un nombre au plus par unité d'arité, séparé par une espace simple, sans chaînage ; un nom d'erreur n'ouvre jamais ; mots génériques et lettres isolées exclus ; six cas ajoutés à `logConsole.test.ts` | 7cdfc407 | 28503be8, 66139b47 (repli « ? » d'un compteur absent, `firstLaunch`) |
+| BL-136 : aucune attente du sous-écran chargé à la demande avant la mesure ; zone centrale absente = mesure à vide ; pas de disposition PC ; Journaux annoncé mais non couvert sur iPhone | titre de niveau 1 attendu avant `overflow()`, `.ct-app-shell__main` exigé (NaN sinon), `data-layout="pc"`, Journaux ajouté sur iPhone | sans objet (e2e, CI) | voir `git log` (specs BL-136) |
+| BL-145 : une fixture pouvait ré-exporter `db/drivers` ou `platform/tauri` sans être vue | liste exacte des fixtures autorisées (kit seul) dans `testLayers.test.ts`, vérifiée dans les deux sens | 67b31427 | 4681faba |
+
+Contrôles : `logConsole`, `tests/unit/update`, `carryReportBanner`, `desktop.test`, `testLayers`, ESLint et `tsc --noEmit` verts ; e2e non lancés (CI).
