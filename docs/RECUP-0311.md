@@ -1,0 +1,54 @@
+# RECUP-0311 — rythme partagé et recalcul unique de la récupération (lot RECUP-NUTRI-B, 0.31.2)
+
+Budget M + S (≈ 200 k ; nutrition, data-model, recovery ; relecture sync-icloud à faire par un autre agent). Décisions d'Ali du 29/11 : CP-7 B (D-951),
+CP-16 B (D-960), plan D-965. Décisions lues : D-691 (rythme local), D-345 (valeurs de baseline écartées, proposition de relever la version), D-133
+(recalcul de règle). Proposées : D-966 à D-969 (choix prudents). Chapitres : 15 (nutrition adaptative), 16.3 et 16.4 (baseline, « l'iPhone écrit, le PC
+lit »), 9.1 (synchro). Migration 0026 (schéma 26). Branche RECUP-0311 depuis `origin/main` `0a00db7a`. Aucune ligne du registre pour CP-7 et CP-16.
+
+## Passes
+
+- **product-owner** — Périmètre : CP-7 (rythme de perte ou de prise partagé par la synchro : colonne publiée, migration, catalogue, republication,
+  reprise du rythme local, Stratégie et accueil), CP-16 (recalcul unique des 30 derniers jours de récupération). Hors périmètre : `src/sync/**`
+  (aucun fichier touché), écran de Stratégie (inchangé pour Ali), export des données (le rythme n'y était pas), formules du moteur. Critères :
+  1. Given un profil « perte » et un rythme réglé à 0,4 sur le PC, When la synchro passe, Then l'iPhone reçoit 0,4 et les deux appareils calculent la
+     même cible (`loadNutritionSnapshot().goal`), sans conflit ; un réglage de l'iPhone revient de la même façon.
+  2. Given une base au schéma 25, When la migration 0026 passe, Then le profil est intact, `goal_rate_kg` est nul, rien n'est mis en file ; la colonne
+     refuse 0, un négatif et plus de 1 ; aucune valeur par défaut SQL.
+  3. Given le PC à 0,3 et l'iPhone à 0,5 (rythmes locaux, même sorte), When les deux appareils sont mis à jour avant toute synchro, Then ils
+     convergent vers la dernière écriture par hlc (0,5). Given un appareil synchronisé d'abord, When l'autre est mis à jour, Then la valeur déjà
+     synchronisée l'emporte et la locale est abandonnée. Given un rythme local d'une autre sorte que le profil, Then il n'est pas repris.
+  4. Given un profil sans rythme, Then le calcul prend 0,25 ; Given l'objectif du profil qui change, Then le rythme de l'ancienne sorte est effacé.
+  5. Given un appareil resté au schéma 25, Then il garde le rythme dans `sync_unknown` et le reprend à sa mise à jour.
+  6. Given les 30 derniers jours calculés avec une ancienne règle (marqueur 3), When l'app est mise à jour, Then ils sont recalculés une fois avec la
+     règle des valeurs écartées (marqueur 4) ; une coupure rejoue le recalcul ; un second passage n'écrit rien ; aucune autre date, aucune saisie
+     n'est touchée ; le PC ne recalcule pas ce qu'il reçoit.
+- **nutrition (agent du module), avec data-model** — Migration `0026_profile_goal_rate.ts` (colonne `goal_rate_kg REAL CHECK (NULL ou ]0, 1]`, déclencheur
+  propre `sync_profile_goal_rate_au`, modèle de la 0025) ; domaine : `Profile.goalRateKg`, validation, `effectiveGoal(…, rythme du profil)` ; dépôt :
+  le rythme suit l'objectif ; `src/features/nutrition/goalRate.ts` (`adoptLocalGoalRate`, appelée par `loadNutritionSnapshot`) ; Stratégie et accueil
+  écrivent le rythme au profil ; clé locale `nutrition.goalRateShared` ; libellé de conflit « rythme de l'objectif » ; banc de synchro `v25` ;
+  Rust : version de schéma 26, déclencheur de référence (120), fixture régénérée par son script ; `SLEEP_RULES_VERSION` 4. **Fichiers de synchro
+  touchés (sync-icloud relira)** : `src/domain/sync/syncTables.ts` (colonne `goal_rate_kg` du profil), `src/domain/sync/schemaRepublish.ts` (ligne
+  26 : `profile`) ; tests : `tests/sim/syncDevice.ts` (banc `v25`), `tests/unit/sync/recup0311/goalRateSync.test.ts`. Aucun fichier de `src/sync/**`.
+  Fichiers hors périmètre habituel, mécaniques d'une migration : `src-tauri/src/backup.rs`, `src-tauri/src/backup_triggers.rs`,
+  `src-tauri/tests/desktop/restore_hardening.rs`, `training_schema.rs`, `src-tauri/tests/fixtures/spartiate-migrations.json` (Rust non lancé : CI).
+- **qa-test** — SHA : rouge CP-7 `40879c08`, vert CP-7 `4e2d9ace`, rouge CP-16 `e84ea1ef`, vert CP-16 `146aab13`.
+  Rouge CP-7 : suites absentes (module `0026_profile_goal_rate` et `goalRate` introuvables ; colonne et champ inconnus). Rouge CP-16 : `service.test.ts` 3 tests rouges sur 59 (version attendue 4, « 30 jours recalculés une fois », « coupure rejouée »), les 4 autres tests du bloc (règle des valeurs écartées déjà appliquée, aucune autre date, idempotence, PC) verts d'emblée : ils gardent le comportement existant. Rouge CP-7 : jamais lancé tel quel (modules importés absents : échec de chargement par construction).
+  Vert, sans couverture, `--maxWorkers=1` : `tsc --noEmit` 0 erreur ; `npm run lint` 0 ; migrations + `migrator` + `prudentReview` + `backupMigrationsFixture` + `identity` 34 fichiers, 294 tests (1 ignoré, 1 attente de version de `identity.test.ts` passée à 26) ; `tests/unit/sync/recup0311`, `equip0302`, `i0`, `src/domain/{nutrition,sync,exportImport}`, `src/features/{nutrition,onboarding}`, `src/platform/backup`, `src/i18n`, `BodyScreen` : 189 fichiers, 1 912 tests, 2 échecs corrigés (`effectiveGoal.test.ts`, test réécrit ; `NutritionScreen` PROG-01, délai sous charge, vert seul puis dans son fichier : 98 tests verts avec `service.test.ts`) ; `service.test.ts` 59 verts ; `npm run test:bundle` 212 verts sur 213, plafond inchangé, seul échec attendu « `pdf.min.mjs` absent du manifeste » (jonction, passe en CI). Rust non lancé (règle du poste) : version, déclencheurs de référence (120), fixture régénérée par son script, à confirmer par la CI. Aucun e2e.
+  Tests réécrits dans le commit vert, dits : `Strategy0299.test.tsx` (le rythme est au profil, plus dans `nutrition.prefs`, D-691 remplacé par D-966),
+  `service.test.ts` (version 3 → 4, annoncé par D-345), attentes de version 26 et de 72 déclencheurs (`0004`, `0009`, `0012`, `triggers.test`,
+  `0025`, `equipmentVest.test`). Aucun test désactivé ni allongé.
+- **code-reviewer** (passe à froid sur le diff, `git diff origin/main`) — approuvé, avec une réserve consignée : la relecture de `sync-icloud` reste à faire (périmètre ci-dessus). Points relus : (1) la reprise ne s'exécute qu'avec un objectif de perte ou de prise au profil et ne touche jamais `nutrition.prefs` ; (2) le dépôt efface le rythme au changement d'objectif, sauf rythme donné avec lui ; (3) un échec d'écriture en Stratégie rend la valeur gardée (C-104) ; (4) aucun texte en dur ajouté (le libellé de conflit est dans `fr.syncField.ts`) ; (5) CHANGELOG : ligne CP-16 présente.
+
+## Choix et limites (D-966 à D-969)
+
+- Stockage : `profile.goal_rate_kg` (D-966). Conflit à la reprise : valeur déjà au profil l'emporte, sinon dernière écriture par hlc (D-967).
+- Limite : changement d'objectif sur un appareil pendant que l'autre règle l'ancien rythme avant synchro : rythme valide mais éventuellement de
+  l'ancienne sorte ; visible dans Stratégie.
+- Le rythme n'est pas dans l'export (il ne l'était pas) ; une restauration depuis archive le remet au défaut 0,25 (modifiable).
+- Les deux appareils doivent être mis à jour le même jour : un appareil au schéma 25 suit 0,25 jusque-là (D-968).
+
+## Constat d'Ali proposé (à ajouter par toi dans `docs/constats-ali.md`, section 0.31.2)
+
+- Après la mise à jour du PC et de l'iPhone : « Stratégie › Rythme affiche la même valeur sur les deux appareils ; changer le rythme sur l'un le
+  change sur l'autre après la synchro. » ; « Récupération : les scores des 30 derniers jours peuvent avoir changé une fois (valeurs de baseline
+  écartées) ; ensuite plus rien ne bouge. »
