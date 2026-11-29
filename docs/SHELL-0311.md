@@ -88,3 +88,7 @@ Origine : docs/plan-fait-en-partie.md (« Plan du 29/11 », SHELL-B, lignes C-16
 | BL-145 : une fixture pouvait ré-exporter `db/drivers` ou `platform/tauri` sans être vue | liste exacte des fixtures autorisées (kit seul) dans `testLayers.test.ts`, vérifiée dans les deux sens | 67b31427 | 4681faba |
 
 Contrôles : `logConsole`, `tests/unit/update`, `carryReportBanner`, `desktop.test`, `testLayers`, ESLint et `tsc --noEmit` verts ; e2e non lancés (CI).
+
+### Relecture 2 (code-reviewer : APPROUVÉ, une suggestion appliquée)
+
+C-162 : « rows 82,5 » gardait la partie entière (`rows 82,[masqué]`). Un compteur suivi de « , », « . » ou « : » puis d'un chiffre est maintenant masqué en entier (`FRACTION_AFTER`, src/platform/desktop/log.ts) : rouge 705d7bd1, vert au commit suivant ; `logConsole.test.ts` et `tests/unit/update` 41/41. Suggestions laissées : `exact: true` sur les titres de BL-136, balayage des aides hors `tests/fixtures` et `tests/setup` dans testLayers.

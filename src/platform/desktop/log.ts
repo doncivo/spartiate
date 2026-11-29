@@ -65,6 +65,8 @@ const CONSOLE_MAX = 200;
 const WORD = /[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu;
 const COUNTER = /^\d{1,3}$|^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 const ERROR_NAME = /^(?:Error|[A-Z][A-Za-z]{0,40}Error)$/;
+/** Un compteur suivi de « , », « . » ou « : » puis d'un chiffre est une valeur (82,5 ; 12:30) : masqué en entier. */
+const FRACTION_AFTER = /^[.,:]\d/;
 
 function consoleLine(error: unknown): string {
   const candidate = typeof error === 'object' && error !== null ? (error as { code?: unknown; message?: unknown }) : null;
@@ -77,7 +79,7 @@ function consoleLine(error: unknown): string {
     if (DECLARED.has(word) || ERROR_NAME.test(word)) {
       out = word;
       remaining = DECLARED.has(word) ? (CONSOLE_COUNTED[word] ?? 0) : 0;
-    } else if (remaining > 0 && COUNTER.test(word) && NUMBER_SEPARATORS.includes(message.slice(previousEnd, offset))) {
+    } else if (remaining > 0 && COUNTER.test(word) && NUMBER_SEPARATORS.includes(message.slice(previousEnd, offset)) && !FRACTION_AFTER.test(message.slice(offset + word.length))) {
       out = word;
       remaining -= 1;
     } else {
