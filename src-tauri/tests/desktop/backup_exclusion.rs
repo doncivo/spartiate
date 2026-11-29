@@ -289,10 +289,14 @@ fn fix_confid_qa_a_file_in_place_of_a_folder_is_refused_and_nothing_is_asked() {
 
 #[test]
 fn data_0311_webkit_dir_is_library_webkit_found_from_the_config_dir() {
-    let config = PathBuf::from("/var/mobile/Containers/Data/Application/ABC/Library/Application Support/fr.spartiate.app");
+    let config = PathBuf::from(
+        "/var/mobile/Containers/Data/Application/ABC/Library/Application Support/fr.spartiate.app",
+    );
     assert_eq!(
         webkit_dir(&config),
-        Some(PathBuf::from("/var/mobile/Containers/Data/Application/ABC/Library/WebKit"))
+        Some(PathBuf::from(
+            "/var/mobile/Containers/Data/Application/ABC/Library/WebKit"
+        ))
     );
     // Aucun dossier Library parmi les parents (PC, test) : rien à exclure, jamais un chemin deviné.
     assert_eq!(webkit_dir(&PathBuf::from("/tmp/config")), None);
@@ -310,10 +314,17 @@ fn data_0311_webkit_is_the_fourth_excluded_folder_after_the_journal_without_dupl
     );
     assert_eq!(list.len(), 4);
     assert_eq!(list[3], webkit);
-    assert_eq!(targets(Some(&webkit), None, Some(&webkit)).len(), 2, "webkit seul + backups, sans doublon");
+    assert_eq!(
+        targets(Some(&webkit), None, Some(&webkit)).len(),
+        2,
+        "webkit seul + backups, sans doublon"
+    );
     let fake = Fake::new(Ok(4));
     assert_eq!(apply(&list, &fake), Ok(4));
-    assert!(webkit.is_dir(), "dossier créé au besoin pour que l'indicateur existe avant WebKit");
+    assert!(
+        webkit.is_dir(),
+        "dossier créé au besoin pour que l'indicateur existe avant WebKit"
+    );
     assert_eq!(fake.seen.lock().unwrap().len(), 4);
     assert_eq!(apply(&list, &Fake::new(Ok(3))), Err("partial"));
 }
@@ -321,9 +332,17 @@ fn data_0311_webkit_is_the_fourth_excluded_folder_after_the_journal_without_dupl
 #[test]
 fn data_0311_launch_derives_the_webkit_folder_from_the_config_dir_and_excludes_it() {
     let source = include_str!("../../src/backup_exclusion.rs");
-    let launch = &source[source.find("pub fn exclude_on_launch(").expect("exclude_on_launch")..];
-    assert!(launch.contains("config_dir.and_then(webkit_dir)"), "{launch}");
-    assert!(launch.contains("targets(config_dir, journal_dir, webkit.as_deref())"), "{launch}");
+    let launch = &source[source
+        .find("pub fn exclude_on_launch(")
+        .expect("exclude_on_launch")..];
+    assert!(
+        launch.contains("config_dir.and_then(webkit_dir)"),
+        "{launch}"
+    );
+    assert!(
+        launch.contains("targets(config_dir, journal_dir, webkit.as_deref())"),
+        "{launch}"
+    );
     // Une exclusion de plus par appel : le plugin Swift en accepte jusqu'à huit.
     assert!(SWIFT.contains("private let maxExcludedFolders = 8"));
 }
