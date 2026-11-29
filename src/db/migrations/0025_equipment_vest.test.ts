@@ -49,7 +49,8 @@ describe('migration 0025 : equipment_vest (EQUIP-0302)', () => {
     expect(await db.select('SELECT id, name, kind, inventory, increments, hlc FROM equipment_profile')).toEqual(before);
     expect(await db.select('SELECT vest_kg FROM equipment_profile')).toEqual([{ vest_kg: null }]);
     expect(await db.select('SELECT 1 FROM sync_outbox')).toEqual([]);
-    expect(await db.select('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1')).toEqual([{ version: 25 }]);
+    // RECUP-0311 : la 0026 suit ; la 0025 est bien passée.
+    expect(await db.select('SELECT version FROM schema_migrations WHERE version = 25')).toEqual([{ version: 25 }]);
     await db.close();
   });
 

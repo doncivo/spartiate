@@ -2,6 +2,7 @@ import type { Profile } from '../../domain/bodyProfile';
 import { strengthDays } from './dayType';
 import { restTargetFromGap, type RestPlan } from '../../domain/nutrition/restDay';
 import { addDays } from '../../domain/localDate';
+import { adoptLocalGoalRate } from './goalRate';
 import {
   aggregateDays,
   computeTotals,
@@ -73,18 +74,18 @@ export interface NutritionSnapshot {
 
 export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate): Promise<NutritionSnapshot> {
   const from = addDays(today, -(SNAPSHOT_DAYS - 1));
-  const [entries, bodyWeights, profiles, targets, completeness] = await Promise.all([
+  const [entries, bodyWeights, targets, completeness] = await Promise.all([
     access.repos.mealEntries(),
     access.repos.bodyWeights(),
-    access.repos.profile(),
     access.repos.nutritionTargets(),
     access.repos.dayCompleteness(),
   ]);
   const settings = access.repos.settings;
+  // RECUP-0311 (D-951) : le rythme local est repris une fois dans le profil publié, avant tout calcul de la cible.
   const [records, weights, profile, decisions, effective, rawPrefs, declared] = await Promise.all([
     entries.listBetween(from, today),
     bodyWeights.listRecent(400),
-    profiles.get(),
+    adoptLocalGoalRate(access, today),
     targets.list(),
     targets.effective(today, today),
     settings.get('nutrition.prefs'),
@@ -106,7 +107,7 @@ export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate
   });
   // PROG-01 : les séances closes ne servent qu'avec une cible de repos (aucune lecture de plus sinon).
   const strength = decisions.some((d) => d.restPlan !== null && d.restPlan !== undefined) ? await strengthDays(access) : new Set<LocalDate>();
-  return { today, reference, days, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference) };
+  return { today, reference, days, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference) };
 }
 
 /** REPAS-029b : pas importés de `reference − 28` à `reference` (un total par jour, `startAt` = midi UTC) ; `null` si la lecture échoue (dit, jamais 0). */

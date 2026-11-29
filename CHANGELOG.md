@@ -2,6 +2,13 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.2 (en préparation)
+
+**Mets à jour le PC et l'iPhone le même jour.** Une migration : ta base passe au schéma 26 (une colonne ajoutée au profil, rien n'est effacé).
+
+- **Rythme de perte ou de prise partagé (CP-7 B, D-951, D-966 à D-968)** : le rythme (kg par semaine) est désormais une donnée du profil, synchronisée : une seule cible sur le PC et l'iPhone. L'écran « Stratégie » est inchangé. À la mise à jour, chaque appareil reprend son rythme local une fois ; si le PC et l'iPhone en avaient deux différents, la valeur déjà synchronisée l'emporte, sinon la dernière modifiée.
+- **Récupération (CP-16 B, D-960, D-969)** : les 30 derniers jours sont recalculés une fois avec la règle actuelle des valeurs écartées ; des scores passés peuvent changer.
+
 ## 0.31.1
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.

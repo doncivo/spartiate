@@ -164,7 +164,7 @@ describe('service d’import des fichiers Raccourcis (I5-01 points 1.3, 1.6)', (
     expect(diag).toHaveLength(1);
     expect(Object.keys(diag[0]?.counts ?? {}).sort()).toEqual(['excluded_no_asleep', 'excluded_short', 'ignored_episodes', 'nights_known', 'nights_long', 'nights_short', 'retained', 'rules_version']);
     // FIX-0172 : sur les 7 jours avant aujourd’hui, 6 nuits de 8 h retenues (longues) et une de 2 h 30 écartée ; aucune courte.
-    expect(diag[0]?.counts).toMatchObject({ nights_short: 0, nights_long: 6, rules_version: 3 });
+    expect(diag[0]?.counts).toMatchObject({ nights_short: 0, nights_long: 6, rules_version: SLEEP_RULES_VERSION });
     expect(diag[0]?.counts).toMatchObject({ excluded_short: 1, excluded_no_asleep: 0 });
     expect(Object.values(diag[0]?.counts ?? {}).every((v) => Number.isInteger(v))).toBe(true);
   });
@@ -799,7 +799,113 @@ describe('FIX-0172 : relecture « reread » après l’ouverture (D-135)', () =>
 });
 
 describe('FIX-0172 : version de la règle du sommeil', () => {
-  it('passe à 3 (compensation partielle, épisodes endormis, stades Apple Watch) : un seul recalcul de l’historique', () => {
-    expect(SLEEP_RULES_VERSION).toBe(3);
+  // RECUP-0311 (CP-16 B, D-960) : test qui figeait la version à 3 (D-345 le prévoyait) réécrit ; la 4 recalcule une fois les 30 derniers jours.
+  it('passe à 4 (valeurs de baseline écartées contre les autres nuits, D-345) : un seul recalcul de l’historique après la mise à jour', () => {
+    expect(SLEEP_RULES_VERSION).toBe(4);
+  });
+});
+
+/**
+ * RECUP-0311 (CP-16 B, D-960, D-345) : après la mise à jour, les 30 derniers jours de récupération sont recalculés UNE fois avec la règle actuelle
+ * des valeurs de baseline écartées. Nuits synthétiques sur 35 jours, une VFC aberrante. Marqueur local `recovery.sleepRulesVersion` (3 avant la mise
+ * à jour), idempotent, posé après un recalcul complet. Le PC (lecteur, import non pris en charge) ne recalcule jamais ce qu'il reçoit ; les saisies
+ * (échantillons) ne sont pas touchées ; aucune date hors des 30 jours n'est touchée.
+ */
+describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
+  let db: TestDb;
+  let stored: number | null;
+  const rules = { get: async () => stored, set: async (version: number) => void (stored = version) };
+  const LATER = '2026-11-08T11:00:00.000Z';
+  const dayAt = (k: number): string => new Date(Date.parse('2026-11-08T12:00:00Z') - k * 86_400_000).toISOString().slice(0, 10);
+  const OUTLIER_DAY = dayAt(6);
+  const DAYS = Array.from({ length: 35 }, (_, k) => dayAt(k));
+  const SLEEP = DAYS.map((day, k) => `${dayAt(k + 1)}T23:00:00+01:00;${day}T07:00:00+01:00;Endormi`).join('\n') + '\n';
+  const HRV = 'date;valeur\n' + DAYS.map((day, k) => `${day}T04:00:00+01:00;${day === OUTLIER_DAY ? '150' : String(60 + (k % 3))};ms`).join('\n') + '\n';
+  const RHR = DAYS.map((day, k) => `${day}T07:30:00+01:00;${String(52 + (k % 2))};bpm`).join('\n') + '\n';
+  const files = (): ShortcutFileRead[] => [ok('hrv.csv', HRV), ok('fc-repos.csv', RHR), ok('sommeil.csv', SLEEP), ok('pas.csv', PAS)];
+  const INSIDE = dayAt(12);
+  const OUTSIDE = '2026-09-29';
+  const make = (r: ShortcutFilesReader, clock: ManualClock) =>
+    createShortcutImportService({ reader: r, samples: () => db.data.repos.recoverySamples(), recovery: () => db.data.repos.recovery(), workouts: async () => [], clock, timeZone: TZ, log: () => undefined, rules });
+  const scoreOf = async (day: string): Promise<number | null | undefined> => (await (await db.data.repos.recovery()).getDay(day as LocalDate))?.summary.recovery;
+  const rows = async (): Promise<string> => JSON.stringify(await db.driver.select('SELECT date, recovery, hlc FROM recovery_day ORDER BY date'));
+  const samples = async (): Promise<string> => JSON.stringify(await db.driver.select('SELECT type, start_at, value FROM recovery_sample ORDER BY type, start_at'));
+  let reference: number | null | undefined;
+
+  beforeEach(async () => {
+    db = await openBaseDb(DEVICE);
+    stored = null;
+    // Première passe : les 30 jours sont calculés avec la règle actuelle (le marqueur passe à la version courante).
+    await make(reader(async () => files()), createManualClock(NOW)).run('manual');
+    reference = await scoreOf(INSIDE);
+    // État d'avant la mise à jour : scores d'une ancienne règle (valeur écrasée), marqueur à 3 ; un jour hors des 30 derniers jours porte aussi une valeur.
+    await db.driver.execute('UPDATE recovery_day SET recovery = 1 WHERE recovery IS NOT NULL');
+    await db.driver.execute(`UPDATE recovery_day SET date = '${OUTSIDE}', id = 'recovery|${OUTSIDE}', recovery = 1 WHERE date = '${dayAt(25)}'`);
+    stored = 3;
+  });
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it('la première passe a bien calculé un score pour le jour de contrôle (sinon le test ne prouve rien)', () => {
+    expect(reference).not.toBeNull();
+    expect(reference).not.toBe(1);
+  });
+
+  it('après la mise à jour : les 30 jours sont recalculés une fois, marqueur à la version courante', async () => {
+    const result = await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
+    expect(result.recomputedDays).toBeGreaterThan(20);
+    expect(await scoreOf(INSIDE)).toBe(reference);
+    expect(await scoreOf(dayAt(2))).not.toBe(1);
+    expect(stored).toBe(SLEEP_RULES_VERSION);
+  });
+
+  it('la règle des valeurs écartées s’applique : le jour qui suit la nuit à VFC aberrante garde sa baseline sans elle (clé d’explication)', async () => {
+    await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
+    const keys = await db.driver.select<{ explanation_keys: string }>(`SELECT explanation_keys FROM recovery_day WHERE date = '${dayAt(3)}'`);
+    expect(keys[0]?.explanation_keys).toContain('baseline_outliers_excluded');
+  });
+
+  it('aucune autre date : un jour hors des 30 derniers jours et les saisies (échantillons) restent intacts', async () => {
+    const before = await samples();
+    await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
+    expect(await scoreOf(OUTSIDE)).toBe(1);
+    expect(await samples()).toBe(before);
+  });
+
+  it('idempotent : un second passage, marqueur posé, n’écrit rien', async () => {
+    await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
+    const after = await rows();
+    const again = await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:30:00.000Z')).run('manual');
+    expect(again.recomputedDays).toBe(0);
+    expect(await rows()).toBe(after);
+  });
+
+  it('coupure en cours de recalcul : marqueur NON posé, rejoué proprement au lancement suivant, même résultat', async () => {
+    const recovery = await db.data.repos.recovery();
+    let calls = 0;
+    const failing = {
+      ...recovery,
+      saveDay: async (output: Parameters<typeof recovery.saveDay>[0]) => {
+        calls += 1;
+        if (calls > 5) throw new Error('arrêt');
+        return recovery.saveDay(output);
+      },
+    };
+    const first = await createShortcutImportService({ reader: reader(async () => ABSENT()), samples: () => db.data.repos.recoverySamples(), recovery: async () => failing, workouts: async () => [], clock: createManualClock(LATER), timeZone: TZ, log: () => undefined, rules }).run('manual');
+    expect(first.recomputeFailed).toBe(true);
+    expect(stored).toBe(3);
+    await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:10:00.000Z')).run('manual');
+    expect(await scoreOf(INSIDE)).toBe(reference);
+    expect(stored).toBe(SLEEP_RULES_VERSION);
+  });
+
+  it('PC (import non pris en charge, lecteur des résumés) : aucun recalcul de ce qu’il reçoit, marqueur et résumés inchangés', async () => {
+    const before = await rows();
+    const result = await make(reader(async () => files(), { kind: 'unsupported', automatic: false }), createManualClock(LATER)).run('open');
+    expect(result.status).toBe('unsupported');
+    expect(result.recomputedDays).toBe(0);
+    expect(await rows()).toBe(before);
+    expect(stored).toBe(3);
   });
 });

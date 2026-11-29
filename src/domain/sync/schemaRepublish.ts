@@ -21,6 +21,8 @@ export const SCHEMA_REPUBLISH: Readonly<Record<number, readonly string[]>> = {
   24: ['workout'],
   // EQUIP-0302 (D-674) : poids du gilet ; un profil créé au schéma 24 est reçu entier (poids nul) après la migration de son appareil.
   25: ['equipment_profile'],
+  // RECUP-0311 (D-951) : rythme de perte ou de prise ; le profil créé au schéma 25 est reçu entier (rythme nul) après la migration de son appareil.
+  26: ['profile'],
 };
 
 /**

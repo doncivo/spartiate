@@ -87,6 +87,8 @@ describe('onboarding : données (I3-07)', () => {
       expect(await db.driver.select('SELECT sex, birth_year, height_cm, goal, experience FROM profile')).toEqual([{ sex: 'male', birth_year: 1996, height_cm: 180, goal: 'gain', experience: 'intermediate' }]);
       expect(await db.driver.select('SELECT date, kg, source FROM body_weight')).toEqual([{ date: TODAY, kg: 80, source: 'manual' }]);
       expect(await db.data.repos.settings.get('nutrition.prefs')).toMatchObject({ activity: 'moderate', goal: { kind: 'gain', weeklyRateKg: 0.2 } });
+      // RECUP-0311 (CP-7 B) : le rythme choisi à l'accueil va aussi au profil publié, avec la même sorte.
+      expect(await db.driver.select('SELECT goal, goal_rate_kg FROM profile')).toEqual([{ goal: 'gain', goal_rate_kg: 0.2 }]);
       expect(await db.data.repos.settings.get('training.activeEquipmentProfile')).toBe('salle-complete');
       expect(await db.data.repos.settings.get('onboarding.completed')).toBe(true);
       const routines = await (await db.data.repos.trainingRoutines()).list();
@@ -97,10 +99,11 @@ describe('onboarding : données (I3-07)', () => {
     it('objectif de perte : cible de perte au rythme choisi ; recomposition, force, maintien : maintien du poids', async () => {
       await finishOnboarding(deps(), { ...FULL, goal: 'fat-loss', weeklyRatePct: -0.5, acceptProposal: false }, content);
       expect(await db.data.repos.settings.get('nutrition.prefs')).toMatchObject({ goal: { kind: 'loss', weeklyRateKg: 0.4 } });
-      expect(await db.driver.select('SELECT goal FROM profile')).toEqual([{ goal: 'loss' }]);
+      expect(await db.driver.select('SELECT goal, goal_rate_kg FROM profile')).toEqual([{ goal: 'loss', goal_rate_kg: 0.4 }]);
       await finishOnboarding(deps(), { ...FULL, goal: 'recomposition', weeklyRatePct: null, acceptProposal: false }, content);
       expect(await db.data.repos.settings.get('nutrition.prefs')).toMatchObject({ goal: { kind: 'maintain' } });
-      expect(await db.driver.select('SELECT goal FROM profile')).toEqual([{ goal: 'maintain' }]);
+      // Maintien : aucun rythme au profil (celui de la perte est effacé avec l'objectif).
+      expect(await db.driver.select('SELECT goal, goal_rate_kg FROM profile')).toEqual([{ goal: 'maintain', goal_rate_kg: null }]);
     });
 
     it('PROPOSE sans REMPLACER : les routines existantes restent intactes, la proposée s’ajoute', async () => {
