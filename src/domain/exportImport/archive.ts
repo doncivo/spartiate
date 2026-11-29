@@ -229,7 +229,7 @@ export class ArchiveError extends Error {
 
 // --- forme canonique -------------------------------------------------------------------------------------------------------------
 
-const byId = (a: { readonly id: string }, b: { readonly id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export const byId = (a: { readonly id: string }, b: { readonly id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** JSON canonique : clés triées, aucun espace, lignes triées par identifiant. Mêmes données → mêmes octets. */
 export function canonicalDataJson(data: ExportData): string {
@@ -285,6 +285,15 @@ const isObjectText = (text: string): boolean => {
  * DATA-0311 : restaure les prescriptions d'une archive qui partage la configuration du moteur (`engine_configs`) ; sans cette clé (archive des versions
  * précédentes) rien ne change. Table mal formée, référence inconnue ou entrée jamais référencée : archive refusée.
  */
+/**
+ * Bornes de la restauration (relecture indépendante de DATA-0311) : une entrée de `engine_configs` et une prescription restaurée ne dépassent pas 64 Kio (borne
+ * des colonnes `json` du catalogue, `JSON_TEXT` de syncTables.ts) ; le total restauré ne dépasse pas 128 Mio (cinq fois le plafond de lecture de 24 Mio : une
+ * archive honnête, même à 48 Mio, en reste très en dessous ; une archive qui répète une grande entrée des milliers de fois est refusée avant toute allocation).
+ */
+const CONFIG_TEXT_MAX = 64 * 1024;
+const RESTORED_TOTAL_MAX = 128 * 1024 * 1024;
+const CONFIG_KEY_LENGTH = '"activeConfig":'.length;
+
 function expandSharedConfigs(raw: Record<string, unknown>): void {
   const shared = raw['engine_configs'];
   const training = raw['training'] as Record<string, unknown> | undefined;
@@ -294,14 +303,23 @@ function expandSharedConfigs(raw: Record<string, unknown>): void {
     if (Array.isArray(list) && list.some((item) => typeof item === 'object' && item !== null && referencedConfigs(String((item as Record<string, unknown>)['prescription'])) !== null)) throw new ArchiveError('invalid-data');
     return;
   }
-  if (!Array.isArray(shared) || shared.length === 0 || !shared.every((c) => typeof c === 'string' && isObjectText(c)) || !Array.isArray(list)) throw new ArchiveError('invalid-data');
+  if (!Array.isArray(shared) || shared.length === 0 || !shared.every((c) => typeof c === 'string' && c.length <= CONFIG_TEXT_MAX && isObjectText(c)) || !Array.isArray(list)) throw new ArchiveError('invalid-data');
   const used = new Set<number>();
+  let restoredTotal = 0;
   for (const item of list as unknown[]) {
     if (typeof item !== 'object' || item === null) continue;
     const entry = item as Record<string, unknown>;
     if (typeof entry['prescription'] !== 'string') continue;
     const ref = referencedConfigs(entry['prescription']);
-    if (ref !== null) used.add(ref);
+    if (ref !== null) {
+      used.add(ref);
+      // Longueur restaurée calculée AVANT de construire la chaîne : jamais d'allocation au-delà des bornes.
+      const config = (shared as string[])[ref];
+      if (config === undefined) throw new ArchiveError('invalid-data');
+      const restored = entry['prescription'].length - `"activeConfig":"$cfg:${String(ref)}"`.length + CONFIG_KEY_LENGTH + config.length;
+      restoredTotal += restored;
+      if (restored > CONFIG_TEXT_MAX || restoredTotal > RESTORED_TOTAL_MAX) throw new ArchiveError('invalid-data');
+    }
     try {
       entry['prescription'] = expandEngineConfigs([entry['prescription']], shared as string[])[0];
     } catch {
