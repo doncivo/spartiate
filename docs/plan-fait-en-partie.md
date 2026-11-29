@@ -31,6 +31,15 @@ BL-149 close (20 réponses consignées). CP-8 B fait en DEC-0311 (PRD § 16.3 am
 
 Registre après DEC-0311 : 53 « fait en partie ». Lignes en attente d'une décision d'Ali : 4 (C-179 Q-53, § 22 d Q-54, § 19.1 a et C-194 Q-55, BL-112 Q-56). **Temps restant de l'agent : environ 17 h** (16 h du plan, moins CI-B fait, plus RECUP-NUTRI-B 2 h 45, plus l'ADR 48 Mio de Q-50 C).
 
+### Complément du 29/11 (soir) : Q-53 à Q-56 (D-986 à D-990)
+
+| Lot | Version | Travail | Taille | Durée |
+|---|---|---|---|---|
+| CI-C | 0.31.2 | Q-53 A (C-179) : baisse du nombre de tests bloquante sauf ligne justifiée ; Q-54 A (§ 22 d) : signature Windows en job distinct, prouvée par le tag v0.31.2 | S ×2 | 1 h 30 |
+| MOTEUR-B | 0.31.2 | Q-56 A (BL-112) : distance d'une séance close corrigeable dans l'historique (migration du déclencheur de `distance_m`, relecture sync-icloud) | M | 2 h |
+
+Q-55 B : § 19.1 a et C-194 closes. Plus aucune question ouverte ; les lignes restantes attendent du code (lots ci-dessus et DATA-B partie 2) ou tes constats.
+
 ## Rapprochement du compte (95 ou 96)
 
 Compte de `node scripts/release/backlog-count.mjs` sur docs/backlog.md de main, commit par commit (relu le 28/11) :
