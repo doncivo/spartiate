@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { settle } from '../../../../tests/setup/settle';
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { uuidGenerator } from '../../../domain/id';
 import type { DeviceId } from '../../../domain/types';
@@ -41,7 +42,7 @@ describe('IMPORT-029 revue : vue d’import', () => {
     await screen.findByText(tImport('created', { name: tImport('defaultName') }));
     expect((screen.getByRole('button', { name: tImport('create') }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: tImport('create') }));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle(db.driver);
     expect(await routineCount()).toBe(1);
   });
 

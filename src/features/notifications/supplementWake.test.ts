@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ALL_DAYS, type Supplement } from '../../domain/nutrition/supplements';
 import type { LocalDate, LocalTime } from '../../domain/types';
 import { createFakeNotificationActionSource } from '../../platform/notifications';
@@ -70,11 +70,12 @@ describe('startSupplementReminders', () => {
     expect(source.registered.map((t) => t.id)).toEqual(['sp.supplement', 'sp.rest']);
     const before = replans;
     source.push({ numericId: 70001, actionId: 'done', receivedAtMs: Date.parse('2026-11-13T07:01:00Z'), sid: `supplement:${D}T${T}`, deliveredAt: Date.parse('2026-11-13T07:00:00Z') });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(writes).toEqual([`${sup.id}|${D}|${T}|true`]);
-    expect(useNoticeStore.getState().notice?.text).toBe('Prise cochée depuis la notification.');
-    expect(replans).toBeGreaterThan(before);
-    expect(source.file).toEqual([]);
+    await vi.waitFor(() => {
+      expect(writes).toEqual([`${sup.id}|${D}|${T}|true`]);
+      expect(useNoticeStore.getState().notice?.text).toBe('Prise cochée depuis la notification.');
+      expect(replans).toBeGreaterThan(before);
+      expect(source.file).toEqual([]);
+    });
     stop();
   });
 });

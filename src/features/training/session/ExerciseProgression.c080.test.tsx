@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { settle } from '../../../../tests/setup/settle';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DeviceId } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
@@ -73,8 +74,8 @@ describe('C-080 : lecture ancienne de la proposition', () => {
     await act(async () => {
       release();
       await gate;
-      await new Promise((resolve) => setTimeout(resolve, 50));
     });
+    await settle(db.driver);
     expect(within(screen.getByRole('group', { name: 'Proposition' })).queryByText(/^62,5 kg × /)).toBeNull();
     expect(within(screen.getByRole('group', { name: 'Proposition' })).getByText(/^102,5 kg × /)).toBeInTheDocument();
   });
