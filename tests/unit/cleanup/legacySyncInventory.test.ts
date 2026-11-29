@@ -33,8 +33,8 @@ describe('inventaire du banc legacy (BL-133)', () => {
 
   // TECH-0298 (CLEAN-03, BL-133) : plafond exact du banc legacy. Un fichier nouveau est refusé, une baisse non reportée aussi ; le plafond ne fait que baisser,
   // à chaque lot migré, par un commit qui le justifie (docs/TECH-0298.md).
-  it('plafond exact : 131 fichiers (101 tests) sur le banc legacy, aucune hausse', () => {
-    expect(rows.length).toBe(131);
+  it('plafond exact : 129 fichiers (101 tests) sur le banc legacy, aucune hausse', () => {
+    expect(rows.length).toBe(129);
     expect(rows.filter((r) => r.test).length).toBe(101);
   });
 
