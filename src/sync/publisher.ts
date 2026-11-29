@@ -3,7 +3,9 @@ import { MAX_APPEND_CALL_BYTES, MAX_FILE_NUMBER, MAX_RECORD_PLAINTEXT_BYTES, SYN
 import { hlcDevice, journalEnvelopeBytes, journalRecordToText, opTextBytes } from '../domain/sync/parse';
 import type { SyncCatalogue, SyncTable } from '../domain/sync/syncTables';
 import { OLDER_INVENTORY_GUARD, OLDER_INVENTORY_WRITES_META, parseOlderInventoryWrites, type OlderInventoryWrites } from '../domain/sync/merge';
-import { SCHEMA_REPUBLISHED_KEY } from '../db/repositories/sql/syncUnknown';
+// Clé de la republication faite par la façade des dépôts (égale à `SCHEMA_REPUBLISHED_META` de `olderWriter.ts`, égalité testée) : `olderWriter.ts`
+// est chargé à la demande, l'importer ici le mettrait dans le bundle de départ.
+import { SCHEMA_REPUBLISHED_KEY } from '../db/repositories';
 import type { DeviceId, Hlc } from '../domain/types';
 import type { PublishRotation } from '../domain/sync/publishRotation';
 import { syncErrorCodeOf } from '../platform/sync/types';
@@ -151,8 +153,8 @@ export async function materializeOutbox(
 ): Promise<Materialized> {
   let nextReserved = 0;
   /** SYNC-0312 : hlc marqué de l'écriture d'inventaire du 24 de cette ligne, si l'horloge du champ le porte encore. */
-  const olderHlc = (t: SyncTable, id: string, clock: { readonly hlc: Hlc } | undefined): Hlc | null =>
-    older !== null && t.name === OLDER_INVENTORY_GUARD.table && clock !== undefined && older.rows[id] === clock.hlc ? clock.hlc : null;
+  const olderHlc = (t: SyncTable, id: string, clock: { readonly hlc: Hlc } | undefined): { readonly hlc: Hlc; readonly sv: number } | null =>
+    older !== null && t.name === OLDER_INVENTORY_GUARD.table && clock !== undefined && older.rows[id] === clock.hlc ? { hlc: clock.hlc, sv: older.sv } : null;
   const outbox = await readOutboxPaged(repos, limit, slicer, bounds?.maxSeq);
   /** Écrit après la coupure : publié au cycle suivant. */
   const late = (hlc: Hlc): boolean => bounds !== null && hlc > bounds.cut;
@@ -213,8 +215,8 @@ export async function materializeOutbox(
         // entière au schéma courant, précédée de l'inventaire seul au `sv` de l'écriture, à son hlc (même champ deux fois au même hlc : idempotent).
         const marked = olderHlc(t, id, rowClocks.get(OLDER_INVENTORY_GUARD.field));
         const field = f.get(OLDER_INVENTORY_GUARD.field);
-        if (older !== null && marked !== null && field && marked !== key && hlcDevice(marked) === self && (publishedMax === null || marked > publishedMax)) {
-          ops.push({ op: { t: t.name, id, at: row.updatedAt, f: new Map([[OLDER_INVENTORY_GUARD.field, field]]) }, hlc: marked, rank: catalogue.rank(t.name), sv: older.sv });
+        if (marked !== null && field && marked.hlc !== key && hlcDevice(marked.hlc) === self && (publishedMax === null || marked.hlc > publishedMax)) {
+          ops.push({ op: { t: t.name, id, at: row.updatedAt, f: new Map([[OLDER_INVENTORY_GUARD.field, field]]) }, hlc: marked.hlc, rank: catalogue.rank(t.name), sv: marked.sv });
         }
         ops.push({ op: { t: t.name, id, at: row.updatedAt, f }, hlc: key, rank: catalogue.rank(t.name) });
         continue;
@@ -248,7 +250,7 @@ export async function materializeOutbox(
         // Ordre du catalogue à l'intérieur d'une opération (texte stable).
         const ordered = new Map(t.columns.filter((c) => fields.has(c.name)).map((c) => [c.name, fields.get(c.name) as SyncField]));
         // SYNC-0312 (D-999) : l'opération qui porte l'écriture d'inventaire du 24 part au `sv` de l'écriture (champs écrits avec elle compris).
-        const olderSv = older !== null && marked === hlc && fields.has(OLDER_INVENTORY_GUARD.field) ? older.sv : undefined;
+        const olderSv = marked?.hlc === hlc && fields.has(OLDER_INVENTORY_GUARD.field) ? marked.sv : undefined;
         ops.push({ op: { t: t.name, id, at: row.updatedAt, f: ordered }, hlc, rank: catalogue.rank(t.name), ...(olderSv !== undefined ? { sv: olderSv } : {}) });
       }
     }
@@ -465,7 +467,14 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
   // Coupure : dernier hlc réservé, puis dernier numéro de la file. La lecture se fait ensuite par instructions courtes, hors
   // transaction : l'interface lit et écrit pendant la mise en forme ; ce qu'elle écrit part au cycle suivant (voir MaterializeBounds).
   const bounds: MaterializeBounds = { cut: reserved.at(-1) as Hlc, maxSeq: await data.repos.sync.maxOutboxSeq() };
-  const older = parseOlderInventoryWrites(await data.repos.sync.getMeta(OLDER_INVENTORY_WRITES_META));
+  const olderRead = parseOlderInventoryWrites(await data.repos.sync.getMeta(OLDER_INVENTORY_WRITES_META));
+  // Relecture de code (aucune défaillance silencieuse) : marque illisible signalée (sans contenu) et effacée ; rien n'est perdu (repli D-816 :
+  // base effacée au démarrage, écart inscrit chez l'appareil à jour, restaurable).
+  if (olderRead === 'invalid') {
+    logger.log('older-inventory-mark-invalid', {});
+    await data.repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, null);
+  }
+  const older = olderRead === 'invalid' ? null : olderRead;
   const material = await materializeOutbox(data.repos, deps.catalogue, deviceId, head.epoch === epoch ? head.hlc : null, undefined, reserved, slicer, bounds, older);
   // Entrées lues sans rien à publier : retirées par numéro (une écriture faite depuis la lecture a un nouveau numéro et reste).
   if (material.stale.length > 0) await data.transaction((repos) => repos.sync.dropOutbox(material.stale));

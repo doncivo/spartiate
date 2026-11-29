@@ -90,21 +90,27 @@ export interface OlderInventoryWrites {
   readonly rows: Readonly<Record<string, Hlc>>;
 }
 
-/** Marque lue de `sync_meta` ; null si absente ou mal formée (rien n'est alors publié au 24 : repli D-816). */
-export function parseOlderInventoryWrites(text: string | null): OlderInventoryWrites | null {
+/**
+ * Marque lue de `sync_meta` ; null si absente ; `'invalid'` si mal formée, hlc compris (relecture de code : jamais écartée en silence ; le
+ * publieur la signale et l'efface, rien n'est alors publié au 24 : repli D-816).
+ */
+export function parseOlderInventoryWrites(text: string | null): OlderInventoryWrites | 'invalid' | null {
   if (text === null) return null;
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    return null;
+    return 'invalid';
   }
-  if (typeof value !== 'object' || value === null) return null;
+  if (typeof value !== 'object' || value === null) return 'invalid';
   const { sv, rows } = value as { sv?: unknown; rows?: unknown };
-  if (!Number.isSafeInteger(sv) || (sv as number) < 1 || (sv as number) >= OLDER_INVENTORY_GUARD.sinceSv) return null;
-  if (typeof rows !== 'object' || rows === null || Array.isArray(rows)) return null;
+  if (!Number.isSafeInteger(sv) || (sv as number) < 1 || (sv as number) >= OLDER_INVENTORY_GUARD.sinceSv) return 'invalid';
+  if (typeof rows !== 'object' || rows === null || Array.isArray(rows)) return 'invalid';
   const out: Record<string, Hlc> = {};
-  for (const [id, hlc] of Object.entries(rows)) if (isStrictHlc(hlc)) out[id] = hlc;
+  for (const [id, hlc] of Object.entries(rows)) {
+    if (!isStrictHlc(hlc)) return 'invalid';
+    out[id] = hlc;
+  }
   return { sv: sv as number, rows: out };
 }
 

@@ -11,7 +11,7 @@ import { createSyncConflictRepository } from './syncConflicts';
 // Y-04 (fin)
 import { createSyncRepository } from './syncRepository';
 // Y-07 (début)
-export { reintegrateUnknownFields, sessionReintegrationFailure, unbaseOlderInventoryOnUpgrade } from './syncUnknown';
+export { reintegrateUnknownFields, sessionReintegrationFailure, unbaseOlderInventoryOnUpgrade, SCHEMA_REPUBLISHED_KEY } from './syncUnknown';
 // Y-07 (fin)
 import { createRecurrenceRepository, createTaskRepository } from './taskRepository';
 
