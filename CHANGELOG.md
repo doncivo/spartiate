@@ -2,6 +2,18 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.1
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Export plus compact (Q-50 C, D-913, D-935)** : la configuration du moteur n'est plus répétée dans chaque décision de progression, elle est écrite une fois et restaurée à l'identique à l'import. Mesure sur une base inventée de 12 mois : export complet 19,06 Mio au lieu de 22,74. Tes anciennes archives restent importables.
+- **Plafond d'import relevé à 48 Mio (ADR 0019, D-938)** : 24 mois d'usage soutenu font 38,09 Mio d'export complet, au-delà de l'ancien plafond de 24 Mio. Une archive hostile est refusée sans import partiel (D-939).
+- **iPhone : brouillon du suivi GPS hors de la sauvegarde iCloud (Q-51 B, D-914, D-937)** : le stockage local de l'app (Library/WebKit) est exclu de la sauvegarde iCloud de l'iPhone, comme la base et les sauvegardes locales.
+- **Nettoyage du code hérité (Q-52 A, D-915, D-917 à D-921)** : 10 fichiers retirés (dépôts des objectifs et des espaces, corbeille et état des rappels hérités, trois catalogues de textes jamais affichés). Les 116 fichiers restants de l’ancien banc testent du code toujours utilisé, surtout le moteur de synchro : ils sont gardés (relecture sync-icloud).
+- **Captures** : l'état « Récupération en apprentissage J+3 » est maintenant capturé comme la maquette (BL-163) ; rien ne change à l'écran.
+
+À constater (docs/constats-ali.md, section 0.31.1 (données)) : import d'une archive de test de plus de 24 Mio sur l'iPhone (H-46), et le brouillon GPS hors de la sauvegarde iCloud (H-38, C-067).
+
 ## 0.31.0
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé. Rien ne change à l'écran.
