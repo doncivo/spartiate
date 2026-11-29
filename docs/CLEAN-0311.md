@@ -67,4 +67,10 @@ Aucun (rien de visible dans l'app).
 
 ## Relecture
 
-Fichiers de `src/sync/**` et `src/domain/sync/**` touchés : aucun. Fichiers voisins de la synchro touchés : `src/features/sync/conflictText.ts` (quatre énumérations héritées retirées), `tests/unit/sync/purgeKit.ts`, `tests/unit/sync/i0/legacyTablesRemote.test.ts` (nouveau). Relecture sync-icloud : à demander sur ces trois fichiers.
+Fichiers de `src/sync/**` et `src/domain/sync/**` touchés : aucun. Fichiers voisins de la synchro touchés : `src/features/sync/conflictText.ts` (quatre énumérations héritées retirées), `tests/unit/sync/purgeKit.ts`, `tests/unit/sync/i0/legacyTablesRemote.test.ts` (nouveau). Relecture sync-icloud : faite (voir plus bas) sur ces trois fichiers.
+
+## Passe code-reviewer et relecture sync-icloud (D-26)
+
+- code-reviewer : CHANGEMENTS DEMANDÉS (SHA de la fiche d'avant le rebase, en-tête de `legacySyncInventory.test.ts` écrasé), corrigés en a5624e83 avec trois suggestions (commentaires de `taskRepository.ts` et `settings.ts`, constante `PURGE_AFTER_MS` du kit de purge) ; fond vérifié : aucun importeur de production des fichiers supprimés, `allowExplain` lu par aucun écran, listes d'exclusion et `start-modules.json` en retrait seulement, plafond 117 → 116.
+- sync-icloud : APPROUVÉ. `SYNC_CATALOGUE` ne cite aucune table héritée ; purge, instantané et report d'époque ne dépendent pas des dépôts retirés ; `legacyTablesRemote.test.ts` prouve les deux branches de `src/sync/apply.ts:243-249` (même version : `rejected` et `apply-rejected`/`unknown-table` journalisé ; émetteur plus récent : champs dans `sync_unknown`) ; textes de conflit intacts pour les tables publiées ; 2 995 tests sur 2 996 (un dépassement de délai sous charge, vert seul). Remarques laissées pour le retrait des tables héritées : compléter la liste du test (`event`, `holiday`, `routine_pause`, `focus_session`) et ses assertions du cas récent, retirer `task.status` de `conflictText.ts` avec la table `task`.
+- CI verte sur la branche à jour : run du commit 2c42f1a9 (suite complète, bundle compris).
