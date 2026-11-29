@@ -15,9 +15,9 @@ describe('explainPrescription', () => {
     expect(explainPrescription(prescribe(input()))).toEqual({ key: 'toEnter', params: {} });
   });
 
-  // MOTEUR-0281a : la durée est prise en charge (C-189) ; la distance reste hors moteur.
-  it('métrique hors moteur (distance) : pas de proposition', () => {
-    expect(explainPrescription(prescribe(input({ exercise: FARMER })))).toEqual({ key: 'unsupported', params: {} });
+  // MOTEUR-0281a : la durée est prise en charge (C-189) ; MOTEUR-0307 (D-900) : la distance aussi, sans historique « à saisir ».
+  it('distance sans historique : « à saisir »', () => {
+    expect(explainPrescription(prescribe(input({ exercise: FARMER })))).toEqual({ key: 'toEnter', params: {} });
   });
 
   it('haut de plage atteint partout : « +2,5 kg : 3 × 10 atteint la dernière fois »', () => {

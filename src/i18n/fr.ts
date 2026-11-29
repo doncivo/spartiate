@@ -1,4 +1,3 @@
-import { captureFr } from './fr.capture';
 import { notificationsFr, remindersStatusFr } from './fr.notifications';
 import { appearanceFr } from './fr.appearance';
 import { eventsFr } from './fr.events';
@@ -220,7 +219,6 @@ export const fr = {
     failed: 'Impossible d’annuler cette action.',
   },
   events: eventsFr,
-  capture: captureFr,
   backup: backupFr,
   importCsv: importCsvFr,
   security: securityFr,

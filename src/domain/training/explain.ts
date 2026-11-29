@@ -47,6 +47,10 @@ export type ExplanationKey =
   | 'recoveryLowNoLoad'
   | 'redDayNoLoad'
   | 'decisionNoLoad'
+  // MOTEUR-0307 (BL-112) : exercices de distance (portés).
+  | 'distanceLadder'
+  | 'distanceIncrease'
+  | 'distanceLoadIncrease'
   // MOTEUR-0281b : retour à la prescription précédente, demandé depuis la fiche.
   | 'revert'
   // SESS-01d : fatigue déclarée, aucune hausse ce jour-là.
@@ -79,8 +83,16 @@ export function explainPrescription(p: Prescription): Explanation {
   if (p.reasons.includes('declared-fatigue') && p.loadKg !== null) return isUnloaded(p) && p.loadKg === 0 ? { key: 'declaredFatigueNoLoad', params: {} } : { key: 'declaredFatigue', params: { load: p.loadKg } };
   const set = (p.ladderSetIndex ?? 0) + 1;
   const unloaded = isUnloaded(p);
+  // MOTEUR-0307 : distance, les phrases « mêmes valeurs » (maintien, pause, récupération, deload sans baisse de charge) valent aussi.
+  const sameValues = unloaded || p.metric === 'distance';
   const refValues = p.reference?.reps ?? [];
   switch (p.headline) {
+    case 'distance-ladder': {
+      const i = p.ladderSetIndex ?? 0;
+      return { key: 'distanceLadder', params: { delta: (p.sets[i]?.reps ?? 0) - (refValues[i] ?? 0), set } };
+    }
+    case 'distance-increase':
+      return { key: 'distanceIncrease', params: { delta: (p.sets[0]?.reps ?? 0) - (refValues[0] ?? 0), sets: refValues.length, m: refValues.length > 0 ? Math.min(...refValues) : 0 } };
     case 'ballast-add':
       return { key: 'ballastAdd', params: { load: p.loadKg ?? 0, reps: p.sets.length > 0 ? Math.min(...p.sets.map((s) => s.reps)) : 0, sets: refValues.length, top: refValues.length > 0 ? Math.min(...refValues) : 0 } };
     case 'time-increase':
@@ -102,6 +114,7 @@ export function explainPrescription(p: Prescription): Explanation {
       const reps = p.reference?.reps ?? [];
       const delta = p.deltaKg ?? 0;
       const params = { delta: Math.abs(delta), sets: reps.length, reps: reps.length > 0 ? Math.min(...reps) : 0 };
+      if (p.metric === 'distance') return { key: 'distanceLoadIncrease', params: { delta, sets: reps.length, m: reps.length > 0 ? Math.min(...reps) : 0 } };
       const unknown = p.reasons.includes('increment-unknown');
       // FIX-ASSIST : un cran négatif est une assistance plus faible (exercice assisté) : « Assistance −x kg », jamais « +x kg ».
       if (delta < 0) return { key: unknown ? 'assistDecreaseUnknownStep' : 'assistDecrease', params };
@@ -112,7 +125,7 @@ export function explainPrescription(p: Prescription): Explanation {
     case 'recalibration':
       return { key: 'recalibration', params: { delta: p.deltaKg ?? 0 } };
     case 'hold-hard':
-      return { key: unloaded ? 'holdHardNoLoad' : 'holdHard', params: {} };
+      return { key: sameValues ? 'holdHardNoLoad' : 'holdHard', params: {} };
     case 'extra-rep':
       if (p.reasons.includes('ballast-unavailable')) return { key: 'ballastNone', params: { set } };
       if (p.reasons.includes('gain-capped')) return { key: 'extraRepCapped', params: { set } };
@@ -122,7 +135,7 @@ export function explainPrescription(p: Prescription): Explanation {
     case 'fatigue':
       return { key: 'fatigue', params: {} };
     case 'inactivity': {
-      if (unloaded) return { key: 'inactivityNoLoad', params: {} };
+      if (sameValues) return { key: 'inactivityNoLoad', params: {} };
       if (p.reasons.includes('assistance-held')) return { key: 'inactivityAssistHeld', params: { cut: percent(p.inactivityCut ?? 0) } };
       // I4-08 : l'écart dit est celui de la charge appliquée (arrondie au matériel), jamais la décote théorique ; aucun écart : charge maintenue.
       const ref = p.reference?.loadKg ?? 0;
@@ -131,7 +144,7 @@ export function explainPrescription(p: Prescription): Explanation {
       return { key: 'inactivity', params: { delta: Math.round(delta * 100) / 100, cut: Math.round((delta / ref) * 1000) / 10 } };
     }
     case 'deload':
-      if (unloaded && !((p.loadKg ?? 0) < (p.reference?.loadKg ?? 0))) return { key: 'deloadNoLoad', params: { sets: p.sets.length, rir: p.rirTarget ?? 0 } };
+      if (sameValues && !((p.loadKg ?? 0) < (p.reference?.loadKg ?? 0))) return { key: 'deloadNoLoad', params: { sets: p.sets.length, rir: p.rirTarget ?? 0 } };
       return { key: 'deload', params: { sets: p.sets.length, rir: p.rirTarget ?? 0 } };
     case 'position':
     {
@@ -143,7 +156,7 @@ export function explainPrescription(p: Prescription): Explanation {
       return { key: 'position', params: { delta: Math.round(delta * 100) / 100, rank, cut: Math.round((delta / ref) * 1000) / 10 } };
     }
     case 'recovery-low':
-      if (unloaded) return { key: p.reasons.includes('recovery-red-day') ? 'redDayNoLoad' : 'recoveryLowNoLoad', params: {} };
+      if (sameValues) return { key: p.reasons.includes('recovery-red-day') ? 'redDayNoLoad' : 'recoveryLowNoLoad', params: {} };
       if (p.reasons.includes('recovery-red-day')) {
         // Journée rouge acceptée (D-170) : charges × 0,95 arrondies au matériel vers le bas ; l'écart dit est celui de la charge appliquée.
         // Aucun écart (charge minimale du matériel, exercice assisté) : maintien dit.

@@ -4,7 +4,7 @@
 
 |  | iPhone (16 Pro Max, iOS 18+) | PC (Windows 10/11) |
 | --- | --- | --- |
-| Navigation | 5 onglets bas : Aujourd'hui, Entraînement, Nutrition, Progrès, Plus | Barre latérale rétractable avec les mêmes 5 sections + Réglages ; raccourcis clavier (`Ctrl+1…5`, `Ctrl+K` recherche) |
+| Navigation | 5 onglets bas : Aujourd'hui, Entraînement, Nutrition, Progrès, Plus | Barre latérale rétractable avec les mêmes 5 sections + Réglages ; raccourcis clavier (`Ctrl+1…5`, `Ctrl+K` palette de commandes (D-480, D-859)) |
 | Largeur | Une colonne, safe areas Dynamic Island / home indicator (mécanisme CircleTasks, `src/platform`) | Fenêtre redimensionnable ≥ 1 024 × 700 ; vues maître-détail (liste à gauche, fiche à droite) |
 | Gestes | Swipe, long-press, haptique (plugin `haptics` repris) | Clic droit → menus, double-clic, glisser-déposer pour réordonner |
 | Séance | Minuteur système (Live Activity si `CONFIRMED`), verrouillage géré (ADR 0013) | Minuteur en fenêtre + badge dans le titre ; pas de notification système requise |
@@ -83,7 +83,7 @@ L'interface est **responsive** : un seul code, les composants se réorganisent s
 | Plus → Appareils et synchro | ✓ | ✓ | QR à scanner vs QR à afficher |
 | États dégradés (3) | ✓ | — | Bandeaux et cartes vides, identiques |
 
-**Maquettes validées le 31 octobre 2026 (D-21)** : 24 planches HTML autonomes à taille réelle (iPhone 16 Pro Max 440 × 956 pt, PC 1440 × 900), même méthode que CircleTasks, mode sombre selon § 18.4, données d'exemple figées (ven. 30 oct. 2026, programme Haut / Bas 4 j, semaine 2 / 5). Livrées dans `docs/maquettes/` du fork avec `index.html` ; le PRD les désigne comme **référence visuelle** : écart PRD / maquette → la maquette est suivie et l'écart noté dans `docs/decisions.md` ; écran sans maquette → composé à partir des motifs de Plus / Réglages et consigné. `npm run visual` capture l'app et la maquette à la même taille pour comparaison à chaque lot ; les paires de captures sont relues par un humain, sans seuil de pixels automatique (D-35). Point de rupture unique `≥ 900 px` = disposition PC (H-19a : aucune largeur intermédiaire, pas d'iPad).
+**Maquettes validées le 31 octobre 2026 (D-21)** : 24 planches HTML autonomes à taille réelle (iPhone 16 Pro Max 440 × 956 pt, PC 1440 × 900), même méthode que CircleTasks, mode sombre selon § 18.4, données d'exemple figées (ven. 30 oct. 2026, programme Haut / Bas 4 j, semaine 2 / 5). Livrées dans `docs/maquettes/` du fork avec `index.html` ; le PRD les désigne comme **référence visuelle** : écart PRD / maquette → la maquette est suivie et l'écart noté dans `docs/decisions.md` ; écran sans maquette → composé à partir des motifs de Plus / Réglages et consigné. `npm run visual` capture l'app et la maquette à la même taille pour comparaison à chaque lot ; les paires de captures sont relues par un humain, sans seuil de pixels automatique (D-35). Point de rupture unique `≥ 1 024 px` (`PC_MIN_WIDTH_PX`, `src/ui/useLayout.ts`) = disposition PC (H-19a : aucune largeur intermédiaire, pas d'iPad ; D-858, décision d'Ali du 28/11 : le PRD dit ce qui est livré).
 
 | Fichier | Écran | Ce que la planche fixe |
 | --- | --- | --- |

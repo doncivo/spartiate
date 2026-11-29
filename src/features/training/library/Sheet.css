@@ -142,7 +142,14 @@
 .ct-sheet__chart {
   display: block;
   inline-size: 100%;
-  block-size: 6rem;
+  block-size: auto;
+}
+
+/* SEANCE-0307 (§ 14.2 a) : repères des axes, chiffres tabulaires. */
+.ct-sheet__axis text {
+  fill: var(--ct-color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .ct-sheet__chart-base {

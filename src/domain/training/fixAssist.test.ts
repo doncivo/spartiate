@@ -146,7 +146,7 @@ describe('FIX-ASSIST (b) réductions : l’assistance n’est jamais baissée', 
     expect(explainPrescription(p).key).toBe('recoveryLowAssistHeld');
   });
   it('critère 12 : moteur en version 4 depuis MOTEUR-0281a (FIX-ASSIST n’a modifié aucune constante), 5 depuis SEANCE-0292b (D-542), 6 depuis SEANCE-0299 (D-681)', () => {
-    expect(ENGINE_VERSION).toBe(6);
+    expect(ENGINE_VERSION).toBe(7);
   });
 });
 

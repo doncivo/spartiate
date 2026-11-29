@@ -15,7 +15,7 @@ Tenue à jour dans `docs/capability-matrix.md` (annexe B) par le ticket qui chan
 | Date d'expiration lisible | `INHERITED` | I-02 | Saisie manuelle | SPA-004 |
 | Synchro iCloud PC ↔ iPhone sur les tables Spartiate | `INHERITED` (protocole) / `UNVERIFIED` (catalogue et repositories adaptés, D-26) | ADR 0011, lots Y | Export / import manuel | SPA-008 |
 | Export / import JSON | `UNVERIFIED` | P-04 (restauration, partiel) | — | SPA-005 |
-| **HealthKit lecture / écriture** (plugin Swift) | `UNVERIFIED` — **risque principal** (`H-3`) | Aucun | Saisie manuelle ; séances dans l'app seulement | SPA-006 |
+| **HealthKit lecture seule** (plugin Swift ; poids de corps et pas, aucune écriture dans Apple Santé, D-860) | `UNVERIFIED` — **risque principal** (`H-3`) | Aucun | Saisie manuelle ; séances dans l'app seulement | SPA-006 |
 | HealthKit HRV / FC repos / sommeil | `UNVERIFIED` (`H-3`, `H-20`, `H-13`) | Aucun | Fatigue déclarée | I5 |
 | **Live Activity / Dynamic Island** (plugin + extension) | `UNVERIFIED` — risque élevé (`H-4`) | Aucun ; extensions exclues sans test | Timer in-app + notification locale (`INHERITED`) | SPA-007 |
 | Notifications locales | `INHERITED` | N-01, ADR 0012 | — | SPA-007 |

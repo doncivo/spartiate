@@ -2,6 +2,32 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.30.7
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé. Le moteur de progression passe en version 7 (seuls les exercices de port changent, voir plus bas).
+
+- **Distance dans les exercices de port (D-900, D-901)** : en séance, un port se saisit en mètres (« Distance (m) ») et l'historique l'affiche (« 24 kg · 20 m »). Le moteur fait monter les mètres par pas de 10 %, puis, si le cran de charge suivant n'est pas trop lourd (travail en hausse d'au plus 10 %), y passe en revenant au bas de la plage ; sinon il ajoute encore des mètres. Une ancienne série sans distance compte ses répétitions comme des mètres : vérifie la première proposition (constat 0.30.7).
+- **Réglages du moteur par exercice (D-902)** : la fiche d'un exercice a un bloc « Réglages du moteur » ; tes réglages sont pris en compte par la séance et la carte « Séance du jour ».
+- **Suivi GPS gardé (D-885 à D-887)** : si l'app se ferme pendant un suivi, il est retrouvé à la réouverture (« Reprendre le suivi », « Arrêter et reporter » ou « Abandonner le suivi »). Il reste sur l'appareil, n'est ni synchronisé ni exporté, et s'efface à l'enregistrement, à l'abandon et à « Repartir de zéro ». La question Q-51 te demande s'il doit aussi être exclu de la sauvegarde iCloud de l'iPhone.
+- **Plus d’échec muet (D-880 à D-882)** : la carte « Séance du jour » dit quand la séance n'a pas pu être lue, avec « Réessayer » ; les autres écrans d'entraînement disent ou notent leurs échecs ; la carte et le cycle passent au jour suivant à minuit.
+- **Graphique de la fiche d’exercice (D-883)** : deux axes lisibles et une description pour VoiceOver.
+- **Récupération et Corps (D-890, D-891)** : le journal des facteurs garde ton curseur pendant la saisie ; « Ajouter une photo » ne reste plus bloqué si tu fermes le sélecteur sans choisir.
+
+Après la mise à jour : la liste est dans `docs/constats-ali.md` (section 0.30.7).
+
+## 0.30.6
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Fermeture de session Windows (D-874)** : quand tu te déconnectes ou éteins le PC avec Spartiate ouvert, l'app a jusqu'à 3 secondes pour finir d'enregistrer et de synchroniser avant de se fermer (avant, elle était coupée net).
+- **Export sur un disque du PC seulement (D-872, D-873)** : l'export vers un lecteur réseau (par exemple Z:) est désormais refusé, avec un message ; un disque interne, une clé ou un disque USB passent comme avant. Un nom de fichier très long ne bloque plus l'export.
+- **Restauration plus sûre au démarrage (D-871)** : une restauration n'est confirmée que si la base en place est bien celle qui a été restaurée.
+- **Accessibilité (D-853)** : VoiceOver lit seulement le message en bas de l'écran, sans y ajouter « Annuler » (le bouton reste atteignable) ; dans une fenêtre, la touche Tab ne s'arrête plus sur des éléments cachés.
+- **Mots (D-809, D-857)** : « Ischio-jambiers » partout, comme dans l'Entraînement (Progrès disait « Ischios »).
+- **Spécification à jour (D-810, D-858 à D-861)** : le PRD décrit maintenant ce qui est livré (largeur 1 024 px, palette Ctrl+K, Apple Santé en lecture seule, CI à chaque PR et à chaque envoi sur main). Rien ne change dans l'app.
+
+Après la mise à jour : la liste est dans `docs/constats-ali.md` (section 0.30.6).
+
 ## 0.30.5
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.

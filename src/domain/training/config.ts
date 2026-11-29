@@ -8,7 +8,8 @@ import type { PrescriptionHeadline, ProposalOptionKind, ReasonCode } from './typ
 
 // SEANCE-0292b (D-542) : 4 → 5, D-496 (charge hors grille ramenée sur la grille) et D-539 (sans charge : fatigue, stagnation, décote).
 // SEANCE-0299 (D-681) : 5 → 6, D-657 (décision d'Ali réduite par la décharge, la pause et la récupération basse).
-export const ENGINE_VERSION = 6;
+// MOTEUR-0307 (D-901) : 6 → 7, exercices de distance prescrits (D-900).
+export const ENGINE_VERSION = 7;
 
 export interface ProgressionConfig {
   /** Au-delà, une série pèse `lowQualityWeight` dans l'estimation (§ 11.3). */
@@ -149,7 +150,8 @@ export function withExerciseOverrides(config: ProgressionConfig, overrides: Read
 
 /**
  * I5-02 point 2.2 (§ 16.1 niveau A, § 16.3 « par muscle ») : repère du Recovery Split. Un muscle sous `spareBelowPercent` est « à ménager »
- * et seul signalé par la suggestion prudente ; au-delà, « prêt ». Proposition (le PRD ne fixe pas le seuil), à confirmer par Ali.
+ * et seul signalé par la suggestion prudente ; au-delà, « prêt ». Seuil de 50 % décidé par Ali (D-318 (4), C-009) : le « muscles ≥ 80 % »
+ * du § 12.1 se lit « muscles ≥ 50 % de récupération ».
  */
 export const RECOVERY_SPLIT_CONFIG = Object.freeze({ spareBelowPercent: 50 });
 
@@ -213,6 +215,7 @@ export const REASON_ORDER: readonly ReasonCode[] = [
   'ballast-added',
   'ballast-unavailable',
   'time-step',
+  'distance-step',
   'unsupported-metric',
   'declared-fatigue',
 ];
@@ -234,6 +237,8 @@ export const PRESCRIPTION_HEADLINES: readonly PrescriptionHeadline[] = [
   'ballast-add',
   'time-increase',
   'time-ladder',
+  'distance-increase',
+  'distance-ladder',
 ];
 
 /** Étape d'une rampe d'échauffement : fraction de la charge de travail et répétitions (arrondies en dessous à l'usage). */

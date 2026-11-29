@@ -23,7 +23,7 @@ Sur ton PC : seulement les tests Vitest du module en cours, avec `--coverage.ena
 
 | Workflow | Déclencheur | Runner | Contenu |
 | --- | --- | --- | --- |
-| `tests.yml` | push de branche, PR | ubuntu (lint, typecheck, Vitest `node` × 5 et `dom` × 3, couverture fusionnée, cargo audit, e2e `pc` et `iphone` × 4, perf et bundle) ; windows (`cargo test`, smoke Windows) ; ne lance ni `cargo clippy`, ni `cargo fmt --check`, ni `npm audit` : à ajouter (SPA-001b, lot workflows, D-47) | Seul workflow de tests ; termine par le statut **« suite verte »**, exigé pour fusionner dans `main` avec branche à jour |
+| `tests.yml` | PR vers `main`, push sur `main` (D-861 ; un push de branche seul ne lance rien, D-482) | ubuntu (lint, typecheck, Vitest `node` × 5 et `dom` × 3, couverture fusionnée, cargo audit, e2e `pc` et `iphone` × 4, perf et bundle) ; windows (`cargo test`, smoke Windows) ; ne lance ni `cargo clippy`, ni `cargo fmt --check`, ni `npm audit` : à ajouter (SPA-001b, lot workflows, D-47) | Seul workflow de tests ; termine par le statut **« suite verte »**, exigé pour fusionner dans `main` avec branche à jour |
 | `build-windows.yml` | tag `vX.Y.Z`, manuel | windows-latest (build) ; ubuntu (publication) | build NSIS, signature updater, `latest.json`, publication sur `spartiate-releases` sur tag seulement |
 | `build-ios.yml` | tag `ios-vX.Y.Z`, manuel (IPA en artefact ; publication sur tag seulement) | macos-latest (build) ; ubuntu (publication) | `tauri ios build --ci --no-sign`, codesign ad-hoc + entitlements (D-14), contrat plist, lipo, `make-source-json`, `check-source`, publication vers `spartiate-releases` |
 

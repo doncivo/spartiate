@@ -288,12 +288,39 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.7 (séance, nutrition, moteur)
+
+Après la mise à jour des deux appareils le même jour (version qui livre SEANCE-0307, NUTRI-0307 et MOTEUR-0307 ; D-880 à D-887, D-890 à D-894, D-900 à D-902). Aucune valeur réelle n'est à écrire ici.
+
+### iPhone
+
+- [ ] **BL-112 (distance en séance)** — Entraînement › une séance avec « Marche du fermier » : la série montre « Distance (m) » (pas « Répétitions ») et la cible « Cible : 20 m » ; saisis 24 kg et 20 m, valide (une interaction) → « 24 kg · 20 m » ; ferme l'app de force puis rouvre → la série est toujours validée ; à la séance suivante, la proposition est dite en mètres (« 24 kg × 20 m · … » ou « +2 kg et retour au bas de la plage »). Date : ____ Version : ____
+- [ ] **BL-112 (séries de port d'avant la mise à jour)** — ouvre un exercice de port (marche du fermier) en séance : vérifie que la distance proposée a du sens ; si elle part d'une ancienne valeur de répétitions (1, 8…), corrige-la en séance (ta saisie devient la référence). Date : ____ Version : ____
+- [ ] **C-074 (jour relu à minuit, Entraînement)** — un soir avec un cycle en cours, Entraînement ouvert avant minuit ; verrouille l'iPhone, rouvre l'app après minuit : la carte Séance et la section Cycle montrent le nouveau jour (séance du jour, semaine du cycle si elle change) sans quitter l'écran. Même essai sur Nutrition › Journal : la date du jour suit. Date : ____ Version : ____
+- [ ] **C-067 (suivi GPS gardé)** — Entraînement › Cardio, « Démarrer le suivi GPS », marche une minute, puis ferme l'app de force (balayage vers le haut) et rouvre-la : le suivi est retrouvé (distance, « Suivi interrompu… ») ; « Reprendre le suivi » continue, « Arrêter et reporter » remplit le formulaire ; après « Enregistrer », rouvrir l'app ne propose plus rien. Date : ____ Version : ____
+- [ ] **C-105, D-891 (photo de progression sans annulation)** — Progrès › Corps › Photos : touche « Ajouter une photo », puis annule dans le sélecteur de l'iPhone sans choisir. Le bouton « Ajouter une photo » doit rester actif (jamais bloqué sur « Ajout… ») ; touche-le à nouveau : le sélecteur se rouvre. Note OK ou KO et si l'annulation a laissé le bouton actif. Date : ____ Version : ____
+
+### PC
+
+- [ ] **§ 11 (réglages du moteur)** — Entraînement › Bibliothèque › Développé couché › « Réglages du moteur » : mets « Hausse maximale par séance » à 5, enregistre → « Réglages enregistrés » ; après synchro, la même fiche sur l'iPhone montre 5 ; « Revenir aux valeurs par défaut » vide le champ. Date : ____ Version : ____
+- [ ] **C-074 (jour relu, Entraînement)** — Entraînement laissé ouvert passé minuit (ou PC sorti de veille le lendemain) : la carte Séance et la section Cycle montrent le nouveau jour sans rouvrir l'écran. Date : ____ Version : ____
+- [ ] **C-068, D-890 (focus du journal des facteurs)** — Aujourd'hui, carte « Hier » du journal des facteurs : au clavier, Tab jusqu'à « Alcool », Espace coche la case ; le focus reste sur la case (l'anneau de focus ne disparaît pas) ; Tab passe à la case suivante, Espace la coche aussi, sans repartir du début. Date : ____ Version : ____
+
 ## 0.30.6 (coquille, Windows)
+
+Après la mise à jour des deux appareils (version qui livre SHELL-0306 et WIN-0306 ; D-851 à D-862, D-871 à D-875).
+
+### iPhone
+
+- [ ] **C-120 (annonce de « Annuler »)** — réglages › Accessibilité › VoiceOver activé. Dans l'app, reporte ou duplique une routine (ou toute action qui affiche « Annuler » en bas) : VoiceOver lit seulement le message (« … reportée »), sans lire « Annuler » dans la même phrase ; le bouton « Annuler » reste atteignable en glissant. Date : ____ Version : ____
+- [ ] **C-131 (heures en 24 h)** — dans Nutrition › ajout rapide (champ heure) et Entraînement › Cardio (champ heure) : l'heure se choisit en 24 h (13:30, pas 1:30 PM). Si l'iPhone est réglé en 12 h (Réglages › Général › Date et heure › Format 24 h désactivé), note ce que tu vois. Date : ____ Version : ____
+- [ ] **D-809 (vocabulaire)** — Progrès › Force : le groupe s'appelle « Ischio-jambiers », comme dans Entraînement. Date : ____ Version : ____
 
 ### PC
 
 À faire sur le PC avec la version qui livre WIN-0306 (D-871 à D-875). Aucune réinstallation, aucun installeur, aucune restauration : ces gestes ne modifient pas tes données.
 
+- [ ] **C-131 (heures en 24 h)** — mêmes champs heure : 24 h, sans AM / PM. Date : ____ Version : ____
 - [ ] **C-146 (fermeture de session Windows)** — PC. Pas à pas : (1) ouvre Spartiate sur Aujourd'hui, sans rien saisir ; (2) Démarrer › ton profil › **Se déconnecter** (une déconnexion suffit ; pas besoin d'éteindre le PC) ; (3) reconnecte-toi, puis rouvre Spartiate ; (4) Plus › Journaux : cherche l'entrée « session-end-flushed » sous « window » (écritures en cours vidées avant la sortie ; écrite à la requête de fermeture, avant l'arrêt) ; « session-end-timeout » veut dire que l'interface n'a pas répondu en 3 s. Attendu : l'app se rouvre normalement, sans message de récupération, et l'une des deux entrées est présente. Si aucune des deux : note-le (« crochet non appelé »). Date : ____ Version : ____
 - [ ] **C-145 (lecteur réseau)** — PC. Seulement si tu as un lecteur réseau relié à une lettre (par exemple Z:) : Plus › Export et import › Exporter, choisis ce lecteur dans « Enregistrer sous ». Attendu (D-872 : l'export vers un lecteur réseau relié à une lettre est désormais refusé) : l'export est refusé avec « L’archive n’a pas pu être enregistrée. Rien n’a été modifié. » et aucun fichier n'apparaît sur le lecteur ; sur un disque du PC il réussit. Sans lecteur réseau : marque « non rencontré ». Date : ____ Version : ____
 - [ ] **C-145 (nom très long)** — PC. Plus › Export et import › Exporter ; dans « Enregistrer sous », efface le nom proposé et colle un nom d'environ 250 caractères (une suite de « a » suivie de « .zip ») dans un dossier de ton PC. Attendu : soit le fichier est enregistré, soit la boîte système refuse le nom elle-même ; l'app ne montre jamais de fichier caché « .ct-partial » restant dans le dossier. Date : ____ Version : ____
@@ -427,7 +454,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-159 | 0.29.4 |
 | C-119 | 0.29.4 |
 | § 18.3 a | 0.29.4 |
-| C-074 | 0.29.4 |
+| C-074 | 0.29.4 ; 0.30.7 (séance, nutrition, moteur) › iPhone ; PC |
 | BL-002 | 0.29.4 ; CSP stricte (D-650) |
 | BL-172 | Décisions du 26/11 (D-657 à D-678) ; 0.29.9 |
 | BL-144 | 0.29.4 ; CSP stricte (D-650) |
@@ -447,6 +474,14 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
+| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
+| C-120 | 0.30.6 |
+| C-131 | 0.30.6 |
+| C-084 | 0.30.6 |
 
 ## Doutes à trancher
 

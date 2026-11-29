@@ -260,13 +260,14 @@ describe('validation de l’historique', () => {
 
 describe('métrique non prise en charge', () => {
   // MOTEUR-0281a : test qui figeait C-189 réécrit (le chronométré est prescrit en secondes, moteur0281a.test.ts) ; seuls les portés restent hors moteur.
-  it('exercice de distance (portés) : « non pris en charge », aucune charge', () => {
+  // MOTEUR-0307 (D-900) : test qui figeait la distance hors moteur réécrit ; série d'avant sans distance : les répétitions valent des mètres.
+  it('exercice de distance (portés) : prescrit en mètres, charge tenue, aucun 1RM', () => {
     const p = prescribe(input({ exercise: FARMER, history: [session(3, 20, [30])] }));
-    expect(p.status).toBe('unsupported');
-    expect(p.headline).toBe('unsupported');
-    expect(p.reasons).toEqual(['unsupported-metric']);
-    expect(p.sets).toEqual([]);
-    expect(p.loadKg).toBeNull();
+    expect(p.status).toBe('prescribed');
+    expect(p.metric).toBe('distance');
+    expect(p.reference?.reps[0]).toBe(30);
+    expect(p.loadKg).toBe(20);
+    expect(p.estimated1rmKg).toBeNull();
   });
 });
 
@@ -285,7 +286,7 @@ describe('déterminisme, version, explication (critère 9)', () => {
   it('version du moteur et configuration active jointes', () => {
     const p = prescribe(input({ history }));
     expect(p.engineVersion).toBe(ENGINE_VERSION);
-    expect(ENGINE_VERSION).toBe(6); // SEANCE-0299 (D-681) : 6 (D-657, décision réduite) ; MOTEUR-0281a (poids du corps et chronométrés) ; I2-04 : raison `grid-to-verify` (matériel à vérifier) ; SEANCE-0292b (D-542) : 5 (D-496, D-539)
+    expect(ENGINE_VERSION).toBe(7); // SEANCE-0299 (D-681) : 6 (D-657, décision réduite) ; MOTEUR-0281a (poids du corps et chronométrés) ; I2-04 : raison `grid-to-verify` (matériel à vérifier) ; SEANCE-0292b (D-542) : 5 (D-496, D-539)
     expect(p.activeConfig).toEqual(DEFAULT_PROGRESSION_CONFIG);
   });
 

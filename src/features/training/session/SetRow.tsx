@@ -23,17 +23,21 @@ interface Draft {
   readonly reps: string;
   readonly duration: string;
   readonly rir: string;
+  /** MOTEUR-0307 (BL-112) : distance (m) d'un exercice de distance. */
+  readonly distance: string;
 }
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
-const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir;
+const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir && x.distance === y.distance;
 
-function initialDraft(set: WorkoutSet, timed: boolean): Draft {
+function initialDraft(set: WorkoutSet, timed: boolean, distance = false): Draft {
   const entry = defaultEntry(set);
   const single = set.targetRepsMin !== null && set.targetRepsMin === set.targetRepsMax ? set.targetRepsMin : null;
   return {
     load: text(entry.loadKg),
-    reps: timed ? '' : text(entry.reps),
+    reps: timed || distance ? '' : text(entry.reps),
+    // MOTEUR-0307 (BL-112) : exercice de distance, la plage de la routine est en mètres ; une cible unique pré-remplit la distance.
+    distance: distance ? text(set.distanceM ?? set.reps ?? single) : '',
     // Exercice chronométré saisi en série de travail : la cible unique est une durée.
     duration: timed ? text(set.durationSec ?? entry.durationSec ?? single) : '',
     rir: text(entry.rir),
@@ -44,20 +48,25 @@ function initialDraft(set: WorkoutSet, timed: boolean): Draft {
  * Rappel de la cible : « Dernière fois » pour une séance copiée (cible unique), sinon la plage de la routine. ERGO-02 (D-261) : charge de deux
  * haltères en « 2 × 26 kg » (`held` = 2).
  */
-export function targetText(set: WorkoutSet, timed: boolean, source: WorkoutSource, held: Held = null): string | null {
+export function targetText(set: WorkoutSet, timed: boolean, source: WorkoutSource, held: Held = null, distance = false): string | null {
   const { targetRepsMin: min, targetRepsMax: max, targetLoadKg: load } = set;
   if (source === 'copy' && min !== null && min === max) {
     if (timed) return tTraining('sessionLastDuration', { n: min });
+    if (distance) return load === null ? tTraining('sessionLastDistance', { n: min }) : tTraining('sessionLastLoadDistance', { load: formatExerciseLoad(load, held), n: min });
     return load === null ? tPlural(tTraining, min, 'sessionLastRepsOne', 'sessionLastReps', { reps: min }) : tTraining('sessionLastLoad', { load: formatExerciseLoad(load, held), reps: min });
   }
   if (min !== null && max !== null) {
     if (timed) return min === max ? tTraining('sessionTargetDuration', { n: min }) : tTraining('sessionTargetDurationRange', { min, max });
+    if (distance) return min === max ? tTraining('sessionTargetDistance', { n: min }) : tTraining('sessionTargetDistanceRange', { min, max });
     return min === max ? tPlural(tTraining, min, 'sessionTargetRepsOne', 'sessionTargetReps') : tTraining('sessionTargetRange', { min, max });
   }
   return load === null ? null : tTraining('sessionTargetLoad', { load: formatExerciseLoad(load, held) });
 }
 
 function doneText(set: WorkoutSet, held: Held): string {
+  const meters = set.distanceM ?? null;
+  if (meters !== null && set.reps === null)
+    return set.loadKg === null ? tTraining('sessionDoneDistance', { n: formatNumber(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(set.loadKg, held), n: formatNumber(meters) });
   if (set.durationSec !== null && set.reps === null)
     return set.loadKg === null ? tTraining('sessionDoneDuration', { n: set.durationSec }) : tTraining('sessionDoneLoadDuration', { load: formatExerciseLoad(set.loadKg, held), n: set.durationSec });
   if (set.loadKg === null) return tPlural(tTraining, set.reps ?? 0, 'sessionDoneRepsOne', 'sessionDoneReps', { reps: set.reps ?? 0 });
@@ -77,6 +86,8 @@ export interface SetRowProps {
   /** SEANCE-0292 (C-071) : sens du champ de charge (`loadFieldOf`) ; absent : charge soulevée. */
   readonly loadField?: LoadField;
   readonly timed: boolean;
+  /** MOTEUR-0307 (BL-112) : exercice de distance, champ « Distance (m) » à la place des répétitions. */
+  readonly distance?: boolean;
   readonly source: WorkoutSource;
   readonly busy: boolean;
   /**
@@ -119,8 +130,8 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
-export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove }: SetRowProps) {
-  const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed));
+export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove }: SetRowProps) {
+  const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -138,10 +149,10 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   }, [set.done]);
   // I2-01 : une proposition acceptée écrit charge et répétitions dans une série à faire ; la saisie repart des valeurs enregistrées (la ligne
   // n'est pas remontée : le focus reste où il est), SAUF si Ali a déjà tapé quelque chose dans cette ligne : sa saisie l'emporte toujours.
-  const stored = [set.loadKg, set.reps, set.durationSec, set.rir].map(String).join('|');
+  const stored = [set.loadKg, set.reps, set.durationSec, set.rir, set.distanceM ?? null].map(String).join('|');
   const [synced, setSynced] = useState<{ readonly key: string; readonly draft: Draft }>(() => ({ key: stored, draft: draft }));
   if (synced.key !== stored) {
-    const next = initialDraft(set, timed);
+    const next = initialDraft(set, timed, distance);
     setSynced({ key: stored, draft: next });
     if (!set.done && sameDraft(draft, synced.draft)) setDraft(next);
   }
@@ -152,7 +163,13 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     if (set.done || sameDraft(draft, savedDraft.current) || sameDraft(draft, synced.draft)) return null;
     savedDraft.current = draft;
     const read = (t: string): number | null | undefined => (t.trim() === '' ? null : (parseNumber(t) ?? undefined));
-    const patch = draftEntryPatch(timed ? { loadKg: read(draft.load), durationSec: read(draft.duration), rir: read(draft.rir) } : { loadKg: read(draft.load), reps: read(draft.reps), rir: read(draft.rir) });
+    const patch = draftEntryPatch(
+      timed
+        ? { loadKg: read(draft.load), durationSec: read(draft.duration), rir: read(draft.rir) }
+        : distance
+          ? { loadKg: read(draft.load), distanceM: read(draft.distance), rir: read(draft.rir) }
+          : { loadKg: read(draft.load), reps: read(draft.reps), rir: read(draft.rir) },
+    );
     return Object.keys(patch).length > 0 ? patch : null;
   };
   const flushDraft = (): void => {
@@ -185,30 +202,36 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   // SEANCE-0292 (C-080) : type de série parcouru au clavier écrit une fois (Entrée ou sortie du champ), pas à chaque flèche.
   const kindSelect = useKeyboardSelect(setKindChoiceOf(set), (next) => onKind(next as SetKindChoice));
   const warmup = set.setKind === 'warmup';
-  const target = targetText(set, timed, source, held);
+  const target = targetText(set, timed, source, held, distance);
   const label = warmup ? tTraining('sessionWarmupSet') : tTraining('sessionSet', { n: number });
 
   async function validate(): Promise<void> {
     if (checking) return;
-    const fields = timed ? [draft.load, draft.duration, draft.rir] : [draft.load, draft.reps, draft.rir];
+    const fields = timed ? [draft.load, draft.duration, draft.rir] : distance ? [draft.load, draft.distance, draft.rir] : [draft.load, draft.reps, draft.rir];
     if (fields.some((f) => f.trim() !== '' && parseNumber(f) === null)) {
       setIssue(tTraining('sessionErrorValues'));
       return;
     }
     const entry: SetEntry = {
-      reps: timed ? null : parseNumber(draft.reps),
+      reps: timed || distance ? null : parseNumber(draft.reps),
       loadKg: parseNumber(draft.load),
       durationSec: timed ? parseNumber(draft.duration) : null,
       rir: parseNumber(draft.rir),
+      ...(distance ? { distanceM: parseNumber(draft.distance) } : {}),
     };
     const kind = timed ? 'timed' : set.setKind;
     const issues = validateSetEntry(entry, kind);
+    if (distance && (entry.distanceM ?? null) === null) {
+      setIssue(tTraining('sessionErrorDistance'));
+      return;
+    }
     if (issues.length > 0) {
       setIssue(tTraining(issues.includes('empty') ? 'sessionErrorEmpty' : issues.length === 1 && issues[0] === 'duration' && entry.durationSec === null ? 'sessionErrorDuration' : 'sessionErrorValues'));
       return;
     }
     setIssue(null);
-    if (checkEntry !== undefined && kind === 'work') {
+    // Contrôle relatif lu sur les répétitions (1RM) : sans objet pour une distance.
+    if (checkEntry !== undefined && kind === 'work' && !distance) {
       setChecking(true);
       // Contrôle impossible (bloc à la demande non chargé) : la saisie n'est jamais bloquée, bornes absolues seules.
       const outlier = await checkEntry(entry, kind)
@@ -320,8 +343,8 @@ export function SetRow({ set, number, current = false, loads = null, held = null
               </output>
             )}
             {steps ? stepper('load', 'sessionLoadDown', 'sessionLoadUp') : null}
-            {timed ? field('duration', 'sessionDuration', 'numeric') : field('reps', 'sessionReps', 'numeric')}
-            {steps ? stepper('reps', 'sessionRepsDown', 'sessionRepsUp') : null}
+            {timed ? field('duration', 'sessionDuration', 'numeric') : distance ? field('distance', 'sessionDistance', 'decimal') : field('reps', 'sessionReps', 'numeric')}
+            {steps && !distance ? stepper('reps', 'sessionRepsDown', 'sessionRepsUp') : null}
             {field('rir', 'sessionRir', 'numeric')}
           </div>
           <div className="ct-session__set-actions">

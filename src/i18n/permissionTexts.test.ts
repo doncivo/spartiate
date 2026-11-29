@@ -29,11 +29,10 @@ describe('textes des autorisations (I-05 critère 9)', () => {
   const found: Found[] = [];
   walk(fr, [], (item) => found.push(item));
 
-  it('les autorisations de l’app sont couvertes : notifications, caméra du QR, micro et reconnaissance vocale', () => {
+  it('les autorisations de l’app sont couvertes : notifications, caméra du QR', () => {
     const paths = found.map((f) => f.path);
     expect(paths.some((p) => p.endsWith('allowExplain'))).toBe(true);
     expect(paths.some((p) => p.endsWith('cameraExplain'))).toBe(true);
-    expect(paths).toContain('capture.dictation.explain');
   });
 
   it('chaque clé « explain » a sa clé « denied » dans le même objet, et le bouton « Ouvrir les réglages » (sauf N-01)', () => {
@@ -57,15 +56,4 @@ describe('textes des autorisations (I-05 critère 9)', () => {
       }
     }
   });
-
-  it('textes de refus de la dictée : nomment l’autorisation, 3 phrases au plus', () => {
-    const denied = (fr.capture.dictation as unknown as { denied: Record<string, string> }).denied;
-    expect(denied['microphone']).toMatch(/^Le micro est refusé/);
-    expect(denied['speechRecognition']).toMatch(/^La reconnaissance vocale est refusée/);
-    for (const text of Object.values(denied)) expect(sentences(text)).toBeLessThanOrEqual(3);
-    expect(fr.capture.dictation.explain.text).toBe(
-      'Spartiate écoute ta voix pour la transformer en texte, sur l’iPhone. Rien n’est enregistré ni envoyé. iOS te demandera deux autorisations : le micro, puis la reconnaissance vocale.',
-    );
-  });
-
 });

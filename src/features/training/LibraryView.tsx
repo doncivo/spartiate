@@ -36,6 +36,8 @@ import { SEP } from '../../i18n/units';
 
 /** Illustration sous licence (I6-07, D-235) : bloc à la demande, chargé à l'ouverture d'une fiche qui a un média. */
 const ExerciseMedia = lazy(() => import('./media/ExerciseMedia'));
+// MOTEUR-0307 (§ 11, D-902) : réglages du moteur de l'exercice, bloc à la demande avec son catalogue de textes.
+const ProgressionTuning = lazy(() => import('./library/ProgressionTuning'));
 /** ERGO-02 : chiffres de la fiche (1RM estimé, record, 8 semaines, séances) : bloc à la demande, avec les règles d'estimation du domaine. */
 
 // -----------------------------------------------------------------------------------------------------------------------------------
@@ -240,7 +242,14 @@ function ExerciseDetail({ data, access, exercise, onBack, onOpen, onEdit, onDele
     </Suspense>
   );
   // MOTEUR-0281b (§ 11.5) : retour à la prescription d'avant la dernière hausse, avec l'historique (sections de la maquette inchangées avant elle).
-  const revert = <RevertPrescription key={exercise.id} access={access} exercise={exercise} held={held} />;
+  const revert = (
+    <>
+      <RevertPrescription key={exercise.id} access={access} exercise={exercise} held={held} />
+      <Suspense fallback={null}>
+        <ProgressionTuning key={`tuning-${exercise.id}`} access={access} exercise={exercise} />
+      </Suspense>
+    </>
+  );
   const recent = (
     <Suspense fallback={null}>
       <SheetSessions {...stats} limit={RECENT_SESSIONS} label={tTraining('sheetRecent')} />

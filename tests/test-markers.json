@@ -4,7 +4,7 @@
     "skipProjet": 18,
     "skipCondition": 1,
     "pause": 21,
-    "plafond": 18,
+    "plafond": 19,
     "interdit": 0
   },
   "fichiers": {
@@ -19,6 +19,9 @@
     },
     "src/features/app/coquille.test.tsx": {
       "pause": 1
+    },
+    "src/features/cardio/CardioGps.seance0307.test.tsx": {
+      "plafond": 1
     },
     "src/features/cardio/CardioGps.test.tsx": {
       "pause": 1

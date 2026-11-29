@@ -7,6 +7,7 @@ import { logFailure } from '../../platform/desktop/log';
 import { defaultSyncLogger } from '../../sync/log';
 import { Button, Icon, useLayout } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
+import { clearGpsDraft } from '../cardio/gpsDraft';
 import { useNavigationStore } from '../app/navigation';
 import './BodyScreen.css';
 
@@ -46,6 +47,8 @@ export function ResetDataScreen({ onDone = reloadApp, syncWaitMs = SYNC_WAIT_MS 
         setMessage({ kind: 'error', key: outcome.reason === 'session-open' ? 'refusedSession' : 'refusedUnsupported' });
         return;
       }
+      // SEANCE-0307 (C-067, D-887) : le brouillon du suivi GPS (stockage local, hors base) part avec le reste.
+      clearGpsDraft();
       setMessage({ kind: 'ok', key: 'done' });
       try {
         const pending = container.sync?.syncNow('manual');

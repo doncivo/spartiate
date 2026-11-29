@@ -140,7 +140,7 @@ export function revertDecisionPrescription(target: RevertTarget, metric: Exercis
     deload: false,
     rirTarget: null,
     inactivityCut: 0,
-    ...(metric === 'bodyweight-reps' || metric === 'time' ? { metric } : {}),
+    ...(metric === 'bodyweight-reps' || metric === 'time' || metric === 'distance' ? { metric } : {}),
     engineVersion: ENGINE_VERSION,
     activeConfig: config,
   };

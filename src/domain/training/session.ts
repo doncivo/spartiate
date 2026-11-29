@@ -17,6 +17,8 @@ export type WorkoutSource = (typeof WORKOUT_SOURCES)[number];
 
 export const LOAD_MAX_KG = 1000;
 export const DURATION_MAX_SEC = 36_000;
+/** MOTEUR-0307 (BL-112) : distance maximale d'une série (100 km), en mètres ; même borne que `setDistance` (DATA-0293). */
+export const DISTANCE_MAX_M = 100_000;
 /** Durée maximale d'un repos programmé ou prolongé (secondes). */
 export const REST_TIMER_MAX_SEC = 3600;
 /** Prolongation d'un repos par « +30 s ». */
@@ -109,9 +111,11 @@ export interface SetEntry {
   readonly loadKg: number | null;
   readonly durationSec: number | null;
   readonly rir: number | null;
+  /** MOTEUR-0307 (BL-112) : distance (m) d'un exercice de distance ; absent : inchangée (pas une valeur de la saisie). */
+  readonly distanceM?: number | null;
 }
 
-export type SetEntryIssue = 'reps' | 'load' | 'duration' | 'rir' | 'empty';
+export type SetEntryIssue = 'reps' | 'load' | 'duration' | 'rir' | 'distance' | 'empty';
 
 const isInt = (n: number, min: number, max: number): boolean => Number.isInteger(n) && n >= min && n <= max;
 
@@ -122,6 +126,8 @@ export function validateSetBounds(entry: SetEntry): SetEntryIssue[] {
   if (entry.loadKg !== null && !(Number.isFinite(entry.loadKg) && entry.loadKg >= 0 && entry.loadKg <= LOAD_MAX_KG)) issues.push('load');
   if (entry.durationSec !== null && !isInt(entry.durationSec, 1, DURATION_MAX_SEC)) issues.push('duration');
   if (entry.rir !== null && !isInt(entry.rir, 0, RIR_MAX)) issues.push('rir');
+  const d = entry.distanceM;
+  if (d !== undefined && d !== null && !(Number.isFinite(d) && d > 0 && d <= DISTANCE_MAX_M)) issues.push('distance');
   return issues;
 }
 
@@ -133,7 +139,7 @@ export function validateSetEntry(entry: SetEntry, kind: SetKind): SetEntryIssue[
   const issues = validateSetBounds(entry);
   if (kind === 'timed') {
     if (entry.durationSec === null && !issues.includes('duration')) issues.push('duration');
-  } else if (entry.reps === null && entry.durationSec === null) {
+  } else if (entry.reps === null && entry.durationSec === null && (entry.distanceM ?? null) === null) {
     issues.push('empty');
   }
   return issues;
@@ -145,7 +151,7 @@ export function validateSetEntry(entry: SetEntry, kind: SetKind): SetEntryIssue[
  */
 export function draftEntryPatch(fields: { readonly [K in keyof SetEntry]?: number | null | undefined }): Partial<SetEntry> {
   const out: { -readonly [K in keyof SetEntry]?: number | null } = {};
-  for (const key of ['reps', 'loadKg', 'durationSec', 'rir'] as const) {
+  for (const key of ['reps', 'loadKg', 'durationSec', 'rir', 'distanceM'] as const) {
     const value = fields[key];
     if (value === undefined) continue;
     const probe: SetEntry = { reps: null, loadKg: null, durationSec: null, rir: null, [key]: value };

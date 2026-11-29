@@ -70,6 +70,11 @@ export const cardioFr = {
   gpsCancelHint: 'Le tracé, la durée et la distance de ce suivi sont perdus ; « Arrêter et reporter » les garde.',
   gpsCancelConfirm: 'Abandonner',
   gpsCancelKeep: 'Continuer le suivi',
+  /** SEANCE-0307 (C-067) : suivi retrouvé après une fermeture de l'app ; brouillon non gardé. */
+  gpsRecovered: 'Suivi interrompu par la fermeture de l’app : reprends-le ou reporte ce qui a été suivi.',
+  gpsRecoveredStopped: 'Suivi arrêté, pas encore enregistré : reporte-le dans le formulaire.',
+  gpsResume: 'Reprendre le suivi',
+  gpsDraftFailed: 'Suivi non gardé sur l’appareil : une fermeture de l’app le perdrait.',
   gpsRunning: 'Suivi en cours : {duration} · {distance}',
   gpsWaiting: 'En attente du signal GPS…',
   gpsDenied: 'Localisation refusée : saisis la séance à la main, ou autorise Spartiate dans Réglages › Confidentialité › Service de localisation.',

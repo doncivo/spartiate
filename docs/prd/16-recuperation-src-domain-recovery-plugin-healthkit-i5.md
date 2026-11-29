@@ -14,7 +14,7 @@ Heuristiques expérimentales inspirées de Recovery / Strain / Sleep ; jamais un
 
 | Commande | Entrée | Sortie |
 | --- | --- | --- |
-| `healthkit_authorize` | types lecture / écriture | statut par type |
+| `healthkit_authorize` | types lus (poids de corps, pas ; aucune écriture, D-860) | statut par type |
 | `healthkit_read_quantity` | type (`hrvSDNN`, `restingHeartRate`, `stepCount`, `activeEnergy`, `heartRate`, `respiratoryRate`, `wristTemperature`, `bodyMass`), fenêtre | échantillons horodatés |
 | `healthkit_read_sleep` | fenêtre | segments avec stade |
 | `healthkit_read_workouts` | fenêtre | workouts (type, début, fin, énergie, UUID) |

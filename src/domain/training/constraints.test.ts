@@ -391,11 +391,13 @@ describe('combinaisons, décisions et stabilité', () => {
     expect(JSON.stringify(x)).toBe(before);
   });
 
-  it('métrique hors moteur : aucune contrainte', () => {
+  // MOTEUR-0307 (D-900) : la distance est prescrite et suit le deload (moitié des séries, charge × 0,8 vers le bas).
+  it('distance : le deload s’applique', () => {
     const p = prescribe(input({ exercise: FARMER, history: [session(40, 20, [45])], recovery: SNAP(0), deload: true }));
-    expect(p.status).toBe('unsupported');
+    expect(p.status).toBe('prescribed');
     expect(p.options).toEqual([]);
-    expect(p.deload).toBe(false);
+    expect(p.deload).toBe(true);
+    expect(p.loadKg).toBe(16);
   });
 });
 
