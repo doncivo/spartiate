@@ -7,7 +7,6 @@ import {
   groupDoneByDay,
   isInDonePeriod,
   localDateOfInstant,
-  localMidnightIso,
   localTimeOfInstant,
   shiftDonePeriod,
 } from './donePeriod';

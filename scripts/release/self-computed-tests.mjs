@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global console, process, URL */
+/* global console, process */
 // SHELL-0311 (C-176, D-51) : relevé par script des assertions dont l'attendu est calculé par le code testé (le test se recalcule avec le code :
 // si la fonction change, l'attendu change avec elle et le test reste vert).
 // Un test `a.test.ts` est rapproché des modules relatifs qu'il importe et dont le nom de fichier commence par `a` (le module testé) ; une
