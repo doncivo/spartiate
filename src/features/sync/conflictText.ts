@@ -40,10 +40,6 @@ export function quoted(text: string): string {
 /** Libellés d'énumération déjà présents dans `src/i18n` ; sinon la valeur brute (D1). */
 const ENUM_LABELS: Readonly<Record<string, Readonly<Record<string, MessageKey>>>> = {
   'task.status': { todo: 'sync.conflicts.values.todo', done: 'sync.conflicts.values.done' },
-  'event.kind': { event: 'events.sheet.kindEvent', birthday: 'events.sheet.kindBirthday', important: 'events.sheet.kindImportant' },
-  'event.repeat': { once: 'events.sheet.repeatOnce', monthly: 'events.sheet.repeatMonthly', yearly: 'events.sheet.repeatYearly' },
-  'reminder.target_type': { task: 'events.segments.task', routine: 'events.segments.routine', event: 'events.segments.event' },
-  'holiday.country': { FR: 'events.holidayCountry.FR', TN: 'events.holidayCountry.TN' },
 };
 
 /** Profil (0.1.4) : mêmes libellés que l'écran Profil et poids. */

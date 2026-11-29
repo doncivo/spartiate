@@ -15,7 +15,7 @@ const FILES = (dir: string): string[] =>
 
 describe('aucune notification des valeurs inhabituelles ni des facteurs', () => {
   it('le planificateur et les textes de notification ne les citent pas', () => {
-    const files = [...FILES('src/features/notifications'), ...FILES('src/platform/notifications'), join(ROOT, 'src/domain/notificationPlan.ts'), join(ROOT, 'src/i18n/fr.notifications.ts'), join(ROOT, 'src/i18n/fr.recoveryNotifications.ts')];
+    const files = [...FILES('src/features/notifications'), ...FILES('src/platform/notifications'), join(ROOT, 'src/domain/notificationPlan.ts'), join(ROOT, 'src/i18n/fr.recoveryNotifications.ts')];
     expect(files.length).toBeGreaterThan(3);
     for (const file of files) {
       const source = readFileSync(file, 'utf8');

@@ -20,9 +20,6 @@ const i18n = fileURLToPath(new URL('.', import.meta.url));
  * fr.capture retiré en SHELL-0306).
  */
 const EXCLUDED: ReadonlyMap<string, string> = new Map([
-  ['fr.importCsv.ts', 'hérité de CircleTasks (import CSV de tâches), sans écran depuis SPA-001b, encore importé par fr.ts'],
-  ['fr.events.ts', 'hérité de CircleTasks (Événements), sans écran depuis SPA-001b, encore importé par fr.ts'],
-  ['fr.notifications.ts', 'hérité de CircleTasks (rappels de tâches), sans écran depuis SPA-001b, encore importé par fr.ts'],
   ['fr.syncField.ts', 'vivant : clés construites `sync.field.<table>.<colonne>` (conflictText.ts, fieldKey), introuvables par jeton'],
   ['fr.syncCarryReport.ts', 'vivant : clés construites `kind${…}` (carryReportText.ts), introuvables par jeton'],
   ['fr.ts', 'arbre des catalogues, importé par d’autres modules (index.ts, types.ts) : agrégat sans clé propre'],

@@ -1,28 +1,10 @@
-import type { NewProject, NewSpace, Project, ProjectPatch, Space, SpacePatch } from '../../../domain/model';
+import type { NewProject, Project, ProjectPatch } from '../../../domain/model';
 import type { ProjectId, SpaceFilter, SpaceId } from '../../../domain/types';
 import type { WriteStamper } from '../../../domain/hlc';
 import type { SqlExecutor, SqlRow } from '../../driver';
-import type { ProjectRepository, SpaceRepository } from '../spaceRepository';
+import type { ProjectRepository } from '../spaceRepository';
 import type { ReadOptions, SortOrderEntry } from '../common';
-import { deletedClause, fromJson, readSyncMeta, requireMapped, toJson, type SyncRow } from './sqlHelpers';
-
-interface SpaceRow extends SqlRow, SyncRow {
-  readonly name: string;
-  readonly color: string;
-  readonly sort_order: number;
-  readonly quiet_hours: string;
-}
-
-function rowToSpace(row: SpaceRow): Space {
-  return {
-    id: row.id as SpaceId,
-    name: row.name,
-    color: row.color as Space['color'],
-    sortOrder: row.sort_order,
-    quietHours: fromJson(row.quiet_hours, []),
-    ...readSyncMeta(row),
-  };
-}
+import { deletedClause, readSyncMeta, requireMapped, type SyncRow } from './sqlHelpers';
 
 interface ProjectRow extends SqlRow, SyncRow {
   readonly space_id: string;
@@ -41,82 +23,6 @@ function rowToProject(row: ProjectRow): Project {
     archived: row.archived === 1,
     sortOrder: row.sort_order,
     ...readSyncMeta(row),
-  };
-}
-
-export function createSpaceRepository(db: SqlExecutor, stamper: WriteStamper): SpaceRepository {
-  async function fetchById(id: SpaceId, options?: ReadOptions): Promise<SpaceRow | undefined> {
-    const rows = await db.select<SpaceRow>(
-      `SELECT * FROM space WHERE id = ? ${deletedClause(options)} LIMIT 1`,
-      [id],
-    );
-    return rows[0];
-  }
-
-  return {
-    async listAll() {
-      const rows = await db.select<SpaceRow>('SELECT * FROM space WHERE deleted_at IS NULL ORDER BY sort_order, id');
-      return rows.map(rowToSpace);
-    },
-
-    async getById(id, options) {
-      const row = await fetchById(id, options);
-      return row ? rowToSpace(row) : null;
-    },
-
-    async count() {
-      const rows = await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM space WHERE deleted_at IS NULL');
-      return rows[0]?.n ?? 0;
-    },
-
-    async create(space: NewSpace) {
-      const stamp = stamper.next();
-      await db.execute(
-        `INSERT INTO space (id, name, color, sort_order, quiet_hours, created_at, updated_at, deleted_at, device_id, hlc)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-        [space.id, space.name, space.color, space.sortOrder, toJson(space.quietHours), stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
-      );
-      return requireMapped(await fetchById(space.id), 'space', space.id, rowToSpace);
-    },
-
-    async update(id: SpaceId, patch: SpacePatch) {
-      const stamp = stamper.next();
-      const sets: string[] = [];
-      const params: (string | number | null)[] = [];
-      if (patch.name !== undefined) {
-        sets.push('name = ?');
-        params.push(patch.name);
-      }
-      if (patch.color !== undefined) {
-        sets.push('color = ?');
-        params.push(patch.color);
-      }
-      if (patch.sortOrder !== undefined) {
-        sets.push('sort_order = ?');
-        params.push(patch.sortOrder);
-      }
-      if (patch.quietHours !== undefined) {
-        sets.push('quiet_hours = ?');
-        params.push(toJson(patch.quietHours));
-      }
-      sets.push('updated_at = ?', 'device_id = ?', 'hlc = ?');
-      params.push(stamp.at, stamp.deviceId, stamp.hlc);
-      await db.execute(
-        `UPDATE space SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`,
-        [...params, id],
-      );
-      return requireMapped(await fetchById(id), 'space', id, rowToSpace);
-    },
-
-    async setSortOrders(entries: readonly SortOrderEntry<SpaceId>[]) {
-      for (const entry of entries) {
-        const stamp = stamper.next();
-        await db.execute(
-          'UPDATE space SET sort_order = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
-          [entry.sortOrder, stamp.at, stamp.deviceId, stamp.hlc, entry.id],
-        );
-      }
-    },
   };
 }
 

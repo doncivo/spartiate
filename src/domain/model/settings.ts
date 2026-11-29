@@ -87,7 +87,7 @@ export interface SettingsValues {
    * titre). Valeur BRUTE : lue par `parseNotificationLedger` (une valeur illisible fait tout replanifier une fois) ; jamais synchronisée.
    */
   'notifications.ledger': unknown;
-  /** N-01 (avenant N1.3) : état persistant des rappels (autorisation, dernière planification, échecs). Valeur BRUTE lue par `parseNotificationStatus` ; locale. */
+  /** N-01 (avenant N1.3) : état persistant des rappels (autorisation, dernière planification, échecs). Valeur BRUTE ; son lecteur hérité `parseNotificationStatus` est retiré (CLEAN-0311, D-915), la clé reste réservée ; locale. */
   'notifications.status': unknown;
   /** N-03 (avenant N3.4) : file durable des actions « Fait » et « +15 min » reçues de la notification, répétitions vivantes. Valeur BRUTE lue par `parseActionQueue` ; locale, jamais synchronisée. */
   'notifications.actionQueue': unknown;

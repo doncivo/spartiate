@@ -2,11 +2,10 @@ import { SYNC_CATALOGUE, type SyncCatalogue } from '../../../domain/sync/syncTab
 import { notifyLocalImport, signalingWrites } from '../../localWrite';
 import type { RepositoryFactory, RepositoryOptions } from '../dataAccess';
 import { createChecklistItemRepository, createChecklistRepository } from './checklistRepository';
-import { createGoalRepository } from './goalRepository';
 import { createReminderRepository } from './reminderRepository';
 import { createRoutineLogRepository, createRoutineRepository } from './routineRepository';
 import { createSettingsRepository, createSyncMetaRepository } from './settingsRepository';
-import { createProjectRepository, createSpaceRepository } from './spaceRepository';
+import { createProjectRepository } from './spaceRepository';
 // Y-04 (début)
 import { createSyncConflictRepository } from './syncConflicts';
 // Y-04 (fin)
@@ -22,14 +21,12 @@ import { createRecurrenceRepository, createTaskRepository } from './taskReposito
  * transaction). Fabrique par défaut de `bootstrapApp`.
  */
 export const createSqlRepositoriesFor = (catalogue: SyncCatalogue, options: RepositoryOptions = {}): RepositoryFactory => (executor, stamper) => ({
-  spaces: createSpaceRepository(executor, stamper),
   projects: createProjectRepository(executor, stamper),
   tasks: createTaskRepository(executor, stamper),
   recurrences: createRecurrenceRepository(executor, stamper),
   routines: createRoutineRepository(executor, stamper),
   routineLogs: createRoutineLogRepository(executor, stamper),
   reminders: createReminderRepository(executor, stamper),
-  goals: createGoalRepository(executor, stamper),
   settings: createSettingsRepository(executor, stamper),
   checklists: createChecklistRepository(executor, stamper),
   checklistItems: createChecklistItemRepository(executor, stamper),

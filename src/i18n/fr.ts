@@ -1,8 +1,5 @@
-import { notificationsFr, remindersStatusFr } from './fr.notifications';
 import { appearanceFr } from './fr.appearance';
-import { eventsFr } from './fr.events';
 import { backupFr } from './fr.backup';
-import { importCsvFr } from './fr.importCsv';
 import { syncEngineFr } from './fr.syncEngine';
 import { syncFolderFr, syncKeyFr } from './fr.syncFolder';
 import { syncConflictsFr } from './fr.syncConflicts';
@@ -106,10 +103,6 @@ export const fr = {
   // Synchronisation : section `status` (lot Y2 ; `restore` est à part, `fr.syncRestore.ts`, chargé à la demande) ; `folder` et `key` viennent du lot Y1 ;
   // lot Y3 : `conflicts` et `field` (Y-04), `version` (Y-07), `pairing` (Y-06) ; lot Y4 : `forget` (Y-10), `reset` (Y-11) ; chacune dans son fichier.
   sync: { ...syncEngineFr, folder: syncFolderFr, key: syncKeyFr, conflicts: syncConflictsFr, version: syncVersionFr, pairing: syncPairingFr, forget: syncForgetFr, reset: syncResetFr },
-  reminders: {
-    status: remindersStatusFr,
-  },
-  notifications: notificationsFr,
   settings: {
     title: 'Plus',
     timeZone: 'Fuseau horaire',
@@ -218,9 +211,7 @@ export const fr = {
     stale: 'Action impossible à annuler : la tâche a changé',
     failed: 'Impossible d’annuler cette action.',
   },
-  events: eventsFr,
   backup: backupFr,
-  importCsv: importCsvFr,
   security: securityFr,
   signing: signingFr,
   shortcuts: {
