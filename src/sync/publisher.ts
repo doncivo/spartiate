@@ -478,7 +478,11 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
   const material = await materializeOutbox(data.repos, deps.catalogue, deviceId, head.epoch === epoch ? head.hlc : null, undefined, reserved, slicer, bounds, older);
   // Entrées lues sans rien à publier : retirées par numéro (une écriture faite depuis la lecture a un nouveau numéro et reste).
   if (material.stale.length > 0) await data.transaction((repos) => repos.sync.dropOutbox(material.stale));
-  if (material.ops.length === 0) return { published: 0, head, error: null };
+  if (material.ops.length === 0) {
+    // Relecture sync-icloud R1 : marque laissée par un arrêt après la publication : retirée aussi quand il n'y a rien à publier.
+    await retireOlderWrites(deps, epoch, head);
+    return { published: 0, head, error: null };
+  }
   const tablesOut = [...new Set(material.ops.map((pending) => pending.op.t))].sort();
   // TRI-06 : une opération trop grosse n'est jamais publiée : compteur persistant (table seulement) et avertissement `publish-dropped`.
   const tooLarge = new Set<string>();
@@ -603,8 +607,27 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
       }
     }
   }
-  if (older !== null) await pruneOlderWrites(data.repos, deps.catalogue, older, current.epoch === epoch ? current.hlc : null);
+  await retireOlderWrites(deps, epoch, current);
   return { published, tables: tablesOut, head: current, error: null };
+}
+
+/**
+ * SYNC-0312 (D-999 ; relecture sync-icloud R1 et R2) : retrait de la marque des écritures du 24 publiées, après une publication, quand il n'y a rien
+ * à publier et quand la file est vide (moteur). Un échec n'est jamais celui du cycle (les ajouts ont réussi) : journalisé sans contenu, retenté au
+ * cycle suivant ; une marque restée ne fait rien repartir dans l'époque (hlc sous la tête).
+ */
+export async function retireOlderWrites(deps: SyncDeps, epoch: EpochId, head: DeviceAck): Promise<void> {
+  try {
+    const older = parseOlderInventoryWrites(await deps.data.repos.sync.getMeta(OLDER_INVENTORY_WRITES_META));
+    if (older === 'invalid') {
+      deps.logger.log('older-inventory-mark-invalid', {});
+      await deps.data.repos.sync.setMeta(OLDER_INVENTORY_WRITES_META, null);
+    } else if (older !== null) {
+      await pruneOlderWrites(deps.data.repos, deps.catalogue, older, head.epoch === epoch ? head.hlc : null);
+    }
+  } catch {
+    deps.logger.log('older-inventory-mark-prune-failed', {});
+  }
 }
 
 /**
