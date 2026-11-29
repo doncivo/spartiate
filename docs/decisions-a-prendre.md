@@ -52,7 +52,7 @@ Réponse : « Q-56 : X ». Sans réponse, rien ne change.
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-530 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+535 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -328,7 +328,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (138 : 78 à trancher, 60 à confirmer seulement)
+### synchro et données (141 : 80 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -371,6 +371,7 @@ Gardées sans question (à confirmer seulement) :
 | 6 | D-836 | DATA-0305 (C-136, § 21.3 a) : export d'une base synthétique de 12 mois mesuré. | A garder · B réviser ; effet : moteur, données, chiffre |
 | 6 | D-841 | DATA-0305 (BL-030) : correctif de la double panne reporté au ticket suivant. | A garder · B réviser ; effet : synchro, schéma |
 | 6 | D-846 | DATA-0305b (BL-030, suite de D-628) : double panne de réintégration gardée en mémoire pour la session. | A garder · B réviser ; effet : synchro, chiffre, écran |
+| 6 | D-979 | DATA-0311b (BL-189, trou 1) : avenant 41 de l'ADR 0011 proposé, non codé. | A garder · B réviser ; effet : synchro, schéma |
 | 5 | D-82 | I4-08 (0.9.1, sans migration) : dépense mesurée et cible en vigueur. | A garder · B réviser ; effet : schéma, écran |
 | 5 | D-328 | FIX-A009b (0.28.0) : réintégration d'un champ gardé contre l'horloge de ce champ (perte du jour de la semaine trouvée en relecture de FIX-A009; suite … | A garder · B réviser ; effet : synchro, données |
 | 5 | D-847 | DATA-0305b (C-129) : promesses de la synchro et du bandeau de récupération relues. | A garder · B réviser ; effet : synchro, chiffre, écran |
@@ -387,6 +388,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
 | 4 | D-912 | CLEAN-0310 : le reste du banc legacy (117 fichiers) est gardé, BL-003 laissé. | A garder · B réviser ; effet : schéma, écran |
+| 4 | D-976 | DATA-0311b (C-150) : fsync du dossier des sauvegardes après chaque copie. | A garder · B réviser ; effet : synchro |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
@@ -447,6 +449,7 @@ Gardées sans question (à confirmer seulement) :
 | 3 | D-968 | RECUP-0311 (D-951) : un appareil resté au schéma 25 garde le rythme dans sync_unknown et le reprend à sa mise à jour; banc v25 ajouté. | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-135 | FIX-0172 : relecture de sante après l'ouverture (automatisation « Lorsque Spartiate est ouverte »). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-919 | CLEAN-0311 : aucune table héritée dans le catalogue de production, comportement d'un journal distant ancien prouvé. | à confirmer seulement (aucun effet visible repéré) |
+| 1 | D-977 | DATA-0311b (C-150) : vérification d'une sauvegarde ouverte immutable=1. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-280 | FIX-0241 (0.25.0) : colonnes de Progrès › Corps selon la largeur. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-329 | FIX-CONFID-IOS (0.28.0) : base, sauvegardes locales et journal exclus de la sauvegarde iCloud de l'iPhone (audit Claude C-152, C-147; applique D-99 … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-336 | FIX-EXPORT (0.28.0) : textes de l'export, de l'import et de « Repartir de zéro » vrais et testés contre le code (C-107, C-108 ). | à confirmer seulement (aucun effet visible repéré) |
@@ -476,7 +479,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (75 : 36 à trancher, 39 à confirmer seulement)
+### écrans (76 : 37 à trancher, 39 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -487,6 +490,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-101 | I6-02 (0.13.0) : écran Corps et sélecteur d'image. | A garder · B réviser ; effet : synchro |
 | 4 | D-279 | FIX-0242 (0.25.0) : échec de l'action « Pris » durable et visible. | A garder · B réviser ; effet : données, écran |
 | 4 | D-716 | DEC-0301 (D-705) : tendance d'une zone, seuil « stable » de 0,5 cm, au moins 2 mesures sur 14 jours, sens par objectif. | A garder · B réviser ; effet : données, chiffre |
+| 4 | D-978 | DATA-0311b (C-134) : couleurs fixes de l'appairage en jetons de tokens.css; secrets effacés quand le dessin du QR échoue. | A garder · B réviser ; effet : données, écran |
 | 3 | D-341 | FIX-SAISIE-NUTRI (0.28.0) : correction des grammes d'une entrée sans perte de précision (C-032 ). | A garder · B réviser ; effet : données, écran |
 | 3 | D-508 | SEANCE-0292 (C-007). | A garder · B réviser ; effet : moteur, chiffre |
 | 3 | D-612 | SHELL-0294d (journal, diagnostic, marqueur). | A garder · B réviser ; effet : moteur |
@@ -561,7 +565,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (96 : 47 à trancher, 49 à confirmer seulement)
+### CI et outillage (97 : 47 à trancher, 50 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -625,6 +629,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-604 | SHELL-0294b (bundle de départ, règle « le départ ne grossit jamais »). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-646 | CLEAN-0297 (C-085) : la garde des traducteurs voit un alias de type local. | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-717 | DEC-0301 (D-707, D-678, D-696) : point d'arrêt, les repères des ratios sont validés par Ali avant toute publication. | à confirmer seulement : citée par D-707 d'Ali (déjà validée ?) |
+| 1 | D-980 | DATA-0311b (C-148) : code mort de src-tauri/src/sync/ | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-302 | MEDIA-02 : réduction des images web par un script Node sans dépendance (révisable par Ali). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-358 | CI-PUB (0.28.0) : actions des workflows de publication figées par SHA, identiques à tests.yml, test statique (C-166 ). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-359 | CI-PUB (0.28.0) : job « garde » : aucun build ni signature sur tag sans « suite verte » verte sur le SHA (C-172 ). | à confirmer seulement (aucun effet visible repéré) |
