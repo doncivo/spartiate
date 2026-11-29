@@ -1,0 +1,40 @@
+# DATA-0311b — sauvegardes, code mort et appairage de la synchro (lot DATA-B partie 2, lot 0.31.2)
+
+Budget M (150 k ; dépassement consigné, D-333). Agent du module : sync-icloud (C-148, C-134, BL-189) et backup-restore (C-150). Registre :
+C-150, C-148, C-134, BL-189 (trou 1). Décisions : D-976 à D-980 (choix prudents) ; avenant 41 de l'ADR 0011 (proposé). Chapitres : 9 (synchro),
+18.4 (charte), 21.4 (sauvegardes), 22 (confidentialité). Aucune migration ; `sm`, `sv`, format, catalogue et déclencheurs inchangés.
+
+## Périmètre de synchro (D-26, relecture par un autre agent sync-icloud)
+
+`git diff --stat origin/main -- src/sync src/domain/sync src-tauri/src/sync` : `src-tauri/src/sync/cloud_windows.rs`, `commands_ios.rs`,
+`files.rs` (suppressions seules, et deux `pub(crate)` → `pub`). Rien dans `src/sync/**` ni `src/domain/sync/**`. Hors des trois zones mais dans
+`src/features/sync/**` (zone sync-icloud) : `IosPairingScreen.css`, `pairing-window/PairingView.tsx`, `pairing-window/pairing.css`.
+
+| Fichier | Changement | Invariant conservé | Test qui le prouve |
+|---|---|---|---|
+| `cloud_windows.rs` | `is_cloud_attributes` retiré (aucun appelant), import `FILE_ATTRIBUTE_*` devenu inutile ; module `#[cfg(test)]` jamais compilé déplacé | conversion `io_error` / `win_io` (catégorie cloud, événement d'E/S) inchangée | `src-tauri/tests/desktop/sync_io_events.rs` (`cloud_windows_signale_la_cause_des_erreurs_d_e_s`) ; `sync_fs_conformance`, `sync_folder` |
+| `commands_ios.rs` | `IOS_SYNC_COMMANDS` retiré (aucun appelant ; iOS seulement) | liste des 22 commandes iPhone tenue par `capabilities/sync-ios.json` | `src-tauri/tests/desktop/config.rs` (commandes de l'iPhone) |
+| `files.rs` | deux `#[allow(dead_code)]` levés (`io_event_for_status`, `io_event_for_error` publics) ; module `#[cfg(test)]` déplacé | noms d'événements fixes, jamais un chemin | `sync_io_events.rs` (`statuts_nt_connus`, `erreurs_std_par_genre`, `codes_windows_bruts`) |
+
+Non-régression (deux bases, conflit, instantané, reset, oubli, reprise) : aucune ligne de TypeScript de la synchro ne change ; suites Rust
+`sync_*` de `tests/desktop` vertes (chiffres ci-dessous).
+
+## Passes
+
+- **product-owner** — Critères :
+  1. (C-150) Given une sauvegarde qui contient une table `task` (ancien projet), When la liste des sauvegardes est lue, Then l'entrée n'a pas de champ `tasks` (JSON compris) et la version de schéma reste lue ; Given les services de sauvegarde TypeScript (mémoire, Tauri), Then une version n'a plus de `tasks` et la feuille affiche la taille seule.
+  2. (C-150) Given le dossier des sauvegardes, When une copie est renommée, Then le dossier est synchronisé (Windows compris : `sync_dir` réussit sur un vrai dossier, échoue sur un chemin absent) ; un échec est journalisé sans faire échouer la copie (D-976).
+  3. (C-150) Given une sauvegarde dont l'en-tête annonce le mode WAL, sans `-wal` ni `-shm`, When elle est vérifiée avant restauration, Then aucun journal n'apparaît à côté et ses octets sont inchangés (D-977).
+  4. (C-148) Given `src-tauri/src/sync/**`, When le relevé `scripts/release/sync-dead-code.mjs` tourne, Then aucune définition sans appelant, aucun `#[allow(dead_code)]` ni `#[allow(unused…)]`, aucun module `#[cfg(test)]` jamais compilé ; les tests déplacés passent dans `tests/desktop`.
+  5. (C-134) Given `src/features/sync/**` et `pairing-window/`, Then aucune couleur hexadécimale hors commentaire ; les couleurs fixes de l'appairage sont des jetons déclarés une fois dans `tokens.css` ; `noHardCodedColors.test.ts` n'exempte plus `pairing.css` ; le SVG du QR n'a pas de couleur en attribut.
+  6. (C-134) Given le dessin du QR qui échoue, Then le texte du QR et la clé de secours sont effacés de la case secrète, ni QR ni clé n'est affiché, le message d'échec l'est ; Given le QR pas encore dessiné, Then sa case porte le texte « Dessin du code… ».
+  7. (BL-189 trou 1) Given la limite D-819, Then l'avenant 41 de l'ADR 0011 décrit la solution (`sv` de l'enregistrement = schéma de l'écriture), sans migration ; codé seulement s'il tient dans le budget : non (D-979), la ligne reste « fait en partie ».
+- **agent du module** — Fait par script (D-51) : `.codex-tmp/c150.cjs`, `c150tests.cjs`, `c150ts.cjs` (17 retraits de `tasks` dans 10 fichiers TypeScript, 4 retouches de types et de textes), `c134.cjs`, `c148.cjs`, `backlog.cjs`. Écran comparé à `docs/maquettes/PC-Appairage.html` : QR noir sur fond blanc fixe, inchangé à l'œil ; l'écran de scan iPhone (`Appairage.html`) garde ses valeurs, désormais en jetons.
+  Code mort, preuve par fichier (relevé avant correction, `node scripts/release/sync-dead-code.mjs`) : `cloud_windows.rs:56 fn is_cloud_attributes` (0 occurrence ailleurs), `cloud_windows.rs:187 cfg-test mod io_event_tests` (3 tests jamais compilés), `commands_ios.rs:36 const IOS_SYNC_COMMANDS` (0), `files.rs:339` et `files.rs:350 #[allow(dead_code)]`, `files.rs:1264 cfg-test mod io_event_tests` (3 tests). Gardés, appelés par les seuls tests de bureau (outils de test exposés) : `bookmark.rs wait_abandoned`, `consent.rs dialog_spec`, `crypto.rs algorithm_shape`, `forget.rs forget_gaps`, `health.rs HEALTH_RECOVERY_FILES` et `HEALTH_BODY_FILES`, `marker.rs is_provisional`. `cargo clippy --locked -- -D warnings` : aucun `dead_code` ni `unused` (les éléments `pub` d'un module `pub` échappent au compilateur, d'où le relevé par script).
+- **qa-test** — Rouges : C-150 `2d2ee1eb` (3 tests Rust rouges : `tasks` présent dans le JSON ; `sync_dir` « accès refusé » sous Windows ; vérification qui crée `-wal`/`-shm`) corrigé en `33eb86f2` (la fixture de vérification portait une table `task`, refusée « ancien projet » : rouge pour une autre raison ; rouge confirmé ensuite à la bonne assertion) ; test TypeScript rouge (`backup.test.ts`, 1 sur 13). C-134 `6227a0d8` (6 rouges sur 6). C-148 `0fdbb6b9` (12 éléments relevés). Verts : C-150 `f1d2b32a` et `c97ff810` ; C-134 `cfe9c39f` ; C-148 `b9400264`.
+  Chiffres : `cargo test --locked --features test-hooks --test desktop` 911 réussis, 0 échec, 2 ignorés (dont `backup_c150` 3, `sync_io_events` 4) ; `cargo clippy --locked -- -D warnings` et `cargo fmt --check` propres ; Vitest ciblé 22 fichiers, 330 tests verts (appairage, thème, sauvegardes) ; node : `syncDeadCode`, `backlogCount`, `prudentReview`, `docs-paths` verts ; `npm run typecheck` et `npm run lint` propres ; `npm run test:bundle` 212 sur 213, seul échec « pdf.min.mjs absent du manifeste » (jonction `node_modules`, passe en CI).
+- **code-reviewer** — à faire par la relecture sync-icloud (autre agent, D-26) puis la revue de la PR.
+
+## Reste
+
+- BL-189 trou 1 : avenant 41 proposé (D-979), non codé ; tests à écrire d'abord listés dans l'avenant.
