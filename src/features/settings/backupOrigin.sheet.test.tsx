@@ -28,7 +28,6 @@ const entry = (day: string, at: string, extra: Partial<BackupVersion>): BackupVe
   stamp: day,
   size: 40_960,
   modifiedMs: local(at),
-  tasks: 3,
   schemaVersion: 17,
   ...extra,
 });

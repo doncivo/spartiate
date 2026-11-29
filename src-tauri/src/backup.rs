@@ -411,14 +411,30 @@ fn remove_orphan_tmp(dir: &Path) {
     }
 }
 
-/// Synchronise un dossier (fsync) : rend durable un renommage fait dedans. DATA-0311b (C-150) : à compléter (test rouge).
+/// Synchronise un dossier (fsync) : rend durable un renommage fait dedans (DATA-0311b, C-150, D-976). Sous Windows, un dossier ne s'ouvre
+/// qu'avec `FILE_FLAG_BACKUP_SEMANTICS` et `FlushFileBuffers` (`sync_all`) exige l'accès en écriture : `File::open` seul y rend « accès
+/// refusé ». Ailleurs, `fsync` du dossier ouvert en lecture.
 pub fn sync_dir(dir: &Path) -> io::Result<()> {
-    fs::File::open(dir)?.sync_all()
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir)?
+            .sync_all()
+    }
+    #[cfg(not(windows))]
+    {
+        fs::File::open(dir)?.sync_all()
+    }
 }
 
 /// Copie cohérente de `source` vers `target` : `VACUUM INTO` vers un `.tmp` (lecture seule de la source : le `-wal` est pris en compte,
 /// aucune copie de `-wal` nécessaire), `sync_all`, puis renommage ; une copie partielle ne porte jamais son nom final, et une cible
-/// existante n'est remplacée qu'au renommage.
+/// existante n'est remplacée qu'au renommage. Puis fsync du dossier (D-976) : le nouveau nom survit à une coupure ; son échec est
+/// journalisé (`backup-dir-sync-failed`) sans faire échouer la copie, déjà complète et lisible sous son nom.
 fn copy_database(source: &Path, target: &Path, busy_ms: u64) -> Result<(), BackupError> {
     let tmp = sidecar(target, ".tmp");
     let _ = fs::remove_file(&tmp);
@@ -432,7 +448,13 @@ fn copy_database(source: &Path, target: &Path, busy_ms: u64) -> Result<(), Backu
             .open(&tmp)
             .and_then(|f| f.sync_all())
             .map_err(io_err)?;
-        fs::rename(&tmp, target).map_err(io_err)
+        fs::rename(&tmp, target).map_err(io_err)?;
+        if let Some(dir) = target.parent() {
+            if sync_dir(dir).is_err() {
+                crate::applog::write("backup", "backup-dir-sync-failed");
+            }
+        }
+        Ok(())
     })();
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -555,8 +577,6 @@ pub struct BackupEntry {
     pub size: u64,
     /// Dernière modification du fichier (ms depuis l'époque Unix) : heure réelle de la sauvegarde.
     pub modified_ms: u64,
-    /// Nombre de tâches non supprimées, `None` si la version n'est pas lisible.
-    pub tasks: Option<u64>,
     /// Version de schéma de la sauvegarde, `None` si illisible.
     pub schema_version: Option<u32>,
     /// Y-TECH-04 (partie C) : identifiant de l'appareil qui a fait la copie (`sync_state`, ligne `is_self = 1`), `None` si absent ou illisible.
@@ -600,7 +620,6 @@ pub fn list_backups_in(dir: &Path) -> Result<Vec<BackupEntry>, BackupError> {
             .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
         let BackupSummary {
-            tasks,
             schema_version,
             device_id,
             platform,
@@ -616,7 +635,6 @@ pub fn list_backups_in(dir: &Path) -> Result<Vec<BackupEntry>, BackupError> {
             stamp,
             size: meta.len(),
             modified_ms,
-            tasks,
             schema_version,
             device_id,
             platform,
@@ -669,7 +687,7 @@ fn immutable_uri(path: &Path) -> Option<String> {
     Some(uri)
 }
 
-/// Ouverture de LECTURE d'une sauvegarde pour la liste (Y-TECH-04, critère 17) : une copie qui n'a ni `-wal` ni `-shm` (une sauvegarde de l'app,
+/// Ouverture de LECTURE d'une sauvegarde pour la liste (Y-TECH-04, critère 17) et sa vérification (D-977) : une copie qui n'a ni `-wal` ni `-shm` (une sauvegarde de l'app,
 /// faite par `VACUUM INTO`, n'en a jamais) est ouverte `immutable=1`, sans verrou ni journal : même une copie dont l'en-tête annonce le mode WAL
 /// ne se voit pas créer de `-wal` ni de `-shm` à côté d'elle. Avec un journal présent (cas anormal) : ouverture en lecture seule ordinaire.
 fn open_for_summary(path: &Path) -> Result<rusqlite::Connection, rusqlite::Error> {
@@ -700,14 +718,13 @@ const MAX_SUMMARY_TEXT: usize = 128;
 /// Ce qu'une sauvegarde dit d'elle-même, lu en lecture seule (chaque champ est `None` s'il est absent ou illisible, jamais une valeur inventée).
 #[derive(Debug, Default)]
 struct BackupSummary {
-    tasks: Option<u64>,
     schema_version: Option<u32>,
     device_id: Option<String>,
     platform: Option<String>,
     epoch: Option<String>,
 }
 
-/// Tâches, version de schéma, appareil et époque d'une sauvegarde, sans jamais échouer (`None` par champ si illisible). Une table doit être une
+/// Version de schéma, appareil et époque d'une sauvegarde, sans jamais échouer (`None` par champ si illisible). Une table doit être une
 /// vraie table (pas une vue qui exécuterait autre chose) avant toute requête. Y-TECH-04 (partie C) : `sync_state` (ligne `is_self = 1`) donne
 /// `device_id` et `platform` ; `sync_meta` (clé `epoch`, valeur JSON texte décodée) donne `epoch`. Aucune écriture : le fichier est ouvert en
 /// lecture seule (`open_read_only`), un fichier sans `-wal` n'en reçoit pas.
@@ -722,16 +739,6 @@ fn read_summary(path: &Path) -> BackupSummary {
             |r| r.get::<_, u64>(0),
         )
         .is_ok_and(|n| n == 1)
-    };
-    let tasks = if is_table("task") {
-        conn.query_row(
-            "SELECT COUNT(*) FROM task WHERE deleted_at IS NULL",
-            [],
-            |r| r.get::<_, u64>(0),
-        )
-        .ok()
-    } else {
-        None
     };
     let schema_version = if is_table("schema_migrations") {
         conn.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
@@ -761,7 +768,6 @@ fn read_summary(path: &Path) -> BackupSummary {
     let clean =
         |value: Option<String>| value.filter(|v| !v.is_empty() && v.len() <= MAX_SUMMARY_TEXT);
     BackupSummary {
-        tasks,
         schema_version,
         device_id: clean(device_id),
         platform: clean(platform),
@@ -914,7 +920,8 @@ pub fn check_backup_file(path: &Path, app_version: u32) -> Result<u32, BackupErr
         return Err(corrupt("sauvegarde de plus de 512 Mo".into()));
     }
     refuse_foreign_wal(path)?;
-    let conn = open_read_only(path).map_err(|e| corrupt(e.to_string()))?;
+    // D-977 : même ouverture que la liste (`immutable=1` sans journal voisin) ; rien n'écrit la sauvegarde pendant la vérification.
+    let conn = open_for_summary(path).map_err(|e| corrupt(e.to_string()))?;
     let mut statement = conn
         .prepare("PRAGMA integrity_check")
         .map_err(|e| corrupt(e.to_string()))?;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BackupError, createMemoryBackup, createTauriBackup, createUnavailableBackup, reasonOf, type BackupVersion, type TauriBackupApi } from './index';
 
-const version = (name: string, extra: Partial<BackupVersion> = {}): BackupVersion => ({ name, kind: 'daily', stamp: '20261003', size: 4096, modifiedMs: 1, tasks: 3, schemaVersion: 14, ...extra });
+const version = (name: string, extra: Partial<BackupVersion> = {}): BackupVersion => ({ name, kind: 'daily', stamp: '20261003', size: 4096, modifiedMs: 1, schemaVersion: 14, ...extra });
 
 function makeApi(overrides: Partial<TauriBackupApi> = {}): TauriBackupApi {
   return {
