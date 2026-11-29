@@ -11,16 +11,20 @@ fn scratch() -> tempfile::TempDir {
     tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap()
 }
 
-fn make_backup(path: &Path) {
+/// Sauvegarde au schéma courant ; `old_task` ajoute la table `task` de l’ancien projet (la liste doit l’ignorer).
+fn make_backup(path: &Path, old_task: bool) {
     let conn = Connection::open(path).unwrap();
     conn.query_row("PRAGMA journal_mode = DELETE", [], |r| r.get::<_, String>(0))
         .unwrap();
     conn.execute_batch(&format!(
         "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);
-         INSERT INTO schema_migrations (version) VALUES ({APP_SCHEMA_VERSION});
-         CREATE TABLE task (id INTEGER PRIMARY KEY, deleted_at TEXT); INSERT INTO task (deleted_at) VALUES (NULL);"
+         INSERT INTO schema_migrations (version) VALUES ({APP_SCHEMA_VERSION});"
     ))
     .unwrap();
+    if old_task {
+        conn.execute_batch("CREATE TABLE task (id INTEGER PRIMARY KEY, deleted_at TEXT); INSERT INTO task (deleted_at) VALUES (NULL);")
+            .unwrap();
+    }
 }
 
 fn journals(dir: &Path) -> Vec<String> {
@@ -36,7 +40,7 @@ fn c150_the_listing_carries_no_task_count_even_when_a_task_table_exists() {
     let dir = scratch();
     let backups = dir.path().join(BACKUP_DIR);
     fs::create_dir_all(&backups).unwrap();
-    make_backup(&backups.join("spartiate-daily-20261016.db"));
+    make_backup(&backups.join("spartiate-daily-20261016.db"), true);
     let entry = list_backups_in(&backups).unwrap().remove(0);
     let json = serde_json::to_value(&entry).unwrap();
     assert!(json.get("tasks").is_none(), "{json}");
@@ -57,7 +61,7 @@ fn c150_checking_a_wal_header_backup_leaves_no_journal_and_no_byte_changed() {
     let backups = dir.path().join(BACKUP_DIR);
     fs::create_dir_all(&backups).unwrap();
     let path = backups.join("spartiate-daily-20261016.db");
-    make_backup(&path);
+    make_backup(&path, false);
     {
         let conn = Connection::open(&path).unwrap();
         conn.query_row("PRAGMA journal_mode = WAL", [], |r| r.get::<_, String>(0))
