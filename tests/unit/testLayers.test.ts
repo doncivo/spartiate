@@ -23,11 +23,6 @@ const FORBIDDEN: Readonly<Record<string, readonly string[]>> = {
 
 /** Exceptions : fichier (relatif à src, séparateur /) → motif. */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
-  'domain/sync/compat.test.ts': 'src/domain/sync/** : déplacement à relire par sync-icloud (D-26), type de platform/sync',
-  'domain/sync/devices.test.ts': 'src/domain/sync/** : déplacement à relire par sync-icloud (D-26), type de platform/sync',
-  'domain/syncBanners.test.ts': 'type de platform/sync, avec les tests de domain/sync : même relecture sync-icloud',
-  'domain/sync/epochCarryReport.test.ts': 'src/domain/sync/** : déplacement à relire par sync-icloud (D-26), semences de db',
-  'platform/signing/signing.test.ts': 'vérifie le câblage du conteneur de l\x27app (features/app/container) : à déplacer vers features/app (BL-145, reste)',
   'i18n/plural.test.ts': 'lit le dossier src/i18n lui-même (fs relatif au fichier) : le déplacer casserait son balayage',
 };
 

@@ -300,6 +300,25 @@ Après la mise à jour (version qui livre NUTRI-0307 ; D-890 à D-894, docs/NUTR
 
 - [ ] **C-068, D-890 (focus du journal des facteurs)** — Aujourd'hui, carte « Hier » du journal des facteurs : au clavier, Tab jusqu'à « Alcool », Espace coche la case ; le focus reste sur la case (l'anneau de focus ne disparaît pas) ; Tab passe à la case suivante, Espace la coche aussi, sans repartir du début. Date : ____ Version : ____
 
+## 0.30.6 (coquille, Windows)
+
+Après la mise à jour des deux appareils (version qui livre SHELL-0306 et WIN-0306 ; D-851 à D-862, D-871 à D-875).
+
+### iPhone
+
+- [ ] **C-120 (annonce de « Annuler »)** — réglages › Accessibilité › VoiceOver activé. Dans l'app, reporte ou duplique une routine (ou toute action qui affiche « Annuler » en bas) : VoiceOver lit seulement le message (« … reportée »), sans lire « Annuler » dans la même phrase ; le bouton « Annuler » reste atteignable en glissant. Date : ____ Version : ____
+- [ ] **C-131 (heures en 24 h)** — dans Nutrition › ajout rapide (champ heure) et Entraînement › Cardio (champ heure) : l'heure se choisit en 24 h (13:30, pas 1:30 PM). Si l'iPhone est réglé en 12 h (Réglages › Général › Date et heure › Format 24 h désactivé), note ce que tu vois. Date : ____ Version : ____
+- [ ] **D-809 (vocabulaire)** — Progrès › Force : le groupe s'appelle « Ischio-jambiers », comme dans Entraînement. Date : ____ Version : ____
+
+### PC
+
+À faire sur le PC avec la version qui livre WIN-0306 (D-871 à D-875). Aucune réinstallation, aucun installeur, aucune restauration : ces gestes ne modifient pas tes données.
+
+- [ ] **C-131 (heures en 24 h)** — mêmes champs heure : 24 h, sans AM / PM. Date : ____ Version : ____
+- [ ] **C-146 (fermeture de session Windows)** — PC. Pas à pas : (1) ouvre Spartiate sur Aujourd'hui, sans rien saisir ; (2) Démarrer › ton profil › **Se déconnecter** (une déconnexion suffit ; pas besoin d'éteindre le PC) ; (3) reconnecte-toi, puis rouvre Spartiate ; (4) Plus › Journaux : cherche l'entrée « session-end-flushed » sous « window » (écritures en cours vidées avant la sortie ; écrite à la requête de fermeture, avant l'arrêt) ; « session-end-timeout » veut dire que l'interface n'a pas répondu en 3 s. Attendu : l'app se rouvre normalement, sans message de récupération, et l'une des deux entrées est présente. Si aucune des deux : note-le (« crochet non appelé »). Date : ____ Version : ____
+- [ ] **C-145 (lecteur réseau)** — PC. Seulement si tu as un lecteur réseau relié à une lettre (par exemple Z:) : Plus › Export et import › Exporter, choisis ce lecteur dans « Enregistrer sous ». Attendu (D-872 : l'export vers un lecteur réseau relié à une lettre est désormais refusé) : l'export est refusé avec « L’archive n’a pas pu être enregistrée. Rien n’a été modifié. » et aucun fichier n'apparaît sur le lecteur ; sur un disque du PC il réussit. Sans lecteur réseau : marque « non rencontré ». Date : ____ Version : ____
+- [ ] **C-145 (nom très long)** — PC. Plus › Export et import › Exporter ; dans « Enregistrer sous », efface le nom proposé et colle un nom d'environ 250 caractères (une suite de « a » suivie de « .zip ») dans un dossier de ton PC. Attendu : soit le fichier est enregistré, soit la boîte système refuse le nom elle-même ; l'app ne montre jamais de fichier caché « .ct-partial » restant dans le dossier. Date : ____ Version : ____
+
 ## 0.30.5 (essai de restauration H-18, PC)
 
 À faire une fois, sur le PC, avec la version qui livre H18-0305 (D-832 à D-835). Le but : prouver que l'app lit sans erreur une base de test fabriquée par les tests (H-18). Le fichier de test ne contient **aucune donnée à toi** : une routine « Essai H-18 » et un poids de 77,7 kg inventés. Tes vraies données ne sont jamais effacées : l'app en garde une copie « Avant restauration » avant de restaurer, et tu les retrouves à la fin.
@@ -446,9 +465,14 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | BL-179 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | BL-180 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone ; PC |
 | D-703 | 0.30.1 (Progrès en onglets et Mensurations) › iPhone (« cm ») |
+| C-145 | 0.30.6 (coquille, Windows) › PC |
+| C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
+| C-120 | 0.30.6 |
+| C-131 | 0.30.6 |
+| C-084 | 0.30.6 |
 
 ## Doutes à trancher
 

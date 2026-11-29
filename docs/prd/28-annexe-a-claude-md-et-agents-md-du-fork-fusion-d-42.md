@@ -60,7 +60,7 @@ dans cet ordre, et consigne chaque résultat (détails dans AGENTS.md).
 
 ## Méthode
 - Suite complète dans la CI, plus en local : unitaires, Rust, e2e pc et iphone, perf et bundle, smoke Windows sur des runners parallèles
-  (.github/workflows/tests.yml, seul workflow de tests), à chaque push de branche. En local : seulement les tests du module en cours.
+  (.github/workflows/tests.yml, seul workflow de tests), à chaque pull request vers main et à chaque push sur main (D-861). En local : seulement les tests du module en cours.
 - Une fusion dans main attend la CI verte sur la branche (statut « suite verte », branche à jour), jamais une suite locale.
 - Une seule compilation iPhone (build-ios.yml) par lot terminé, pas une par essai ; exception SideStore N → N+1 dans AGENTS.md.
 - Pas de « fait » sans test rouge avant et vert après, tests verts, lint, typage et revue approuvée ; jamais de test désactivé,

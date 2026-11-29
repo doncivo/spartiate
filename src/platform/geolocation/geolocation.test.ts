@@ -105,3 +105,22 @@ describe('façade sur le plugin officiel (iPhone)', () => {
     for (const spy of spies) spy.mockRestore();
   });
 });
+
+/** SHELL-0306 (C-164) : la prise de test `setGeolocation` ne branche rien dans un build de production. */
+describe('setGeolocation hors développement (C-164)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('en production, un faux GPS injecté est ignoré : le stub reste en place', async () => {
+    vi.stubEnv('DEV', false);
+    const fake: Geolocation = { ...unavailableGeolocation, available: true };
+    setGeolocation(fake);
+    expect(geolocationExpected('web', 'other')).toBe(false);
+    expect(await resolveGeolocation('web', 'other')()).toBe(unavailableGeolocation);
+  });
+
+  it('en développement et dans les tests, il branche toujours le faux', async () => {
+    const fake: Geolocation = { ...unavailableGeolocation, available: true };
+    setGeolocation(fake);
+    expect(await resolveGeolocation('web', 'other')()).toBe(fake);
+  });
+});
