@@ -33,9 +33,9 @@ describe('inventaire du banc legacy (BL-133)', () => {
 
   // TECH-0298 (CLEAN-03, BL-133) : plafond exact du banc legacy. Un fichier nouveau est refusé, une baisse non reportée aussi ; le plafond ne fait que baisser,
   // à chaque lot migré, par un commit qui le justifie (docs/TECH-0298.md).
-  it('plafond exact : 120 fichiers (97 tests) sur le banc legacy, aucune hausse', () => {
-    expect(rows.length).toBe(120);
-    expect(rows.filter((r) => r.test).length).toBe(97);
+  it('plafond exact : 117 fichiers (96 tests) sur le banc legacy, aucune hausse', () => {
+    expect(rows.length).toBe(117);
+    expect(rows.filter((r) => r.test).length).toBe(96);
   });
 
   // CLEAN-0310 (lot 2) : un nom d'entité héritée qui désigne autre chose (table Spartiate `routines`, tableau local, élément du DOM) n'est pas une dépendance.
