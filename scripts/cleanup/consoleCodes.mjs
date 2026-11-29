@@ -1,25 +1,24 @@
+/* eslint-disable no-undef -- outil Node (process, console) hors du code de l'app */
 /**
  * SHELL-0311 (C-162, § 22 b, D-863) : relevé des mots que les appelants de `logFailure` / `logDesktopFailure` déclarent dans leurs messages
  * (parties statiques des chaînes et des gabarits, jamais les interpolations). Sert la garde `src/platform/desktop/logConsole.test.ts` :
  * la liste fermée `CONSOLE_CODES` de `src/platform/desktop/log.ts` doit contenir chacun de ces mots.
- * Usage : `node scripts/cleanup/consoleCodes.mjs` imprime la liste triée.
+ * Usage : `node scripts/cleanup/consoleCodes.mjs` imprime la liste triée ; `--write` réécrit la liste de log.ts (à relire).
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 
-function walk(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) walk(path, out);
-    else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(path);
-  }
-  return out;
+/** Fichiers de src (hors tests) qui appellent le journal : `git grep` suffit, un balayage de tout src est trop lent sous antivirus. */
+function journalFiles() {
+  const out = execFileSync('git', ['grep', '-lE', 'log(Desktop)?Failure[(]', '--', 'src', ':!*.test.ts', ':!*.test.tsx'], { cwd: ROOT, encoding: 'utf8' });
+  return out.split(/\r?\n/).filter(Boolean).map((file) => join(ROOT, file));
 }
 
-/** Texte du premier argument de chaîne et du second (corps de l'appel), jusqu'à la parenthèse fermante. */
+/** Corps de chaque appel, jusqu'à la parenthèse fermante. */
 function callBodies(text) {
   const bodies = [];
   for (const match of text.matchAll(/\blog(?:Desktop)?Failure\(/g)) {
@@ -48,9 +47,18 @@ function staticParts(body) {
 }
 
 export function declaredWords() {
-  const words = new Set();
-  for (const file of walk(join(ROOT, 'src'))) {
-    for (const body of callBodies(readFileSync(file, 'utf8'))) {
+  // Valeurs de repli écrites dans des interpolations (`?? 'unknown'`), non relevées par les littéraux.
+  const words = new Set(['unknown', 'erreur']);
+  for (const file of journalFiles()) {
+    const source = readFileSync(file, 'utf8');
+    const bodies = callBodies(source);
+    // Codes passés par variable (`logSeenFailure('carry-report-seen-failed', …)`) : tout littéral en kebab-case d'un fichier qui journalise.
+    if (bodies.length > 0) {
+      for (const m of source.matchAll(/'([a-z][a-z0-9]*(?:-[a-z0-9]+)*-(?:failed|unreadable|unwritable|rejected|refused|unavailable))'/g)) {
+        if (!/\d{4}/.test(m[1])) words.add(m[1]);
+      }
+    }
+    for (const body of bodies) {
       for (const key of body.matchAll(/[{,]\s*([a-z][a-z0-9_]*)\s*[:,}]/g)) words.add(key[1]);
       for (const part of staticParts(body)) {
         for (const word of part.match(/[\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*/gu) ?? []) {
@@ -62,4 +70,29 @@ export function declaredWords() {
   return [...words].sort();
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(declaredWords().join('\n'));
+/** Liste mise en forme, 150 signes par ligne au plus. */
+export function formatList(words) {
+  const lines = [];
+  let line = '  ';
+  for (const word of words) {
+    const item = `'${word}', `;
+    if ((line + item).length > 150) {
+      lines.push(line.trimEnd());
+      line = '  ';
+    }
+    line += item;
+  }
+  lines.push(line.trimEnd());
+  return lines.join('\n');
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const words = declaredWords();
+  if (process.argv.includes('--write')) {
+    // Réécrit la liste fermée de log.ts (à relire : un mot ajouté doit être un code, jamais une donnée).
+    const file = join(ROOT, 'src', 'platform', 'desktop', 'log.ts');
+    const text = readFileSync(file, 'utf8');
+    const next = text.replace(/(export const CONSOLE_CODES = \[\n)[\s\S]*?(\n\] as const;)/, (_all, open, close) => open + formatList(words) + close);
+    writeFileSync(file, next);
+  } else console.log(words.join('\n'));
+}

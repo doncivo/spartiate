@@ -39,8 +39,8 @@ describe('console de logDesktopFailure : codes déclarés seulement', () => {
     expect(consoleLine(new Error('carry-banner-failed {"name":"Error"}'))).toBe('[desktop:sync] carry-banner-failed {"name":"Error"}');
   });
 
-  it('un nombre qui ne suit pas un mot déclaré est masqué', () => {
-    expect(consoleLine(new Error('migration impossible 82'), 'db')).toBe('[desktop:db] migration impossible [masqué]');
+  it("un nombre n'est gardé que juste après un mot déclaré", () => {
+    expect(consoleLine(new Error('poids 82 impossible 7'), 'db')).toBe('[desktop:db] [masqué] [masqué] impossible 7');
   });
 
   it('chemins, URL, adresses, dates, codes-barres, clés et noms saisis sont masqués', () => {

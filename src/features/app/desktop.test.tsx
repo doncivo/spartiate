@@ -57,7 +57,7 @@ describe('intégration PC de la coquille (D-01)', () => {
   it('un échec du branchement est journalisé sans interrompre l’app', async () => {
     desktop.setTrayLabels = () => Promise.reject(new Error('icône absente'));
     const integration = startDesktopIntegration(container);
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining('icône absente')));
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith('[desktop:tray-labels] [masqué] [masqué]'));
     integration.dispose();
   });
 

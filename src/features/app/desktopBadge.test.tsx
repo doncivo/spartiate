@@ -73,7 +73,7 @@ describe('badge du minuteur de repos dans le titre de la fenêtre PC (BL-118)', 
   it('un échec du titre est journalisé sans interrompre l’app', async () => {
     desktop.setWindowTitle = () => Promise.reject(new Error('fenêtre absente'));
     setRestBadge(container, Date.parse(START) + 60_000);
-    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining('fenêtre absente')));
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith('[desktop:window-title] [masqué] [masqué]'));
   });
 
   it('relecture : le badge ne dépend d’aucun écran : quitter l’écran de séance ne le coupe pas, il court jusqu’à l’échéance', async () => {
