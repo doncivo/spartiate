@@ -2426,7 +2426,7 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'd
     (
         "sync_profile_goal_rate_au",
         "profile",
-        r##"CREATE TRIGGER sync_profile_goal_rate_au AFTER UPDATE OF goal_rate_kg ON profile
+        r##"CREATE TRIGGER sync_profile_goal_rate_au AFTER UPDATE OF goal_rate_kg, goal ON profile
      WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
        INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
          SELECT 'profile', NEW.id, '*', OLD.hlc, NULL
@@ -2436,12 +2436,13 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'd
          CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'profile' AND row_id = NEW.id AND field IN ('goal_rate_kg', '*'))
            THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'profile' AND row_id = NEW.id AND field = 'goal_rate_kg')
            ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'profile' AND row_id = NEW.id AND field = 'goal_rate_kg'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'profile' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.goal_rate_kg IS NOT NEW.goal_rate_kg
+       WHERE OLD.goal_rate_kg IS NOT NEW.goal_rate_kg OR OLD.goal IS NOT NEW.goal
        ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'profile' AND row_id = NEW.id AND field = 'goal_rate_kg' AND OLD.goal_rate_kg IS NOT NEW.goal_rate_kg;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'goal_rate_kg' WHERE OLD.goal_rate_kg IS NOT NEW.goal_rate_kg;
+DELETE FROM sync_outbox WHERE table_name = 'profile' AND row_id = NEW.id AND field = 'goal_rate_kg' AND (OLD.goal_rate_kg IS NOT NEW.goal_rate_kg OR OLD.goal IS NOT NEW.goal);
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'goal_rate_kg' WHERE OLD.goal_rate_kg IS NOT NEW.goal_rate_kg OR OLD.goal IS NOT NEW.goal;
      END"##,
     ),
+
     (
         "sync_progress_photo_ai",
         "progress_photo",

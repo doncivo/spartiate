@@ -35,7 +35,7 @@ describe('migration 0026 : profile_goal_rate (RECUP-0311)', () => {
   it('une colonne ajoutée et un déclencheur propre, rien d’autre (aucune donnée migrée en SQL)', () => {
     const [column, trigger, ...rest] = migration0026ProfileGoalRate.statements;
     expect(column?.trim()).toMatch(/^ALTER TABLE profile ADD COLUMN goal_rate_kg REAL /);
-    expect(trigger?.trim()).toMatch(/^CREATE TRIGGER sync_profile_goal_rate_au AFTER UPDATE OF goal_rate_kg ON profile/);
+    expect(trigger?.trim()).toMatch(/^CREATE TRIGGER sync_profile_goal_rate_au AFTER UPDATE OF goal_rate_kg, goal ON profile/);
     expect(rest).toEqual([]);
   });
 
@@ -71,6 +71,19 @@ describe('migration 0026 : profile_goal_rate (RECUP-0311)', () => {
     await db.execute('DELETE FROM sync_outbox');
     await db.execute('UPDATE profile SET goal_rate_kg = 0.5, hlc = ? WHERE id = ?', [h(3), ID]);
     expect(await outbox(db)).toEqual([]);
+    await db.close();
+  });
+
+  it('changement d’objectif : goal_rate_kg est capturé aussi sans changement de sa valeur (une écriture, NULL publié) ; le déclencheur général ne le capture pas en double', async () => {
+    const db = await dbAt(26);
+    await profile(db);
+    await db.execute('DELETE FROM sync_outbox');
+    await db.execute("UPDATE profile SET goal = 'gain', hlc = ? WHERE id = ?", [h(2), ID]);
+    expect(await outbox(db)).toEqual(['goal', 'goal_rate_kg']);
+    expect(await db.select("SELECT hlc FROM sync_field_clock WHERE table_name = 'profile' AND field = 'goal_rate_kg'")).toEqual([{ hlc: h(2) }]);
+    await db.execute('DELETE FROM sync_outbox');
+    await db.execute('UPDATE profile SET height_cm = 180, hlc = ? WHERE id = ?', [h(3), ID]);
+    expect(await outbox(db)).toEqual(['height_cm']);
     await db.close();
   });
 
