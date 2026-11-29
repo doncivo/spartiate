@@ -678,3 +678,6 @@ jobs:
             if [ "$r" != "success" ]; then echo "Un job n'est pas vert ($RESULTS)"; exit 1; fi
           done
           echo "Suite verte"
+      # CI-0311c (C-179, D-986) : une baisse du nombre de tests par libellé échoue sans ligne nommée dans la baseline.
+      - name: Nombre de tests (baisse bloquante)
+        run: node scripts/ci/test-counts.mjs check counts scripts/ci/test-counts-baseline.json

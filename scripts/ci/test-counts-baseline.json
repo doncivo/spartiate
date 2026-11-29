@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "note": "Planchers du nombre de tests par libellé, relevés sur le run tests.yml de main 504561a4 (46286749876). Une baisse sans ligne dans `baisses` échoue (D-986). `baisses` : { ticket, label, plancher, raison } ; le plancher est le nombre le plus bas admis. Relever `minimums` à chaque REL (jamais l'abaisser : une baisse passe par `baisses`).",
+  "minimums": {
+    "Vitest node": 9599,
+    "Vitest dom": 2242,
+    "cargo test": 906,
+    "e2e pc": 100,
+    "e2e iphone": 100,
+    "e2e iphone-webkit": 6,
+    "perf e2e": 2,
+    "perf Vitest": 15,
+    "smoke Windows": 2,
+    "garde-fou NSIS": 1
+  },
+  "baisses": []
+}

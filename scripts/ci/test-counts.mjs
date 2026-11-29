@@ -1,12 +1,40 @@
 // Comptage des tests par job pour le résumé de tests.yml.
 //   node scripts/ci/test-counts.mjs write <vitest|playwright|cargo> <fichier de rapport> <sortie.json> <étiquette>
 //   node scripts/ci/test-counts.mjs summary <dossier de sorties>   (Markdown sur la sortie standard)
+//   node scripts/ci/test-counts.mjs check <dossier de sorties> <baseline.json>   (code 1 si un nombre de tests baisse sans ligne nommée)
 // Aucune dépendance : s'exécute avant ou sans `npm ci`.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 const [mode, ...args] = process.argv.slice(2);
+
+// CI-0311c (C-179, D-986, D-991) : plancher par libellé dans scripts/ci/test-counts-baseline.json (`minimums`) ; une baisse n'est
+// admise que si `baisses` porte une ligne {ticket, label, plancher, raison} dont le plancher couvre le nombre constaté.
+export function checkCounts(totals, baseline) {
+  const errors = [];
+  for (const [label, min] of Object.entries(baseline.minimums ?? {})) {
+    const total = totals[label] ?? 0;
+    if (total >= min) continue;
+    const justified = (baseline.baisses ?? []).some(
+      (b) => b.label === label && String(b.ticket ?? '').trim() !== '' && String(b.raison ?? '').trim() !== '' && Number.isInteger(b.plancher) && b.plancher <= total,
+    );
+    if (!justified) {
+      errors.push(`${label} : ${total} tests, plancher ${min}. Une baisse exige une ligne dans « baisses » de scripts/ci/test-counts-baseline.json (ticket, raison, plancher ≤ ${total}).`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+function totalsByLabel(dir) {
+  const totals = {};
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+    const r = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    totals[r.label] = (totals[r.label] ?? 0) + (r.total ?? 0);
+  }
+  return totals;
+}
 
 function parse(kind, file) {
   const raw = readFileSync(file, 'utf8');
@@ -32,7 +60,9 @@ function parse(kind, file) {
   throw new Error(`type inconnu : ${kind}`);
 }
 
-if (mode === 'write') {
+if (process.argv[1] !== fileURLToPath(import.meta.url)) {
+  // importé par un test : rien à exécuter
+} else if (mode === 'write') {
   const [kind, file, out, label] = args;
   writeFileSync(out, JSON.stringify({ label, ...parse(kind, file) }));
 } else if (mode === 'summary') {
@@ -50,6 +80,11 @@ if (mode === 'write') {
   for (const [label, t] of rows) lines.push(`| ${label} | ${t.shards} | ${t.total} | ${t.passed} | ${t.failed} | ${t.flaky} | ${t.skipped} |`);
   lines.push(`| **Total** | ${rows.reduce((n, [, t]) => n + t.shards, 0)} | **${sum('total')}** | ${sum('passed')} | ${sum('failed')} | ${sum('flaky')} | ${sum('skipped')} |`);
   process.stdout.write(lines.join('\n') + '\n');
+} else if (mode === 'check') {
+  const result = checkCounts(totalsByLabel(args[0]), JSON.parse(readFileSync(args[1], 'utf8')));
+  for (const e of result.errors) process.stderr.write(`::error::${e}\n`);
+  if (!result.ok) process.exit(1);
+  process.stdout.write('Nombre de tests : aucun libellé sous son plancher.\n');
 } else {
-  throw new Error('usage : write|summary');
+  throw new Error('usage : write|summary|check');
 }
