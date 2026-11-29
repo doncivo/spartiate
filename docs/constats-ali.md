@@ -386,7 +386,7 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-18
 
 - [ ] **BL-185 (date de la signature)** — Plus › À propos et diagnostic : relève la date et l'heure « Expire le … » de la signature SideStore renouvelée le 27/11. Date d'expiration lue : ____ Version : ____
 
-## 0.31.2 (données)
+## 0.31.1 (données)
 
 Après la mise à jour de l'iPhone avec la version qui livre DATA-0311 (D-913, D-914). Aucune valeur réelle n'est à écrire ici ; l'essai se fait avec un suivi GPS de test de quelques minutes.
 
@@ -441,7 +441,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | H-39 | PC › Plus |
 | H-40 | iPhone › Routines ; PC › Routines |
 | H-41 | iPhone › Plus |
-| H-46 | 0.31.2 (données) › iPhone |
+| H-46 | 0.31.1 (données) › iPhone |
 | C-078 | iPhone › Entraînement › Séance |
 | C-083 | iPhone › Entraînement › Cardio |
 | C-113 | iPhone › Réglages iOS |
@@ -486,7 +486,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
 | BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
-| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone ; 0.31.2 (données) › iPhone |
+| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone ; 0.31.1 (données) › iPhone |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-120 | 0.30.6 |
