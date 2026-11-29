@@ -290,7 +290,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-851 | SHELL-0306 (C-164). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (129 : 72 à trancher, 57 à confirmer seulement)
+### synchro et données (128 : 71 à trancher, 57 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -345,7 +345,6 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-833 | H18-0305. | A garder · B réviser ; effet : synchro |
 | 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
-| 4 | D-852 | SHELL-0306 (C-162, § 22 b). | A garder · B réviser ; effet : schéma, chiffre |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
@@ -512,7 +511,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (84 : 37 à trancher, 47 à confirmer seulement)
+### CI et outillage (85 : 38 à trancher, 47 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -536,6 +535,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-617 | SHELL-0294e (C-084, BL-145, BL-100, BL-105, BL-042, C-167). | A garder · B réviser ; effet : synchro |
 | 4 | D-640 | SHELL-0295 (A-004) : tests sans référence partagée nulle, captures sans pause fixe. | A garder · B réviser ; effet : moteur, chiffre |
 | 4 | D-656 | TECH-0298 (CLEAN-03) : kit sans appareil simulé, valeurs littérales gardées. | A garder · B réviser ; effet : schéma |
+| 4 | D-852 | SHELL-0306 (C-162, § 22). | A garder · B réviser ; effet : schéma |
 | 3 | D-282 | FIX-0241 (0.25.0) : pluriels français des compteurs. | A garder · B réviser ; effet : chiffre, écran |
 | 3 | D-611 | SHELL-0294d (BL-002, BL-144, CSP). | A garder · B réviser ; effet : moteur |
 | 2 | D-400 | COQUILLE-PC-c (0.28.1) : Dynamic Type iOS par font: -apple-system-body (§ 18.6, C-113, D-372). | A garder · B réviser ; effet : chiffre, écran |
