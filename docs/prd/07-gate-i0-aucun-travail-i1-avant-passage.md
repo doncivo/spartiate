@@ -7,7 +7,7 @@
 3. `build-ios.yml` vert : IPA signée ad hoc, `codesign -d --entitlements` montre HealthKit ; tag `ios-v0.1.0` publié ; source ajoutée dans SideStore ; Spartiate installée et ouverte ; `ios-v0.1.1` appliquée par « Mettre à jour » sans suppression ; données conservées ; les trois apps coexistent.
 4. Export / import JSON : export sur l'iPhone, import sur le PC (base vide) → mêmes compteurs et identifiants.
 5. Synchro : dossier `iCloud Drive/Spartiate` choisi sur le PC, appairage de l'iPhone par QR, un poids saisi sur l'iPhone apparaît sur le PC, une modification du profil sur le PC revient sur l'iPhone, aucun conflit parasite. Aucune séance n'est exigée avant I1 (D-43).
-6. HealthKit (plugin) : permission affichée ; pas du jour lus ; pesée de test écrite, lue, supprimée ; entitlements de l'app installée inspectés depuis Diagnostic.
+6. HealthKit (plugin) : permission affichée ; pas du jour lus ; poids de corps lu (aucune écriture, D-860) ; entitlements de l'app installée inspectés depuis Diagnostic.
 7. Live Activity (plugin + extension) : compteur visible sur l'écran verrouillé et dans la Dynamic Island ; extension signalée par SideStore ; notification locale à la date programmée.
 8. Diagnostic complet sur les deux appareils ; journaux exportés et lus.
 9. Mesure : durées des jobs, minutes CI.

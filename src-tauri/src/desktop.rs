@@ -520,6 +520,9 @@ pub fn configure(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
             }
             app.manage(QuitGate::default());
             app.manage(TraySyncState::default());
+            // C-146 : fermeture de session Windows (WM_QUERYENDSESSION / WM_ENDSESSION) ; un échec est journalisé, l'app démarre quand même.
+            #[cfg(windows)]
+            let _ = crate::session_end::native::install(app.handle());
             // C-139 : une icône impossible à créer n'est plus un plantage : l'échec est journalisé, la fenêtre se ferme alors normalement.
             match create_tray(app.handle()) {
                 Ok(()) => {

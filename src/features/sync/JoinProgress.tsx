@@ -51,7 +51,7 @@ function JoinAnnouncer() {
 }
 
 /**
- * Arrivée du nouvel appareil (Y-06 critère 13 ; sans maquette, composée avec les lignes de Réglages) : « Réception de vos données…
+ * Arrivée du nouvel appareil (Y-06 critère 13 ; sans maquette, composée avec les lignes de Réglages) : « Réception de tes données…
  * 1 200 / 5 000 » pendant la reprise depuis l'instantané (`SyncStatus.progress`), puis rien. Exigence d'Ali : une arrivée arrêtée par
  * un échec (`sync_meta.join.failure`, gardé par le moteur jusqu'à la réussite) reste affichée, en rouge, avec « Réessayer », y compris
  * après un redémarrage ; une arrivée en attente (iCloud) est affichée sans alarme. Rien n'est affiché sans arrivée en cours.

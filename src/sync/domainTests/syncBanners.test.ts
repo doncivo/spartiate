@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DeviceSyncStatus, SyncPhase as PlatformSyncPhase } from '../platform/sync/types';
-import type { DeviceState } from './sync/compat';
+import type { DeviceSyncStatus, SyncPhase as PlatformSyncPhase } from '../../platform/sync/types';
+import type { DeviceState } from '../../domain/sync/compat';
 import {
   DEVICE_STATES,
   deviceTrouble,
@@ -13,8 +13,8 @@ import {
   type SyncBannerDevice,
   type SyncBannerStatus,
   type SyncPhase,
-} from './syncBanners';
-import { asEntityId, type DeviceId } from './types';
+} from '../../domain/syncBanners';
+import { asEntityId, type DeviceId } from '../../domain/types';
 
 const SELF = asEntityId<DeviceId>('60000000-0000-4000-8000-0000000000a1');
 const PHONE = asEntityId<DeviceId>('60000000-0000-4000-8000-0000000000b2');

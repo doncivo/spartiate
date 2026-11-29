@@ -2,6 +2,32 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.30.6
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Fermeture de session Windows (D-874)** : quand tu te déconnectes ou éteins le PC avec Spartiate ouvert, l'app a jusqu'à 3 secondes pour finir d'enregistrer et de synchroniser avant de se fermer (avant, elle était coupée net).
+- **Export sur un disque du PC seulement (D-872, D-873)** : l'export vers un lecteur réseau (par exemple Z:) est désormais refusé, avec un message ; un disque interne, une clé ou un disque USB passent comme avant. Un nom de fichier très long ne bloque plus l'export.
+- **Restauration plus sûre au démarrage (D-871)** : une restauration n'est confirmée que si la base en place est bien celle qui a été restaurée.
+- **Accessibilité (D-853)** : VoiceOver lit seulement le message en bas de l'écran, sans y ajouter « Annuler » (le bouton reste atteignable) ; dans une fenêtre, la touche Tab ne s'arrête plus sur des éléments cachés.
+- **Mots (D-809, D-857)** : « Ischio-jambiers » partout, comme dans l'Entraînement (Progrès disait « Ischios »).
+- **Spécification à jour (D-810, D-858 à D-861)** : le PRD décrit maintenant ce qui est livré (largeur 1 024 px, palette Ctrl+K, Apple Santé en lecture seule, CI à chaque PR et à chaque envoi sur main). Rien ne change dans l'app.
+
+Après la mise à jour : la liste est dans `docs/constats-ali.md` (section 0.30.6).
+
+## 0.30.5
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Listes de matériel longues, deux cas de plus couverts (D-816 à D-819)** : si l'appareil resté en arrière a modifié un profil de matériel juste avant sa mise à jour, ou si une modification mise de côté est rejouée plus tard, la liste longue n'est plus remplacée en silence : l'écart s'inscrit dans le journal des conflits (Plus › Appareils et synchro), où « Restaurer » la remet.
+- **Export (D-836 à D-840)** : le nom du fichier exporté porte ton jour local, et non plus la date en temps universel. Une mesure sur une année d'usage inventée montre que l'export complet approche son plafond : la question Q-50 de `docs/decisions-a-prendre.md` te demande comment lui redonner de la marge (rien n'est perdu en attendant).
+- **Échecs plus jamais muets (D-846, D-847)** : si la reprise des données mises de côté échoue au démarrage et que l'échec ne peut même pas être enregistré, l'écran de synchronisation le dit quand même jusqu'au démarrage suivant ; une mise de côté refusée dans la récupération affiche une alerte au lieu de rester « en cours ».
+- **Compilation et publication plus sûres (D-824 à D-831)** : l'iPhone ne reçoit que les autorisations prévues (liste fermée), le contrat de ses réglages est vérifié valeur par valeur, et la signature de la mise à jour du PC est revérifiée juste avant sa publication. Rien ne change à l'écran.
+- **Essai guidé H-18 (D-832 à D-835)** : une sauvegarde de test sans aucune donnée réelle et un pas-à-pas pour vérifier, sur le PC, que la restauration marche puis revenir à tes données sans rien envoyer à l'iPhone (`docs/constats-ali.md`, section 0.30.5).
+- **20 choix à trancher (D-808)** : les 20 choix prudents les plus lourds t'attendent en questions fermées dans `docs/choix-prudents-20.md` (« CP-n : X »). Rien ne change tant que tu n'as pas répondu.
+
+Après la mise à jour : l'essai H-18 est dans `docs/constats-ali.md`, section 0.30.5.
+
 ## 0.30.4
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.

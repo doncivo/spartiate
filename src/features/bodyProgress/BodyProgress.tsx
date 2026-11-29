@@ -245,10 +245,11 @@ export function BodyProgress({ pickPhoto = pickPhotoJpeg, part }: { readonly pic
 
   const addPhoto = async (): Promise<void> => {
     setPhotoMessage(null);
-    setAdding(true);
     try {
+      // C-105 : pendant le choix le bouton reste actif (un sélecteur sans `cancel` ne le bloque pas) ; il ne se grise qu'à l'écriture.
       const bytes = await pickPhoto();
       if (bytes === null) return;
+      setAdding(true);
       await (await container.data.repos.progressPhotos()).add(todayLocal(container.clock), bytes);
       setPhotoMessage({ alert: false, text: tBodyProgress('photoAdded') });
       refresh();

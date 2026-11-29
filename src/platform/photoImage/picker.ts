@@ -11,8 +11,13 @@ import { PHOTO_MAX_BYTES, photoSourceAccepted, photoTargetSize } from '../../dom
 
 const QUALITIES = [0.82, 0.7, 0.55] as const;
 
+/** Sélecteur en attente : un nouvel appel le clôt par « annulé » (C-105, H-27 : `cancel` n'arrive pas toujours dans WKWebView). */
+let pending: (() => void) | null = null;
+
 function chooseFile(): Promise<File | null> {
+  pending?.();
   return new Promise((resolve) => {
+    pending = () => resolve(null);
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';

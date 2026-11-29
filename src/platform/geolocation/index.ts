@@ -10,8 +10,9 @@ export type GeolocationLoader = () => Promise<Geolocation>;
 
 let injected: Geolocation | null = null;
 
-/** Branche une façade (faux GPS dans les tests et les e2e). `null` la retire. */
+/** Branche une façade (faux GPS dans les tests). `null` la retire. Sans effet dans un build de production (C-164, SHELL-0306). */
 export function setGeolocation(geo: Geolocation | null): void {
+  if (!import.meta.env.DEV) return;
   injected = geo;
 }
 

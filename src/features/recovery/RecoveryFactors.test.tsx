@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { Contributor, RecoveryDayOutput, RecoveryDaySummary } from '../../domain/recovery';
@@ -194,6 +194,23 @@ describe('journal de facteurs de la veille (B)', () => {
     mount();
     expect(await screen.findByRole('checkbox', { name: 'Repas tardif' })).toBeChecked();
     for (const box of screen.getAllByRole('checkbox')) expect(box.closest('label')?.className ?? '').toContain('ct-factors__option');
+  });
+
+  it('C-068, § 18.6 c : après la relecture de l’enregistré, la case cochée garde le focus (la carte n’est pas remontée)', async () => {
+    mount();
+    const box = await screen.findByRole('checkbox', { name: 'Alcool' });
+    box.focus();
+    fireEvent.click(box);
+    await waitFor(async () => expect((await (await factors()).get('2026-11-09' as LocalDate))?.factors).toEqual(['alcohol']));
+    // La relecture qui suit l'écriture (hlc enregistré qui change) ne doit pas remplacer le nœud focalisé.
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Alcool' })).toBeChecked());
+    // La relecture est en file derrière l'écriture sur la même connexion : une lecture de plus la précède de peu, puis l'écran se met à jour.
+    await act(async () => {
+      await (await factors()).get('2026-11-09' as LocalDate);
+    });
+    const after = screen.getByRole('checkbox', { name: 'Alcool' });
+    expect(after).toBe(box);
+    expect(document.activeElement).toBe(box);
   });
 
   it('un échec d’écriture est annoncé, la case revient à son état enregistré', async () => {
