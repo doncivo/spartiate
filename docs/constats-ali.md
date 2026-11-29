@@ -288,6 +288,18 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.7 (séance, nutrition, moteur)
+
+Après la mise à jour des deux appareils le même jour (version qui livre MOTEUR-0307 ; D-900 à D-902).
+
+### iPhone
+
+- [ ] **BL-112 (distance en séance)** — Entraînement › une séance avec « Marche du fermier » : la série montre « Distance (m) » (pas « Répétitions ») et la cible « Cible : 20 m » ; saisis 24 kg et 20 m, valide (une interaction) → « 24 kg · 20 m » ; ferme l'app de force puis rouvre → la série est toujours validée ; à la séance suivante, la proposition est dite en mètres (« 24 kg × 20 m · … » ou « +2 kg et retour au bas de la plage »). Date : ____ Version : ____
+
+### PC
+
+- [ ] **§ 11 (réglages du moteur)** — Entraînement › Bibliothèque › Développé couché › « Réglages du moteur » : mets « Hausse maximale par séance » à 5, enregistre → « Réglages enregistrés » ; après synchro, la même fiche sur l'iPhone montre 5 ; « Revenir aux valeurs par défaut » vide le champ. Date : ____ Version : ____
+
 ## 0.30.6 (coquille, Windows)
 
 ### PC
@@ -447,6 +459,8 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| BL-112 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| § 11 | 0.30.7 (séance, nutrition, moteur) › PC |
 
 ## Doutes à trancher
 
