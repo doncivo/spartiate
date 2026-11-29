@@ -14,16 +14,26 @@ const PC_SIZES = [
   { name: '1 280 × 720 à 150 %', width: 837, height: 393 },
   { name: '1 366 × 768 à 150 %', width: 895, height: 425 },
 ] as const;
-/** Sous-écrans de Plus ouverts par la palette Ctrl+K (PC) ; Synchronisation et Apparence sont déjà couverts par BL-119. */
-const PALETTE_SCREENS = ['Plus : corps', 'Plus : export et import', 'Plus : journaux'] as const;
-/** Sous-écrans de Plus ouverts par leur ligne de la liste (iPhone). */
-const PLUS_ROWS = [/^Profil et poids/, /^Export et import/] as const;
+/** Sous-écrans de Plus ouverts par la palette Ctrl+K (PC) ; Synchronisation et Apparence sont déjà couverts par BL-119. `title` : titre de niveau 1 propre à l'écran (chargé à la demande), attendu avant toute mesure. */
+const PALETTE_SCREENS = [
+  { command: 'Plus : corps', title: 'Profil et poids' },
+  { command: 'Plus : export et import', title: 'Export et import' },
+  { command: 'Plus : journaux', title: 'Journaux' },
+] as const;
+/** Sous-écrans de Plus ouverts par leur ligne de la liste (iPhone), avec leur titre. */
+const PLUS_ROWS = [
+  { row: /^Profil et poids/, title: 'Profil et poids' },
+  { row: /^Export et import/, title: 'Export et import' },
+  { row: /^Journaux/, title: 'Journaux' },
+] as const;
 
+/** Mesure le débordement ; échoue (NaN) si la zone centrale est absente, jamais une mesure à vide. */
 async function overflow(page: Page): Promise<{ doc: number; main: number }> {
+  await expect(page.locator('.ct-app-shell__main')).toHaveCount(1);
   return page.evaluate(() => {
     const root = document.scrollingElement ?? document.documentElement;
     const main = document.querySelector<HTMLElement>('.ct-app-shell__main');
-    return { doc: root.scrollWidth - root.clientWidth, main: main ? main.scrollWidth - main.clientWidth : 0 };
+    return { doc: root.scrollWidth - root.clientWidth, main: main ? main.scrollWidth - main.clientWidth : Number.NaN };
   });
 }
 
@@ -39,12 +49,16 @@ test.describe('PC à 150 % : autres sous-écrans de Réglages', () => {
     test(`${size.name} : Corps, Export et import, Journaux sans débordement horizontal`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await openToday(page);
-      for (const name of PALETTE_SCREENS) {
+      for (const { command, title } of PALETTE_SCREENS) {
         await page.keyboard.press('Control+k');
-        await page.getByRole('combobox', { name: 'Chercher une commande' }).fill(name.replace('Plus : ', ''));
-        await page.getByRole('option', { name }).click();
+        await page.getByRole('combobox', { name: 'Chercher une commande' }).fill(command.replace('Plus : ', ''));
+        await page.getByRole('option', { name: command }).click();
         await expect(page.getByRole('dialog', { name: 'Palette de commandes' })).toHaveCount(0);
         await expect(page.getByRole('navigation').locator('[aria-current="page"]')).toContainText('Plus');
+        await expect(page.locator('.ct-app-shell')).toHaveAttribute('data-layout', 'pc');
+        // Écran chargé à la demande : son titre est le signal à attendre avant de mesurer.
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        const name = command;
         const o = await overflow(page);
         expect(o.doc, `${name} : document plus large que la fenêtre`).toBeLessThanOrEqual(0);
         expect(o.main, `${name} : zone centrale plus large que sa place`).toBeLessThanOrEqual(1);
@@ -66,13 +80,16 @@ test.describe('iPhone, agent utilisateur iPhone : sous-écrans de Plus', () => {
     expect(await page.evaluate(() => navigator.userAgent)).toContain('iPhone');
   });
 
-  for (const row of PLUS_ROWS) {
-    test(`${String(row)} : s'ouvre depuis Plus, sans débordement horizontal`, async ({ page }) => {
+  for (const { row, title } of PLUS_ROWS) {
+    test(`${title} : s'ouvre depuis Plus, sans débordement horizontal`, async ({ page }) => {
       await openToday(page);
       await page.getByRole('navigation').getByText('Plus', { exact: true }).click();
       await page.getByRole('button', { name: row }).first().click();
+      // Écran chargé à la demande : son titre est le signal à attendre avant de mesurer.
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
       const o = await overflow(page);
       expect(o.doc, 'document plus large que la fenêtre de l’iPhone').toBeLessThanOrEqual(0);
+      expect(o.main, 'zone centrale plus large que sa place').toBeLessThanOrEqual(1);
     });
   }
 });
