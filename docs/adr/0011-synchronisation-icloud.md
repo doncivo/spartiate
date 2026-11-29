@@ -1999,7 +1999,7 @@ Limites (D-1000) : une écriture débasée par la 0.30.5 à 0.31.2 avant cette v
 appareil passé au 25 avec la 0.30.2 à 0.30.4 sans republication faite (jamais associé) marquerait aussi ses écritures du 25 encore en file
 (écart de trop chez l'appareil à jour, restaurable, rien de perdu) ; instantané et appareils anciens entre eux : inchangés.
 Tests : `tests/unit/sync/sync0312/` (deux bases, lecture d'un `sv` qui baisse, reprise entre deux appels, marque, migrations), vecteur
-`older-write-sv` de `tests/fixtures/sync/vectors.json` ; `tests/unit/sync/sync0305/olderUpgradePending.test.ts` réécrit (liste gardée).
+`journal-ops-older-inventory` de `tests/fixtures/sync/vectors.json` ; `tests/unit/sync/sync0305/olderUpgradePending.test.ts` réécrit (liste gardée).
 
 ## Conséquences
 
