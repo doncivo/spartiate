@@ -198,10 +198,29 @@ describe('SYNC-0312 : marque des écritures du 24 (`sync_meta`, sans migration)'
 
   it('effacée après la publication (et la republication du 25 faite)', async () => {
     const { b } = await olderWriteThenUpgrade();
+    // Relecture de code : sans cette ligne, le test passait d'office (marque jamais posée).
+    expect(await marker(b)).not.toBeNull();
     b.clock.advance(1_000);
     await b.cycle();
     expect(await marker(b)).toBeNull();
   });
+
+  // Relecture de code (AGENTS.md, aucune défaillance silencieuse) : une marque illisible est signalée (événement sans contenu) et effacée ; rien
+  // n'est perdu : repli D-816 (base effacée, écart inscrit chez l'appareil à jour, restaurable).
+  for (const [label, text] of [
+    ['texte illisible', '{'],
+    ['hlc mal formé', JSON.stringify({ sv: 24, rows: { [P]: 'pas-un-hlc' } })],
+  ] as const) {
+    it(`marque mal formée (${label}) : événement older-inventory-mark-invalid sans contenu, clé effacée, repli D-816 (écart inscrit)`, async () => {
+      const { a, b } = await olderWriteThenUpgrade();
+      await b.driver.execute('UPDATE sync_meta SET value = ? WHERE key = ?', [text, OLDER_INVENTORY_WRITES_META]);
+      await send(b, a);
+      expect(b.logger.entries.filter((e) => e.event === 'older-inventory-mark-invalid')).toEqual([{ event: 'older-inventory-mark-invalid', detail: {} }]);
+      expect(await marker(b)).toBeNull();
+      expect(await available(a)).toEqual(VEST);
+      expect(decoded((await logged(a))[0]?.discarded_value)).toEqual(LONG);
+    });
+  }
 });
 
 describe('SYNC-0312 : lecture d’un segment dont le `sv` baisse', () => {

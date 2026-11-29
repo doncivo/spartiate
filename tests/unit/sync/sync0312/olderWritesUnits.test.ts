@@ -13,14 +13,11 @@ describe('SYNC-0312 : marque `sync_meta.olderInventoryWrites`', () => {
     expect(OLDER_INVENTORY_WRITE_SV).toBe(24);
   });
 
-  it('lecture : valide, hlc mal formés écartés ; absente ou mal formée : null (repli D-816)', () => {
-    expect(parseOlderInventoryWrites(JSON.stringify({ sv: 24, rows: { a: H(1), b: 'x' } }))).toEqual({ sv: 24, rows: { a: H(1) } });
+  it('lecture : valide ; absente : null ; mal formée (hlc compris) : « invalid », jamais écartée en silence (repli D-816)', () => {
+    expect(parseOlderInventoryWrites(JSON.stringify({ sv: 24, rows: { a: H(1) } }))).toEqual({ sv: 24, rows: { a: H(1) } });
     expect(parseOlderInventoryWrites(null)).toBeNull();
-    expect(parseOlderInventoryWrites('{')).toBeNull();
-    expect(parseOlderInventoryWrites('null')).toBeNull();
-    expect(parseOlderInventoryWrites(JSON.stringify({ sv: 25, rows: {} }))).toBeNull();
-    expect(parseOlderInventoryWrites(JSON.stringify({ sv: 0, rows: {} }))).toBeNull();
-    expect(parseOlderInventoryWrites(JSON.stringify({ sv: 24, rows: [] }))).toBeNull();
+    for (const text of ['{', 'null', JSON.stringify({ sv: 25, rows: {} }), JSON.stringify({ sv: 0, rows: {} }), JSON.stringify({ sv: 24, rows: [] }), JSON.stringify({ sv: 24, rows: { a: H(1), b: 'x' } })])
+      expect(parseOlderInventoryWrites(text), text).toBe('invalid');
   });
 });
 
