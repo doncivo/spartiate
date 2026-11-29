@@ -79,8 +79,9 @@ describe('DEP-01 : phrase de la décote sur la charge totale (relecture)', () =>
     const second = run(exercise('pull-up-weighted', 1), 20, 80, 2);
     const e = explainPrescription(second);
     expect(e.key).toBe('position');
-    expect(Number(e.params.cut)).toBeGreaterThan(5);
-    expect(Number(e.params.cut)).toBeLessThan(9);
+    if (e.key !== 'position') return;
+    expect(e.params.cut).toBeGreaterThan(5);
+    expect(e.params.cut).toBeLessThan(9);
   });
 
   it('assistée : la raison principale est la position et la phrase dit l’assistance en plus, jamais « Même charge »', () => {
@@ -89,7 +90,8 @@ describe('DEP-01 : phrase de la décote sur la charge totale (relecture)', () =>
     expect(second.headline).toBe('position');
     const e = explainPrescription(second);
     expect(e.key).toBe('position');
-    expect(Number(e.params.delta)).toBeGreaterThan(0);
-    expect(Number(e.params.cut)).toBeLessThan(9);
+    if (e.key !== 'position') return;
+    expect(e.params.delta).toBeGreaterThan(0);
+    expect(e.params.cut).toBeLessThan(9);
   });
 });
