@@ -73,7 +73,7 @@ function violations(): Map<string, string[]> {
  * test (`tests/fixtures`, `tests/setup`) qui importent `src/db/drivers` ou `src/platform/tauri` sont donc listées, exactes dans les deux sens :
  * le kit SQLite WASM est la seule porte.
  */
-const FIXTURE_DRIVER_KITS: readonly string[] = [];
+const FIXTURE_DRIVER_KITS: readonly string[] = ['tests/fixtures/db/sqliteWasmKit.ts'];
 const ROOT = resolve(SRC, '..');
 
 function fixtureDriverImporters(): string[] {
