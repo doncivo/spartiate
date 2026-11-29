@@ -1,7 +1,6 @@
 import { LEGACY_SYNC_CATALOGUE } from '../../fixtures/legacy-schema/catalogue';
-import { trashCutoff } from '../../../src/domain/taskTrash';
 import type { Task } from '../../../src/domain/model';
-import type { TaskId } from '../../../src/domain/types';
+import type { IsoDateTime, TaskId } from '../../../src/domain/types';
 import type { AppContainer } from '../../../src/features/app/container';
 import { currentPurgeHorizon, defaultSyncLogger, purgeDeletedRows } from '../../../src/sync';
 
@@ -14,7 +13,7 @@ type PurgeDeps = Pick<AppContainer, 'clock' | 'data'> & Partial<Pick<AppContaine
 
 /** Purge physique des lignes supprimées depuis plus de 30 jours ; avec synchro, horizon de la synchro et règle des traces (Y-09). */
 export async function purgeExpired(deps: PurgeDeps): Promise<number> {
-  if (!deps.sync || !deps.hlc) return deps.data.transaction((repos) => repos.tasks.purgeDeletedBefore(trashCutoff(deps.clock.nowMs())));
+  if (!deps.sync || !deps.hlc) return deps.data.transaction((repos) => repos.tasks.purgeDeletedBefore(new Date(deps.clock.nowMs() - 30 * 86_400_000).toISOString() as IsoDateTime));
   const now = deps.clock.nowMs();
   const horizon = await currentPurgeHorizon(deps.data.repos, deps.hlc.deviceId, now);
   return (await purgeDeletedRows({ catalogue: LEGACY_SYNC_CATALOGUE, data: deps.data, logger: defaultSyncLogger }, horizon, now)).count;

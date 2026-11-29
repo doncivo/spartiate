@@ -233,16 +233,10 @@ describe('TaskRepository (SQL)', () => {
 
   it('listByGoal et progressByGoal agrègent par statut (OB-03, OB-04)', async () => {
     const goalId = asEntityId<GoalId>('50000000-0000-4000-8000-000000000001');
-    await db.data.repos.goals.create({
-      id: goalId,
-      spaceId: SPACE_PRO_ID,
-      weekStart: asLocalDate('2026-10-05'),
-      title: 'Clôturer le trimestre',
-      icon: null,
-      pinned: false,
-      status: 'open',
-      carriedFromId: null,
-    });
+    await db.driver.execute(
+      `INSERT INTO goal (id, space_id, week_start, title, icon, pinned, status, carried_from_id, created_at, updated_at, deleted_at, device_id, hlc) VALUES (?, ?, '2026-10-05', 'Clôturer le trimestre', NULL, 0, 'open', NULL, ?, ?, NULL, ?, ?)`,
+      [goalId, SPACE_PRO_ID, '2026-10-05T08:00:00.000Z', '2026-10-05T08:00:00.000Z', DEVICE, '000000000000001-0000-' + DEVICE],
+    );
     const [t1, t2] = sampleTodayTasks(DAY);
     await db.data.repos.tasks.createMany([
       { ...must(t1), goalId },

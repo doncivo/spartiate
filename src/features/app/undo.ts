@@ -16,7 +16,7 @@ import { getLocale, tDynamic, type MessageKey } from '../../i18n';
  * - message « Annuler » visible 5 s sur la dernière commande ; Ctrl+Z annule la
  *   dernière commande de la pile, même après la disparition du message.
  */
-export type UndoKind = 'complete' | 'reopen' | 'postpone' | 'move' | 'someday' | 'schedule' | 'duplicate' | 'delete' | 'series' | 'routine' | 'goal' | 'checklist' | 'event' | 'search' | 'linkedTask' | 'tabs' | 'import' | 'syncRestore';
+export type UndoKind = 'complete' | 'reopen' | 'postpone' | 'move' | 'someday' | 'schedule' | 'duplicate' | 'delete' | 'series' | 'routine' | 'goal' | 'checklist' | 'event' | 'search' | 'linkedTask' | 'tabs' | 'syncRestore';
 
 export type UndoOutcome = 'undone' | 'stale';
 /** GEST-0303 : annulation impossible avec son propre message (texte déjà résolu par la commande) ; sinon « Action impossible à annuler ». */
@@ -86,8 +86,6 @@ export const UNDO_LABEL_KEYS: { readonly [K in UndoKind]: MessageKey } = {
   linkedTask: 'undo.linkedTask',
   // « Rétablir l'ordre par défaut » des onglets (P-01) : libellé unique.
   tabs: 'appearance.undoTabs',
-  // Import CSV (P-07) : la commande porte son propre libellé (pluriel ou singulier) ; ce libellé est un repli.
-  import: 'importCsv.undoLabel',
   // Restauration d'une valeur écartée par un conflit de synchro (Y-04) : « Valeur rétablie · Annuler » (UI-REFONTE-04).
   syncRestore: 'sync.conflicts.undoLabel',
 };

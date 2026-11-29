@@ -11,7 +11,6 @@ export type * from './spaceRepository';
 export type * from './taskRepository';
 export type * from './routineRepository';
 export type * from './reminderRepository';
-export type * from './goalRepository';
 export type * from './settingsRepository';
 export type * from './checklistRepository';
 export type * from './syncRepository';

@@ -1,7 +1,6 @@
 import type { WriteStamper } from '../../domain/hlc';
 import type { SqlDriver, SqlExecutor } from '../driver';
 import type { ChecklistItemRepository, ChecklistRepository } from './checklistRepository';
-import type { GoalRepository } from './goalRepository';
 import type { ReminderRepository } from './reminderRepository';
 import type { RoutineLogRepository, RoutineRepository } from './routineRepository';
 import type { SettingsRepository, SyncMetaRepository } from './settingsRepository';
@@ -30,19 +29,17 @@ import type { SupplementRepository } from './supplementRepository';
 import type { CardioRepository } from './cardioRepository';
 import type { MeasurementRepository, ProgressPhotoRepository } from './bodyProgressRepository';
 import type { UserDataRepository } from './userDataRepository';
-import type { ProjectRepository, SpaceRepository } from './spaceRepository';
+import type { ProjectRepository } from './spaceRepository';
 import type { RecurrenceRepository, TaskRepository } from './taskRepository';
 
 /** Ensemble des repositories liés à un même exécuteur (driver ou transaction). */
 export interface Repositories {
-  readonly spaces: SpaceRepository;
   readonly projects: ProjectRepository;
   readonly tasks: TaskRepository;
   readonly recurrences: RecurrenceRepository;
   readonly routines: RoutineRepository;
   readonly routineLogs: RoutineLogRepository;
   readonly reminders: ReminderRepository;
-  readonly goals: GoalRepository;
   readonly settings: SettingsRepository;
   readonly checklists: ChecklistRepository;
   readonly checklistItems: ChecklistItemRepository;
