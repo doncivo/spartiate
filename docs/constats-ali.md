@@ -288,6 +288,18 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 - [ ] **BL-179 (liste des zones)** — Progrès › Corps › Mesures : la liste « Zones · dernière · 4 sem. » est toujours là, ↑ ↓ changent de zone, chaque ligne porte une marque de tendance avec un mot ; courbe avec période, ratios, symétrie et saisie guidée comme sur l'iPhone ; la grille de 1, 2 ou 3 colonnes suit la largeur. Date : ____ Version : ____
 - [ ] **BL-180 (rythme sur PC)** — Progrès › Corps › Mesures : le rythme se règle et les deux phrases « dernière séance… » et « prochaine conseillée… » s'affichent ; le PC dit que le rappel est émis sur l'iPhone (nouveau libellé) et n'envoie aucune notification. Date : ____ Version : ____
 
+## 0.30.7 (séance, nutrition, moteur)
+
+Après la mise à jour (version qui livre NUTRI-0307 ; D-890 à D-894, docs/NUTRI-0307.md). Aucune valeur réelle notée ici.
+
+### iPhone
+
+- [ ] **C-105, D-891 (photo de progression sans annulation)** — Progrès › Corps › Photos : touche « Ajouter une photo », puis annule dans le sélecteur de l'iPhone sans choisir. Le bouton « Ajouter une photo » doit rester actif (jamais bloqué sur « Ajout… ») ; touche-le à nouveau : le sélecteur se rouvre. Note OK ou KO et si l'annulation a laissé le bouton actif. Date : ____ Version : ____
+
+### PC
+
+- [ ] **C-068, D-890 (focus du journal des facteurs)** — Aujourd'hui, carte « Hier » du journal des facteurs : au clavier, Tab jusqu'à « Alcool », Espace coche la case ; le focus reste sur la case (l'anneau de focus ne disparaît pas) ; Tab passe à la case suivante, Espace la coche aussi, sans repartir du début. Date : ____ Version : ____
+
 ## 0.30.6 (coquille, Windows)
 
 Après la mise à jour des deux appareils (version qui livre SHELL-0306 et WIN-0306 ; D-851 à D-862, D-871 à D-875).
@@ -456,6 +468,8 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
+| C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-120 | 0.30.6 |
 | C-131 | 0.30.6 |
 | C-084 | 0.30.6 |
