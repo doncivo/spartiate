@@ -44,6 +44,8 @@ Fichiers supprimés ou modifiés :
 | `src/domain/taskTrash.ts`, `taskTrash.test.ts` | supprimés | seul importeur `tests/unit/sync/purgeKit.ts`, qui calcule sa coupure de 30 jours lui-même (même valeur) |
 | `src/domain/notificationStatus.ts` | supprimé | seul importeur `notificationLedger.test` ; sa section retirée (`parseNotificationLedger` garde ses tests) |
 | `src/i18n/fr.notifications.ts`, `fr.events.ts`, `fr.importCsv.ts`, `fr.ts` | retirés | groupes sans lecteur ; `undo.ts` (`import`) et `conflictText.ts` (4 énumérations de tables non publiées) corrigés |
+| `tests/unit/sync/conflicts/texts.test.ts` | assertion `event.kind` retirée | libellé d'une table non publiée ; le mécanisme des libellés d'énumération reste couvert par `task.status` (même fichier) |
+| `permissionTexts.test.ts` | cas `allowExplain` (notifications) retiré | texte du catalogue hérité retiré, aucun écran ne le lisait ; `cameraExplain` gardé |
 | `unusedKeys.test.ts`, `plural.test.ts`, `noUnusualValuesNotification.test.ts`, `tests/bundle/start-modules.json` | listes mises à jour | fichiers retirés |
 
 Gardés (C-133, BL-042) : `notificationPlan`, `quietHours`, `eventReminders`, `todayList`, `goalRules`, `spaceRules`, `focusSession`, `donePeriod` (importés par du code de production), `sampleData` et `testSetup` (lus par les tests des dépôts gardés), kits de test, `muscleGroupLabel.ts` (à brancher), `src/db/index.ts` (cité par des documents).
