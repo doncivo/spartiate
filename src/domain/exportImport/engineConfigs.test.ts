@@ -138,3 +138,34 @@ describe('export complet', () => {
     expect(readZip(full.bytes, IMPORT_ZIP_LIMITS).some((e) => e.name === 'csv/engine_config.csv')).toBe(false);
   });
 });
+
+/** DATA-0311 (relecture indépendante, défaut Important) : une archive hostile ne fait jamais gonfler la mémoire, elle est refusée à l'aperçu. */
+describe('engine_configs : bornes de restauration', () => {
+  const hostile = (config: string, count: number, extra = ''): Uint8Array => {
+    const d = JSON.parse(canonicalDataJson(DATA([presc(CONFIG_A)]))) as Record<string, unknown>;
+    d['engine_configs'] = [config];
+    const one = (d['training'] as Record<string, Record<string, unknown>[]>)['recommendation_decision']?.[0] ?? {};
+    (d['training'] as Record<string, unknown[]>)['recommendation_decision'] = Array.from({ length: count }, (_, i) => ({ ...one, id: uid(i), prescription: `{"activeConfig":"$cfg:0"${extra}}` }));
+    return archiveOfJson(d);
+  };
+  const big = (n: number): string => `{"a":"${'x'.repeat(n)}"}`;
+
+  it('DATA-0311 : une entrée de engine_configs de plus de 64 Kio est refusée', async () => {
+    await expect(parseExportArchive(hostile(big(70_000), 1), OPTS)).rejects.toMatchObject({ code: 'invalid-data' });
+  });
+
+  it('DATA-0311 : une prescription restaurée de plus de 64 Kio est refusée dès sa restauration', async () => {
+    await expect(parseExportArchive(hostile(big(60_000), 1, `,"n":"${'y'.repeat(6_000)}"`), OPTS)).rejects.toMatchObject({ code: 'invalid-data' });
+  });
+
+  it('DATA-0311 : un total restauré de plus de 128 Mio (entrée de 60 Kio, 2 500 décisions) est refusé sans construire les chaînes', async () => {
+    const started = Date.now();
+    await expect(parseExportArchive(hostile(big(60_000), 2_500), OPTS)).rejects.toMatchObject({ code: 'invalid-data' });
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it('DATA-0311 : une entrée de 60 Kio et quelques décisions restent acceptées par la restauration (borne, pas interdiction)', async () => {
+    const parsed = await parseExportArchive(hostile(big(60_000), 3), OPTS);
+    expect(prescriptionsOf(parsed.data)?.every((p) => typeof p === 'string' && p.length > 60_000)).toBe(true);
+  });
+});
