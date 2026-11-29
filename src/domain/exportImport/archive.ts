@@ -53,6 +53,8 @@ export interface ExportProfile {
   readonly goal: BodyGoal | null;
   readonly experience: Experience | null;
   readonly units: Units | null;
+  /** RECUP-0311 (schéma 26) : rythme de l'objectif (kg par semaine) ; absent d'une archive plus ancienne (`undefined` : la valeur actuelle est gardée, jamais effacée). */
+  readonly goalRateKg?: number | null;
 }
 
 export interface ExportWeight {
@@ -244,7 +246,7 @@ export function canonicalDataJson(data: ExportData): string {
   }));
   const p = data.profile;
   const profile = p
-    ? { birth_year: p.birthYear, experience: p.experience, goal: p.goal, height_cm: p.heightCm, id: p.id, sex: p.sex, units: p.units }
+    ? { birth_year: p.birthYear, experience: p.experience, goal: p.goal, ...(p.goalRateKg === undefined ? {} : { goal_rate_kg: p.goalRateKg }), height_cm: p.heightCm, id: p.id, sex: p.sex, units: p.units }
     : null;
   const settings: Record<string, ThemeChoice> = {};
   for (const key of EXPORT_SETTING_KEYS) {
@@ -388,13 +390,17 @@ const nullableNumber = (v: unknown): v is number | null => v === null || (typeof
 
 function parseProfile(raw: unknown, currentYear: number): ExportProfile | null {
   if (raw === null) return null;
-  if (!isObject(raw) || !exactKeys(raw, ['birth_year', 'experience', 'goal', 'height_cm', 'id', 'sex', 'units'])) throw new ArchiveError('invalid-data');
+  const base = ['birth_year', 'experience', 'goal', 'height_cm', 'id', 'sex', 'units'];
+  // RECUP-0311 : `goal_rate_kg` facultatif (archives du schéma 26 ; absent avant).
+  if (!isObject(raw) || !(exactKeys(raw, base) || exactKeys(raw, [...base, 'goal_rate_kg']))) throw new ArchiveError('invalid-data');
+  const goalRate = raw['goal_rate_kg'];
+  if (goalRate !== undefined && !nullableNumber(goalRate)) throw new ArchiveError('invalid-data');
   const { birth_year, experience, goal, height_cm, id, sex, units } = raw;
   if (id !== PROFILE_ID || !nullableNumber(birth_year) || !nullableNumber(height_cm) || !nullableString(sex) || !nullableString(goal) || !nullableString(experience) || !nullableString(units)) {
     throw new ArchiveError('invalid-data');
   }
-  const profile: ExportProfile = { id: PROFILE_ID, sex: sex as Sex | null, birthYear: birth_year, heightCm: height_cm, goal: goal as BodyGoal | null, experience: experience as Experience | null, units: units as Units | null };
-  const issues = validateProfile({ sex: profile.sex, birthYear: profile.birthYear, heightCm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units }, currentYear);
+  const profile: ExportProfile = { id: PROFILE_ID, sex: sex as Sex | null, birthYear: birth_year, heightCm: height_cm, goal: goal as BodyGoal | null, experience: experience as Experience | null, units: units as Units | null, ...(goalRate === undefined ? {} : { goalRateKg: goalRate }) };
+  const issues = validateProfile({ sex: profile.sex, birthYear: profile.birthYear, heightCm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units, ...(profile.goalRateKg === undefined ? {} : { goalRateKg: profile.goalRateKg }) }, currentYear);
   if (issues.length > 0) throw new ArchiveError('invalid-data');
   return profile;
 }

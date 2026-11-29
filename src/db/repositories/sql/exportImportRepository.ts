@@ -180,6 +180,7 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
               goal: profile['goal'],
               experience: profile['experience'],
               units: profile['units'],
+              goalRateKg: profile['goal_rate_kg'] ?? null,
             } as ExportProfile)
           : null,
         weights: weights.map(
@@ -239,7 +240,9 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
       await db.execute('INSERT OR IGNORE INTO sync_guard (id) VALUES (1)');
       try {
         if (profile) {
-          await upsert(tableOf('profile'), PROFILE_ID, { sex: profile.sex, birth_year: profile.birthYear, height_cm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units });
+          // RECUP-0311 : une archive sans rythme (schéma < 26) garde le rythme actuel au lieu de l'effacer (et de publier cet effacement).
+          const currentRate = profile.goalRateKg === undefined ? ((await db.select<Row & { goal_rate_kg: number | null }>('SELECT goal_rate_kg FROM profile WHERE id = ?', [PROFILE_ID]))[0]?.goal_rate_kg ?? null) : profile.goalRateKg;
+          await upsert(tableOf('profile'), PROFILE_ID, { sex: profile.sex, birth_year: profile.birthYear, height_cm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units, goal_rate_kg: currentRate });
         }
         if (deleteProfile) await softDelete(tableOf('profile'), PROFILE_ID);
         const bodyWeight = tableOf('body_weight');

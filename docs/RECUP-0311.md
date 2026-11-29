@@ -9,7 +9,7 @@ lit »), 9.1 (synchro). Migration 0026 (schéma 26). Branche RECUP-0311 depuis `
 
 - **product-owner** — Périmètre : CP-7 (rythme de perte ou de prise partagé par la synchro : colonne publiée, migration, catalogue, republication,
   reprise du rythme local, Stratégie et accueil), CP-16 (recalcul unique des 30 derniers jours de récupération). Hors périmètre : `src/sync/**`
-  (aucun fichier touché), écran de Stratégie (inchangé pour Ali), export des données (le rythme n'y était pas), formules du moteur. Critères :
+  (aucun fichier touché), écran de Stratégie (inchangé pour Ali), export des données (le rythme y est ajouté après la relecture : `ExportProfile.goalRateKg`, clé `goal_rate_kg` du schéma 26), formules du moteur. Critères :
   1. Given un profil « perte » et un rythme réglé à 0,4 sur le PC, When la synchro passe, Then l'iPhone reçoit 0,4 et les deux appareils calculent la
      même cible (`loadNutritionSnapshot().goal`), sans conflit ; un réglage de l'iPhone revient de la même façon.
   2. Given une base au schéma 25, When la migration 0026 passe, Then le profil est intact, `goal_rate_kg` est nul, rien n'est mis en file ; la colonne
@@ -31,7 +31,7 @@ lit »), 9.1 (synchro). Migration 0026 (schéma 26). Branche RECUP-0311 depuis `
   26 : `profile`) ; tests : `tests/sim/syncDevice.ts` (banc `v25`), `tests/unit/sync/recup0311/goalRateSync.test.ts`. Aucun fichier de `src/sync/**`.
   Fichiers hors périmètre habituel, mécaniques d'une migration : `src-tauri/src/backup.rs`, `src-tauri/src/backup_triggers.rs`,
   `src-tauri/tests/desktop/restore_hardening.rs`, `training_schema.rs`, `src-tauri/tests/fixtures/spartiate-migrations.json` (Rust non lancé : CI).
-- **qa-test** — SHA : rouge CP-7 `40879c08`, vert CP-7 `4e2d9ace`, rouge CP-16 `e84ea1ef`, vert CP-16 `146aab13`.
+- **qa-test** — SHA : rouge CP-7 `813d1a62`, vert CP-7 `0c5e797e`, rouge CP-16 `ba39775b`, vert CP-16 `1938dc5a` (SHA d'après le rebase de la branche ; les anciens `40879c08`, `4e2d9ace`, `e84ea1ef`, `146aab13` ne servent plus). Corrections de la relecture : rouge `7ed3df8c`, vert `{VERTREV}`.
   Rouge CP-7 : suites absentes (module `0026_profile_goal_rate` et `goalRate` introuvables ; colonne et champ inconnus). Rouge CP-16 : `service.test.ts` 3 tests rouges sur 59 (version attendue 4, « 30 jours recalculés une fois », « coupure rejouée »), les 4 autres tests du bloc (règle des valeurs écartées déjà appliquée, aucune autre date, idempotence, PC) verts d'emblée : ils gardent le comportement existant. Rouge CP-7 : jamais lancé tel quel (modules importés absents : échec de chargement par construction).
   Vert, sans couverture, `--maxWorkers=1` : `tsc --noEmit` 0 erreur ; `npm run lint` 0 ; migrations + `migrator` + `prudentReview` + `backupMigrationsFixture` + `identity` 34 fichiers, 294 tests (1 ignoré, 1 attente de version de `identity.test.ts` passée à 26) ; `tests/unit/sync/recup0311`, `equip0302`, `i0`, `src/domain/{nutrition,sync,exportImport}`, `src/features/{nutrition,onboarding}`, `src/platform/backup`, `src/i18n`, `BodyScreen` : 189 fichiers, 1 912 tests, 2 échecs corrigés (`effectiveGoal.test.ts`, test réécrit ; `NutritionScreen` PROG-01, délai sous charge, vert seul puis dans son fichier : 98 tests verts avec `service.test.ts`) ; `service.test.ts` 59 verts ; `npm run test:bundle` 212 verts sur 213, plafond inchangé, seul échec attendu « `pdf.min.mjs` absent du manifeste » (jonction, passe en CI). Rust non lancé (règle du poste) : version, déclencheurs de référence (120), fixture régénérée par son script, à confirmer par la CI. Aucun e2e.
   Tests réécrits dans le commit vert, dits : `Strategy0299.test.tsx` (le rythme est au profil, plus dans `nutrition.prefs`, D-691 remplacé par D-966),
@@ -44,7 +44,7 @@ lit »), 9.1 (synchro). Migration 0026 (schéma 26). Branche RECUP-0311 depuis `
 - Stockage : `profile.goal_rate_kg` (D-966). Conflit à la reprise : valeur déjà au profil l'emporte, sinon dernière écriture par hlc (D-967).
 - Limite : changement d'objectif sur un appareil pendant que l'autre règle l'ancien rythme avant synchro : rythme valide mais éventuellement de
   l'ancienne sorte ; visible dans Stratégie.
-- Le rythme n'est pas dans l'export (il ne l'était pas) ; une restauration depuis archive le remet au défaut 0,25 (modifiable).
+- Export (relecture) : le rythme est exporté (schéma 26, clé facultative `goal_rate_kg`) ; une archive plus ancienne, sans la clé, ne l'efface jamais (restauration et fusion gardent la valeur actuelle et ne publient rien pour ce champ). La limite « une restauration remet 0,25 » n'existe plus.
 - Les deux appareils doivent être mis à jour le même jour : un appareil au schéma 25 suit 0,25 jusque-là (D-968).
 
 ## Constat d'Ali proposé (à ajouter par toi dans `docs/constats-ali.md`, section 0.31.2)
@@ -52,3 +52,11 @@ lit »), 9.1 (synchro). Migration 0026 (schéma 26). Branche RECUP-0311 depuis `
 - Après la mise à jour du PC et de l'iPhone : « Stratégie › Rythme affiche la même valeur sur les deux appareils ; changer le rythme sur l'un le
   change sur l'autre après la synchro. » ; « Récupération : les scores des 30 derniers jours peuvent avoir changé une fois (valeurs de baseline
   écartées) ; ensuite plus rien ne bouge. »
+
+## Passe code-reviewer (relecture de code, PR #288)
+
+Changements demandés, tous traités dans de nouveaux commits (la branche n'est jamais rebasée) :
+1. **Restauration d'archive** : `upsert` écrivait toutes les colonnes du catalogue, donc une restauration mettait `goal_rate_kg` à nul et le publiait. Corrigé : `ExportProfile.goalRateKg` (facultatif), export, lecture (clé facultative, bornée ]0, 1] par la validation du profil) et upsert ; une archive sans la clé garde le rythme actuel. Tests : `exportImportGoalRate.recup0311.test.ts` (archive 26 avec rythme, archive 25 « Remplacer » et « Fusionner », nul, hors bornes). Rouge `7ed3df8c`.
+2. **Accueil** : assertions sur `profile.goal_rate_kg` ajoutées à `onboardingData.test.ts` (prise 0,2 ; perte 0,4 ; maintien après une perte : nul). Ces assertions passaient déjà avec le code (le code existait, les tests manquaient).
+3. **Fiche** : SHA corrigés après le rebase (ci-dessus).
+4. **Maintien** : `adoptLocalGoalRate` ne pose plus le marqueur pour un profil en maintien ni sans objectif ; seule une perte ou une prise le pose (test rouge puis vert).

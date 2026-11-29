@@ -26,7 +26,7 @@ const w = (date: string, kg: number, source: 'manual' | 'health' = 'manual'): Ex
   measuredAt: source === 'health' ? `${date}T06:00:00.000Z` : null,
 });
 const DATA: ExportData = {
-  profile: { id: 'profile|singleton', sex: 'male', birthYear: 1990, heightCm: 181, goal: null, experience: 'intermediate', units: 'metric' },
+  profile: { id: 'profile|singleton', sex: 'male', birthYear: 1990, heightCm: 181, goal: null, experience: 'intermediate', units: 'metric', goalRateKg: null },
   weights: [w('2026-10-05', 82.4), w('2026-10-06', 82.1, 'health')],
   settings: {},
 };

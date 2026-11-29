@@ -34,7 +34,7 @@ async function importInto(db: TestDb, incoming: ExportData, mode: 'merge' | 'rep
 /** Archive du schéma `sv` relue ; avant le 26, sans la clé `goal_rate_kg` ; `patch` modifie le profil exporté. */
 async function archive(db: TestDb, sv: number, patch: Record<string, unknown> = {}): Promise<ExportData> {
   const data = await (await db.data.repos.exportImport()).readExportData();
-  const built = await buildExportArchive(sv >= 26 ? data : { ...data, profile: data.profile === null ? null : { ...data.profile, goalRateKg: undefined } }, { date: AT, sv });
+  const built = await buildExportArchive(sv >= 26 ? data : { ...data, profile: data.profile === null ? null : (Object.fromEntries(Object.entries(data.profile).filter(([k]) => k !== 'goalRateKg')) as unknown as NonNullable<ExportData['profile']>) }, { date: AT, sv });
   const json = JSON.parse(new TextDecoder().decode(readZip(built.bytes).find((e) => e.name === 'data.json')?.data)) as { profile: Record<string, unknown> | null };
   if (json.profile !== null) json.profile = { ...(sv >= 26 ? json.profile : Object.fromEntries(Object.entries(json.profile).filter(([k]) => k !== 'goal_rate_kg'))), ...patch };
   const bytes = new TextEncoder().encode(JSON.stringify(json));

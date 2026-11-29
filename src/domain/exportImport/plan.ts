@@ -59,7 +59,8 @@ const TRAINING_ALWAYS_SINCE_SV = 5;
 const PROFILE_FIELDS = ['sex', 'birthYear', 'heightCm', 'goal', 'experience', 'units'] as const;
 const WEIGHT_FIELDS = ['date', 'kg', 'source', 'timezone', 'healthUuid', 'measuredAt'] as const;
 
-const sameProfile = (a: ExportProfile, b: ExportProfile): boolean => PROFILE_FIELDS.every((f) => a[f] === b[f]);
+// RECUP-0311 : un rythme absent de l'archive (`undefined`) ne diffère jamais de celui d'ici.
+const sameProfile = (a: ExportProfile, b: ExportProfile): boolean => PROFILE_FIELDS.every((f) => a[f] === b[f]) && (b.goalRateKg === undefined || (a.goalRateKg ?? null) === b.goalRateKg);
 const sameWeight = (a: ExportWeight, b: ExportWeight): boolean => WEIGHT_FIELDS.every((f) => a[f] === b[f]);
 
 function mergeProfile(local: ExportProfile, incoming: ExportProfile): ExportProfile {
@@ -71,6 +72,7 @@ function mergeProfile(local: ExportProfile, incoming: ExportProfile): ExportProf
     goal: incoming.goal ?? local.goal,
     experience: incoming.experience ?? local.experience,
     units: incoming.units ?? local.units,
+    ...(incoming.goalRateKg === undefined && local.goalRateKg === undefined ? {} : { goalRateKg: incoming.goalRateKg ?? local.goalRateKg ?? null }),
   };
 }
 
