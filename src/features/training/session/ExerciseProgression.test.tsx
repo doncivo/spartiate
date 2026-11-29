@@ -150,6 +150,30 @@ describe('décision d’Ali (critère 12)', () => {
   });
 });
 
+describe('SHELL-0311b relecture : champ de correction au format de saisie', () => {
+  const PRESSE = 'Presse à cuisses';
+  it('proposition à 1 000 kg : le champ affiche « 1000 » (sans séparateur de milliers) et l’enregistrement l’accepte', async () => {
+    const r = await db.data.repos.workouts();
+    await r.start({ source: 'empty', id: PAST, name: 'Bas A' });
+    const past = await r.addExercise(PAST, { exerciseId: 'leg-press', exerciseName: PRESSE, sets: 3, targetRepsMin: 8, targetRepsMax: 12 });
+    for (const s of past.sets) await r.validateSet(s.id, { reps: 8, loadKg: 1000 });
+    await db.data.transaction(async (repos) => (await repos.workouts()).close(PAST));
+    db.clock.advance(3 * 86_400_000);
+    await r.start({ source: 'empty', id: CURRENT, name: 'Bas B' });
+    await r.addExercise(CURRENT, { exerciseId: 'leg-press', exerciseName: PRESSE, sets: 3, targetRepsMin: 8, targetRepsMax: 12 });
+    openSession();
+    const p = await within(await screen.findByRole('region', { name: PRESSE })).findByRole('group', { name: 'Proposition' });
+    fireEvent.click(await within(p).findByRole('button', { name: 'Modifier' }));
+    const load = within(p).getByLabelText('Charge proposée (kg)') as HTMLInputElement;
+    expect(load.value).toBe('1000');
+    fireEvent.click(within(p).getByRole('button', { name: 'Enregistrer' }));
+    const region = await screen.findByRole('region', { name: PRESSE });
+    expect((await within(region).findAllByText(/^Valeurs retenues : 1\s000 kg × 9\.$/)).length).toBeGreaterThan(0);
+    expect(within(region).queryByRole('alert')).toBeNull();
+    expect((await decisions())[0]?.chosen_load_kg).toBe(1000);
+  });
+});
+
 describe('ressenti de fin d’exercice (critère 13)', () => {
   it('Facile / Juste / Dur : état dit (aria-pressed et texte), écrit sur les séries, effaçable par un second appui', async () => {
     await seedCurrent();

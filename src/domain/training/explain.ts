@@ -7,61 +7,73 @@ import type { Prescription, PrescriptionHeadline, ProposalOption, ReasonCode } f
  * les textes sont dans `src/i18n/fr.progression.ts`.
  */
 
-export type ExplanationKey =
-  | 'toEnter'
-  | 'unsupported'
-  | 'decision'
-  | 'increase'
-  | 'increaseUnknownStep'
-  | 'repLadder'
-  | 'recalibration'
-  | 'holdHard'
-  | 'extraRep'
-  | 'extraRepCapped'
-  | 'extraRepMax'
-  | 'fatigue'
-  | 'inactivity'
-  | 'inactivityHeld'
-  | 'deload'
-  | 'recoveryLow'
-  | 'recoveryLowSet'
-  | 'redDay'
-  | 'redDayHeld'
-  | 'position'
-  | 'positionHeld'
-  // FIX-ASSIST : exercice assisté (la charge saisie est l'assistance).
-  | 'assistDecrease'
-  | 'assistDecreaseUnknownStep'
-  | 'extraRepAssistMin'
-  | 'inactivityAssistHeld'
-  | 'recoveryLowAssistHeld'
-  // MOTEUR-0281a : exercices sans charge (poids du corps, chronométrés).
-  | 'bodyweightRepLadder'
-  | 'ballastAdd'
-  | 'ballastNone'
-  | 'timeIncrease'
-  | 'timeLadder'
-  | 'holdHardNoLoad'
-  | 'deloadNoLoad'
-  | 'inactivityNoLoad'
-  | 'recoveryLowNoLoad'
-  | 'redDayNoLoad'
-  | 'decisionNoLoad'
-  // MOTEUR-0307 (BL-112) : exercices de distance (portés).
-  | 'distanceLadder'
-  | 'distanceIncrease'
-  | 'distanceLoadIncrease'
-  // MOTEUR-0281b : retour à la prescription précédente, demandé depuis la fiche.
-  | 'revert'
-  // SESS-01d : fatigue déclarée, aucune hausse ce jour-là.
-  | 'declaredFatigue'
-  // MOTEUR-0281a × SESS-01d : poids du corps sans lest, le lest prévu n'est pas ajouté.
-  | 'declaredFatigueNoLoad';
+/** Aucun paramètre. */
+type NoParams = Readonly<Record<never, never>>;
+type Delta = Readonly<{ delta: number; sets: number; reps: number }>;
+type Cut = Readonly<{ cut: number }>;
+type SetIndex = Readonly<{ set: number }>;
 
-export interface Explanation {
-  readonly key: ExplanationKey;
-  readonly params: Readonly<Record<string, number>>;
+/**
+ * SHELL-0311b (C-085) : chaque clé d'explication porte le type exact de ses paramètres ; le texte (`src/i18n/progressionText.ts`) ne reçoit
+ * que ces paires, vérifiées par tsc (noms `{x}` du catalogue contenus dans les paramètres de la clé).
+ */
+export interface ExplanationParams {
+  toEnter: NoParams;
+  unsupported: NoParams;
+  decision: Readonly<{ load: number }>;
+  increase: Delta;
+  increaseUnknownStep: Delta;
+  repLadder: SetIndex;
+  recalibration: Readonly<{ delta: number }>;
+  holdHard: NoParams;
+  extraRep: SetIndex;
+  extraRepCapped: SetIndex;
+  extraRepMax: SetIndex;
+  fatigue: NoParams;
+  inactivity: Readonly<{ delta: number; cut: number }>;
+  inactivityHeld: Cut;
+  deload: Readonly<{ sets: number; rir: number }>;
+  recoveryLow: Cut;
+  recoveryLowSet: Cut;
+  redDay: Readonly<{ cut: number; delta: number }>;
+  redDayHeld: NoParams;
+  position: Readonly<{ delta: number; rank: number; cut: number }>;
+  positionHeld: Readonly<{ rank: number }>;
+  // FIX-ASSIST : exercice assisté (la charge saisie est l'assistance).
+  assistDecrease: Delta;
+  assistDecreaseUnknownStep: Delta;
+  extraRepAssistMin: SetIndex;
+  inactivityAssistHeld: Cut;
+  recoveryLowAssistHeld: NoParams;
+  // MOTEUR-0281a : exercices sans charge (poids du corps, chronométrés).
+  bodyweightRepLadder: SetIndex;
+  ballastAdd: Readonly<{ load: number; reps: number; sets: number; top: number }>;
+  ballastNone: SetIndex;
+  timeIncrease: Readonly<{ delta: number; sets: number; sec: number }>;
+  timeLadder: Readonly<{ delta: number; set: number }>;
+  holdHardNoLoad: NoParams;
+  deloadNoLoad: Readonly<{ sets: number; rir: number }>;
+  inactivityNoLoad: NoParams;
+  recoveryLowNoLoad: NoParams;
+  redDayNoLoad: NoParams;
+  decisionNoLoad: NoParams;
+  // MOTEUR-0307 (BL-112) : exercices de distance (portés).
+  distanceLadder: Readonly<{ delta: number; set: number }>;
+  distanceIncrease: Readonly<{ delta: number; sets: number; m: number }>;
+  distanceLoadIncrease: Readonly<{ delta: number; sets: number; m: number }>;
+  // MOTEUR-0281b : retour à la prescription précédente, demandé depuis la fiche.
+  revert: NoParams;
+  // SESS-01d : fatigue déclarée, aucune hausse ce jour-là.
+  declaredFatigue: Readonly<{ load: number }>;
+  // MOTEUR-0281a × SESS-01d : poids du corps sans lest, le lest prévu n'est pas ajouté.
+  declaredFatigueNoLoad: NoParams;
 }
+
+export type ExplanationKey = keyof ExplanationParams;
+
+/** Union discriminée : `{ key: 'increase', params: {delta, sets, reps} } | …`. */
+type Paired<M> = { readonly [K in keyof M]: { readonly key: K; readonly params: M[K] } }[keyof M];
+export type Explanation = Paired<ExplanationParams>;
 
 export type ConfidenceBand = 'low' | 'medium' | 'high';
 
@@ -170,25 +182,28 @@ export function explainPrescription(p: Prescription): Explanation {
   }
 }
 
-export type ExplanationNoteKey =
-  | 'notePartialIgnored'
-  | 'noteOutlierHeld'
-  | 'noteGridToVerify'
-  | 'noteReferenceOffGrid'
-  | 'noteReferenceBelowGrid'
-  | 'notePosition'
-  | 'notePositionValues'
-  | 'noteBodyweightUnknown'
-  | 'noteAssistanceHeld'
-  | 'noteDecisionReference';
+export interface NoteParams {
+  notePartialIgnored: NoParams;
+  noteOutlierHeld: Readonly<{ ratio: number }>;
+  noteGridToVerify: NoParams;
+  noteReferenceOffGrid: Readonly<{ load: number; kept: number }>;
+  noteReferenceBelowGrid: Readonly<{ load: number }>;
+  notePosition: Readonly<{ rank: number; cut: number }>;
+  notePositionValues: Readonly<{ rank: number; cut: number }>;
+  noteBodyweightUnknown: NoParams;
+  noteAssistanceHeld: NoParams;
+  noteDecisionReference: NoParams;
+}
+export type ExplanationNoteKey = keyof NoteParams;
+export type ExplanationNote = Paired<NoteParams>;
 
 /**
  * I2-04 : précisions ajoutées à la phrase, dans cet ordre : dernière séance ignorée (moins de 50 % des séries faites), puis grille de charges
  * tirée d'un matériel « à vérifier ». Information seulement. Aucune note pour une décision d'Ali (reprise telle quelle) ni hors moteur.
  */
-export function explanationNotes(p: Prescription): { readonly key: ExplanationNoteKey; readonly params: Readonly<Record<string, number>> }[] {
+export function explanationNotes(p: Prescription): ExplanationNote[] {
   if (p.headline === 'decision' || p.headline === 'unsupported') return [];
-  const notes: { readonly key: ExplanationNoteKey; readonly params: Readonly<Record<string, number>> }[] = [];
+  const notes: ExplanationNote[] = [];
   // BL-171 (D-657) : décision d'Ali réduite par une contrainte : la référence est la décision, pas la dernière séance.
   if (p.reasons.includes('decision-reference')) notes.push({ key: 'noteDecisionReference', params: {} });
   if (p.reasons.includes('partial-session-ignored')) notes.push({ key: 'notePartialIgnored', params: {} });
@@ -216,19 +231,31 @@ const recoveryCut = (p: Prescription): number => percent(1 - p.activeConfig.lowR
 // Contraintes (I2-02) : une alerte par contrainte active hors raison principale, une phrase par choix facultatif.
 // -----------------------------------------------------------------------------------------------------------------------------------
 
-export type ConstraintAlertKey =
-  | 'alertFatigue'
-  | 'alertStall'
-  | 'alertInactivity'
-  | 'alertInactivityAssistHeld'
-  | 'alertDeload'
-  | 'alertRecoveryLow'
-  | 'alertRecoveryLowSet'
-  | 'alertRecoveryAssistHeld'
-  | 'alertRecoveryAssistHeldSet'
-  | 'alertRedDayAssistHeld'
-  | 'alertRedDay';
-export type OptionKey = 'optionFatigueLoad' | 'optionFatigueReps' | 'optionStallVariant' | 'optionStallRange' | 'optionStallMiniDeload';
+export interface AlertParams {
+  alertFatigue: NoParams;
+  alertStall: Readonly<{ sessions: number }>;
+  alertInactivity: Cut;
+  alertInactivityAssistHeld: NoParams;
+  alertDeload: NoParams;
+  alertRecoveryLow: Cut;
+  alertRecoveryLowSet: Cut;
+  alertRecoveryAssistHeld: NoParams;
+  alertRecoveryAssistHeldSet: NoParams;
+  alertRedDayAssistHeld: NoParams;
+  alertRedDay: Cut;
+}
+export type ConstraintAlertKey = keyof AlertParams;
+export type ConstraintAlert = Paired<AlertParams>;
+/** Paramètres des choix facultatifs ; `{value}` est ajouté par l'écran (valeur proposée). */
+export interface OptionParams {
+  optionFatigueLoad: Cut;
+  optionFatigueReps: Readonly<{ reps: number }>;
+  optionStallVariant: NoParams;
+  optionStallRange: NoParams;
+  optionStallMiniDeload: Cut;
+}
+export type OptionKey = keyof OptionParams;
+export type ExplainedOption = Paired<OptionParams>;
 
 /** Contraintes dans l'ordre de `REASON_ORDER`, avec la raison principale qu'elles portent quand elles réduisent. */
 const ALERTS: readonly { readonly reason: ReasonCode; readonly headline: PrescriptionHeadline | null; readonly key: ConstraintAlertKey }[] = [
@@ -240,10 +267,10 @@ const ALERTS: readonly { readonly reason: ReasonCode; readonly headline: Prescri
 ];
 
 /** Alertes des contraintes actives autres que la raison principale (déjà dite par la phrase), dans l'ordre normatif. */
-export function constraintAlerts(p: Prescription): { readonly key: ConstraintAlertKey; readonly params: Readonly<Record<string, number>> }[] {
+export function constraintAlerts(p: Prescription): ConstraintAlert[] {
   // MOTEUR-0281a : exercice sans charge, aucune réduction de charge à dire ; la phrase principale dit la contrainte.
   if (isUnloaded(p)) return [];
-  return ALERTS.filter((a) => p.reasons.includes(a.reason) && a.headline !== p.headline).map((a) => {
+  return ALERTS.filter((a) => p.reasons.includes(a.reason) && a.headline !== p.headline).map((a): ConstraintAlert => {
     if (a.key === 'alertStall') return { key: a.key, params: { sessions: p.activeConfig.stallSessions } };
     // BL-091 (FIX-ASSIST) : assistance maintenue, aucune « charge réduite de x % » : la contrainte est dite sans pourcentage.
     const held = p.reasons.includes('assistance-held');
@@ -254,11 +281,11 @@ export function constraintAlerts(p: Prescription): { readonly key: ConstraintAle
     if (a.key === 'alertInactivity') return { key: a.key, params: { cut: percent(p.inactivityCut ?? 0) } };
     if (a.key === 'alertRecoveryLow' && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDay', params: { cut: recoveryCut(p) } };
     if (a.key === 'alertRecoveryLow') return { key: p.reasons.includes('recovery-set-removed') ? 'alertRecoveryLowSet' : a.key, params: { cut: recoveryCut(p) } };
-    return { key: a.key, params: {} };
+    return a.key === 'alertDeload' ? { key: 'alertDeload', params: {} } : { key: 'alertFatigue', params: {} };
   });
 }
 
-export function explainOption(o: ProposalOption, config: ProgressionConfig): { readonly key: OptionKey; readonly params: Readonly<Record<string, number>> } {
+export function explainOption(o: ProposalOption, config: ProgressionConfig): ExplainedOption {
   switch (o.kind) {
     case 'fatigue-load':
       return { key: 'optionFatigueLoad', params: { cut: percent(config.fatigueLoadCut) } };

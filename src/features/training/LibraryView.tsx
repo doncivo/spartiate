@@ -20,7 +20,7 @@ import { LIBRARY_ALL, matchesLibraryFilters, muscleOptions, type LibraryFilters 
 import type { IdGenerator } from '../../domain/id';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { RepositoryError } from '../../db/repositories/common';
-import { formatNumber, formatRest, parseNumber, tTraining } from '../../i18n/trainingText';
+import { formatMeters, formatNumber, formatRest, parseNumber, tTraining } from '../../i18n/trainingText';
 import type { IsoDateTime } from '../../domain/types';
 import { Button, ConfirmDialog, Icon, SectionTitle, SegmentedControl, Switch, useLayout } from '../../ui';
 import { ContextMenuZone } from '../../ui/ContextMenu';
@@ -174,7 +174,7 @@ export function ExerciseList({ data, mode, onSelect }: ExerciseListProps) {
 function repText(exercise: Exercise): string {
   const [min, max] = exercise.defaultRepRange;
   if (exercise.metric === 'time') return min === max ? tTraining('durationSame', { min }) : tTraining('durationRange', { min, max });
-  if (exercise.metric === 'distance') return min === max ? tTraining('distanceSame', { min }) : tTraining('distanceRange', { min, max });
+  if (exercise.metric === 'distance') return min === max ? tTraining('distanceSame', { min: formatMeters(min) }) : tTraining('distanceRange', { min: formatMeters(min), max: formatMeters(max) });
   return min === max ? tPlural(tTraining, min, 'repRangeSameOne', 'repRangeSame', { min }) : tTraining('repRange', { min, max });
 }
 
