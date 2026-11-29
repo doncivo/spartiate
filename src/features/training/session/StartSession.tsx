@@ -54,7 +54,11 @@ export function StartSession({ access, data, onStarted }: { readonly access: Dat
       onStarted(workout);
     } catch {
       // Séance déjà ouverte (autre écran) : on la reprend plutôt que d'en créer une seconde.
-      const open = await (await access.repos.workouts()).getOpen().catch(() => null);
+      // SEANCE-0307 (C-079) : dépôt illisible pendant cette reprise : le message d'échec est dit, aucun rejet perdu.
+      const open = await access.repos
+        .workouts()
+        .then((repo) => repo.getOpen())
+        .catch(() => null);
       if (open) onStarted(open);
       else setError(tTraining('sessionStartError'));
     } finally {

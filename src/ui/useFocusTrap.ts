@@ -3,6 +3,13 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** C-121 : un élément masqué (attribut hidden sur lui ou un ancêtre, display none, visibility hidden) n'est pas focalisable. */
+function isRendered(element: HTMLElement): boolean {
+  if (element.closest('[hidden]')) return false;
+  const style = window.getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
 /**
  * Pièges actifs, du plus ancien au plus récent : seul le dernier (la surcouche du dessus,
  * ex. un menu ouvert dans une fiche détail) réagit à Échap et Tab.
@@ -58,7 +65,7 @@ export function useFocusTrap<T extends HTMLElement>({ active, onEscape, initialF
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
     const focusables = (): HTMLElement[] =>
-      container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
+      container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isRendered) : [];
 
     // Pas de vol de focus : un élément du conteneur déjà actif (champ à focalisation automatique) est conservé.
     const target = initialFocusRef.current?.current ?? null;

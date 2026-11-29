@@ -46,7 +46,6 @@
         "src/i18n/fr.appUpdate.ts",
         "src/i18n/fr.appearance.ts",
         "src/i18n/fr.backup.ts",
-        "src/i18n/fr.capture.ts",
         "src/i18n/fr.events.ts",
         "src/i18n/fr.importCsv.ts",
         "src/i18n/fr.notifications.ts",

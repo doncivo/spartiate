@@ -6,7 +6,7 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 (ci-dessous). La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b). Ouvertes : Q-50 et Q-51. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
@@ -22,11 +22,20 @@ Mesure sur une base inventée de 12 mois d’usage soutenu : export habituel 13,
 
 Réponse : « Q-50 : X ». Sans réponse, rien ne change.
 
+## Q-51 — Brouillon GPS et sauvegarde iCloud de l’iPhone (C-067, SEANCE-0307, D-885)
+
+Le suivi GPS en cours est gardé dans le stockage local de l’app (WebKit) pour survivre à une fermeture forcée. Ce stockage n’est pas exclu de la sauvegarde iCloud de l’iPhone (D-329 n’exclut que la base, les sauvegardes quotidiennes et le journal) : pendant un suivi, les positions de ce suivi peuvent figurer dans une sauvegarde iCloud de l’iPhone, jusqu’à la suivante.
+
+- **A (recommandé)** : accepter. Le brouillon est transitoire : il est effacé à l’enregistrement de la séance, à l’abandon et par « Repartir de zéro ». Taille S, rien à faire.
+- **B** : exclure Library/WebKit de la sauvegarde iCloud par ct-files `excludeFromBackup`. Taille S à M, à prouver sur l’iPhone (H-38).
+
+Réponse : « Q-51 : X ». Sans réponse, A s’applique.
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-486 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+512 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -51,7 +60,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-221 | I6-06 : modèle des séances cardio (migration 0018, schéma 18, après la 0017 des compléments, I6-05). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (137 : 90 à trancher, 47 à confirmer seulement)
+### séance et moteur (142 : 91 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -98,6 +107,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 3 | D-684 | SEANCE-0299 (BL-171, D-657, relecture à froid). | A garder · B réviser ; effet : moteur, écran |
 | 3 | D-742 | STR-0300 (BL-174, D-675 point 5). | A garder · B réviser ; effet : moteur |
 | 3 | D-797 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : données, chiffre |
+| 3 | D-883 | SEANCE-0307 (§ 14.2 a, D-394). | A garder · B réviser ; effet : moteur, chiffre |
 | 2 | D-211 | I6-05 : constance, révisable par Ali. | A garder · B réviser ; effet : chiffre, écran |
 | 2 | D-273 | PROG-01 (0.24.0) : exercice assisté jamais plus lourd en décharge (constat 6 de Codex, PR #127 ). | A garder · B réviser ; effet : moteur |
 | 2 | D-284 | FIX-0243 (0.25.0) : exercice assisté en décharge (complète D-273 ). | A garder · B réviser ; effet : moteur |
@@ -197,8 +207,12 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-779 | SESS-0302 (D-658, BL-110). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-792 | EQUIP-0302 (D-674, BL-175). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-800 | GEST-0303 (D-653, BL-169). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-880 | SEANCE-0307 (C-075). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-881 | SEANCE-0307 (C-074). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-882 | SEANCE-0307 (C-079). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-891 | NUTRI-0307 (C-105, H-27). | à confirmer seulement (aucun effet visible repéré) |
 
-### nutrition (27 : 17 à trancher, 10 à confirmer seulement)
+### nutrition (29 : 18 à trancher, 11 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -219,6 +233,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-563 | NUTRI-0292. | A garder · B réviser ; effet : chiffre |
 | 1 | D-733 | PROG-0301b (D-706, D-718) : évolution du poids sur la période. | A garder · B réviser ; effet : chiffre |
 | 1 | D-771 | NOTIF-0302 (D-765, ADR 0012 avenant N-03) : mécanisme de l'appui simple. | A garder · B réviser ; effet : écran |
+| 1 | D-892 | NUTRI-0307 (§ 19.1 a). | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -234,8 +249,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-560 | NUTRI-0292. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-580 | DATA-0293 (C-040, dépôt). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-585 | CONTENT-0293 (C-042). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-894 | NUTRI-0307 (§ 15.3 a et b, BL-117). | à confirmer seulement (aucun effet visible repéré) |
 
-### récupération (45 : 18 à trancher, 27 à confirmer seulement)
+### récupération (49 : 19 à trancher, 30 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -247,6 +263,7 @@ Gardées sans question (à confirmer seulement) :
 | 3 | D-741 | STR-0300 (BL-174, D-675 point 4). | A garder · B réviser ; effet : chiffre, écran |
 | 3 | D-839 | DATA-0305 (C-155, H-43) : validation d'instantané idempotente après un renommage réussi. | A garder · B réviser ; effet : données |
 | 2 | D-393 | PROGRES-c (0.28.1) : tendances de récupération sur 30 jours et zone cible affichée (§ 17.1, § 16.3). | A garder · B réviser ; effet : chiffre, écran |
+| 2 | D-857 | SHELL-0306 (D-809, C-084). | A garder · B réviser ; effet : moteur |
 | 1 | D-132 | FIX-0172 : stades de sommeil de l'Apple Watch. | A garder · B réviser ; effet : écran |
 | 1 | D-213 | I6-05 : pas d'action « Pris » dans la notification, révisable par Ali. | A garder · B réviser ; effet : écran |
 | 1 | D-283 | FIX-0241 (0.25.0) : « 4 sem. : — » pour les lecteurs d'écran. | A garder · B réviser ; effet : écran |
@@ -289,8 +306,11 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-690 | NUTRI-0299 (BL-172, D-664, D-680) : un fichier du raccourci « Spartiate — récupération » sans saut de ligne final est refusé en entier, sans rien … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-712 | DEC-0301 (D-700, D-701) : « Notes du matin (30 jours) » reste dans Activité › Suivis, en dernier sous-bloc. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-820 | CLOS-0305 (lot CLOS du plan docs/plan-fait-en-partie.md) : six lignes closes, deux réécrites. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-851 | SHELL-0306 (C-164). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (127 : 71 à trancher, 56 à confirmer seulement)
+### synchro et données (131 : 73 à trancher, 58 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -346,6 +366,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-834 | H18-0305. | A garder · B réviser ; effet : synchro, chiffre |
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
+| 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
 | 2 | D-406 | SYNC-0281a (0.28.1) : ADR 0018 M3, limite acceptée (reprise depuis l'instantané gaspillée). | A garder · B réviser ; effet : données |
@@ -359,6 +380,7 @@ Gardées sans question (à confirmer seulement) :
 | 2 | D-632 | DATA-0295 (C-154) : aucune écriture à côté d'un fichier évincé. | A garder · B réviser ; effet : données |
 | 2 | D-777 | SYNC-0302 (D-673, BL-039). | A garder · B réviser ; effet : moteur |
 | 2 | D-838 | DATA-0305 (C-130, § 21.4) : aucune sauvegarde à l'effacement « Repartir de zéro », ni avant ni après. | A garder · B réviser ; effet : données |
+| 2 | D-887 | SEANCE-0307 (C-067, relecture de confidentialité). | A garder · B réviser ; effet : données |
 | 1 | D-281 | FIX-0241 (0.25.0) : plafond de 560 px des notices levé sur PC dans Corps. | A garder · B réviser ; effet : chiffre |
 | 1 | D-335 | FIX-EXPORT (0.28.0) : plafond d'import des archives aligné sur 24 Mio, export refusé au-delà (C-136 ). | A garder · B réviser ; effet : chiffre |
 | 1 | D-421 | IMPORT-029a (0.29.0) : rapprochement des noms avec la bibliothèque. | A garder · B réviser ; effet : chiffre |
@@ -398,6 +420,7 @@ Gardées sans question (à confirmer seulement) :
 | 3 | D-807 | SYNC-0304 (BL-187). | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-817 | SYNC-0305 (BL-189, trou 2). | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-819 | SYNC-0305 (BL-189). | à confirmer seulement (aucun effet visible repéré) |
+| 3 | D-862 | SHELL-0306 (C-149). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-135 | FIX-0172 : relecture de sante après l'ouverture (automatisation « Lorsque Spartiate est ouverte »). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-280 | FIX-0241 (0.25.0) : colonnes de Progrès › Corps selon la largeur. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-329 | FIX-CONFID-IOS (0.28.0) : base, sauvegardes locales et journal exclus de la sauvegarde iCloud de l'iPhone (audit Claude C-152, C-147; applique D-99 … | à confirmer seulement (aucun effet visible repéré) |
@@ -426,8 +449,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-835 | H18-0305. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-837 | DATA-0305 (C-127, § 21.3 b) : nom du fichier d'export au jour local. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (70 : 32 à trancher, 38 à confirmer seulement)
+### écrans (74 : 35 à trancher, 39 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -450,6 +474,7 @@ Gardées sans question (à confirmer seulement) :
 | 2 | D-718 | DEC-0301 (D-706, D-707, D-708) : calculs de symétrie, de rythme par mois, de poids et de période. | A garder · B réviser ; effet : chiffre |
 | 2 | D-719 | DEC-0301 (D-701, D-702, D-709) : onglet retenu, plateformes de Corps › Mesures et saisie guidée. | A garder · B réviser ; effet : écran |
 | 2 | D-730 | PROG-0301b (D-711, D-716, D-718) : entrées et arrondis des calculs de Corps › Mesures. | A garder · B réviser ; effet : chiffre |
+| 2 | D-855 | SHELL-0306 (C-106). | A garder · B réviser ; effet : données |
 | 1 | D-340 | FIX-PLANCHER (0.28.0) : cible du jour (dayTargetFor, D-270) au tableau de bord et au graphique (C-088 ). | A garder · B réviser ; effet : écran |
 | 1 | D-399 | COQUILLE-PC-b (0.28.1) : barre latérale PC rétractable, repli non persisté (§ 18.1). | A garder · B réviser ; effet : écran |
 | 1 | D-459 | COQUILLE-0291 (BL-119) : disposition PC décidée par le système, fenêtre minimale 800 × 360. | A garder · B réviser ; effet : chiffre |
@@ -462,7 +487,9 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-721 | PROG-0301a (D-121, D-701) : le bouclier des photos suit le sous-onglet Photos. | A garder · B réviser ; effet : écran |
 | 1 | D-770 | NOTIF-0302 (D-765) : écran ouvert par chaque notification. | A garder · B réviser ; effet : écran |
 | 1 | D-783 | SESS-0302 (D-658, BL-110). | A garder · B réviser ; effet : écran |
+| 1 | D-853 | SHELL-0306 (C-120, C-121). | A garder · B réviser ; effet : écran |
 | 1 | D-872 | WIN-0306 (C-145, lecteur). | A garder · B réviser ; effet : écran |
+| 1 | D-884 | SEANCE-0307 (C-009). | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -506,8 +533,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-754 | CORPS-0301c (BL-179, D-709) : conseils de placement du mètre de la saisie guidée. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-801 | GEST-0303 (D-653, BL-169). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (80 : 37 à trancher, 43 à confirmer seulement)
+### CI et outillage (87 : 40 à trancher, 47 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -531,6 +559,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-617 | SHELL-0294e (C-084, BL-145, BL-100, BL-105, BL-042, C-167). | A garder · B réviser ; effet : synchro |
 | 4 | D-640 | SHELL-0295 (A-004) : tests sans référence partagée nulle, captures sans pause fixe. | A garder · B réviser ; effet : moteur, chiffre |
 | 4 | D-656 | TECH-0298 (CLEAN-03) : kit sans appareil simulé, valeurs littérales gardées. | A garder · B réviser ; effet : schéma |
+| 4 | D-852 | SHELL-0306 (C-162, § 22). | A garder · B réviser ; effet : schéma |
 | 3 | D-282 | FIX-0241 (0.25.0) : pluriels français des compteurs. | A garder · B réviser ; effet : chiffre, écran |
 | 3 | D-611 | SHELL-0294d (BL-002, BL-144, CSP). | A garder · B réviser ; effet : moteur |
 | 2 | D-400 | COQUILLE-PC-c (0.28.1) : Dynamic Type iOS par font: -apple-system-body (§ 18.6, C-113, D-372). | A garder · B réviser ; effet : chiffre, écran |
@@ -548,6 +577,8 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-488 | CI-0292 (C-193) : scénarios e2e et scènes visuelles écrits sans exécution locale. | A garder · B réviser ; effet : chiffre |
 | 1 | D-641 | SHELL-0295 (BL-044) : relevé des marqueurs de tests et couverture par module, par script. | A garder · B réviser ; effet : chiffre |
 | 1 | D-829 | CI-0305 (§ 23.1 e). | A garder · B réviser ; effet : écran |
+| 1 | D-863 | SHELL-0306 : C-162 retiré de la 0.30.6, D-852 annulée. | A garder · B réviser ; effet : chiffre |
+| 1 | D-893 | NUTRI-0307 (BL-101, BL-105). | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -557,6 +588,7 @@ Gardées sans question (à confirmer seulement) :
 | 3 | D-531 | DATA-0292 (BL-138, D-489). | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-535 | DATA-0292 (BL-138, compensation du bundle de départ). | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-564 | REL-0.29.2 (complément d'audit, D-489). | à confirmer seulement (aucun effet visible repéré) |
+| 3 | D-856 | SHELL-0306 (BL-145). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-604 | SHELL-0294b (bundle de départ, règle « le départ ne grossit jamais »). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-646 | CLEAN-0297 (C-085) : la garde des traducteurs voit un alias de type local. | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-717 | DEC-0301 (D-707, D-678, D-696) : point d'arrêt, les repères des ratios sont validés par Ali avant toute publication. | à confirmer seulement : citée par D-707 d'Ali (déjà validée ?) |
@@ -595,6 +627,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-827 | CI-0305 (§ 22 d, D-360 maintenue). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-828 | CI-0305 (§ 23.1 g, C-167, BL-137). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-830 | CI-0305 (A-004). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-854 | SHELL-0306 (C-131). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-858 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-861 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-875 | WIN-0306 (preuve smoke). | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->

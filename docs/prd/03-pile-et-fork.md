@@ -43,7 +43,7 @@ Tout le métier CircleTasks : tâches, routines, checklists, événements, espac
 | --- | --- | --- |
 | Moteurs `training`, `nutrition`, `recovery` | `src/domain/` | I2, I4, I5 |
 | Tables Spartiate et leurs colonnes publiées (`profile` et `body_weight` dès I0, D-25) | `src/db/migrations/`, `src/domain/sync/syncTables.ts`, `SYNC_TABLE_ORDER` dans `src/domain/sync/format.ts`, `naturalIds.ts` | I0, puis I1+ |
-| Plugin Swift `healthkit` (lecture, écriture, observer queries) | `src-tauri/plugins/healthkit` | I1 (spike I0) |
+| Plugin Swift `healthkit` (lecture seule, observer queries ; D-860) | `src-tauri/plugins/healthkit` | I1 (spike I0) |
 | Plugin Swift `live-activity` + extension ActivityKit | `src-tauri/plugins/live-activity`, cible d'extension injectée dans `gen/apple` | I1 (spike I0) |
 | Plugin `camera` (photo de repas) | `src-tauri/plugins/camera` ou plugin officiel Tauri, à trancher en I4 | I4 |
 | Écrans Spartiate (§ 19), design system | `src/features`, `src/ui` | I1+ |

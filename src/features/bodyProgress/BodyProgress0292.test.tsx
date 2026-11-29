@@ -94,3 +94,19 @@ describe('photo trop grosse (relecture A, C-047)', () => {
     expect(await screen.findByText(/40 Mo/)).toBeInTheDocument();
   });
 });
+
+describe('C-105 : sélecteur de photo sans annulation (H-27)', () => {
+  it('pendant le choix, « Ajouter une photo » reste actif : un nouvel appui relance le sélecteur', async () => {
+    viewport(false);
+    const pick = vi.fn(() => new Promise<Uint8Array | null>(() => undefined));
+    render(
+      <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, privacyShield: createFakePrivacyShield() })}>
+        <BodyProgress pickPhoto={pick} />
+      </AppContainerProvider>,
+    );
+    const button = await screen.findByRole('button', { name: 'Ajouter une photo' });
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une photo' }));
+    expect(pick).toHaveBeenCalledTimes(2);
+  });
+});

@@ -33,7 +33,7 @@ export const strengthFr = {
   groupBiceps: 'Biceps',
   groupTriceps: 'Triceps',
   groupQuads: 'Quadriceps',
-  groupHamstrings: 'Ischios',
+  groupHamstrings: 'Ischio-jambiers',
   groupGlutes: 'Fessiers',
   levelBeginner: 'Débutant',
   levelNovice: 'Novice',

@@ -43,7 +43,7 @@ Tout ce qui précède, mensurations, photos de progression (locales, synchro opt
 | Permission | Quand | Mode dégradé |
 | --- | --- | --- |
 | HealthKit lecture poids | Première pesée ou étape 1 | Saisie manuelle |
-| HealthKit écriture séances / pesées | Fin de première séance | Séances dans l'app seulement |
+| HealthKit lecture (poids de corps, pas) | Fin de première séance | Saisie manuelle ; aucune écriture dans Apple Santé (D-860) |
 | HealthKit HRV, FC repos, sommeil | Premier écran Récupération (I5) | Fatigue déclarée |
 | Notifications | Fin de première séance | Timer visible dans l'app |
 | Caméra | Premier scan ou photo | Recherche texte |

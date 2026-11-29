@@ -11,6 +11,12 @@ describe('Toast', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Tâche reportée');
   });
 
+  it('le bouton « Annuler » est hors de la région role="status" : seul le message est annoncé (C-120)', () => {
+    render(<Toast message="Tâche reportée" onAction={() => undefined} />);
+    expect(screen.getByRole('status')).not.toContainElement(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/^Tâche reportée$/);
+  });
+
   it('propose le bouton « Annuler » par défaut', () => {
     render(<Toast message="Tâche reportée" onAction={() => undefined} />);
     expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();

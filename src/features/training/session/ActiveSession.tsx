@@ -669,7 +669,9 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           onCancel={() => setReplacing(null)}
           onDone={() => {
             setReplacing(null);
-            void reload().catch(() => setError(tTraining('sessionWriteError')));
+            void reload().catch(() => {
+              if (live.current) setError(tTraining('sessionWriteError'));
+            });
           }}
         />
       </Suspense>
@@ -932,7 +934,10 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             onCancel={() => setGrouping(false)}
             onDone={() => {
               setGrouping(false);
-              void reload();
+              // SEANCE-0307 (C-079) : relecture en échec après le groupement : dite, jamais perdue.
+              void reload().catch(() => {
+                if (live.current) setError(tTraining('sessionWriteError'));
+              });
             }}
           />
         </Suspense>

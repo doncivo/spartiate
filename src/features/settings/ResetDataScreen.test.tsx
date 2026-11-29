@@ -7,6 +7,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import type { SyncEngineService } from '../../platform/sync/types';
 import type { BackupService } from '../../platform/backup/types';
+import { GPS_DRAFT_KEY } from '../cardio/gpsDraft';
 import { ResetDataScreen } from './ResetDataScreen';
 
 /** RESET-01 (D-180 à D-186) : Plus › Données › « Repartir de zéro ». Données synthétiques. */
@@ -65,6 +66,27 @@ describe('Plus › Repartir de zéro', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(await weights()).toBe(0);
     expect(await db.data.repos.settings.get('onboarding.completed')).toBe(false);
+  });
+
+  it('SEANCE-0307 (C-067) : l’effacement fait efface aussi le brouillon local du suivi GPS', async () => {
+    localStorage.setItem(GPS_DRAFT_KEY, 'brouillon synthétique');
+    const onDone = vi.fn();
+    open(onDone);
+    fireEvent.change(screen.getByLabelText('Pour confirmer, tape EFFACER'), { target: { value: 'EFFACER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem(GPS_DRAFT_KEY)).toBeNull();
+  });
+
+  it('SEANCE-0307 (C-067) : effacement refusé (séance en cours) : le brouillon GPS reste', async () => {
+    await (await db.data.repos.workouts()).start({ source: 'empty', id: W, name: 'En cours' });
+    localStorage.setItem(GPS_DRAFT_KEY, 'brouillon synthétique');
+    open(vi.fn());
+    fireEvent.change(screen.getByLabelText('Pour confirmer, tape EFFACER'), { target: { value: 'EFFACER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }));
+    await screen.findByRole('alert');
+    expect(localStorage.getItem(GPS_DRAFT_KEY)).toBe('brouillon synthétique');
+    localStorage.removeItem(GPS_DRAFT_KEY);
   });
 
   it('séance en cours : refus visible, rien n’est effacé, pas de redémarrage', async () => {

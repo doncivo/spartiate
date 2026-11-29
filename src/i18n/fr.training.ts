@@ -320,6 +320,10 @@ export const trainingFr = {
   sessionNoHistory: 'Aucune séance terminée pour l’instant : la copie sera possible après ta première séance close.',
   sessionCopyOne: 'Copier « {name} »',
   sessionStartError: 'La séance n’a pas pu démarrer. Réessaie.',
+  /** SEANCE-0307 (C-075) : lecture de la carte Séance en échec (Aujourd'hui, accueil de l'Entraînement), avec « Réessayer ». */
+  sessionCardReadError: 'La séance du jour n’a pas pu être lue.',
+  /** SEANCE-0307 (C-079) : routine illisible à l'ouverture. */
+  routineOpenError: 'La routine n’a pas pu être ouverte. Réessaie.',
   sessionFree: 'Séance libre',
   sessionElapsed: 'Durée de la séance',
   sessionSummary: '{done} / {planned} séries validées',
@@ -530,6 +534,11 @@ export const trainingFr = {
   sheetRecordValue: '{load} × {reps}',
   sheetTrend: '8 semaines',
   sheetTrendChart: 'Évolution du 1RM estimé sur 8 semaines',
+  /** SEANCE-0307 (§ 14.2 a) : nom de l'image du graphique, repères des axes et en-têtes du tableau des valeurs (alternative accessible). */
+  sheetTrendChartLabel: '1RM estimé (nombre de séances : {n}) : de {first} ({firstDate}) à {last} ({lastDate}).',
+  sheetTrendKg: '{n} kg',
+  sheetTrendColSession: 'Séance',
+  sheetTrendColValue: '1RM estimé',
   sheetTrendUp: '+{n} kg',
   sheetTrendDown: '−{n} kg',
   sheetTrendUpPair: '+{n} kg par haltère',

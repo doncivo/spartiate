@@ -14,6 +14,12 @@ const OTHER = 'Champ automatique';
 const ACTIVE = 'Déjà actif';
 const OPENER = 'Ouvreur';
 const CLOSER = 'Fermer';
+const HIDDEN_ATTR = 'Masqué';
+const HIDDEN_VIS = 'Invisible';
+const VISIBLE_1 = 'Premier visible';
+const VISIBLE_2 = 'Dernier visible';
+const IN_HIDDEN_BLOCK = 'Dans un bloc masqué';
+const NO_DISPLAY = 'Sans affichage';
 
 function Harness({ onEscape }: { onEscape: () => void }) {
   const [active, setActive] = useState(true);
@@ -229,5 +235,30 @@ describe('useFocusTrap : pièges imbriqués et feuilles (Q-05, revue I2)', () =>
     fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('button', { name: 'Ouvreur' })).toBeNull();
     expect(screen.getByTestId('main')).toHaveFocus();
+  });
+
+  it('les éléments masqués (hidden, visibility, display) ne comptent pas comme focalisables : Tab boucle sur les visibles (C-121)', () => {
+    function Hidden() {
+      const ref = useFocusTrap<HTMLDivElement>({ active: true });
+      return (
+        <div ref={ref} tabIndex={-1}>
+          <button type="button" hidden>{HIDDEN_ATTR}</button>
+          <button type="button" style={{ visibility: 'hidden' }}>{HIDDEN_VIS}</button>
+          <button type="button">{VISIBLE_1}</button>
+          <button type="button">{VISIBLE_2}</button>
+          <div hidden>
+            <button type="button">{IN_HIDDEN_BLOCK}</button>
+          </div>
+          <button type="button" style={{ display: 'none' }}>{NO_DISPLAY}</button>
+        </div>
+      );
+    }
+    render(<Hidden />);
+    expect(screen.getByRole('button', { name: VISIBLE_1 })).toHaveFocus();
+    screen.getByRole('button', { name: VISIBLE_2 }).focus();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: VISIBLE_1 })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey: true });
+    expect(screen.getByRole('button', { name: VISIBLE_2 })).toHaveFocus();
   });
 });

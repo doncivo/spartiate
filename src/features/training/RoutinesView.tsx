@@ -764,7 +764,14 @@ export function RoutinesView({ data, access, ids, reload }: RoutinesViewProps) {
   }, [access, data]);
 
   const openTree = async (id: string, message: string | null): Promise<void> => {
-    const tree = await (await access.repos.trainingRoutines()).get(id);
+    // SEANCE-0307 (C-079) : routine illisible à l'ouverture : dite, jamais un rejet perdu.
+    let tree: RoutineTree | null;
+    try {
+      tree = await (await access.repos.trainingRoutines()).get(id);
+    } catch {
+      setError(tTraining('routineOpenError'));
+      return;
+    }
     if (tree) {
       setNotice(null);
       setOpen({ tree, message });

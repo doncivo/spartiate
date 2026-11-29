@@ -318,7 +318,7 @@ export function RecoveryToday() {
     <>
       {load.unusual !== null ? <UnusualValuesCard values={load.unusual} /> : null}
       <Cards load={load} today={today} nowMs={container.clock.nowMs()} />
-      <FactorJournalCard key={`${String(resetEpoch)}:${load.factor?.hlc ?? ''}`} day={load.factorDay} entry={load.factor} failed={factorFailed} onChange={saveFactor} />
+      <FactorJournalCard key={resetEpoch} day={load.factorDay} entry={load.factor} version={load.factor?.hlc ?? ''} failed={factorFailed} onChange={saveFactor} />
     </>
   );
 }

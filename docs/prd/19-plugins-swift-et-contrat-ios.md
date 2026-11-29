@@ -17,7 +17,7 @@
 
 | Plugin | Rôle | Risque | Spike |
 | --- | --- | --- | --- |
-| `healthkit` | Lecture / écriture Apple Santé (§ 16.2), observer queries | `H-3` : entitlement `com.apple.developer.healthkit` doit survivre à la signature SideStore (plan D-14) | SPA-006 |
+| `healthkit` | Lecture seule d'Apple Santé (§ 16.2 ; poids de corps et pas, aucune écriture, D-860) | `H-3` : entitlement `com.apple.developer.healthkit` doit survivre à la signature SideStore (plan D-14) | SPA-006 |
 | `live-activity` | Minuteur de repos en Dynamic Island / écran verrouillé via ActivityKit | `H-4` : cible d'extension WidgetKit à injecter dans le projet Xcode généré par `tauri ios init` ; `tauri.conf.json` ne le prévoit pas | SPA-007 |
 | `camera` | Photo de repas (plugin local ou officiel, à trancher) | Faible | I4 |
 

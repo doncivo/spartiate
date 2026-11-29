@@ -8,6 +8,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
 import { CardioView } from '../cardio/CardioView';
+import { GPS_DRAFT_KEY } from '../cardio/gpsDraft';
 import { TrainingScreen } from './TrainingScreen';
 
 /**
@@ -70,6 +71,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
+  // SEANCE-0307 (C-067) : un suivi laissé en cours garde un brouillon local ; chaque cas repart sans brouillon.
+  localStorage.removeItem(GPS_DRAFT_KEY);
   setGeolocation(null);
   vi.unstubAllGlobals();
   await db.close();

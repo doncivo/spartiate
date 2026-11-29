@@ -2,6 +2,19 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.30.6
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.
+
+- **Fermeture de session Windows (D-874)** : quand tu te déconnectes ou éteins le PC avec Spartiate ouvert, l'app a jusqu'à 3 secondes pour finir d'enregistrer et de synchroniser avant de se fermer (avant, elle était coupée net).
+- **Export sur un disque du PC seulement (D-872, D-873)** : l'export vers un lecteur réseau (par exemple Z:) est désormais refusé, avec un message ; un disque interne, une clé ou un disque USB passent comme avant. Un nom de fichier très long ne bloque plus l'export.
+- **Restauration plus sûre au démarrage (D-871)** : une restauration n'est confirmée que si la base en place est bien celle qui a été restaurée.
+- **Accessibilité (D-853)** : VoiceOver lit seulement le message en bas de l'écran, sans y ajouter « Annuler » (le bouton reste atteignable) ; dans une fenêtre, la touche Tab ne s'arrête plus sur des éléments cachés.
+- **Mots (D-809, D-857)** : « Ischio-jambiers » partout, comme dans l'Entraînement (Progrès disait « Ischios »).
+- **Spécification à jour (D-810, D-858 à D-861)** : le PRD décrit maintenant ce qui est livré (largeur 1 024 px, palette Ctrl+K, Apple Santé en lecture seule, CI à chaque PR et à chaque envoi sur main). Rien ne change dans l'app.
+
+Après la mise à jour : la liste est dans `docs/constats-ali.md` (section 0.30.6).
+
 ## 0.30.5
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 25, rien n'est modifié ni effacé.

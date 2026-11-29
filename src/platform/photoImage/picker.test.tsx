@@ -17,3 +17,15 @@ describe('pickPhotoJpeg : fichier trop gros', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('pickPhotoJpeg : sélecteur sans `cancel` (C-105, H-27)', () => {
+  it('un nouvel appel clôt le précédent par « annulé » (null) : un sélecteur dont l’annulation n’arrive jamais ne bloque pas', async () => {
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
+    const first = pickPhotoJpeg();
+    const settled = vi.fn();
+    void first.then(settled);
+    void pickPhotoJpeg();
+    await expect(first).resolves.toBeNull();
+    expect(settled).toHaveBeenCalledWith(null);
+  });
+});

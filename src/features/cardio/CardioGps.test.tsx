@@ -8,6 +8,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { CardioGps } from './CardioGps';
 import { CardioView } from './CardioView';
+import { GPS_DRAFT_KEY } from './gpsDraft';
 
 /**
  * I6-06 (D-222, H-35) : suivi GPS sur l'iPhone, premier plan seulement, par la façade (faux GPS injecté, positions SYNTHÉTIQUES le long d'un méridien
@@ -67,6 +68,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
+  // SEANCE-0307 (C-067) : un suivi laissé en cours garde un brouillon local ; chaque cas repart sans brouillon.
+  localStorage.removeItem(GPS_DRAFT_KEY);
   setGeolocation(null);
   vi.unstubAllGlobals();
   for (const spy of spies) {

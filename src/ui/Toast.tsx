@@ -23,7 +23,7 @@ const DEFAULT_DURATION_MS = 5_000;
 /**
  * Bandeau « Annuler » 5 s (A-09, T-13) : barre de compte à rebours (animation,
  * neutralisée par `prefers-reduced-motion`, règle globale de tokens.css),
- * bouton d'action, `role="status"` pour une annonce non bloquante.
+ * bouton d'action, message dans une région `role="status"` (annonce non bloquante, bouton exclu).
  * Le délai est suspendu tant que le bandeau est survolé ou contient le focus (WCAG 2.2.1) :
  * il reprend avec le temps restant ensuite.
  *
@@ -59,7 +59,6 @@ export function Toast({ message, actionLabel, onAction, onTimeout, durationMs = 
 
   return (
     <div
-      role="status"
       className={['ct-toast', className].filter(Boolean).join(' ')}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -73,7 +72,10 @@ export function Toast({ message, actionLabel, onAction, onTimeout, durationMs = 
         className="ct-toast__bar"
         style={{ animationDuration: `${durationMs}ms`, animationPlayState: paused ? 'paused' : 'running' }}
       />
-      <span className="ct-toast__message">{message}</span>
+      {/* C-120 : seule la région du message est annoncée ; le bouton « Annuler » reste hors de `role="status"`. */}
+      <span role="status" className="ct-toast__message">
+        {message}
+      </span>
       {onAction && (
         <button type="button" onClick={onAction} className="ct-toast__action">
           {actionLabel ?? t('undo.action')}
