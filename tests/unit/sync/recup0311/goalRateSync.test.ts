@@ -102,4 +102,17 @@ describe('RECUP-0311 : rythme partagé à deux bases', () => {
     await roundTrip(3);
     expect(await rate(b)).toEqual([{ goal: 'loss', goal_rate_kg: 0.45 }]);
   });
+  it('objectif changé plus tard sur un appareil sans rythme : le rythme de l’ancienne sorte réglé ailleurs avant la synchro ne survit pas', async () => {
+    const { a, b } = await two();
+    await save(a, { goal: 'loss' });
+    await roundTrip();
+    await save(b, { goalRateKg: 0.5 });
+    a.clock.advance(5_000);
+    await save(a, { goal: 'gain' });
+    await roundTrip(3);
+    expect(await rate(a)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+    expect(await rate(b)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+    expect((await loadNutritionSnapshot(b.data, TODAY)).goal).toEqual({ kind: 'gain', weeklyRateKg: 0.25 });
+  });
+
 });

@@ -93,3 +93,45 @@ describe('RECUP-0311 : export et import du rythme de l’objectif', () => {
     for (const bad of [0, 1.5, 'x']) await expect(archive(a, EXPORT_SV, { goal_rate_kg: bad })).rejects.toMatchObject({ code: 'invalid-data' });
   });
 });
+
+describe('RECUP-0311 (relecture) : le rythme suit l’objectif à l’import', () => {
+  const gainArchive = async (sv: number, rate: number | null | 'absent'): Promise<ExportData> => {
+    const a = await open(A);
+    await (await a.data.repos.profile()).save({ goal: 'gain', sex: 'male', ...(typeof rate === 'number' ? { goalRateKg: rate } : {}) }, 2026);
+    return archive(a, sv);
+  };
+  const lossAt = async (rate: number) => {
+    const b = await open(B);
+    await withProfile(b, rate);
+    b.clock.advance(1_000);
+    return b;
+  };
+
+  it.each([['Remplacer', 'replace'], ['Fusionner', 'merge']] as const)('archive 25 en prise contre un profil en perte à 0,6 (%s) : le rythme de la perte est effacé', async (_l, mode) => {
+    const old = await gainArchive(25, 'absent');
+    const b = await lossAt(0.6);
+    await importInto(b, old, mode);
+    expect(await rateOf(b)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+  });
+
+  it.each([['Remplacer', 'replace'], ['Fusionner', 'merge']] as const)('archive 26 en prise sans rythme contre un profil en perte à 0,6 (%s) : rythme nul', async (_l, mode) => {
+    const b = await lossAt(0.6);
+    await importInto(b, await gainArchive(EXPORT_SV, null), mode);
+    expect(await rateOf(b)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+  });
+
+  it.each([['Remplacer', 'replace'], ['Fusionner', 'merge']] as const)('archive 26 en prise avec son rythme (%s) : celui de l’archive avec son objectif', async (_l, mode) => {
+    const b = await lossAt(0.6);
+    await importInto(b, await gainArchive(EXPORT_SV, 0.2), mode);
+    expect(await rateOf(b)).toEqual([{ goal: 'gain', goal_rate_kg: 0.2 }]);
+  });
+
+  it('même objectif, archive 25 : le rythme actuel est gardé (déjà testé) ; archive 25 en maintien : aucun rythme', async () => {
+    const a = await open(A);
+    await (await a.data.repos.profile()).save({ goal: 'maintain', sex: 'male' }, 2026);
+    const old = await archive(a, 25);
+    const b = await lossAt(0.6);
+    await importInto(b, old, 'replace');
+    expect(await rateOf(b)).toEqual([{ goal: 'maintain', goal_rate_kg: null }]);
+  });
+});

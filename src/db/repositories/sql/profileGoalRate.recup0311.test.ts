@@ -64,4 +64,28 @@ describe('RECUP-0311 : dépôt du profil, rythme partagé', () => {
     await repo.save({ goalRateKg: 0.35 }, 2026);
     expect(await db.driver.select("SELECT field FROM sync_outbox WHERE table_name = 'profile' ORDER BY field")).toEqual([{ field: 'goal_rate_kg' }]);
   });
+
+  it('l’objectif change sur un profil SANS rythme : goal_rate_kg = NULL est tout de même écrit et publié (horloge de champ), valeur finale nulle', async () => {
+    const db = await open();
+    const repo = await db.data.repos.profile();
+    await repo.save({ goal: 'loss' }, 2026);
+    await db.driver.execute('DELETE FROM sync_outbox');
+    db.clock.advance(1_000);
+    expect((await repo.save({ goal: 'gain' }, 2026)).goalRateKg).toBeNull();
+    expect((await db.driver.select<{ field: string }>("SELECT field FROM sync_outbox WHERE table_name = 'profile' ORDER BY field")).map((r) => r.field)).toEqual(['goal', 'goal_rate_kg']);
+    expect(await rateOf(db)).toEqual([{ goal: 'gain', goal_rate_kg: null }]);
+    const clock = await db.driver.select<{ hlc: string }>("SELECT hlc FROM sync_field_clock WHERE table_name = 'profile' AND field = 'goal_rate_kg'");
+    const goal = await db.driver.select<{ hlc: string }>("SELECT hlc FROM sync_field_clock WHERE table_name = 'profile' AND field = 'goal'");
+    expect(clock[0]?.hlc).toBe(goal[0]?.hlc);
+  });
+
+  it('même objectif réenregistré sur un profil sans rythme : rien de plus en file pour le rythme', async () => {
+    const db = await open();
+    const repo = await db.data.repos.profile();
+    await repo.save({ goal: 'loss' }, 2026);
+    await db.driver.execute('DELETE FROM sync_outbox');
+    db.clock.advance(1_000);
+    await repo.save({ goal: 'loss', heightCm: 180 }, 2026);
+    expect((await db.driver.select<{ field: string }>("SELECT field FROM sync_outbox WHERE table_name = 'profile' ORDER BY field")).map((r) => r.field)).toEqual(['height_cm']);
+  });
 });
