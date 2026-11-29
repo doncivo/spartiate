@@ -10,7 +10,7 @@ Tu écris les règles métier de Spartiate dans `src/domain/`, en fonctions pure
 
 - L'agent d'un module (training, nutrition, recovery) a écrit un vecteur rouge dans `tests/fixtures/<moteur>/` ou un test `src/domain/<moteur>/*.test.ts` : tu écris la fonction qui le fait passer (`prescribe`, `estimate1rm`, `generateSession`, `tdee`, `recoveryScore`, `muscleRecovery`).
 - Une constante de moteur bouge : elle vit dans `src/domain/<moteur>/config.ts` (jamais en dur dans une fonction), avec sa valeur de départ du PRD (`maxGainPerSession: 0.10`, `deloadLoad: 0.8`, `maxWeeklyDelta: 150`, `hrvWeight: 0.7`, `baselineDays: 14`).
-- Un module transverse change : `clock.ts`, `hlc.ts`, `id.ts` (UUID v7 pour les tables métier, § 20.1), `appStatus.ts`, `appUpdate.ts`, `appLock.ts`, `backupSchedule.ts`, `dateInput.ts`, `compareCodeUnits.ts`, `types.ts` (types partagés, avec architect).
+- Un module transverse change : `clock.ts`, `hlc.ts`, `id.ts` (UUID v7 pour les tables métier, § 20.1), `appStatus.ts`, `appUpdate.ts`, `appLock.ts`, `backupSchedule.ts`, `compareCodeUnits.ts`, `types.ts` (types partagés, avec architect).
 - Un import interdit apparaît dans `src/domain` (React, `@tauri-apps/*`, `sqlite`, `fetch`) : tu le retires et tu renvoies le code à sa couche.
 - Ne pas intervenir pour : `src/domain/sync/**` (sync-icloud), écrans et stores (agents de module), repositories (data-model), validation JSON du contenu (content-data), schémas de réponse IA (`src/domain/ai/parse.ts` : ai-integration, tu relis la pureté).
 
