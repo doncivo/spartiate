@@ -1,6 +1,6 @@
 [package]
 name = "spartiate"
-version = "0.31.1"
+version = "0.31.2"
 description = "Spartiate : entraînement, nutrition et récupération (PC Windows et iPhone)"
 authors = ["Ali Cherif"]
 edition = "2021"

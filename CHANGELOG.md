@@ -2,13 +2,21 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
-## 0.31.2 (en préparation)
+## 0.31.2
 
 **Mets à jour le PC et l'iPhone le même jour.** Deux migrations : ta base passe au schéma 27 (une colonne ajoutée au profil en 26, un déclencheur de synchro pour la distance en 27 ; rien n'est effacé).
 
 - **Rythme de perte ou de prise partagé (CP-7 B, D-951, D-966 à D-968)** : le rythme (kg par semaine) est désormais une donnée du profil, synchronisée : une seule cible sur le PC et l'iPhone. L'écran « Stratégie » est inchangé. À la mise à jour, chaque appareil reprend son rythme local une fois ; si le PC et l'iPhone en avaient deux différents, la valeur déjà synchronisée l'emporte, sinon la dernière modifiée.
 - **Distance corrigeable dans l'historique (BL-112, Q-56 A, D-989, D-996 à D-998)** : la distance d'une série d'une séance terminée (marche du fermier…) se corrige dans Entraînement › Historique, comme la charge et les répétitions : « Corriger » ouvre « Distance (m) », la valeur d'avant reste affichée (« corrigée : 20 → 25 m »), la correction se synchronise et la prochaine proposition du moteur part de la valeur corrigée. Ta base passe au schéma 27 (un déclencheur ajouté, aucune donnée modifiée).
 - **Récupération (CP-16 B, D-960, D-969)** : les 30 derniers jours sont recalculés une fois avec la règle actuelle des valeurs écartées ; des scores passés peuvent changer.
+- **Confidentialité de la console du PC (C-162, D-863, D-925 à D-931)** : les messages techniques copiés dans la console ne gardent que des codes déclarés ; une valeur (« 82,5 kg », une date, un identifiant) est toujours masquée.
+- **Dictée retirée (C-141, D-415)** : le plugin de reconnaissance vocale, jamais utilisé, est retiré ; l'iPhone ne demande plus l'accès au micro ni à la reconnaissance vocale. Le bouton « Ouvrir les réglages » reste (à constater).
+- **Textes du moteur de progression (C-085, D-970 à D-972)** : phrases typées de bout en bout ; aucun texte ne change, sauf les pourcentages décimaux, désormais écrits à la française (« 7,5 % »). Les distances de 1 000 m et plus s'écrivent avec une espace (« 1 200 m », C-084).
+- **Sauvegardes (C-150, D-976, D-977)** : le dossier des sauvegardes est écrit sur le disque après chaque copie ; une sauvegarde est relue sans risque d'écriture avant une restauration ; le résumé ne cite plus l'ancienne table des tâches.
+- **Appairage (C-134, D-978)** : la fenêtre d'appairage suit les couleurs de l'app ; si le code QR ne peut pas être dessiné, le code et la clé de récupération sont effacés aussitôt.
+- **Outillage (C-179, § 22 d, D-986, D-987, D-991 à D-995)** : une baisse du nombre de tests bloque désormais la CI ; la signature de l'installeur Windows se fait dans une étape séparée de la compilation (prouvée par cette version).
+
+À constater (docs/constats-ali.md, sections 0.31.2) : la distance corrigée d'une séance terminée sur le PC et l'iPhone, le même rythme dans Stratégie sur les deux appareils, et « Ouvrir les réglages » sur l'iPhone sans le plugin de dictée.
 
 ## 0.31.1
 
