@@ -44,6 +44,19 @@ for (let grew = true; grew; ) {
     grew = true;
   }
 }
+// CLEAN-0310 : fichiers vérifiés un à un dont le nom d'entité (`routines`, `tasks`) ne désigne aucun dépôt hérité : table Spartiate `routines` (dépôt d'entraînement
+// `trainingRoutines()`), tableau ou propriété locale, élément du DOM. Ils ne sont comptés que par ce motif ; un import hérité ou un appareil simulé les compterait.
+const NOT_LEGACY_ENTITY = new Set([
+  'src/ui/TabRail.test.tsx',
+  'src/db/repositories/sql/exerciseRepository.test.ts',
+  'src/db/repositories/sql/workoutRepository.ts',
+  'src/features/onboarding/onboardingData.ts',
+  'src/features/onboarding/onboardingData.test.ts',
+  'src/features/training/cycle/CycleView.tsx',
+  'src/features/training/session/GeneratedSession.tsx',
+  'src/features/training/session/ReplaceExercise.tsx',
+  'src/domain/routineStats.perf.test.ts',
+]);
 const rows = [];
 for (const [path, text] of texts) {
   if (path === 'scripts/cleanup/legacySyncInventory.mjs') continue;
@@ -54,6 +67,7 @@ for (const [path, text] of texts) {
   const entities = ENTITIES.filter((name) => [...text.matchAll(new RegExp(`\\b${name}\\.([a-zA-Z]+)\\(`, 'g'))].some((m) => !(migrated && COLLECTION_METHODS.has(m[1]))));
   const spartiateOnly = sim && !legacyImport && entities.length === 0 && SPARTIATE_SCHEMA.test(text);
   if (!legacyImport && entities.length === 0 && !(sim && !spartiateOnly)) continue;
+  if (NOT_LEGACY_ENTITY.has(path) && !legacyImport && !sim) continue;
   const family = path.split('/').slice(0, -1).join('/');
   rows.push({ path, family, legacyImport, sim, entities, test: /\.test\.tsx?$/.test(path) });
 }
