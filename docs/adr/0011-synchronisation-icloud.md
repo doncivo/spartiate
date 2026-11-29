@@ -1937,7 +1937,7 @@ Tests SYNC-0305 : `tests/unit/sync/sync0305/olderUpgradePending.test.ts` (deux b
 Tests : `src/domain/sync/olderInventory.test.ts`, `tests/unit/sync/equip0302/olderInventoryApply.test.ts`, `olderInventoryTwoDevices.test.ts` ;
 non-régression `tests/unit/sync/equip0302`, `tests/unit/sync/versions`, `tests/unit/sync/conflicts`, `src/domain/sync`.
 
-### 41. Avenant DATA-0311b : `sv` de l'enregistrement = schéma de l'écriture pour une écriture d'avant la mise à jour (2026-11-29, D-979, proposé ; BL-189 trou 1)
+### 41. Avenant DATA-0311b : `sv` de l'enregistrement = schéma de l'écriture pour une écriture d'avant la mise à jour (2026-11-29, D-979 ; accepté et amendé par SYNC-0312, D-999 et D-1000 ; BL-189 trou 1)
 
 **Défaut restant** (point 5 de l'avenant 40, D-819) : une écriture `equipment_profile.inventory` faite au schéma 24 et encore en file quand
 l'appareil passe au 25 part, après la mise à jour, dans un enregistrement au `sv` courant (25). L'appareil à jour ne peut pas savoir qu'elle date
@@ -1973,6 +1973,33 @@ l'architecte avant le code, et de la relecture sync-icloud). Tests à écrire d'
 étendu (deux bases : liste longue **gardée**, écart inscrit, `reassertField`), lecture d'un segment dont les enregistrements passent de 24 à 25,
 publication interrompue entre les deux appels `appendJournal` (reprise sans doublon), et vecteur `tests/fixtures/sync/vectors.json` d'une ligne au
 `sv` 24 écrite par un appareil au 25.
+
+
+**Arbitrage de l'architecte (SYNC-0312, 2026-11-29, D-999 ; amende les points 1 et 3 ; réserves de la relecture sync-icloud de DATA-0311b)** :
+accepté, restreint à `equipment_profile.inventory` ; partout ailleurs `sv` reste le schéma de l'écrivain.
+1'. **Choix des écritures (remplace le critère du point 1)** : le crochet de démarrage `unbaseOlderInventoryOnUpgrade` pose **une seule fois**
+   `sync_meta.olderInventoryWrites` = `{"sv":24,"rows":{"<id>":"<hlc>"}}` (table technique, jamais publiée) : les écritures d'inventaire en file
+   dont il efface la base (base non nulle), avec le hlc de leur horloge de champ. Clé présente, même vide : rien n'est ajouté. Une écriture est
+   publiée au 24 si et seulement si l'horloge du champ porte encore le hlc marqué (une réécriture au 25 change le hlc : `sv` courant). Le temps
+   `applied_at` de la migration 25 ne choisit plus le `sv` (un hlc peut avancer d'une heure après un appareil en avance) ; D-816 et son filet
+   restent. Marque retirée ligne par ligne quand l'écriture est publiée (hlc sous la tête), réécrite ou disparue ; clé effacée quand il ne reste
+   rien et que la republication du 25 est faite.
+2'. **Placement (remplace « à part, avant le reste »)** : l'opération marquée reste à sa place dans l'ordre des hlc (Rust exige un `maxHlc`
+   strictement croissant d'un appel à l'autre et le publieur écarte tout champ sous la tête) ; un appel d'ajout se termine à chaque changement
+   de `sv` ; un groupe de même hlc n'est jamais partagé entre deux `sv` : s'il contient une autre opération que celle de la ligne marquée, il part
+   au `sv` courant (repli D-816). Ligne entière `'+'` de la republication du 25 sur la même ligne : elle part entière au `sv` courant, précédée
+   d'une opération d'inventaire seule au 24, au hlc de l'écriture (même champ publié deux fois au même hlc : fusion idempotente ; chez l'appareil
+   à jour, le champ de la ligne entière perd contre `reassertField`, fondé sur ce hlc, sans second écart).
+3'. **Sens de `sv`** : « schéma de l'écriture » pour ces seuls enregistrements. `olderParked` (`olderWriter.ts`) juge sur l'état publié de
+   l'écrivain (`sv` courant) : pas d'avertissement `older-device` ; `apply.ts` note ce `sv` dans une mise de côté et `retryParked` rejoue avec lui
+   (garde au rejeu) ; préfixe de ligne, AAD et enregistrement portent le même `sv` (un par appel) ; `state.ctx` garde le `sv` courant.
+4'. **Migrations** : la valeur est lue à la publication ; aucune migration de 25 à la dernière ne réécrit `inventory` ni son horloge (test) ; une
+   migration future qui le ferait échouerait à ce test et devrait effacer la marque.
+Limites (D-1000) : une écriture débasée par la 0.30.5 à 0.31.2 avant cette version n'est pas marquée (D-816 : écart inscrit, restaurable) ; un
+appareil passé au 25 avec la 0.30.2 à 0.30.4 sans republication faite (jamais associé) marquerait aussi ses écritures du 25 encore en file
+(écart de trop chez l'appareil à jour, restaurable, rien de perdu) ; instantané et appareils anciens entre eux : inchangés.
+Tests : `tests/unit/sync/sync0312/` (deux bases, lecture d'un `sv` qui baisse, reprise entre deux appels, marque, migrations), vecteur
+`older-write-sv` de `tests/fixtures/sync/vectors.json` ; `tests/unit/sync/sync0305/olderUpgradePending.test.ts` réécrit (liste gardée).
 
 ## Conséquences
 
