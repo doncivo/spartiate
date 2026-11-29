@@ -23,6 +23,7 @@ import { parseDraft } from '../../../domain/onboarding/draft';
 import { cycleDate, tCycle } from '../../../i18n/trainingCycleText';
 import { Button, ConfirmDialog, SegmentedControl, Switch } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
+import { useLocalDay } from '../../app/useLocalDay';
 import { loadCurrentCycle, localDayOf, type CurrentCycle } from './currentCycle';
 import './CycleView.css';
 
@@ -68,6 +69,8 @@ function weekLabel(state: MesocycleState, routine: string): string {
 export function CycleView({ access }: { readonly access: DataAccess }) {
   const container = useAppContainer();
   const today = useCallback(() => localDayOf(container.clock.nowMs()), [container]);
+  // SEANCE-0307 (C-074, D-607) : jour local relu à minuit et au retour au premier plan ; la semaine du cycle est relue avec lui.
+  const day = useLocalDay(container.clock);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [mode, setMode] = useState<Mode>('view');
   const [routineId, setRoutineId] = useState('');
@@ -142,7 +145,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     return () => {
       alive = false;
     };
-  }, [fetchCycle, apply]);
+  }, [fetchCycle, apply, day]);
 
   /** Écriture puis relecture (la base fait foi) ; `null` : geste refusé par le domaine, dit comme une erreur (jamais un bouton sans effet). */
   async function write(work: ((repos: DataAccess['repos']) => Promise<void>) | null): Promise<void> {

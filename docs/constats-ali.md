@@ -290,14 +290,17 @@ Après la mise à jour des deux appareils le même jour (version qui livre BL-17
 
 ## 0.30.7 (séance, nutrition, moteur)
 
-Après la mise à jour (version qui livre NUTRI-0307 ; D-890 à D-894, docs/NUTRI-0307.md). Aucune valeur réelle notée ici.
+Après la mise à jour des deux appareils le même jour (version qui livre SEANCE-0307, NUTRI-0307 et MOTEUR-0307 ; D-880 à D-887, D-890 à D-894, D-900 à D-902). Aucune valeur réelle n'est à écrire ici.
 
 ### iPhone
 
+- [ ] **C-074 (jour relu à minuit, Entraînement)** — un soir avec un cycle en cours, Entraînement ouvert avant minuit ; verrouille l'iPhone, rouvre l'app après minuit : la carte Séance et la section Cycle montrent le nouveau jour (séance du jour, semaine du cycle si elle change) sans quitter l'écran. Même essai sur Nutrition › Journal : la date du jour suit. Date : ____ Version : ____
+- [ ] **C-067 (suivi GPS gardé)** — Entraînement › Cardio, « Démarrer le suivi GPS », marche une minute, puis ferme l'app de force (balayage vers le haut) et rouvre-la : le suivi est retrouvé (distance, « Suivi interrompu… ») ; « Reprendre le suivi » continue, « Arrêter et reporter » remplit le formulaire ; après « Enregistrer », rouvrir l'app ne propose plus rien. Date : ____ Version : ____
 - [ ] **C-105, D-891 (photo de progression sans annulation)** — Progrès › Corps › Photos : touche « Ajouter une photo », puis annule dans le sélecteur de l'iPhone sans choisir. Le bouton « Ajouter une photo » doit rester actif (jamais bloqué sur « Ajout… ») ; touche-le à nouveau : le sélecteur se rouvre. Note OK ou KO et si l'annulation a laissé le bouton actif. Date : ____ Version : ____
 
 ### PC
 
+- [ ] **C-074 (jour relu, Entraînement)** — Entraînement laissé ouvert passé minuit (ou PC sorti de veille le lendemain) : la carte Séance et la section Cycle montrent le nouveau jour sans rouvrir l'écran. Date : ____ Version : ____
 - [ ] **C-068, D-890 (focus du journal des facteurs)** — Aujourd'hui, carte « Hier » du journal des facteurs : au clavier, Tab jusqu'à « Alcool », Espace coche la case ; le focus reste sur la case (l'anneau de focus ne disparaît pas) ; Tab passe à la case suivante, Espace la coche aussi, sans repartir du début. Date : ____ Version : ____
 
 ## 0.30.6 (coquille, Windows)
@@ -448,7 +451,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-159 | 0.29.4 |
 | C-119 | 0.29.4 |
 | § 18.3 a | 0.29.4 |
-| C-074 | 0.29.4 |
+| C-074 | 0.29.4 ; 0.30.7 (séance, nutrition, moteur) › iPhone ; PC |
 | BL-002 | 0.29.4 ; CSP stricte (D-650) |
 | BL-172 | Décisions du 26/11 (D-657 à D-678) ; 0.29.9 |
 | BL-144 | 0.29.4 ; CSP stricte (D-650) |
@@ -468,6 +471,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-145 | 0.30.6 (coquille, Windows) › PC |
 | C-146 | 0.30.6 (coquille, Windows) › PC |
 | H-18 | 0.30.5 (essai de restauration H-18, PC) |
+| C-067 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-105 | 0.30.7 (séance, nutrition, moteur) › iPhone |
 | C-068 | 0.30.7 (séance, nutrition, moteur) › PC |
 | C-120 | 0.30.6 |

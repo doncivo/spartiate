@@ -25,6 +25,8 @@ export interface SheetRecord {
 /** Évolution du 1RM estimé : une valeur par séance valide des 8 dernières semaines, de la plus ancienne à la plus récente. */
 export interface SheetTrend {
   readonly values: readonly number[];
+  /** SEANCE-0307 (§ 14.2 a) : mêmes valeurs avec la fin de leur séance (axe du temps et tableau du graphique). */
+  readonly points: readonly { readonly endedAt: IsoDateTime; readonly kg: number }[];
   readonly deltaKg: number;
 }
 
@@ -104,13 +106,14 @@ export function sheetStats(history: readonly ExerciseSession[], exercise: SheetE
   let trend: SheetTrend | null = null;
   if (oneRm.kind === 'value') {
     const from = Date.parse(now) - TREND_DAYS * DAY_MS;
-    const values = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
+    const points = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
       .estimates.filter((e) => Date.parse(e.endedAt) >= from)
-      .map((e) => e.e1rmKg)
+      .map((e) => ({ endedAt: e.endedAt, kg: e.e1rmKg }))
       .reverse();
+    const values = points.map((p) => p.kg);
     const first = values[0];
     const last = values.at(-1);
-    if (values.length >= 2 && first !== undefined && last !== undefined) trend = { values, deltaKg: last - first };
+    if (values.length >= 2 && first !== undefined && last !== undefined) trend = { values, points, deltaKg: last - first };
   }
   return { oneRm, record: isAssistedEquipment(exercise.equipment) ? null : sheetRecord(history, { outliers: !(exercise.bodyweightFraction ?? 0) }), trend, sessions };
 }

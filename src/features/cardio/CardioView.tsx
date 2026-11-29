@@ -24,6 +24,7 @@ import { Button, ConfirmDialog } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 import { CardioGps } from './CardioGps';
+import { clearStoppedGpsDraft, RESET_WIPED_AT_META } from './gpsDraft';
 import './Cardio.css';
 import { SEP } from '../../i18n/units';
 
@@ -202,6 +203,8 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
         // Nouvel essai après un essai qui a écrit puis échoué : la séance existe, la saisie (peut-être retouchée) la remplace.
         if (draftId !== null && (await repo.get(id)) !== null) await repo.update(id, result.input);
         else await repo.add(result.input, form.track, { id });
+        // SEANCE-0307 (C-067) : la séance qui porte le tracé est enregistrée : le brouillon du suivi GPS n'a plus lieu d'être.
+        if (form.track !== null) clearStoppedGpsDraft();
       } else await repo.update(editing, result.input);
       setMessage({
         alert: false,
@@ -281,9 +284,15 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
     setMessage({ alert: false, text: tCardio('gpsReported') });
   };
 
+  // SEANCE-0307 (D-887) : instant du dernier « Repartir de zéro » appliqué ici ; illisible : aucun (le brouillon reste, rien n'est deviné).
+  const wipedAtMs = useCallback(async (): Promise<number | null> => {
+    const raw = await container.data.repos.sync.getMeta(RESET_WIPED_AT_META).catch(() => null);
+    const ms = raw === null ? Number.NaN : Number(raw);
+    return Number.isFinite(ms) ? ms : null;
+  }, [container]);
   // I6-06 (D-222) : bloc GPS sur l'iPhone installé seulement (le PC n'a pas de GPS : saisie manuelle, aucun bouton).
   const { runtime, os } = container.platform;
-  const gpsBlock = gps ?? (geolocationExpected(runtime, os) ? (report: (r: GpsReport) => void) => <CardioGps load={resolveGeolocation(runtime, os)} clock={container.clock} onReport={report} /> : undefined);
+  const gpsBlock = gps ?? (geolocationExpected(runtime, os) ? (report: (r: GpsReport) => void) => <CardioGps load={resolveGeolocation(runtime, os)} clock={container.clock} onReport={report} wipedAtMs={wipedAtMs} /> : undefined);
 
   const dateOf = (s: CardioSessionRecord): string => formatDayMonthYear(utcToLocal(s.startedAt, tz).date);
 

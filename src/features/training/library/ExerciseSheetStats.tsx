@@ -5,7 +5,7 @@ import { confidencePercent } from '../../../domain/training/explain';
 import { formatExerciseLoad, formatNumber, formatShortDay, tTraining, type TrainingTextKey, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { HeroFigure, SectionTitle } from '../../../ui';
 import type { Held } from '../loadDisplay';
-import { sheetStats, type SheetOneRm, type SheetSession } from '../../../domain/training/exerciseSheet';
+import { sheetStats, type SheetOneRm, type SheetSession, type SheetTrend } from '../../../domain/training/exerciseSheet';
 
 /**
  * ERGO-02 : blocs chiffrés de la fiche exercice (aperçu Fiche-apres, PC-Fiche-apres), chargés à la demande avec la fiche : 1RM estimé en chiffre
@@ -40,20 +40,79 @@ function Loading() {
   );
 }
 
-/** Tracé du 1RM estimé (8 semaines), décoratif : la valeur et l'écart sont écrits à côté en texte. */
-function Trend({ values }: { readonly values: readonly number[] }) {
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min || 1;
+/**
+ * Tracé du 1RM estimé (8 semaines). SEANCE-0307 (§ 14.2 a, D-394 : SVG maison) : axe des charges (repères mini et maxi en kg) et axe du temps
+ * (première et dernière séance), points placés à leur date ; image nommée par une phrase (de … à …) et tableau des valeurs pour VoiceOver,
+ * masqué à l'œil (D-883). Pas de `preserveAspectRatio="none"` : les repères écrits ne sont jamais déformés.
+ */
+function Trend({ points, held }: { readonly points: SheetTrend['points']; readonly held: Held }) {
   const W = 400;
-  const H = 100;
-  const points = values.map((v, i) => `${String(Math.round((i / (values.length - 1)) * W))},${String(Math.round(H - 8 - ((v - min) / span) * (H - 16)))}`);
-  const last = points.at(-1)?.split(',') ?? ['0', '0'];
+  const H = 140;
+  const LEFT = 60;
+  const RIGHT = 12;
+  const TOP = 12;
+  const BOTTOM = 28;
+  const kgs = points.map((p) => p.kg);
+  const lo = Math.floor(Math.min(...kgs));
+  const hi = Math.max(Math.ceil(Math.max(...kgs)), lo + 1);
+  const times = points.map((p) => Date.parse(p.endedAt));
+  const t0 = Math.min(...times);
+  const tSpan = Math.max(...times) - t0 || 1;
+  const x = (t: number): number => Math.round(LEFT + ((t - t0) / tSpan) * (W - LEFT - RIGHT));
+  const y = (kg: number): number => Math.round(TOP + ((hi - kg) / (hi - lo)) * (H - TOP - BOTTOM));
+  const coords = points.map((p, i) => `${String(x(times[i] ?? t0))},${String(y(p.kg))}`);
+  const kgText = (kg: number, step: number): string => {
+    const n = formatNumber(Math.round(kg / step) * step);
+    return tTraining('sheetTrendKg', { n: held === 2 ? `2 × ${n}` : n });
+  };
+  const first = points[0];
+  const last = points.at(-1);
+  const label =
+    first === undefined || last === undefined
+      ? tTraining('sheetTrendChart')
+      : tTraining('sheetTrendChartLabel', { n: points.length, first: kgText(first.kg, 1), firstDate: formatShortDay(first.endedAt), last: kgText(last.kg, 1), lastDate: formatShortDay(last.endedAt) });
+  const lastPoint = coords.at(-1)?.split(',') ?? ['0', '0'];
   return (
-    <svg className="ct-sheet__chart" viewBox={`0 0 ${String(W)} ${String(H)}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <line className="ct-sheet__chart-base" x1="0" y1={H - 1} x2={W} y2={H - 1} />
-      <polyline className="ct-sheet__chart-line" points={points.join(' ')} />
-      <circle className="ct-sheet__chart-dot" cx={last[0]} cy={last[1]} r="4" />
-    </svg>
+    <>
+      <svg className="ct-sheet__chart" viewBox={`0 0 ${String(W)} ${String(H)}`} role="img" aria-label={label}>
+        <g className="ct-sheet__axis ct-sheet__axis--y" aria-hidden="true">
+          <line className="ct-sheet__chart-base" x1={LEFT} y1={TOP} x2={LEFT} y2={H - BOTTOM} />
+          <text x={LEFT - 8} y={y(hi)} textAnchor="end" dominantBaseline="middle">
+            {kgText(hi, 1)}
+          </text>
+          <text x={LEFT - 8} y={y(lo)} textAnchor="end" dominantBaseline="middle">
+            {kgText(lo, 1)}
+          </text>
+        </g>
+        <g className="ct-sheet__axis ct-sheet__axis--x" aria-hidden="true">
+          <line className="ct-sheet__chart-base" x1={LEFT} y1={H - BOTTOM} x2={W - RIGHT} y2={H - BOTTOM} />
+          <text x={LEFT} y={H - 8} textAnchor="start">
+            {first === undefined ? '' : formatShortDay(first.endedAt)}
+          </text>
+          <text x={W - RIGHT} y={H - 8} textAnchor="end">
+            {last === undefined ? '' : formatShortDay(last.endedAt)}
+          </text>
+        </g>
+        <polyline className="ct-sheet__chart-line" points={coords.join(' ')} aria-hidden="true" />
+        <circle className="ct-sheet__chart-dot" cx={lastPoint[0]} cy={lastPoint[1]} r="4" aria-hidden="true" />
+      </svg>
+      <table className="ct-visually-hidden" aria-label={tTraining('sheetTrendChart')}>
+        <thead>
+          <tr>
+            <th scope="col">{tTraining('sheetTrendColSession')}</th>
+            <th scope="col">{tTraining('sheetTrendColValue')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.endedAt}>
+              <td>{formatShortDay(p.endedAt)}</td>
+              <td>{kgText(p.kg, 0.5)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -121,8 +180,8 @@ export function SheetFigures({ history, exercise, held, now }: StatsProps) {
         {trend === null ? (
           <p className="ct-training__muted">{tTraining('sheetTrendNone')}</p>
         ) : (
-          <figure className="ct-sheet__chart-box" aria-label={tTraining('sheetTrendChart')}>
-            <Trend values={trend.values} />
+          <figure className="ct-sheet__chart-box">
+            <Trend points={trend.points} held={held} />
           </figure>
         )}
       </div>
