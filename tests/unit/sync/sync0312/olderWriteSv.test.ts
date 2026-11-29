@@ -30,6 +30,7 @@ const CURRENT_SV = (migrations.at(-1) as { version: number }).version;
 const catalogue = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../content/exercises/equipment.json'), 'utf8')) as { equipment: { id: string }[] }).equipment.map((e) => e.id);
 const LONG = catalogue.slice(0, 70);
 const VEST = ['weighted-vest'];
+const SHORT = catalogue.slice(0, 10);
 const profile = (available: readonly string[]): EquipmentProfileInput => ({ id: P, name: 'Salle', kind: 'salle', inventory: { ...HOME_PROFILE.inventory, available }, increments: {} });
 
 let devices: SimDevice[] = [];
@@ -59,17 +60,17 @@ const marker = async (d: SimDevice): Promise<unknown> => {
   return rows[0] ? (JSON.parse(rows[0].value) as unknown) : null;
 };
 
-async function twoDevices(): Promise<{ a: SimDevice; b: SimDevice }> {
+async function twoDevices(initial: readonly string[] = LONG): Promise<{ a: SimDevice; b: SimDevice }> {
   const a = await createSimDevice(A_ID, { name: 'PC', schema: 'i0' });
   devices = [a];
   await setupFirst(a);
-  await (await repo(a)).create(profile(LONG));
+  await (await repo(a)).create(profile(initial));
   await a.cycle();
   const b = await createSimDevice(B_ID, { name: 'iPhone', schema: 'v24', clock: createManualClock(a.clock.nowMs()) });
   devices = [a, b];
   await pair(a, b);
   await b.cycle();
-  expect(await available(b)).toEqual(LONG);
+  expect(await available(b)).toEqual(initial);
   return { a, b };
 }
 
@@ -285,5 +286,91 @@ describe('SYNC-0312 : vecteur chiffré d’une écriture du 24 publiée par un a
     expect(column && SYNC_CATALOGUE.isValidValue(column, (op.f.get('inventory') as SyncField)[0])).toBe(true);
     const built = buildRecords([{ op, hlc: (op.f.get('inventory') as SyncField)[1], rank: 0 }], 24, () => undefined);
     expect(built.map((r) => r.text)).toEqual([record.plaintext.json]);
+  });
+});
+
+describe('SYNC-0312 : relecture sync-icloud (R1 à R3)', () => {
+  it('R1 : marque restée après un arrêt (retrait sauté), file vide au cycle suivant : retirée quand même', async () => {
+    const { b, written } = await olderWriteThenUpgrade();
+    b.clock.advance(1_000);
+    await b.cycle();
+    expect(await marker(b)).toBeNull();
+    // Arrêt brutal simulé entre l'ajout au `sv` 24 et le retrait de la marque : la marque est encore là, la file est vide.
+    await b.driver.execute('INSERT INTO sync_meta (key, value) VALUES (?, ?)', [OLDER_INVENTORY_WRITES_META, JSON.stringify({ sv: 24, rows: { [P]: written } })]);
+    expect((await b.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_outbox'))[0]?.n).toBe(0);
+    b.clock.advance(1_000);
+    await b.cycle();
+    expect(await marker(b)).toBeNull();
+  });
+
+  it('R2 : échec du retrait de la marque après des ajouts réussis : cycle réussi, événement sans contenu, retenté au cycle suivant', async () => {
+    const { b } = await olderWriteThenUpgrade();
+    const sync = b.data.repos.sync;
+    const real = sync.setMeta.bind(sync);
+    let failures = 0;
+    sync.setMeta = async (key, value) => {
+      if (key === OLDER_INVENTORY_WRITES_META && failures === 0) {
+        failures += 1;
+        throw new Error('écriture refusée');
+      }
+      return real(key, value);
+    };
+    b.clock.advance(1_000);
+    const status = await b.cycle();
+    expect(failures).toBe(1);
+    expect(status.phase).toBe('idle');
+    expect(b.logger.entries.filter((e) => e.event === 'older-inventory-mark-prune-failed')).toEqual([{ event: 'older-inventory-mark-prune-failed', detail: {} }]);
+    expect(await marker(b)).not.toBeNull();
+    b.clock.advance(1_000);
+    await b.cycle();
+    expect(await marker(b)).toBeNull();
+  });
+
+  // Liste courte : le banc fait tourner le code actuel au schéma 24 (garde comprise) ; une app 24 réelle n'a pas de garde et applique par hlc.
+  it('R3 : un lecteur resté au 24 applique l’enregistrement au `sv` 24 d’un écrivain mis à jour ; aucun « older-device » chez l’écrivain ni chez l’appareil à jour', async () => {
+    const { a, b } = await twoDevices(SHORT);
+    const c = await createSimDevice('cccccccc-cccc-4ccc-8ccc-cccccccc0312', { name: 'Tablette', schema: 'v24', clock: createManualClock(a.clock.nowMs()) });
+    devices = [a, b, c];
+    await pair(a, c);
+    await c.cycle();
+    await writeInventory(b, VEST);
+    b.clock.advance(60_000);
+    await b.upgradeSchema('i0');
+    const calls = recordAppends(b);
+    await send(b, c);
+    expect(calls[0]?.sv).toBe(24);
+    expect(await available(c)).toEqual(VEST);
+    expect(b.service.status().warnings ?? []).not.toContain('older-device');
+    syncFolders(devices);
+    a.clock.advance(1_000);
+    await a.cycle();
+    expect(a.service.status().warnings ?? []).not.toContain('older-device');
+    expect(await available(a)).toEqual(VEST);
+    b.clock.advance(1_000);
+    await b.cycle();
+    expect(b.service.status().warnings ?? []).not.toContain('older-device');
+  });
+
+  it('R3 : appareil installé directement au dernier schéma, marque vide posée : aucun effet (appels au `sv` courant, sans écart), marque effacée', async () => {
+    const a = await createSimDevice(A_ID, { name: 'PC', schema: 'i0' });
+    devices = [a];
+    await setupFirst(a);
+    await (await repo(a)).create(profile(LONG));
+    await a.cycle();
+    const b = await createSimDevice(B_ID, { name: 'iPhone', schema: 'i0', clock: createManualClock(a.clock.nowMs()) });
+    devices = [a, b];
+    await pair(a, b);
+    await b.cycle();
+    await b.driver.execute('DELETE FROM sync_meta WHERE key = ?', [OLDER_INVENTORY_WRITES_META]);
+    await b.driver.execute('INSERT INTO sync_meta (key, value) VALUES (?, ?)', [OLDER_INVENTORY_WRITES_META, JSON.stringify({ sv: 24, rows: {} })]);
+    b.clock.advance(1_000);
+    await writeInventory(b, LONG.slice(0, 69));
+    const calls = recordAppends(b);
+    await send(b, a);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((c) => c.sv === CURRENT_SV)).toBe(true);
+    expect(await available(a)).toEqual(LONG.slice(0, 69));
+    expect(await logged(a)).toEqual([]);
+    expect(await marker(b)).toBeNull();
   });
 });
