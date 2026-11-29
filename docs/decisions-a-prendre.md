@@ -16,7 +16,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-533 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+538 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -527,7 +527,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (97 : 48 à trancher, 49 à confirmer seulement)
+### CI et outillage (102 : 48 à trancher, 54 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -592,6 +592,8 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-604 | SHELL-0294b (bundle de départ, règle « le départ ne grossit jamais »). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-646 | CLEAN-0297 (C-085) : la garde des traducteurs voit un alias de type local. | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-717 | DEC-0301 (D-707, D-678, D-696) : point d'arrêt, les repères des ratios sont validés par Ali avant toute publication. | à confirmer seulement : citée par D-707 d'Ali (déjà validée ?) |
+| 1 | D-991 | CI-0311c (C-179, Q-53 A = D-986) : le plancher du nombre de tests est un relevé versionné, scripts/ci/test-counts-baseline.json, pas la comparaison … | à confirmer seulement (aucun effet visible repéré) |
+| 1 | D-993 | CI-0311c (§ 22 d, Q-54 A = D-987, D-360, D-827) : build-windows.yml compte quatre jobs, garde, windows, sign, publish. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-302 | MEDIA-02 : réduction des images web par un script Node sans dépendance (révisable par Ali). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-358 | CI-PUB (0.28.0) : actions des workflows de publication figées par SHA, identiques à tests.yml, test statique (C-166 ). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-359 | CI-PUB (0.28.0) : job « garde » : aucun build ni signature sur tag sans « suite verte » verte sur le SHA (C-172 ). | à confirmer seulement (aucun effet visible repéré) |
@@ -633,5 +635,8 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-927 | SHELL-0311 (BL-145) : la garde des couches voit les tests de features qui franchissent db/drivers et platform/tauri. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-929 | SHELL-0311 (C-176) : recensement des tests qui se recalculent. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-931 | SHELL-0311, passe code-reviewer : trois correctifs de relecture. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-992 | CI-0311c : le contrôle est une étape bloquante du job « suite verte » (test-counts.mjs check counts scripts/ci/test-counts-baseline.json), après « … | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-994 | CI-0311c : lancement manuel de build-windows.yml, l'artefact devient Spartiate-windows-unsigned; sign et publish ne tournent jamais hors tag. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-995 | CI-0311c : la signature en job distinct ne se prouve que par le prochain vrai tag (v0.31.2); retour arrière = annuler le commit « CI-0311c : … | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->
