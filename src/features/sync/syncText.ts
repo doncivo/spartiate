@@ -152,6 +152,7 @@ function waitingLongText(status: SyncStatus): string {
  * courte : la phrase complète, avec son conseil, reste sur la carte d'état de l'écran de synchro et dans le bandeau (une seule fois chacun).
  */
 export function statusLineShort(status: SyncStatus, nowMs: number): string {
+  if (!(failureShown(status) && status.reintegrationFailure) && status.phase === 'waiting-icloud' && status.cloudStopped === true) return t('sync.status.icloudStoppedShort');
   if (!(failureShown(status) && status.reintegrationFailure) && waitingLong(status, nowMs)) return t('sync.status.waitingIcloudLongShort');
   return statusLine(status, nowMs);
 }
@@ -168,9 +169,13 @@ export function statusLine(status: SyncStatus, nowMs: number): string {
     case 'syncing':
       return t('sync.status.syncingPhase');
     case 'waiting-icloud':
+      // SYNC-0315 : iCloud arrêté (vu par Rust pendant le cycle) : la cause, avant toute durée.
+      if (status.cloudStopped === true) return ownPlatform(status) === 'ios' ? t('sync.status.icloudStoppedIos') : t('sync.status.icloudStoppedWindows');
       // Audit (point bas 8) : une attente qui dure n'est pas un simple délai (référence : dernière synchro complète).
       if (waitingLong(status, nowMs)) return waitingLongText(status);
-      return status.errorCode ? errorText(status.errorCode, ownPlatform(status)) : t('sync.status.waitingIcloud');
+      if (status.errorCode) return errorText(status.errorCode, ownPlatform(status));
+      // SYNC-0315 : des fichiers attendus sans arrêt d'iCloud : téléchargement en cours.
+      return status.pendingFiles.length > 0 ? t('sync.status.downloading') : t('sync.status.waitingIcloud');
     case 'restore-choice':
       return t('sync.status.restoreChoice');
     case 'update-required': {

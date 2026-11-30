@@ -21,15 +21,16 @@ const last = Date.parse(LAST);
 const waiting = (patch: Partial<SyncStatus> = {}): SyncStatus => ({ ...INITIAL_STATUS, phase: 'waiting-icloud', lastSyncAt: LAST, pendingFiles: ['aaaaaaaa/e0001-x/j-00000001.spj'], ...patch });
 
 describe('ligne de Réglages', () => {
-  it('sous le seuil : « En attente d’iCloud » ; au seuil : attente prolongée, avec l’âge de la dernière synchro complète', () => {
-    expect(statusLine(waiting(), last + WAITING_ICLOUD_LONG_MS - 1)).toBe(t('sync.status.waitingIcloud'));
+  // SYNC-0315 (D-1006) : sous le seuil, des fichiers attendus sans arrêt d’iCloud se disent « en cours de téléchargement ».
+  it('sous le seuil : « Fichiers en cours de téléchargement » ; au seuil : attente prolongée, avec l’âge de la dernière synchro complète', () => {
+    expect(statusLine(waiting(), last + WAITING_ICLOUD_LONG_MS - 1)).toBe(t('sync.status.downloading'));
     const now = last + WAITING_ICLOUD_LONG_MS;
     expect(statusLine(waiting(), now)).toBe(t('sync.status.waitingIcloudLong'));
     // Même avec une cause (iCloud en erreur), la durée prime.
     expect(statusLine(waiting({ errorCode: 'cloud-pending' }), now)).toBe(t('sync.status.waitingIcloudLong'));
     // Seconde revue, point 6 : jamais synchronisé : repli sur le début de l'attente.
-    expect(statusLine(waiting({ lastSyncAt: null }), now)).toBe(t('sync.status.waitingIcloud'));
-    expect(statusLine(waiting({ lastSyncAt: null, waitingSince: LAST }), now - 1)).toBe(t('sync.status.waitingIcloud'));
+    expect(statusLine(waiting({ lastSyncAt: null }), now)).toBe(t('sync.status.downloading'));
+    expect(statusLine(waiting({ lastSyncAt: null, waitingSince: LAST }), now - 1)).toBe(t('sync.status.downloading'));
     expect(statusLine(waiting({ lastSyncAt: null, waitingSince: LAST }), now)).toBe(t('sync.status.waitingIcloudLong'));
   });
 

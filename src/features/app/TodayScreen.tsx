@@ -11,7 +11,7 @@ import { formatKg } from '../../i18n/bodyText';
 import { formatTodayEyebrow, tToday, type TodayPlainKey } from '../../i18n/todayText';
 import { Button, Icon, useLayout } from '../../ui';
 import { useSyncedData } from '../sync/remoteChanges';
-import { statusLine } from '../sync/syncText';
+import { statusLineShort } from '../sync/syncText';
 import { useAppContainer } from './AppContainerContext';
 import { lazyScreen, NutritionRemainingCard, RecoveryToday, SupplementsTodayCard, TodaySessionCard } from './lazyScreens';
 import { useLocalDay } from './useLocalDay';
@@ -170,7 +170,8 @@ export function TodayScreen() {
 
   const nowMs = container.clock.nowMs();
   const configured = status !== null && status.phase !== 'not-configured';
-  const syncText = status !== null && configured ? statusLine(status, nowMs) : null;
+  // SYNC-0315 (D-1001 validée) : forme courte, comme la liste de Plus et la barre latérale.
+  const syncText = status !== null && configured ? statusLineShort(status, nowMs) : null;
   const title = (
     <h1 id="ct-section-notice-title" className="ct-section-notice__title ct-today__title">
       {tToday('title')}

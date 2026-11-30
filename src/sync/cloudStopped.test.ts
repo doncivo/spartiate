@@ -3,7 +3,7 @@
 // ce cycle seulement.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_STATUS, type FolderScan, type ReadPage, type SyncPlatform } from '../platform/sync/types';
-import { observeCloud } from './cloudObserver';
+import { observeCloud } from './engine';
 import { statusFromFacts, type CycleFacts } from './status';
 
 const page = (patch: Partial<ReadPage> = {}): ReadPage => ({ records: [], next: { segment: 0, record: 0 }, status: 'cloud-pending', ...patch });

@@ -298,6 +298,9 @@ pub struct FolderScan {
     pub forgotten: super::forget::ForgottenView,
     /// Y-11 : réinitialisation en cours sur cet appareil (rôle, étape, perte, bascule) ; rempli par `SyncCore::scan`.
     pub reset: Option<super::service::ResetView>,
+    /// SYNC-0315 : iCloud arrêté (fournisseur arrêté) pendant ce cycle ; posé par le service, absent du JSON sinon.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cloud_stopped: bool,
 }
 
 /// Clé du cache des fins d'instantané : (kid, appareil, époque, numéro).
@@ -308,6 +311,10 @@ pub struct ReadPage {
     pub records: Vec<String>,
     pub next: RecordCursor,
     pub status: &'static str,
+    /// SYNC-0315 : page `cloud-pending` rendue pendant un cycle où iCloud est arrêté (fournisseur arrêté) ; posé par le service, absent
+    /// du JSON sinon.
+    #[serde(rename = "cloudStopped", skip_serializing_if = "std::ops::Not::not")]
+    pub cloud_stopped: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -605,11 +612,12 @@ impl<'a> Store<'a> {
         segments: impl Iterator<Item = u32>,
     ) -> Option<(u32, u64)> {
         let key = self.key_for(epoch);
-        // Pré-filtre sur l'en-tête seul (1 Kio, sans hydratation ni déchiffrement, hors des 16 essais) : un faux segment d'en-tête
-        // illisible, d'une autre clé ou d'un autre chemin ne consomme aucun essai (audit A4).
+        // Pré-filtre sur l'en-tête seul (1 Kio, sans déchiffrement, hors des 16 essais) : un faux segment d'en-tête illisible, d'une autre
+        // clé ou d'un autre chemin ne consomme aucun essai (audit A4). SYNC-0315 : l'en-tête d'un fichier dans le nuage est téléchargé
+        // (plage de l'en-tête seule, budget du cycle), jamais tout le fichier.
         let plausible = segments.filter(|&n| {
             self.fs
-                .read_head(
+                .read_head_hydrated(
                     &[DEVICES_DIR, dev, epoch, &segment_name(n)],
                     MAX_HEADER_BYTES + 1,
                 )
@@ -938,9 +946,10 @@ impl<'a> Store<'a> {
                 let ours = |kid: &str| {
                     kid == self.key.kid() || self.next.is_some_and(|n| n.key.kid() == kid)
                 };
+                // SYNC-0315 : en-tête téléchargé (plage seule) quand le fichier est dans le nuage.
                 let class = match self
                     .fs
-                    .read_head(&[DEVICES_DIR, dev, file], MAX_HEADER_BYTES + 1)
+                    .read_head_hydrated(&[DEVICES_DIR, dev, file], MAX_HEADER_BYTES + 1)
                 {
                     Ok(head) => match header_of(&head) {
                         Some(h)
@@ -952,7 +961,7 @@ impl<'a> Store<'a> {
                         }
                         _ => 2,
                     },
-                    // Dans le nuage : en-tête inconnu, après les en-têtes vérifiés.
+                    // Toujours dans le nuage (budget épuisé, iCloud arrêté) : en-tête inconnu, après les en-têtes vérifiés.
                     Err(FsError::CloudPending) => 1,
                     Err(_) => 2,
                 };
@@ -1045,6 +1054,7 @@ impl<'a> Store<'a> {
             nonce_warning: false,
             forgotten: Default::default(),
             reset: None,
+            cloud_stopped: false,
         })
     }
 
@@ -1258,6 +1268,7 @@ impl<'a> Store<'a> {
                 records: Vec::new(),
                 next: from,
                 status: "cloud-pending",
+                cloud_stopped: false,
             });
         };
         let head = RecordCursor {
@@ -1269,6 +1280,7 @@ impl<'a> Store<'a> {
                 records: Vec::new(),
                 next: from,
                 status: "cloud-pending",
+                cloud_stopped: false,
             });
         }
         if from >= head {
@@ -1276,6 +1288,7 @@ impl<'a> Store<'a> {
                 records: Vec::new(),
                 next: from,
                 status: "complete",
+                cloud_stopped: false,
             });
         }
         let mut records = Vec::new();
@@ -1390,6 +1403,7 @@ impl<'a> Store<'a> {
             records,
             next: RecordCursor { segment, record },
             status,
+            cloud_stopped: false,
         })
     }
 
@@ -1423,6 +1437,7 @@ impl<'a> Store<'a> {
             records: Vec::new(),
             next: from,
             status: "cloud-pending",
+            cloud_stopped: false,
         };
         let Some(state) = self.authenticated_state(dev, accepted)? else {
             return Ok(pending);
@@ -1495,6 +1510,7 @@ impl<'a> Store<'a> {
                 record: index,
             },
             status,
+            cloud_stopped: false,
         })
     }
 
@@ -1523,6 +1539,7 @@ impl<'a> Store<'a> {
                 record: 0,
             },
             status: "cloud-pending",
+            cloud_stopped: false,
         };
         let Some(state) = self.authenticated_state(dev, accepted)? else {
             return Ok(pending);
@@ -1544,6 +1561,7 @@ impl<'a> Store<'a> {
                     record: 0,
                 },
                 status: "complete",
+                cloud_stopped: false,
             });
         }
         let path = [DEVICES_DIR, dev, epoch, &snapshot_name(seq as u32)];
@@ -1574,6 +1592,7 @@ impl<'a> Store<'a> {
                 record: index,
             },
             status: "truncated",
+            cloud_stopped: false,
         };
         let Some(line) = tail.last.as_deref().and_then(line_str) else {
             return Ok(truncated);
@@ -1597,6 +1616,7 @@ impl<'a> Store<'a> {
                 record: index + 1,
             },
             status: "complete",
+            cloud_stopped: false,
         })
     }
 
@@ -2432,7 +2452,7 @@ impl<'a> Store<'a> {
             replaced_seq = authenticated;
             if let Some(h) = self
                 .fs
-                .read_head(&[DEVICES_DIR, self_id, STATE_FILE], MAX_HEADER_BYTES + 1)
+                .read_head_hydrated(&[DEVICES_DIR, self_id, STATE_FILE], MAX_HEADER_BYTES + 1)
                 .ok()
                 .and_then(|head| header_of(&head))
             {

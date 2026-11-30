@@ -97,6 +97,15 @@ pub struct Chunk {
     pub eof: bool,
 }
 
+/// SYNC-0315 : relevé du cycle en cours (tenu par `DevicesOnly`) : lectures restées dans le nuage par type, iCloud arrêté vu.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CloudReport {
+    pub stopped: bool,
+    pub state: u32,
+    pub head: u32,
+    pub block: u32,
+}
+
 /// Mode d'ouverture pour un ajout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppendMode {
@@ -121,6 +130,16 @@ pub trait SyncFs: Send + Sync {
     /// Premiers octets d'un fichier présent sur le disque (`max` au plus, en-tête) : jamais d'hydratation, `CloudPending` pour un
     /// fichier dans le nuage. Sert aux pré-filtres sur l'en-tête en clair (audit A3, A4).
     fn read_head(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError>;
+    /// SYNC-0315 : comme `read_head`, mais l'en-tête d'un fichier dans le nuage est téléchargé (plage des `max` premiers octets seule, même
+    /// budget que les lectures : 60 s par fichier, reste du cycle) ; au-delà, `CloudPending`. Par défaut : `read_head` (iPhone : la lecture
+    /// du plugin télécharge déjà ; faux des tests).
+    fn read_head_hydrated(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError> {
+        self.read_head(file, max)
+    }
+    /// SYNC-0315 : relevé du cycle en cours ; seul `DevicesOnly` le tient (vide ailleurs).
+    fn cloud_report(&self) -> CloudReport {
+        CloudReport::default()
+    }
     /// Liste un dossier (`NotFound` s'il n'existe pas).
     fn list(&self, dir: &[&str], max: usize) -> Result<Listing, FsError>;
     /// Lit un fichier entier, `limit` octets au plus (taille annoncée contrôlée avant toute lecture ou hydratation). Un placeholder
@@ -421,7 +440,7 @@ mod imp {
             STATUS_OBJECT_NAME_NOT_FOUND | STATUS_OBJECT_PATH_NOT_FOUND => FsError::NotFound,
             STATUS_OBJECT_NAME_COLLISION => FsError::Exists,
             STATUS_NOT_A_DIRECTORY | STATUS_FILE_IS_A_DIRECTORY => FsError::Unsafe,
-            code => cloud_windows::status_error(code).unwrap_or_else(|| {
+            code => cloud_windows::logged_status_error(code).unwrap_or_else(|| {
                 super::super::log::event(super::io_event_for_status(code), "");
                 FsError::Io
             }),
@@ -562,7 +581,11 @@ mod imp {
                     None,
                 )
             }
-            .map_err(|_| FsError::Unreachable)?;
+            .map_err(|e| {
+                // SYNC-0315 : code exact de l'échec d'ouverture du dossier lié (nombre seul, une fois par session et par code).
+                super::super::log::code("root-open-hresult", e.code().0 as u32);
+                FsError::Unreachable
+            })?;
             // SAFETY: handle valide rendu par CreateFileW.
             let handle = unsafe { OwnedHandle::from_raw_handle(handle.0 as RawHandle) };
             let attributes = check_tag(&handle)?;
@@ -708,14 +731,24 @@ mod imp {
             handle: OwnedHandle,
             then: impl FnOnce(File) -> Result<T, FsError> + Send + 'static,
         ) -> Result<T, FsError> {
+            self.hydrate_range_then(handle, -1, then)
+        }
+
+        /// SYNC-0315 : comme `hydrate_then`, sur les `length` premiers octets seulement (-1 : tout le fichier).
+        fn hydrate_range_then<T: Send + 'static>(
+            &self,
+            handle: OwnedHandle,
+            length: i64,
+            then: impl FnOnce(File) -> Result<T, FsError> + Send + 'static,
+        ) -> Result<T, FsError> {
             let budget = self.remaining_budget().min(HYDRATE_FILE_TIMEOUT);
             if budget.is_zero() {
                 return Err(FsError::CloudPending);
             }
             let (sender, receiver) = mpsc::channel();
             std::thread::spawn(move || {
-                let result =
-                    cloud_windows::hydrate(raw(&handle)).and_then(|()| then(File::from(handle)));
+                let result = cloud_windows::hydrate_range(raw(&handle), length)
+                    .and_then(|()| then(File::from(handle)));
                 let _ = sender.send(result);
             });
             receiver
@@ -862,6 +895,31 @@ mod imp {
                 .read_to_end(&mut out)
                 .map_err(|e| cloud_windows::io_error(&e))?;
             Ok(out)
+        }
+
+        fn read_head_hydrated(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError> {
+            let (dir, name) = Self::split(file)?;
+            let parent = self.open_dir(dir, false)?;
+            let handle = open_relative(
+                &parent,
+                name,
+                FILE_GENERIC_READ,
+                FILE_OPEN,
+                FILE_NON_DIRECTORY_FILE,
+            )?;
+            let cloud = is_cloud(check_tag(&handle)?);
+            let read = move |file: File| -> Result<Vec<u8>, FsError> {
+                let mut out = Vec::with_capacity(max);
+                file.take(max as u64)
+                    .read_to_end(&mut out)
+                    .map_err(|e| cloud_windows::io_error(&e))?;
+                Ok(out)
+            };
+            if !cloud {
+                return read(File::from(handle));
+            }
+            // Plage de l'en-tête seule : le fichier reste dans le nuage pour le reste.
+            self.hydrate_range_then(handle, max as i64, read)
         }
 
         fn list(&self, dir: &[&str], max: usize) -> Result<Listing, FsError> {

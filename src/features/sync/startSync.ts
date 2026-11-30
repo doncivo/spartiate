@@ -263,7 +263,8 @@ export function startSyncIntegration(container: AppContainer, env: SyncIntegrati
 
     // Critère 9 e : cause connue, texte de la ligne de Réglages (sans l'échec de réintégration, montré par `updateRequired`).
     // Audit (point bas 8) : attente prolongée, même sans cause connue : texte de la ligne de Réglages (vérifier iCloud et le dossier).
-    const explained = banners.waitingIcloud && (banners.waitingIcloud.cause || waitingLong({ ...banners.textStatus, phase: 'waiting-icloud' }, nowMs));
+    // SYNC-0315 : iCloud arrêté : texte de la ligne de Réglages (la cause), pas le simple « En attente d’iCloud ».
+    const explained = banners.waitingIcloud && (banners.waitingIcloud.cause || banners.textStatus.cloudStopped === true || waitingLong({ ...banners.textStatus, phase: 'waiting-icloud' }, nowMs));
     put('waitingIcloud', banners.waitingIcloud ? (explained ? { message: statusLine({ ...banners.textStatus, phase: 'waiting-icloud', reintegrationFailure: null }, nowMs) } : {}) : null);
 
     // Critère 9 d : un seul seuil, compté depuis le début du cycle (`cycleStartedAt` du service) ; jamais deux délais cumulés.

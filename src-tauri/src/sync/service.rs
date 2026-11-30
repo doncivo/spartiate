@@ -288,6 +288,13 @@ struct Bound {
     folder_id: String,
 }
 
+/// SYNC-0315 : page `cloud-pending` d'un cycle où iCloud est arrêté : `cloudStopped` (« iCloud arrêté » plutôt que « en cours de
+/// téléchargement »).
+fn with_cloud_stopped(bound: &Bound, mut page: ReadPage) -> ReadPage {
+    page.cloud_stopped = page.status == "cloud-pending" && bound.fs.cloud_report().stopped;
+    page
+}
+
 #[derive(Default)]
 struct Inner {
     loaded: bool,
@@ -1128,9 +1135,13 @@ impl SyncCore {
             }
             Some(_) => return fail(SyncCode::BadName),
         };
-        let result = self.scan_inner(keep, budget);
+        let mut result = self.scan_inner(keep, budget);
         let mut inner = self.lock();
         self.persist_refreshed(&mut inner);
+        // SYNC-0315 : iCloud arrêté pendant ce cycle (relevé de `DevicesOnly`, remis à zéro au début du cycle).
+        if let (Ok(scan), Some(bound)) = (result.as_mut(), inner.folder.as_ref()) {
+            scan.cloud_stopped = bound.fs.cloud_report().stopped;
+        }
         result
     }
 
@@ -1250,6 +1261,7 @@ impl SyncCore {
             .ok_or(SyncError::new(SyncCode::NotConfigured))?;
         store_for(bound, &key, &next, false)
             .read_journal(device_id, epoch, from, max_bytes, accepted)
+            .map(|page| with_cloud_stopped(bound, page))
     }
 
     /// `sync_read_snapshot` ; `tail` : dernier enregistrement seul de l'instantané annoncé (§18 point 11).
@@ -1288,18 +1300,20 @@ impl SyncCore {
             .as_ref()
             .ok_or(SyncError::new(SyncCode::NotConfigured))?;
         let store = store_for(bound, &key, &next, false);
-        if tail {
-            return store.read_snapshot_tail(device_id, epoch, seq, accepted, snapshot_ends);
-        }
-        store.read_snapshot(
-            device_id,
-            epoch,
-            seq,
-            from_record,
-            max_bytes,
-            accepted,
-            snapshot_cache,
-        )
+        let page = if tail {
+            store.read_snapshot_tail(device_id, epoch, seq, accepted, snapshot_ends)
+        } else {
+            store.read_snapshot(
+                device_id,
+                epoch,
+                seq,
+                from_record,
+                max_bytes,
+                accepted,
+                snapshot_cache,
+            )
+        };
+        page.map(|page| with_cloud_stopped(bound, page))
     }
 
     /// Condition (h) (§18 point 11) : fin de l'instantané annoncé par son propre état authentifié, lue par Rust (même lecture que `tail`).

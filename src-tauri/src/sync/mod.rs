@@ -299,6 +299,38 @@ pub mod log {
         crate::applog::write("sync-rust", event);
     }
 
+    /// SYNC-0315 : code d'erreur exact (Win32, NTSTATUS, HRESULT) : nombre seul. Production : `applog::write_count("sync-rust", event, code)`,
+    /// une fois par session et par (événement, code) ; développement et tests : `event(event, code)`.
+    #[cfg(any(debug_assertions, feature = "test-hooks"))]
+    pub fn code(event: &'static str, code: u32) {
+        self::event(event, &code.to_string());
+    }
+
+    #[cfg(not(any(debug_assertions, feature = "test-hooks")))]
+    pub fn code(event: &'static str, code: u32) {
+        use std::collections::HashSet;
+        use std::sync::Mutex;
+        static SEEN: Mutex<Option<HashSet<(&'static str, u32)>>> = Mutex::new(None);
+        let fresh = SEEN
+            .lock()
+            .map(|mut seen| seen.get_or_insert_with(HashSet::new).insert((event, code)))
+            .unwrap_or(false);
+        if fresh {
+            crate::applog::write_count("sync-rust", event, code);
+        }
+    }
+
+    /// SYNC-0315 : compteur (lectures restées dans le nuage d'un cycle, par type) : nombre seul, jamais un nom de fichier.
+    #[cfg(any(debug_assertions, feature = "test-hooks"))]
+    pub fn count(event: &'static str, n: u32) {
+        self::event(event, &n.to_string());
+    }
+
+    #[cfg(not(any(debug_assertions, feature = "test-hooks")))]
+    pub fn count(event: &'static str, n: u32) {
+        crate::applog::write_count("sync-rust", event, n);
+    }
+
     /// Capture des événements de tous les fils jusqu'à sa destruction (tests de développement seulement).
     #[cfg(any(debug_assertions, feature = "test-hooks"))]
     pub struct Capture(Sink);

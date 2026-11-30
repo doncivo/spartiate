@@ -26,6 +26,8 @@ export interface CycleFacts {
   readonly warnings?: readonly SyncStatusWarning[];
   /** Y-TECH-02 (§19 point 7) : une valeur stockée de l'état local était illisible pendant ce cycle. */
   readonly stateUnreadable?: boolean;
+  /** SYNC-0315 : iCloud arrêté vu pendant ce cycle (scan ou page de lecture). */
+  readonly cloudStopped?: boolean;
 }
 
 /** Codes d'erreur qui signifient « en attente d'iCloud » plutôt qu'une erreur. */
@@ -104,7 +106,7 @@ export function statusFromFacts(
   const phase = phaseOf(facts);
   const clockAhead = facts.devices.find((d) => !d.self && d.status === 'clock-ahead');
   // Champ facultatif : absent quand il n'y a pas d'échec (les états sans échec restent identiques à ceux du lot Y2).
-  const { reintegrationFailure: kept, forget: keptForget, reset: keptReset, ownDelete: keptDelete, warnings: keptWarnings, ...rest } = omitKey(omitKey(omitKey(omitKey(omitKey(previous, 'stateUnreadable'), 'waitingSince'), 'errorStreak'), 'retryAt'), 'partialRead');
+  const { reintegrationFailure: kept, forget: keptForget, reset: keptReset, ownDelete: keptDelete, warnings: keptWarnings, ...rest } = omitKey(omitKey(omitKey(omitKey(omitKey(omitKey(previous, 'stateUnreadable'), 'waitingSince'), 'errorStreak'), 'retryAt'), 'partialRead'), 'cloudStopped');
   const repeat = facts.outcome === 'failed' && extra.nowMs !== undefined ? errorRepeat(previous, facts.errorCode, extra.nowMs) : {};
   const ownDelete = extra.ownDelete ?? keptDelete ?? [];
   const warnings: readonly SyncStatusWarning[] = [...(facts.warnings ?? keptWarnings ?? []).filter((w) => w !== 'own-delete-failed'), ...(ownDelete.length > 0 ? ['own-delete-failed' as const] : [])];
@@ -120,6 +122,8 @@ export function statusFromFacts(
     ...(ownDelete.length > 0 ? { ownDelete } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
     ...(unreadable ? { stateUnreadable: true } : {}),
+    // SYNC-0315 : pour ce cycle seulement (retiré au cycle suivant sans arrêt).
+    ...(facts.cloudStopped === true ? { cloudStopped: true } : {}),
     ...(extra.waitingSince ? { waitingSince: extra.waitingSince } : {}),
     ...repeat,
     phase: phase === 'idle' && extra.publishFailure ? (extra.publishFailure === 'cloud-pending' ? 'waiting-icloud' : 'error') : phase,
