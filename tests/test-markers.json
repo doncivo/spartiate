@@ -1,7 +1,7 @@
 {
   "version": 1,
   "totaux": {
-    "skipProjet": 20,
+    "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
     "plafond": 19,
@@ -79,6 +79,9 @@
     },
     "tests/e2e/P-04.spec.ts": {
       "plafond": 1
+    },
+    "tests/e2e/SYNC-0314-synchro-en-retard.spec.ts": {
+      "skipProjet": 2
     },
     "tests/e2e/V0-7-1-mise-en-page.spec.ts": {
       "skipProjet": 1
