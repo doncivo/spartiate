@@ -49,6 +49,15 @@ pub fn expose_placeholders() {
     });
 }
 
+/// SYNC-0315 : `status_error`, avec le NTSTATUS exact d'une erreur iCloud écrit au journal (nombre seul, une fois par session et par code).
+pub fn logged_status_error(status: i32) -> Option<FsError> {
+    let cloud = status_error(status);
+    if cloud.is_some() {
+        super::log::code("cloud-ntstatus", status as u32);
+    }
+    cloud
+}
+
 /// Code d'erreur Win32 (dans un HRESULT `0x8007xxxx`, un NTSTATUS cloud `0xC000CFxx` ou brut) vers l'erreur de fichier.
 pub fn win32_error(code: u32) -> Option<FsError> {
     match code {
@@ -79,6 +88,8 @@ pub fn status_error(status: i32) -> Option<FsError> {
 
 fn hresult_error(hresult: i32) -> FsError {
     let value = hresult as u32;
+    // SYNC-0315 : code exact d'un échec des API cloud (nombre seul, une fois par session et par code).
+    super::log::code("cloud-hresult", value);
     if value & 0xFFFF_0000 == 0x8007_0000 {
         return win32_error(value & 0xFFFF).unwrap_or(FsError::Io);
     }
@@ -91,9 +102,13 @@ fn hresult_error(hresult: i32) -> FsError {
 pub fn io_error(error: &std::io::Error) -> FsError {
     match error
         .raw_os_error()
-        .and_then(|code| win32_error(code as u32))
+        .and_then(|code| win32_error(code as u32).map(|cloud| (code, cloud)))
     {
-        Some(cloud) => cloud,
+        Some((code, cloud)) => {
+            // SYNC-0315 : code Win32 exact d'une erreur iCloud (nombre seul, une fois par session et par code).
+            super::log::code("cloud-win32", code as u32);
+            cloud
+        }
         None => {
             super::log::event(super::files::io_event_for_error(error), "");
             FsError::Io
@@ -119,8 +134,13 @@ pub fn win_io(error: &windows::core::Error) -> FsError {
 /// Hydrate le fichier entier sur le handle contrôlé. Un échec qui n'est pas une erreur cloud laisse la lecture ordinaire tenter le
 /// rappel (repli de la section 6.2).
 pub fn hydrate(handle: HANDLE) -> Result<(), FsError> {
+    hydrate_range(handle, -1)
+}
+
+/// SYNC-0315 : hydrate les `length` premiers octets (-1 : le fichier entier), mêmes règles que `hydrate`.
+pub fn hydrate_range(handle: HANDLE, length: i64) -> Result<(), FsError> {
     // SAFETY: handle de fichier valide pendant l'appel (possédé par l'appelant).
-    match unsafe { CfHydratePlaceholder(handle, 0, -1, CF_HYDRATE_FLAG_NONE, None) } {
+    match unsafe { CfHydratePlaceholder(handle, 0, length, CF_HYDRATE_FLAG_NONE, None) } {
         Ok(()) => Ok(()),
         Err(error) => match hresult_error(error.code().0) {
             FsError::Io => {

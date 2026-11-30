@@ -5,7 +5,7 @@ import { keyMismatchFromDevices } from '../domain/sync/devices';
 import { canPublish, compareCursors, folderEpoch, isOrphanEpoch, listedFilesForPublish, maxEpoch, ownBounds, unreadableDevices } from '../domain/sync/epoch';
 import { hlcMs, publishedStateToText } from '../domain/sync/parse';
 import type { DeviceId, Hlc, IsoDateTime } from '../domain/types';
-import { syncErrorCodeOf, type DeviceScan, type FolderScan, type SyncFolderInfo, type SyncDeviceStatus, type SyncErrorCode } from '../platform/sync/types';
+import { syncErrorCodeOf, type DeviceScan, type FolderScan, type ReadPage, type SyncPlatform, type SyncFolderInfo, type SyncDeviceStatus, type SyncErrorCode } from '../platform/sync/types';
 import type { ApplyContext } from './apply';
 import type { SyncDeps } from './deps';
 import { maintain, retryParked } from './maintenance';
@@ -167,6 +167,52 @@ async function enforceReset(deps: SyncDeps, hooks: CycleHooks): Promise<void> {
   if (touched) hooks.onRemoteChanges(touched);
 }
 
+/** Relevé d'un cycle : iCloud arrêté vu par Rust (scan ou page de lecture marqués `cloudStopped`). */
+export interface CloudSeen {
+  cloudStopped: boolean;
+}
+
+/**
+ * SYNC-0315 : plateforme du cycle, qui relève `cloudStopped` sur le scan et sur les pages lues (journal, instantané) ; tout autre membre
+ * est celui de la plateforme d'origine (méthodes liées à elle). Aucune autre différence de comportement.
+ */
+export function observeCloud(platform: SyncPlatform, seen: CloudSeen): SyncPlatform {
+  const mark = <T extends FolderScan | ReadPage>(value: T): T => {
+    if (value.cloudStopped === true) seen.cloudStopped = true;
+    return value;
+  };
+  const wrappers: Partial<Record<keyof SyncPlatform, unknown>> = {
+    scan: async (...args: Parameters<SyncPlatform['scan']>) => mark(await platform.scan(...args)),
+    readJournal: async (...args: Parameters<SyncPlatform['readJournal']>) => mark(await platform.readJournal(...args)),
+    readSnapshot: async (...args: Parameters<SyncPlatform['readSnapshot']>) => mark(await platform.readSnapshot(...args)),
+  };
+  return new Proxy(platform, {
+    get(target, prop, receiver) {
+      // Relecture D-26 (R3) : propriétés propres seulement (jamais `toString`, `constructor`… hérités d'Object).
+      if (typeof prop === 'string' && Object.hasOwn(wrappers, prop)) return wrappers[prop as keyof SyncPlatform];
+      const value: unknown = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+}
+
+/**
+ * Relecture D-26 (B1) : une seule plateforme observée par plateforme d'origine, réutilisée d'un cycle à l'autre (relevé remis à zéro au début
+ * de chaque cycle). Les mémoires indexées par `deps.platform` (fins d'instantané, `eligible.ts`) survivent ainsi aux cycles.
+ */
+const observedPlatforms = new WeakMap<SyncPlatform, { readonly platform: SyncPlatform; readonly seen: CloudSeen }>();
+
+function observedFor(platform: SyncPlatform): { readonly platform: SyncPlatform; readonly seen: CloudSeen } {
+  let entry = observedPlatforms.get(platform);
+  if (!entry) {
+    const seen: CloudSeen = { cloudStopped: false };
+    entry = { platform: observeCloud(platform, seen), seen };
+    observedPlatforms.set(platform, entry);
+  }
+  entry.seen.cloudStopped = false;
+  return entry;
+}
+
 /**
  * Un cycle (voir le module). Y-TECH-02 : les avertissements du scan sont joints au résultat dès que le scan a réussi (même si le cycle
  * échoue ensuite) ; une valeur stockée illisible (`SyncStateUnreadableError`) donne `stateUnreadable` (§19 point 7), jamais « aucune ».
@@ -174,7 +220,10 @@ async function enforceReset(deps: SyncDeps, hooks: CycleHooks): Promise<void> {
 export async function runCycle(baseDeps: SyncDeps, hooks: CycleHooks, options: CycleOptions = {}): Promise<CycleResult> {
   const seen: CycleSeen = {};
   const deadline = options.deadlineAt === undefined ? undefined : createCycleDeadline(baseDeps.clock, options.deadlineAt, options.deadlineProbe);
-  const deps: SyncDeps = deadline ? { ...baseDeps, deadline } : baseDeps;
+  // SYNC-0315 : iCloud arrêté relevé sur le scan et les pages lues de ce cycle.
+  const { platform: watched, seen: cloud } = observedFor(baseDeps.platform);
+  const observed: SyncDeps = { ...baseDeps, platform: watched };
+  const deps: SyncDeps = deadline ? { ...observed, deadline } : observed;
   let result: CycleResult;
   const startedAt = deps.clock.nowMs();
   try {
@@ -196,7 +245,8 @@ export async function runCycle(baseDeps: SyncDeps, hooks: CycleHooks, options: C
     result = { ...EMPTY, outcome: 'failed', errorCode: 'io', stateUnreadable: true };
   }
   reportCycle(deps, seen, startedAt, result);
-  const withWarnings = seen.warnings ? { ...result, warnings: [...new Set(seen.warnings)] } : result;
+  const withCloud = cloud.cloudStopped ? { ...result, cloudStopped: true } : result;
+  const withWarnings = seen.warnings ? { ...withCloud, warnings: [...new Set(seen.warnings)] } : withCloud;
   // Cinquième revue, points 2 et 5 : valeur locale illisible relue vide et réécrite pendant ce cycle : visible pour ce cycle seulement.
   return seen.unreadable ? { ...withWarnings, stateUnreadable: true } : withWarnings;
 }

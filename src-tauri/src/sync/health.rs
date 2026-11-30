@@ -19,7 +19,9 @@ use std::time::Duration;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
 
-use super::files::{AppendMode, Availability, Chunk, FsEntry, FsError, Listing, SyncFs};
+use super::files::{
+    AppendMode, Availability, Chunk, CloudReport, FsEntry, FsError, Listing, SyncFs,
+};
 use super::names::DEVICES_DIR;
 use super::{fail, SyncCode, SyncResult};
 
@@ -297,11 +299,111 @@ pub fn read_health_report(fs: &dyn SyncFs, names: &[String]) -> SyncResult<Healt
 /// atteindre le dossier. Le contrôle du dossier (`check_root`, `start_cycle`) passe tel quel.
 pub struct DevicesOnly {
     inner: Box<dyn SyncFs>,
+    /// SYNC-0315 : relevé du cycle en cours (remis à zéro à chaque début de cycle, après l'écriture du précédent au journal).
+    report: std::sync::Mutex<CloudReport>,
+    /// Dernier relevé écrit au journal : un relevé identique n'est pas réécrit à chaque cycle.
+    logged: std::sync::Mutex<CloudReport>,
+    /// Fichiers déjà comptés dans le cycle (type et chemin) : un fichier relu plusieurs fois n'est compté qu'une fois. En mémoire seulement,
+    /// jamais écrit au journal (seuls les nombres le sont).
+    counted: std::sync::Mutex<std::collections::HashSet<(u8, String)>>,
+}
+
+/// Type de lecture d'un relevé (SYNC-0315).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReadKind {
+    State,
+    Head,
+    Block,
+}
+
+fn kind_of(file: &[&str]) -> ReadKind {
+    if file.last().is_some_and(|name| name.starts_with("state")) {
+        ReadKind::State
+    } else {
+        ReadKind::Block
+    }
 }
 
 impl DevicesOnly {
     pub fn new(inner: Box<dyn SyncFs>) -> Self {
-        Self { inner }
+        Self {
+            inner,
+            report: std::sync::Mutex::new(CloudReport::default()),
+            logged: std::sync::Mutex::new(CloudReport::default()),
+            counted: std::sync::Mutex::new(std::collections::HashSet::new()),
+        }
+    }
+
+    /// Note un fichier resté dans le nuage (iCloud arrêté compris), une fois par cycle ; tout autre résultat passe tel quel.
+    fn note<T>(
+        &self,
+        kind: ReadKind,
+        file: &[&str],
+        result: Result<T, FsError>,
+    ) -> Result<T, FsError> {
+        if let Err(
+            error @ (FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError),
+        ) = &result
+        {
+            if *error == FsError::ProviderStopped {
+                self.report
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .stopped = true;
+            }
+            let fresh = self
+                .counted
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert((kind as u8, file.join("/")));
+            if !fresh {
+                return result;
+            }
+            let mut report = self.report.lock().unwrap_or_else(|e| e.into_inner());
+            match kind {
+                ReadKind::State => report.state = report.state.saturating_add(1),
+                ReadKind::Head => report.head = report.head.saturating_add(1),
+                ReadKind::Block => report.block = report.block.saturating_add(1),
+            }
+        }
+        result
+    }
+
+    /// Toute autre opération : seul « iCloud arrêté » est retenu.
+    fn watch<T>(&self, result: Result<T, FsError>) -> Result<T, FsError> {
+        if matches!(result, Err(FsError::ProviderStopped)) {
+            self.report
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .stopped = true;
+        }
+        result
+    }
+
+    /// Début de cycle : le relevé du cycle précédent est écrit au journal (comptes par type, s'il diffère du dernier écrit), puis remis à zéro.
+    fn flush(&self) {
+        let previous = std::mem::take(&mut *self.report.lock().unwrap_or_else(|e| e.into_inner()));
+        self.counted
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+        let mut logged = self.logged.lock().unwrap_or_else(|e| e.into_inner());
+        if previous == *logged {
+            return;
+        }
+        for (event, n) in [
+            ("cloud-pending-state", previous.state),
+            ("cloud-pending-head", previous.head),
+            ("cloud-pending-block", previous.block),
+        ] {
+            if n > 0 {
+                super::log::count(event, n);
+            }
+        }
+        if previous.stopped {
+            super::log::event("cloud-stopped", "");
+        }
+        *logged = previous;
     }
 }
 
@@ -323,22 +425,36 @@ impl SyncFs for DevicesOnly {
         self.inner.check_root()
     }
     fn start_cycle(&self) -> Result<(), FsError> {
-        self.inner.start_cycle()
+        self.flush();
+        self.watch(self.inner.start_cycle())
     }
     fn start_cycle_within(&self, budget: Duration) -> Result<(), FsError> {
-        self.inner.start_cycle_within(budget)
+        self.flush();
+        self.watch(self.inner.start_cycle_within(budget))
     }
+    // Gardée (méthode requise du trait, tests du garde) : la synchro passe désormais par `read_head_hydrated` (SYNC-0315).
     fn read_head(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError> {
         allow(file)?;
         self.inner.read_head(file, max)
     }
+    fn read_head_hydrated(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError> {
+        allow(file)?;
+        self.note(
+            ReadKind::Head,
+            file,
+            self.inner.read_head_hydrated(file, max),
+        )
+    }
+    fn cloud_report(&self) -> CloudReport {
+        *self.report.lock().unwrap_or_else(|e| e.into_inner())
+    }
     fn list(&self, dir: &[&str], max: usize) -> Result<Listing, FsError> {
         allow(dir)?;
-        self.inner.list(dir, max)
+        self.watch(self.inner.list(dir, max))
     }
     fn read(&self, file: &[&str], limit: u64, hydrate: bool) -> Result<Vec<u8>, FsError> {
         allow(file)?;
-        self.inner.read(file, limit, hydrate)
+        self.note(kind_of(file), file, self.inner.read(file, limit, hydrate))
     }
     fn read_from(
         &self,
@@ -348,7 +464,11 @@ impl SyncFs for DevicesOnly {
         hydrate: bool,
     ) -> Result<Chunk, FsError> {
         allow(file)?;
-        self.inner.read_from(file, offset, max, hydrate)
+        self.note(
+            kind_of(file),
+            file,
+            self.inner.read_from(file, offset, max, hydrate),
+        )
     }
     fn append(&self, file: &[&str], bytes: &[u8], mode: AppendMode) -> Result<(), FsError> {
         allow(file)?;

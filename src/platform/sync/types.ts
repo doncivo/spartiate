@@ -102,6 +102,8 @@ export interface FolderScan {
   readonly folderLarge?: boolean;
   /** Y-TECH-02 : budget de nonces de la clé au-delà du seuil d'alerte (`NONCE_WARN_RECORDS`), avertissement. Facultatif (anciens faux). */
   readonly nonceWarning?: boolean;
+  /** SYNC-0315 : iCloud arrêté (fournisseur arrêté) pendant ce cycle ; absent sinon. */
+  readonly cloudStopped?: boolean;
   /** Y-10 (ADR 0011 §11.2, §18 points 3 à 6) : registre de l'oubli de Rust après fusion des déclarations lues. */
   readonly forgotten: ForgottenRegistryView;
   /** Y-11 (ADR 0011 §14.3, §18 point 2) : réinitialisation en cours sur cet appareil, vue par Rust ; null : aucune. Facultatif (anciens faux). */
@@ -149,6 +151,8 @@ export interface ReadPage {
   readonly records: readonly string[];
   readonly next: RecordCursor;
   readonly status: 'complete' | 'more' | 'cloud-pending' | 'truncated';
+  /** SYNC-0315 : page `cloud-pending` d'un cycle où iCloud est arrêté (Rust) ; absent sinon. */
+  readonly cloudStopped?: boolean;
 }
 
 export interface RestoreMarker {
@@ -521,6 +525,8 @@ export interface SyncStatus {
   readonly folderKind?: SyncFolderInfo['kind'] | null;
   readonly devices: readonly SyncDeviceStatus[];
   readonly pendingFiles: readonly string[];
+  /** SYNC-0315 : iCloud arrêté pendant le dernier cycle (« iCloud arrêté » plutôt que « en cours de téléchargement ») ; absent sinon. */
+  readonly cloudStopped?: boolean;
   readonly conflictsThisWeek: number;
   /** Nouvel appareil (Y-06) : enregistrements lus / total. */
   readonly progress: { readonly done: number; readonly total: number } | null;

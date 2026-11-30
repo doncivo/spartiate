@@ -6,45 +6,17 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989. Q-59 tranchée le 30/11 : D-1007 (I18N-0314). Ouvertes : Q-57 et Q-58. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989 ; Q-57 à Q-59 tranchées le 30/11 : D-1002 à D-1004. Aucune question ouverte. La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
-## Q-57 — Banc legacy : 8 dépôts hérités et 116 fichiers qui testent le moteur de synchro (CLEAN-03, BL-133, BL-003, BL-042)
-
-Après CLEAN-0311 (Q-52 A), 116 fichiers restent : ils testent du code vivant (conflits, versions, purge, reprise, mise à jour) en se servant des tables héritées (tâches, rappels, projets…) comme support. Rien n'est perdu à les garder ; le coût est un ancien schéma maintenu pour les tests.
-
-- **A** : migrer ces scénarios sur des tables Spartiate, puis supprimer les 8 dépôts hérités, BL-003 et le schéma ancien des tests. Taille L ×2 (environ 10 h), relecture sync-icloud fichier par fichier.
-- **B (recommandé)** : les garder sous le plafond actuel (116, jamais relevé), lignes closes en dette acceptée. Pourquoi : la couverture du moteur reste entière et le gain d'une migration est surtout esthétique.
-- **C** : migrer seulement les familles « conflits » et « versions » (les plus utiles), garder le reste. Taille L.
-
-Réponse : « Q-57 : X ». Sans réponse, rien ne change.
-
-## Q-58 — Tests qui recalculent leur attendu avec le code (C-176)
-
-53 assertions sont relevées et figées dans `tests/self-computed-tests.json` (la liste ne peut que baisser, garde en CI depuis SHELL-0311).
-
-- **A** : les réécrire toutes avec des attendus écrits en dur. Taille M (environ 3 h).
-- **B (recommandé)** : garder la liste figée et la faire baisser au fil des tickets qui touchent ces fichiers ; ligne close en dette acceptée. Pourquoi : la garde empêche déjà tout nouveau cas.
-
-Réponse : « Q-58 : X ». Sans réponse, rien ne change.
-
-## Q-59 — Séparateur de milliers : nombres passés par variable (C-084)
-
-La garde voit les nombres interpolés directement avant une unité ; elle ne voit pas ceux passés par une variable ou un objet. Ton constat sur « Ischio-jambiers » reste à faire (docs/constats-ali.md, 0.30.6).
-
-- **A (recommandé)** : un type « nombre formaté » obligatoire dans les catalogues pour les grandeurs ≥ 1 000 (kcal, pas, m, g, ml), vérifié par le compilateur. Taille M (environ 2 h).
-- **B** : ligne close après ton constat, sans garde de plus.
-
-Réponse : « Q-59 : X ». Sans réponse, rien ne change.
-
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-549 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+550 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -322,7 +294,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (144 : 83 à trancher, 61 à confirmer seulement)
+### synchro et données (145 : 84 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -388,6 +360,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-976 | DATA-0311b (C-150) : fsync du dossier des sauvegardes après chaque copie. | A garder · B réviser ; effet : synchro |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
+| 3 | D-1006 | SYNC-0315 : dossier « en ligne seulement » (constat d'Ali du 30/11, lot 0.31.4). | A garder · B réviser ; effet : moteur |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
 | 2 | D-406 | SYNC-0281a (0.28.1) : ADR 0018 M3, limite acceptée (reprise depuis l'instantané gaspillée). | A garder · B réviser ; effet : données |
@@ -476,7 +449,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (79 : 40 à trancher, 39 à confirmer seulement)
+### écrans (79 : 39 à trancher, 40 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -484,7 +457,6 @@ Gardées sans question (à confirmer seulement) :
 | 6 | D-223 | I6-06 : écrans du cardio (sans maquette : motifs de Progrès › Corps, AGENTS.md). | A garder · B réviser ; effet : schéma, données |
 | 5 | D-144 | FIX-0173 : petites suites. | A garder · B réviser ; effet : synchro, écran |
 | 5 | D-390 | PROGRES-a (0.28.1) : volume affiché sans plage cible (§ 17.1 « vs plage »). | A garder · B réviser (déjà marquée « à trancher ») ; effet : écran |
-| 5 | D-1001 | SYNC-0314 : une seule phrase complète d'attente prolongée par écran. | A garder · B réviser ; effet : synchro, écran |
 | 4 | D-101 | I6-02 (0.13.0) : écran Corps et sélecteur d'image. | A garder · B réviser ; effet : synchro |
 | 4 | D-279 | FIX-0242 (0.25.0) : échec de l'action « Pris » durable et visible. | A garder · B réviser ; effet : données, écran |
 | 4 | D-716 | DEC-0301 (D-705) : tendance d'une zone, seuil « stable » de 0,5 cm, au moins 2 mesures sur 14 jours, sens par objectif. | A garder · B réviser ; effet : données, chiffre |
@@ -526,6 +498,7 @@ Gardées sans question (à confirmer seulement) :
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
 | 13 | D-296 | ERGO-03 (0.26.0) : « Fixer ma cible » replié, vide, et confirmation devant une cible future. | à confirmer seulement : citée par D-502 d'Ali (déjà validée ?) |
+| 5 | D-1001 | SYNC-0314 : une seule phrase complète d'attente prolongée par écran. | à confirmer seulement : citée par D-1005 d'Ali (déjà validée ?) |
 | 3 | D-595 | SHELL-0294a (BL-136). | à confirmer seulement (aucun effet visible repéré) |
 | 2 | D-331 | FIX-CONFID-IOS (0.28.0) : masquage des valeurs corporelles dans le journal technique, TS et Rust (C-151, C-140; § 22 ). | à confirmer seulement (aucun effet visible repéré) |
 | 1 | D-295 | ERGO-03 (0.26.0) : cible à venir dans Stratégie. | à confirmer seulement : citée par D-501 d'Ali (déjà validée ?) |

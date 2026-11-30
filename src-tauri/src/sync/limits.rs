@@ -54,6 +54,9 @@ pub const CONSENT_BLOCK_MS: u64 = 10 * 60_000;
 /// Hydratation d'un fichier dans le nuage (section 6.2).
 pub const HYDRATE_FILE_TIMEOUT_MS: u64 = 60_000;
 pub const HYDRATE_CYCLE_TIMEOUT_MS: u64 = 3 * 60_000;
+/// SYNC-0315 (relecture D-26, R1) : en-têtes téléchargés au plus par cycle (fichiers déposés par un tiers : le budget du cycle reste aux
+/// lectures légitimes) ; au-delà, l'en-tête reste inconnu (`CloudPending`), comme avant.
+pub const MAX_HEAD_DOWNLOADS_PER_CYCLE: u32 = 64;
 
 /// Octets échangés au plus par appel du plugin folder-bookmark (iPhone, ADR 0011 §22 point 2), et bloc de la lecture en flux de la fin
 /// d'un instantané (§22 point 4, toutes plateformes).

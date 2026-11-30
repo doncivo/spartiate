@@ -96,6 +96,10 @@ pub struct MemFs {
     /// Lectures d'en-tête (`read_head`) et cycles d'hydratation ouverts (`start_cycle`).
     pub head_reads: AtomicUsize,
     pub cycles: AtomicUsize,
+    /// SYNC-0315 : en-têtes téléchargés (plage de l'en-tête seule : le fichier reste dans le nuage).
+    pub head_hydrations: AtomicUsize,
+    /// SYNC-0315 : erreur rendue par le prochain téléchargement d'en-tête (puis effacée) : budget épuisé, iCloud arrêté.
+    pub head_error: Mutex<Option<FsError>>,
     faults: Mutex<MemFaults>,
 }
 
@@ -174,6 +178,23 @@ impl MemFs {
                 Node::Dir => None,
             })
             .collect()
+    }
+
+    /// SYNC-0315 : disponibilité d'un fichier (`None` : absent ou dossier).
+    pub fn availability(&self, parts: &[&str]) -> Option<Availability> {
+        match self.nodes.lock().unwrap().get(&key(parts)) {
+            Some(Node::File { availability, .. }) => Some(*availability),
+            _ => None,
+        }
+    }
+
+    /// SYNC-0315 : tous les fichiers du dossier passent « en ligne seulement ».
+    pub fn evict_all(&self) {
+        for node in self.nodes.lock().unwrap().values_mut() {
+            if let Node::File { availability, .. } = node {
+                *availability = Availability::Cloud;
+            }
+        }
     }
 
     pub fn names(&self) -> Vec<String> {
@@ -325,6 +346,28 @@ impl SyncFs for SharedFs {
                 availability: Availability::Cloud,
                 ..
             }) => Err(FsError::CloudPending),
+            Some(Node::File { bytes, .. }) => Ok(bytes[..bytes.len().min(max)].to_vec()),
+            _ => Err(FsError::NotFound),
+        }
+    }
+
+    /// SYNC-0315 : en-tête d'un fichier dans le nuage téléchargé (plage de l'en-tête seule, le fichier reste dans le nuage) ; erreur
+    /// armée (`head_error`) rendue telle quelle, comme un budget épuisé ou iCloud arrêté.
+    fn read_head_hydrated(&self, file: &[&str], max: usize) -> Result<Vec<u8>, FsError> {
+        self.0.head_reads.fetch_add(1, Ordering::SeqCst);
+        let nodes = self.0.nodes.lock().unwrap();
+        match nodes.get(&key(file)) {
+            Some(Node::File {
+                availability: Availability::Cloud,
+                bytes,
+                ..
+            }) => {
+                if let Some(error) = self.0.head_error.lock().unwrap().take() {
+                    return Err(error);
+                }
+                self.0.head_hydrations.fetch_add(1, Ordering::SeqCst);
+                Ok(bytes[..bytes.len().min(max)].to_vec())
+            }
             Some(Node::File { bytes, .. }) => Ok(bytes[..bytes.len().min(max)].to_vec()),
             _ => Err(FsError::NotFound),
         }

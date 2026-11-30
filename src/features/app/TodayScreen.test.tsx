@@ -168,6 +168,19 @@ beforeEach(async () => {
     expect(screen.queryByText('Trois réglages, puis on s’entraîne.')).toBeNull();
   });
 
+  // SYNC-0315 (D-1001 validée par Ali le 30/11) : Aujourd'hui porte la forme courte de l'attente prolongée, comme la liste de Plus et la
+  // barre latérale ; la phrase complète reste sur l'écran de synchro et dans le bandeau.
+  it('SYNC-0315 : synchro en retard de plus de 24 h : forme courte sur Aujourd’hui (iPhone)', async () => {
+    viewport('mobile');
+    await seed([81.4]);
+    const self = { deviceId: DEVICE, platform: 'windows', self: true, lastReadAt: null, status: 'active' };
+    const status = { phase: 'waiting-icloud', lastSyncAt: '2026-11-02T07:58:00.000Z', folderLabel: null, devices: [self], pendingFiles: ['x/j-00000001.spj'], conflictsThisWeek: 0, progress: null };
+    open({ status: () => status, subscribe: () => () => undefined } as unknown as SyncEngineService);
+    await screen.findByText('81,4');
+    expect(screen.getByText('Synchro incomplète depuis plus de 24 h')).toBeInTheDocument();
+    expect(screen.queryByText(/en attente d’iCloud :/)).toBeNull();
+  });
+
   it('C-075 : lecture du profil en échec : message et « Réessayer » ; un nouvel essai réussi affiche l’écran', async () => {
     viewport('mobile');
     let calls = 0;

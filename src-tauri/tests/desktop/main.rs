@@ -37,6 +37,7 @@ mod signing;
 mod sql_closed;
 mod sqlite_engine;
 mod support;
+mod sync_all_cloud;
 mod sync_bookmark;
 mod sync_closed_segments;
 mod sync_crypto;
