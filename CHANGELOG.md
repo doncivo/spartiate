@@ -2,6 +2,17 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.4
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé.
+
+- **Plus › Appareils et synchro lisible sur le PC (SYNC-0314, D-1001, D-1005)** : avec une synchro en retard, le titre de la liste ne s'écrit plus une lettre par ligne, « Synchroniser » reste horizontal et la phrase ne déborde plus sur le panneau. La liste de Plus, la barre latérale du PC et Aujourd'hui disent « Synchro incomplète depuis plus de 24 h » ; la phrase complète, avec son conseil, reste sur l'écran de synchro et dans le bandeau.
+- **Dossier iCloud « en ligne seulement » (SYNC-0315, D-1006)** : sur le PC, l'app télécharge aussi le début (en-tête) des fichiers de synchro restés dans iCloud, avec les mêmes limites de temps que les autres lectures. L'écran distingue « iCloud arrêté » (ouvre iCloud pour Windows) de « Fichiers en cours de téléchargement depuis iCloud ».
+- **Journaux plus précis (SYNC-0315)** : Plus › Journaux montre le code exact d'une erreur iCloud de Windows (`cloud-win32`, `cloud-ntstatus`, `cloud-hresult`, `root-open-hresult`), le nombre de lectures restées dans iCloud par type au cycle précédent (`cloud-pending-state`, `cloud-pending-head`, `cloud-pending-block`) et `cloud-stopped` quand iCloud était arrêté. Jamais un nom de fichier ni une donnée.
+- **Séparateur de milliers (I18N-0314, D-1004)** : les grandeurs de 1 000 et plus (kcal, pas, m, g, ml) passent toutes par le format français, vérifié à la compilation.
+
+À constater : après la mise à jour du PC, Plus › Journaux après quelques minutes ; relève les lignes `cloud-…` et le texte de Plus › Appareils et synchro.
+
 ## 0.31.3
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Rien ne change à l'écran.
