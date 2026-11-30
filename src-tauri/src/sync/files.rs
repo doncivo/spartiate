@@ -547,6 +547,8 @@ mod imp {
         root_key: String,
         /// Début et budget du cycle d'hydratation en cours (3 minutes, ou moins pour `hydrateBudgetMs`).
         cycle_started: Mutex<(Instant, std::time::Duration)>,
+        /// SYNC-0315 : en-têtes téléchargés dans le cycle en cours (plafond `MAX_HEAD_DOWNLOADS_PER_CYCLE`).
+        head_downloads: std::sync::atomic::AtomicU32,
     }
 
     impl StdFs {
@@ -558,6 +560,7 @@ mod imp {
                 root,
                 root_key,
                 cycle_started: Mutex::new((Instant::now(), HYDRATE_CYCLE_BUDGET)),
+                head_downloads: std::sync::atomic::AtomicU32::new(0),
             }
         }
 
@@ -873,6 +876,8 @@ mod imp {
             self.open_root()?;
             *self.cycle_started.lock().unwrap_or_else(|e| e.into_inner()) =
                 (Instant::now(), budget.min(HYDRATE_CYCLE_BUDGET));
+            self.head_downloads
+                .store(0, std::sync::atomic::Ordering::Relaxed);
             Ok(())
         }
 
@@ -918,7 +923,15 @@ mod imp {
             if !cloud {
                 return read(File::from(handle));
             }
-            // Plage de l'en-tête seule : le fichier reste dans le nuage pour le reste.
+            // Relecture D-26 (R1) : plafond par cycle, indépendant du budget de temps.
+            if self
+                .head_downloads
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+                >= super::super::limits::MAX_HEAD_DOWNLOADS_PER_CYCLE
+            {
+                return Err(FsError::CloudPending);
+            }
+            // Plage de l'en-tête demandée (hypothèse H-47 de D-1006 : iCloud pour Windows peut télécharger plus que la plage).
             self.hydrate_range_then(handle, max as i64, read)
         }
 

@@ -167,10 +167,6 @@ async function enforceReset(deps: SyncDeps, hooks: CycleHooks): Promise<void> {
   if (touched) hooks.onRemoteChanges(touched);
 }
 
-/**
- * Un cycle (voir le module). Y-TECH-02 : les avertissements du scan sont joints au résultat dès que le scan a réussi (même si le cycle
- * échoue ensuite) ; une valeur stockée illisible (`SyncStateUnreadableError`) donne `stateUnreadable` (§19 point 7), jamais « aucune ».
- */
 /** Relevé d'un cycle : iCloud arrêté vu par Rust (scan ou page de lecture marqués `cloudStopped`). */
 export interface CloudSeen {
   cloudStopped: boolean;
@@ -192,19 +188,41 @@ export function observeCloud(platform: SyncPlatform, seen: CloudSeen): SyncPlatf
   };
   return new Proxy(platform, {
     get(target, prop, receiver) {
-      if (typeof prop === 'string' && prop in wrappers) return wrappers[prop as keyof SyncPlatform];
+      // Relecture D-26 (R3) : propriétés propres seulement (jamais `toString`, `constructor`… hérités d'Object).
+      if (typeof prop === 'string' && Object.hasOwn(wrappers, prop)) return wrappers[prop as keyof SyncPlatform];
       const value: unknown = Reflect.get(target, prop, receiver);
       return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
     },
   });
 }
 
+/**
+ * Relecture D-26 (B1) : une seule plateforme observée par plateforme d'origine, réutilisée d'un cycle à l'autre (relevé remis à zéro au début
+ * de chaque cycle). Les mémoires indexées par `deps.platform` (fins d'instantané, `eligible.ts`) survivent ainsi aux cycles.
+ */
+const observedPlatforms = new WeakMap<SyncPlatform, { readonly platform: SyncPlatform; readonly seen: CloudSeen }>();
+
+function observedFor(platform: SyncPlatform): { readonly platform: SyncPlatform; readonly seen: CloudSeen } {
+  let entry = observedPlatforms.get(platform);
+  if (!entry) {
+    const seen: CloudSeen = { cloudStopped: false };
+    entry = { platform: observeCloud(platform, seen), seen };
+    observedPlatforms.set(platform, entry);
+  }
+  entry.seen.cloudStopped = false;
+  return entry;
+}
+
+/**
+ * Un cycle (voir le module). Y-TECH-02 : les avertissements du scan sont joints au résultat dès que le scan a réussi (même si le cycle
+ * échoue ensuite) ; une valeur stockée illisible (`SyncStateUnreadableError`) donne `stateUnreadable` (§19 point 7), jamais « aucune ».
+ */
 export async function runCycle(baseDeps: SyncDeps, hooks: CycleHooks, options: CycleOptions = {}): Promise<CycleResult> {
   const seen: CycleSeen = {};
   const deadline = options.deadlineAt === undefined ? undefined : createCycleDeadline(baseDeps.clock, options.deadlineAt, options.deadlineProbe);
   // SYNC-0315 : iCloud arrêté relevé sur le scan et les pages lues de ce cycle.
-  const cloud: CloudSeen = { cloudStopped: false };
-  const observed: SyncDeps = { ...baseDeps, platform: observeCloud(baseDeps.platform, cloud) };
+  const { platform: watched, seen: cloud } = observedFor(baseDeps.platform);
+  const observed: SyncDeps = { ...baseDeps, platform: watched };
   const deps: SyncDeps = deadline ? { ...observed, deadline } : observed;
   let result: CycleResult;
   const startedAt = deps.clock.nowMs();

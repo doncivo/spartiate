@@ -191,3 +191,37 @@ fn sync_0315_exact_windows_cloud_codes_are_logged() {
         assert!(lines.iter().any(|l| l == line), "{line} {lines:?}");
     }
 }
+
+/// Relecture à froid (point 1) : pré-filtre de la fin authentifiée de son propre journal. Un segment 2 inconnu de l'appareil (déposé,
+/// en-tête d'un autre numéro) et dans le nuage : son en-tête est téléchargé (plage seule), jugé non plausible, et le segment n'est jamais lu
+/// en entier ni téléchargé.
+#[test]
+fn sync_0315_segment_prefilter_downloads_only_the_header() {
+    let (a, fs) = device();
+    a.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&a, &ep, 1, 0, 10, &["{}", "{}"]).unwrap();
+    a.core
+        .write_state(14, state(DEV_A, &ep, 1, 1, 2, Some(hlc(10, DEV_A))))
+        .unwrap();
+    let seg1 = fs
+        .get(&["devices", DEV_A, ep.as_str(), "j-00000001.spj"])
+        .unwrap();
+    let seg2 = ["devices", DEV_A, ep.as_str(), "j-00000002.spj"];
+    fs.put(&seg2, &seg1);
+    fs.evict_all();
+    a.core.scan(&[]).unwrap();
+    let heads = fs.head_hydrations.load(Ordering::SeqCst);
+    let _ = append(&a, &ep, 1, 2, 30, &["{}"]);
+    assert!(
+        fs.head_hydrations.load(Ordering::SeqCst) > heads,
+        "en-tête du segment 2 téléchargé"
+    );
+    assert_eq!(fs.availability(&seg2), Some(Availability::Cloud));
+    assert!(!fs
+        .read_log
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|p| p.ends_with("j-00000002.spj")));
+}
