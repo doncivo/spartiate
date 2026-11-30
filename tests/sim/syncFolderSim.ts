@@ -18,7 +18,8 @@ import { createSimFolder, propagate } from './syncCloudSim';
  * Routes (JSON ; `Map` codées comme dans le client) :
  * - `POST /rpc` `{ room, device, role, platform, path, args }` : appel d'une méthode de `SyncPlatform` ;
  * - `POST /propagate` `{ room }` : recopie mutuelle des dossiers de l'espace (Y-10 : suppressions du dossier d'un appareil oublié comprises) ;
- * - `POST /fail` `{ room, device, method, after, code }` : la méthode échoue (code donné, avant toute écriture) après `after` appels réussis ;
+ * - `POST /fail` `{ room, device, method, after, code, persistent? }` : la méthode échoue (code donné, avant toute écriture) après `after` appels
+ *   réussis ; une seule fois, ou à chaque appel avec `persistent` (SYNC-0314) ;
  * - `POST /inspect` `{ room, device }` : identifiant lié, nombre d'ajouts, tâches publiées (nombre de fois par identifiant), budgets
  *   d'hydratation reçus par chaque scan (`hydrateBudgetMs`, null sans) ;
  * - `POST /scan` `{ room, device, from }` (Y-IOS-02) : le prochain scan de l'iPhone `device` lit le QR affiché par l'appareil `from` (produit
@@ -45,6 +46,8 @@ interface SimFailure {
   /** Appels réussis restants avant l'échec. */
   remaining: number;
   readonly code: SyncErrorCode;
+  /** SYNC-0314 : la méthode échoue à chaque appel (iCloud qui ne livre jamais), au lieu d'une seule fois. */
+  readonly persistent: boolean;
 }
 
 interface SimSyncDevice {
@@ -228,7 +231,7 @@ async function rpc(rooms: Map<string, Room>, request: SimRequest): Promise<SimRe
     const failure = device.failure;
     if (failure && failure.method === body.path) {
       if (failure.remaining === 0) {
-        device.failure = null;
+        if (!failure.persistent) device.failure = null;
         throw new SyncPlatformError(failure.code);
       }
       failure.remaining -= 1;
@@ -276,10 +279,10 @@ export async function startSyncFolderSim(port = 0): Promise<SyncFolderSim> {
         return json(200, { ok: Boolean(found) });
       }
       case '/fail': {
-        const { room, device, method, after, code } = JSON.parse(request.body) as { room: string; device: string; method: string; after: number; code: SyncErrorCode };
+        const { room, device, method, after, code, persistent } = JSON.parse(request.body) as { room: string; device: string; method: string; after: number; code: SyncErrorCode; persistent?: boolean };
         const target = await awaitDevice(rooms, room, device, DEVICE_WAIT_MS);
         if (!target) return json(404, { ok: false });
-        target.failure = { method, remaining: after, code };
+        target.failure = { method, remaining: after, code, persistent: persistent === true };
         return json(200, { ok: true });
       }
       case '/inspect': {
