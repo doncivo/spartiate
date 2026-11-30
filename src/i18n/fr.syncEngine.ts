@@ -24,6 +24,7 @@ export const syncEngineFr = {
     waitingIcloudLong: 'Synchro incomplète depuis plus de 24 h, en attente d’iCloud : vérifie iCloud Drive et le dossier de synchro',
     waitingIcloudLongWindows: 'Synchro incomplète depuis plus de 24 h, en attente d’iCloud : vérifie qu’iCloud pour Windows est ouvert et que le dossier de synchro est disponible',
     waitingIcloudLongIos: 'Synchro incomplète depuis plus de 24 h, en attente d’iCloud : vérifie qu’iCloud Drive est activé dans Réglages et que le dossier de synchro est disponible',
+    waitingIcloudLongShort: 'Synchro incomplète depuis plus de 24 h',
     restoreChoice: 'Un choix est à faire après la restauration',
     updateRequired: 'Mets à jour l’app pour lire les données de tes autres appareils',
     updateRequiredDevice: 'Mets à jour l’app pour lire les données de {device}',

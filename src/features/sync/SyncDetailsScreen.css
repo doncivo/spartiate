@@ -45,6 +45,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  /* SYNC-0314 : à côté d'une phrase longue, les boutons gardent leur largeur et leurs mots (jamais un « Synchroniser » vertical). */
+  flex-shrink: 0;
+}
+
+.ct-sync__lineActions > button,
+.ct-sync__lineActions .ct-button {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .ct-sync__details {

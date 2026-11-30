@@ -147,6 +147,15 @@ function waitingLongText(status: SyncStatus): string {
   }
 }
 
+/**
+ * SYNC-0314 : résumé de la liste de Plus (PC et iPhone) et de la carte de la barre latérale du PC. L'attente prolongée y prend sa forme
+ * courte : la phrase complète, avec son conseil, reste sur la carte d'état de l'écran de synchro et dans le bandeau (une seule fois chacun).
+ */
+export function statusLineShort(status: SyncStatus, nowMs: number): string {
+  if (!(failureShown(status) && status.reintegrationFailure) && waitingLong(status, nowMs)) return t('sync.status.waitingIcloudLongShort');
+  return statusLine(status, nowMs);
+}
+
 /** Sous-ligne de la ligne « iCloud Drive / Spartiate » de Réglages. */
 export function statusLine(status: SyncStatus, nowMs: number): string {
   if (failureShown(status) && status.reintegrationFailure) return failureLine(status.reintegrationFailure.fields);
