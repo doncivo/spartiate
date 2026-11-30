@@ -152,7 +152,11 @@ export type ProgressionParamsCovered = [
   Assert<Missing<typeof OPTION_TEXT, OptionParams>>,
 ];
 
-/** Seul point où une clé calculée rejoint le catalogue : les paires sont celles du domaine, contrôlées ci-dessus. */
+/**
+ * Seul point où une clé calculée rejoint le catalogue : les paires sont celles du domaine, contrôlées ci-dessus. Limite (I18N-0314, D-1007) : la clé
+ * étant une union calculée à l'exécution, `TextParams` ne peut pas la suivre ; les paramètres en mètres (`delta`, `m`) passent ici par
+ * `progressionNumber` (FormattedNumber) dans `explanationText`, vérifiés par tests/unit/thousandsSeparator.test.ts, pas par le compilateur.
+ */
 const render = tProgression as unknown as (key: ProgressionTextKey, params: Readonly<Record<string, string | number>>) => string;
 
 const numbersOf = (params: object): Readonly<Record<string, number>> => params as Readonly<Record<string, number>>;

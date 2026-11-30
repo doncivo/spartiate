@@ -1,5 +1,6 @@
 import type { CatalogTranslator, PlainCatalogKey } from './catalogText';
-import { formatQuantity } from './units';
+import type { FormattedNumber } from './types';
+import { formatQuantity, NONE } from './units';
 import { trainingFr } from './fr.training';
 
 /** Textes de l'Entraînement, à part du catalogue principal ; importé seulement par des modules chargés à la demande. */
@@ -20,6 +21,9 @@ export const formatNumber = (n: number): string => String(n).replace('.', ',');
 
 /** SHELL-0311b (C-084, D-809) : mètres d'un exercice de distance, « 1 250 », « 22,5 » (virgule française). */
 export const formatMeters = formatQuantity;
+
+/** Valeur absente : « — » (jamais 0), sinon la valeur par le formateur donné (I18N-0314). */
+export const orNone = (n: number | null | undefined, format: (x: number) => FormattedNumber): FormattedNumber => (n == null ? (NONE as FormattedNumber) : format(n));
 
 /** ERGO-02 (D-261) : charge d'exercice affichée, « 2 × 26 kg » pour deux haltères (`dumbbellsHeld` = 2), sinon « 26 kg ». */
 export const formatExerciseLoad = (kg: number, held: 1 | 2 | null): string =>
