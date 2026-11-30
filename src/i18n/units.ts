@@ -1,5 +1,6 @@
 import type { CatalogArgs } from './catalogText';
 import { unitsFr } from './fr.units';
+import type { FormattedNumber } from './types';
 
 /**
  * SHELL-0295 (C-076, D-639) : formatage commun des nombres, durées et séparateurs (français, heures en 24 h). Seul point où la locale
@@ -30,6 +31,15 @@ export const NONE: string = unitsFr.none;
 /** Nombre au format français (« 12 345 », « 3,1 ») ; mêmes options qu'Intl.NumberFormat. */
 export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return value.toLocaleString(INTL_LOCALE, options);
+}
+
+/**
+ * I18N-0314 (C-084, Q-59 A, D-1007) : seul producteur d'un `FormattedNumber` pour kcal, pas, m, g, ml : virgule décimale, partie entière
+ * groupée par milliers avec l'espace fine insécable (U+202F) ; « 1250 » → « 1 250 », « 22.5 » → « 22,5 », « -1500 » → « -1 500 ».
+ */
+export function formatQuantity(value: number): FormattedNumber {
+  const text = String(value).replace('.', ',');
+  return text.replace(/^(-?)(\d+)/, (_m, sign: string, whole: string) => sign + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) as FormattedNumber;
 }
 
 /** « 7 h 12 », « 8 h 00 », « 45 min ». */
