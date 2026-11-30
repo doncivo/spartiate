@@ -218,7 +218,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
               {macros.map(([label, left, goal]) => (
                 <div key={label} className="ct-nutrition__macro">
                   <dt>{label}</dt>
-                  <dd className="ct-nutrition__num">{tNutrition('macroRemaining', { left: orDash(left), target: goal === undefined ? tNutrition('unknown') : formatInt(goal) })}</dd>
+                  <dd className="ct-nutrition__num">{tNutrition('macroRemaining', { left: orDash(left), target: orDash(goal ?? null, formatInt) })}</dd>
                 </div>
               ))}
             </dl>

@@ -5,11 +5,12 @@ import { tTracking } from '../../i18n/trackingText';
 import { TrackingProgress } from './TrackingProgress';
 import { TrackingTodayCard } from './TrackingTodayCard';
 import { DEVICE, mountWith, NOW, seedSteps } from './testKit';
+import type { FormattedNumber } from '../../i18n/types';
 
 /** SUIVIS-029a : objectif de pas sur Aujourd'hui et moyenne hebdomadaire dans Progrès › Suivis. */
 let db: TestDb;
 /** Le texte du DOM est normalisé par Testing Library (espaces fines insécables → espace), pas la chaîne attendue : même normalisation ici. */
-const fr = (n: number): string => n.toLocaleString('fr-FR').replace(/\s/g, ' ');
+const fr = (n: number): FormattedNumber => n.toLocaleString('fr-FR').replace(/\s/g, ' ') as FormattedNumber;
 
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, NOW);

@@ -1,7 +1,7 @@
 import type { AlertParams, ConstraintAlert, ExplainedOption, Explanation, ExplanationKey, ExplanationNote, ExplanationParams, NoteParams, OptionKey, OptionParams } from '../domain/training/explain';
 import { catalogText, type CatalogTranslator } from './catalogText';
 import { progressionFr } from './fr.progression';
-import type { ParamNames } from './types';
+import type { FormattedNumber, ParamNames } from './types';
 import { formatLocaleNumber } from './units';
 
 /** Textes de la prescription (I2-01) ; importé seulement par le composant à la demande `ExerciseProgression`. */
@@ -21,7 +21,7 @@ export const progressionDay = (iso: string): string => new Date(iso).toLocaleDat
 type Held = 1 | 2 | null;
 
 /** Nombre à la française : 62.5 → « 62,5 », 1500 → « 1 500 » (SHELL-0311b, C-084 : espace fine insécable, comme `formatLocaleNumber`). */
-export const progressionNumber = (n: number): string => formatLocaleNumber(n, { maximumFractionDigits: 20 });
+export const progressionNumber = (n: number): FormattedNumber => formatLocaleNumber(n, { maximumFractionDigits: 20 }) as FormattedNumber;
 
 /** Valeur d'un champ de saisie prérempli : virgule française, jamais de séparateur de milliers (`parse` de l'écran le refuserait : 1 000 kg). */
 export const progressionInput = (n: number): string => String(n).replace('.', ',');

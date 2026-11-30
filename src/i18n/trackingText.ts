@@ -1,3 +1,4 @@
+import type { FormattedNumber } from './types';
 import { catalogText } from './catalogText';
 import { trackingFr } from './fr.tracking';
 
@@ -7,4 +8,4 @@ export type TrackingTextKey = keyof typeof trackingFr;
 export const tTracking = catalogText(trackingFr);
 
 /** Nombre entier à la française (espace insécable fine des milliers). */
-export const formatCount = (n: number): string => n.toLocaleString('fr-FR');
+export const formatCount = (n: number): FormattedNumber => n.toLocaleString('fr-FR') as FormattedNumber;

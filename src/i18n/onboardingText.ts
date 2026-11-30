@@ -1,3 +1,4 @@
+import type { FormattedNumber } from './types';
 import type { CatalogTranslator, PlainCatalogKey } from './catalogText';
 import { onboardingFr } from './fr.onboarding';
 
@@ -14,5 +15,5 @@ function translate(key: OnboardingTextKey, params?: Readonly<Record<string, stri
 export const tOnboarding: CatalogTranslator<typeof onboardingFr> = translate;
 
 /** Nombre affiché à la française : espace fine insécable entre milliers, virgule décimale (2760 → « 2 760 »). */
-export const formatInt = (n: number): string => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n);
+export const formatInt = (n: number): FormattedNumber => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n) as FormattedNumber;
 export const formatDecimal = (n: number): string => String(n).replace('.', ',');
