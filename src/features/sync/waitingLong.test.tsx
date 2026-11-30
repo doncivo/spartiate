@@ -68,3 +68,19 @@ describe('bandeau', () => {
     integration.dispose();
   });
 });
+
+// SYNC-0314 (constat d'Ali du 30/11, PC 0.31.3) : la phrase d'attente prolongée, longue, était répétée dans la liste de Plus et la carte de la
+// barre latérale, où elle écrasait le libellé « Appareils et synchro ». Forme courte pour ces deux résumés ; la phrase complète (avec le
+// conseil) reste sur la carte d'état de l'écran de synchro et dans le bandeau.
+describe('résumé court (liste de Plus, carte de la barre latérale)', () => {
+  it('attente prolongée : forme courte, sans conseil, quelle que soit la plateforme ; sinon la ligne habituelle', async () => {
+    const { statusLineShort } = await import('./syncText');
+    const now = last + WAITING_ICLOUD_LONG_MS;
+    const self = (platform: 'windows' | 'ios') => [{ deviceId: SELF, platform, self: true, lastReadAt: null, status: 'active' as const }];
+    expect(t('sync.status.waitingIcloudLongShort')).toBe('Synchro incomplète depuis plus de 24 h');
+    expect(statusLineShort(waiting({ devices: self('windows') }), now)).toBe(t('sync.status.waitingIcloudLongShort'));
+    expect(statusLineShort(waiting({ devices: self('ios') }), now)).toBe(t('sync.status.waitingIcloudLongShort'));
+    expect(statusLineShort(waiting(), now - 1)).toBe(statusLine(waiting(), now - 1));
+    expect(statusLineShort({ ...INITIAL_STATUS, phase: 'idle', lastSyncAt: LAST }, now)).toBe(statusLine({ ...INITIAL_STATUS, phase: 'idle', lastSyncAt: LAST }, now));
+  });
+});

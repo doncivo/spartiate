@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { t, type PlainMessageKey } from '../../i18n';
-import { statusLine } from '../sync/syncText';
+import { statusLineShort } from '../sync/syncText';
 import { useAppContainer } from './AppContainerContext';
 import './ShellChrome.css';
 
@@ -8,7 +8,7 @@ const subscribeNone = (): (() => void) => () => undefined;
 
 /**
  * Carte du bas de la barre latérale PC (maquettes PC-*.html) : « PC · Bureau » et l'état RÉEL de la synchro (même texte que la ligne de
- * Plus › Synchronisation) ; sans synchro dans ce build, un état explicite.
+ * Plus › Synchronisation, en forme courte pour l'attente prolongée, SYNC-0314) ; sans synchro dans ce build, un état explicite.
  */
 export function SidebarSyncCard() {
   const { sync } = useAppContainer();
@@ -22,7 +22,7 @@ export function SidebarSyncCard() {
     <div className="ct-sidebar-card" role="group" aria-label={t('nav.deviceCard.label')}>
       <p className="ct-sidebar-card__device">{t('nav.deviceCard.device')}</p>
       <p className="ct-sidebar-card__state" aria-live="polite">
-        {status ? statusLine(status, now) : t('nav.deviceCard.noSync')}
+        {status ? statusLineShort(status, now) : t('nav.deviceCard.noSync')}
       </p>
     </div>
   );

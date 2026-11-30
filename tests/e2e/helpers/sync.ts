@@ -55,8 +55,12 @@ export async function openSyncedPage(browser: Browser, room: string, device: str
 /** « iCloud » recopie les dossiers de tous les appareils de l'espace (retour en ligne). */
 export const propagate = (room: string): Promise<unknown> => post('/propagate', { room });
 
-/** La méthode de plateforme de l'appareil échouera (code donné, avant toute écriture) après `after` appels réussis. */
-export const failAfter = (room: string, device: string, method: string, after: number, code = 'io'): Promise<unknown> => post('/fail', { room, device, method, after, code });
+/**
+ * La méthode de plateforme de l'appareil échouera (code donné, avant toute écriture) après `after` appels réussis ; une fois, ou à chaque appel
+ * avec `persistent` (SYNC-0314 : iCloud qui ne livre jamais).
+ */
+export const failAfter = (room: string, device: string, method: string, after: number, code = 'io', persistent = false): Promise<unknown> =>
+  post('/fail', { room, device, method, after, code, persistent });
 
 /** Y-IOS-02 : le prochain scan de l'iPhone `device` lira le QR affiché par `from` (texte produit par le simulateur, jamais par la page). */
 export const presentQr = (room: string, device: string, from: string): Promise<unknown> => post('/scan', { room, device, from });
