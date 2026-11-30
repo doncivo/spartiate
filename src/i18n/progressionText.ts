@@ -1,7 +1,7 @@
 import type { AlertParams, ConstraintAlert, ExplainedOption, Explanation, ExplanationKey, ExplanationNote, ExplanationParams, NoteParams, OptionKey, OptionParams } from '../domain/training/explain';
 import { catalogText, type CatalogTranslator } from './catalogText';
 import { progressionFr } from './fr.progression';
-import type { ParamNames } from './types';
+import type { FormattedNumber, ParamNames } from './types';
 import { formatLocaleNumber } from './units';
 
 /** Textes de la prescription (I2-01) ; importé seulement par le composant à la demande `ExerciseProgression`. */
@@ -21,7 +21,7 @@ export const progressionDay = (iso: string): string => new Date(iso).toLocaleDat
 type Held = 1 | 2 | null;
 
 /** Nombre à la française : 62.5 → « 62,5 », 1500 → « 1 500 » (SHELL-0311b, C-084 : espace fine insécable, comme `formatLocaleNumber`). */
-export const progressionNumber = (n: number): string => formatLocaleNumber(n, { maximumFractionDigits: 20 });
+export const progressionNumber = (n: number): FormattedNumber => formatLocaleNumber(n, { maximumFractionDigits: 20 }) as FormattedNumber;
 
 /** Valeur d'un champ de saisie prérempli : virgule française, jamais de séparateur de milliers (`parse` de l'écran le refuserait : 1 000 kg). */
 export const progressionInput = (n: number): string => String(n).replace('.', ',');
@@ -152,7 +152,11 @@ export type ProgressionParamsCovered = [
   Assert<Missing<typeof OPTION_TEXT, OptionParams>>,
 ];
 
-/** Seul point où une clé calculée rejoint le catalogue : les paires sont celles du domaine, contrôlées ci-dessus. */
+/**
+ * Seul point où une clé calculée rejoint le catalogue : les paires sont celles du domaine, contrôlées ci-dessus. Limite (I18N-0314, D-1007) : la clé
+ * étant une union calculée à l'exécution, `TextParams` ne peut pas la suivre ; les paramètres en mètres (`delta`, `m`) passent ici par
+ * `progressionNumber` (FormattedNumber) dans `explanationText`, vérifiés par tests/unit/thousandsSeparator.test.ts, pas par le compilateur.
+ */
 const render = tProgression as unknown as (key: ProgressionTextKey, params: Readonly<Record<string, string | number>>) => string;
 
 const numbersOf = (params: object): Readonly<Record<string, number>> => params as Readonly<Record<string, number>>;

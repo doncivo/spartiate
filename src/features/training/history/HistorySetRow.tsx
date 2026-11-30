@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { SET_KINDS, correctionIssues, entryOf, validateSetBounds, validateSetEntry, type ExerciseMetric, type LoadField, type SetEntry, type SetKind, type WorkoutSet } from '../../../domain/training';
 import type { SetCorrection } from '../../../db/repositories/workoutRepository';
-import { formatExerciseLoad, formatMeters, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
+import { formatExerciseLoad, formatMeters, formatNumber, orNone, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { Icon } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { NONE } from '../../../i18n/units';
@@ -72,7 +72,7 @@ export function correctionText(set: WorkoutSet, held: Held = null): string {
   if (duration !== null) changes.push(tTraining('historyCorrectedDuration', duration));
   // MOTEUR-0311 : distance d'avant gardée seulement si la série en avait une (texte plus ancien : aucune).
   const distance = from.distanceM === undefined ? null : pair(from.distanceM, set.distanceM ?? null);
-  if (distance !== null) changes.push(tTraining('historyCorrectedDistance', distance));
+  if (distance !== null) changes.push(tTraining('historyCorrectedDistance', { from: orNone(from.distanceM, formatMeters), to: orNone(set.distanceM, formatMeters) }));
   const rir = pair(from.rir, set.rir);
   if (rir !== null) changes.push(tTraining('historyCorrectedRir', rir));
   return changes.length === 0 ? tTraining('historyCorrected') : tTraining('historyCorrectedFrom', { changes: changes.join(tTraining('historyCorrectedJoin')) });

@@ -216,7 +216,7 @@ export function StepResult({ draft, issues, today, texts, setText, content, layo
         )}
         {protein !== null ? (
           <>
-            <p>{tOnboarding('proteinRange', protein)}</p>
+            <p>{tOnboarding('proteinRange', { min: formatInt(protein.min), max: formatInt(protein.max) })}</p>
             <p className="ct-onb__muted">{tOnboarding('proteinNote')}</p>
           </>
         ) : (

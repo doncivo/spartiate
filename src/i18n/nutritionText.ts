@@ -1,3 +1,4 @@
+import type { FormattedNumber } from './types';
 import type { CatalogTranslator, PlainCatalogKey } from './catalogText';
 import { formatDayMonth as formatDayMonthFr, frFirst } from './format';
 import { nutritionFr } from './fr.nutrition';
@@ -19,15 +20,15 @@ const TENTH = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const HUNDREDTH = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
 /** Entier lisible (« 2 650 », espace fine insécable des milliers). */
-export const formatInt = (n: number): string => NUMBER.format(n);
+export const formatInt = (n: number): FormattedNumber => NUMBER.format(n) as FormattedNumber;
 /** Au dixième (« 7,5 »). */
-export const formatTenth = (n: number): string => TENTH.format(n);
+export const formatTenth = (n: number): FormattedNumber => TENTH.format(n) as FormattedNumber;
 /** Au centième, pour les kilos de pente (« −0,35 »). */
 export const formatKgDelta = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${HUNDREDTH.format(Math.abs(n))}`;
 /** Écart signé en kcal (« −310 », « +50 »). */
-export const formatSigned = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${NUMBER.format(Math.abs(n))}`;
+export const formatSigned = (n: number): FormattedNumber => (`${n > 0 ? '+' : n < 0 ? '−' : ''}${NUMBER.format(Math.abs(n))}`) as FormattedNumber;
 /** Valeur inconnue : « — », jamais 0. */
-export const orDash = (n: number | null, format: (x: number) => string = formatTenth): string => (n === null ? tNutrition('unknown') : format(n));
+export const orDash = <F extends string = FormattedNumber>(n: number | null, format: (x: number) => F = formatTenth as unknown as (x: number) => F): F | FormattedNumber => (n === null ? (tNutrition('unknown') as FormattedNumber) : format(n));
 
 const toUtc = (date: string): Date => {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];

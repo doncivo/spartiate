@@ -4,6 +4,7 @@ import type { FactKey, ReviewSentence, ReviewSource, ReviewTheme, WeekReview } f
 import type { LocalDate } from '../domain/types';
 import { weeklyReviewFr } from './fr.weeklyReview';
 import { tPlural } from './plural';
+import type { FormattedNumber } from './types';
 
 /**
  * BILAN-029 : rendu du bilan de la semaine (catalogue à part, importé seulement par le bloc à la demande de Progrès › Bilan). Les paramètres
@@ -99,6 +100,8 @@ export function reviewText(sentence: ReviewSentence, muscleName: (id: string) =>
     const source = sentence.sources.find((s) => s.fact === fact);
     return source === undefined ? '' : formatValue(source, muscleName);
   };
+  /** Les faits en kcal sont mis en forme par KCAL dans formatValue (milliers, espace fine insécable) : valeur marquée (I18N-0314). */
+  const vKcal = (fact: FactKey): FormattedNumber => v(fact) as FormattedNumber;
   switch (sentence.kind) {
     case 'insufficient':
       return sentence.theme === 'sleep' ? tWeeklyReview('insufficientSleep', { nights: nightsText(numberOf(sentence, 'sleep.nights')) }) : tWeeklyReview(INSUFFICIENT[sentence.theme]);
@@ -121,7 +124,7 @@ export function reviewText(sentence: ReviewSentence, muscleName: (id: string) =>
     case 'nutritionDays':
     case 'nutritionTarget': {
       const days = tPlural(tWeeklyReview, numberOf(sentence, 'nutrition.completeDays'), 'daysCountOne', 'daysCount');
-      return tWeeklyReview(sentence.kind, { days, kcal: v('nutrition.meanKcal'), target: v('nutrition.targetKcal') });
+      return tWeeklyReview(sentence.kind, { days, kcal: vKcal('nutrition.meanKcal'), target: vKcal('nutrition.targetKcal') });
     }
     case 'sleepMean':
       return tWeeklyReview('sleepMean', { duration: v('sleep.meanMinutes'), nights: nightsText(numberOf(sentence, 'sleep.nights')) });
@@ -204,6 +207,8 @@ export function recommendationText(rec: Recommendation, muscleName: (id: string)
     const source = rec.sources.find((s) => s.fact === fact);
     return source === undefined ? '' : formatRecValue(source, muscleName);
   };
+  /** Les faits en kcal sont mis en forme par KCAL dans formatValue (milliers, espace fine insécable) : valeur marquée (I18N-0314). */
+  const vKcal = (fact: RecommendationSource['fact']): FormattedNumber => v(fact) as FormattedNumber;
   const min = rec.theme === 'nutrition' ? v('nutrition.minDays') : rec.theme === 'recovery' ? v('sleep.minMinutes') : v('range.min');
   const text = tWeeklyReview(REC_TEXT[rec.kind], {
     done: v('sessions.done'),
@@ -213,8 +218,8 @@ export function recommendationText(rec: Recommendation, muscleName: (id: string)
     min,
     max: v('range.max'),
     days: v('nutrition.completeDays'),
-    kcal: v('nutrition.meanKcal'),
-    target: v('nutrition.targetKcal'),
+    kcal: vKcal('nutrition.meanKcal'),
+    target: vKcal('nutrition.targetKcal'),
     pct: v('nutrition.tolerancePct'),
     duration: v('sleep.meanMinutes'),
     week: v('cycle.week'),
