@@ -45,7 +45,7 @@ async function box(page: Page, selector: string): Promise<Box> {
 /** Aucun bouton ni titre visible n'est réduit à une colonne de lettres (plus haut que trois lignes et moins large que deux caractères). */
 async function lettersPerLine(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('button, h1, h2, h3, .ct-settings__listItem > span'))
+    Array.from(document.querySelectorAll<HTMLElement>('button, h1, h2, h3, .ct-settings__listItem > span, .ct-settings__row > span'))
       .filter((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 || (el.textContent ?? '').trim().length < 3) return false;
@@ -129,7 +129,8 @@ test('iPhone : synchro en retard, Appareils et synchro lisible, ligne de Plus co
 
   // Retour à Plus : la ligne « Appareils et synchro » porte la forme courte.
   await page.getByRole('button', { name: 'Retour à Réglages' }).click();
-  await expect(page.getByRole('button', { name: /^Appareils et synchro/ })).toContainText(SHORT);
+  // Nom accessible exact : la phrase longue commence par la forme courte, `toContainText` passerait avec elle (revue).
+  await expect(page.getByRole('button', { name: /^Appareils et synchro/ })).toHaveAccessibleName(`Appareils et synchro : ${SHORT}`);
   expect(await lettersPerLine(page)).toEqual([]);
   await testInfo.attach('iphone-plus-synchro-en-retard', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 });
