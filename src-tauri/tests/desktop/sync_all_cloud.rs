@@ -225,3 +225,88 @@ fn sync_0315_segment_prefilter_downloads_only_the_header() {
         .iter()
         .any(|p| p.ends_with("j-00000002.spj")));
 }
+
+/// SYNC-0315b (constat d'Ali du 03/12 : « 1 fichier en attente d'iCloud » depuis des jours, aucun nom dans les Journaux) : une page de journal
+/// « en attente » dit pourquoi (`wait`), et `next` désigne le segment attendu.
+#[test]
+fn sync_0315b_pending_journal_page_tells_why_and_which_segment() {
+    let (a, fs) = device();
+    a.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&a, &ep, 1, 0, 10, &["{}", "{}"]).unwrap();
+    let seg1 = ["devices", DEV_A, ep.as_str(), "j-00000001.spj"];
+    let bytes = fs.get(&seg1).unwrap();
+    a.core
+        .write_state(14, state(DEV_A, &ep, 1, 1, 2, Some(hlc(10, DEV_A))))
+        .unwrap();
+    // Segment présent mais plus court que ce que l'état annonce (version ancienne livrée par iCloud : dernière ligne absente) : `short`.
+    let cut = bytes[..bytes.len() - 1]
+        .iter()
+        .rposition(|b| *b == b'\n')
+        .unwrap()
+        + 1;
+    fs.truncate(&seg1, cut);
+    a.core.scan(&[]).unwrap();
+    let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
+    assert_eq!((page.status, page.wait), ("cloud-pending", Some("short")));
+    assert_eq!((page.next.segment, page.records.len()), (1, 1));
+    assert_eq!(serde_json::to_value(&page).unwrap()["wait"], "short");
+    // Segment annoncé absent du dossier : `absent`.
+    fs.remove(&seg1);
+    let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
+    assert_eq!(
+        (page.status, page.wait, page.next.segment),
+        ("cloud-pending", Some("absent"), 1)
+    );
+    // Segment dans le nuage, téléchargement pas fini : `cloud`.
+    fs.put(&seg1, &bytes);
+    fs.set_availability(&seg1, Availability::Cloud);
+    *fs.hydrate_error.lock().unwrap() = Some(FsError::CloudPending);
+    let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
+    assert_eq!(
+        (page.status, page.wait, page.next.segment),
+        ("cloud-pending", Some("cloud"), 1)
+    );
+    // Page lue en entier : aucun `wait` (champ absent du JSON).
+    *fs.hydrate_error.lock().unwrap() = None;
+    fs.set_availability(&seg1, Availability::Local);
+    let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
+    assert_eq!((page.status, page.wait), ("complete", None));
+    assert!(serde_json::to_value(&page).unwrap().get("wait").is_none());
+}
+
+/// SYNC-0315b (hypothèse 3) : une entrée ignorée d'un dossier d'appareil ou d'époque est classée par un identifiant fixe (copie de conflit
+/// d'un segment, d'un état, substitut « .icloud », autre), seul écrit au journal en production (ADR 0014).
+#[test]
+fn sync_0315b_ignored_entries_are_classified() {
+    use spartiate_lib::sync::store::ignored_kind;
+    assert_eq!(ignored_kind("j-00000012 2.spj"), "ignored-segment-copy");
+    assert_eq!(ignored_kind("J-00000012 (1).SPJ"), "ignored-segment-copy");
+    assert_eq!(ignored_kind("s-00000003 2.sps"), "ignored-snapshot-copy");
+    assert_eq!(ignored_kind("state 2.spx"), "ignored-state-copy");
+    assert_eq!(
+        ignored_kind(".j-00000012.spj.icloud"),
+        "ignored-icloud-stub"
+    );
+    assert_eq!(ignored_kind("desktop.ini"), "ignored-other");
+    let (a, fs) = device();
+    a.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&a, &ep, 1, 0, 10, &["{}"]).unwrap();
+    a.core
+        .write_state(14, state(DEV_A, &ep, 1, 1, 1, Some(hlc(10, DEV_A))))
+        .unwrap();
+    let seg1 = fs
+        .get(&["devices", DEV_A, ep.as_str(), "j-00000001.spj"])
+        .unwrap();
+    fs.put(&["devices", DEV_A, ep.as_str(), "j-00000001 2.spj"], &seg1);
+    let capture = log::capture();
+    a.core.scan(&[]).unwrap();
+    let lines = capture.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l == "sync:ignored-segment-copy j-00000001 2.spj"),
+        "{lines:?}"
+    );
+}

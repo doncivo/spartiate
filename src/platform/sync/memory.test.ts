@@ -549,7 +549,7 @@ describe('lecture des journaux (sections 1.2, 1.4, 6)', () => {
 
   it('fichier dans le nuage, ligne incomplète, segment absent : cloud-pending, curseur sur place', async () => {
     folder.setAvailability(A, seg(E1, 2), 'cloud');
-    expect(await b.readJournal(fromStart)).toEqual({ records: ['a0', 'a1'], next: { segment: 2, record: 0 }, status: 'cloud-pending' });
+    expect(await b.readJournal(fromStart)).toEqual({ records: ['a0', 'a1'], next: { segment: 2, record: 0 }, status: 'cloud-pending', wait: 'cloud' });
     const pending = (await b.scan({ keep: [] })).devices.find((d) => d.deviceId === A)?.pending;
     expect(pending).toEqual([{ file: seg(E1, 2), availability: 'cloud' }]);
     folder.setAvailability(A, seg(E1, 2), 'local');
@@ -571,10 +571,10 @@ describe('lecture des journaux (sections 1.2, 1.4, 6)', () => {
   });
 
   it('autre époque que la tête : rien à lire, en attente ; paramètres invalides : bad-name', async () => {
-    expect(await b.readJournal({ ...fromStart, epoch: E2 })).toEqual({ records: [], next: { segment: 0, record: 0 }, status: 'cloud-pending' });
+    expect(await b.readJournal({ ...fromStart, epoch: E2 })).toEqual({ records: [], next: { segment: 0, record: 0 }, status: 'cloud-pending', wait: 'epoch' });
     expect(await codeOf(b.readJournal({ ...fromStart, deviceId: 'pc' as DeviceId }))).toBe('bad-name');
     expect(await codeOf(b.readJournal({ ...fromStart, from: { segment: 0, record: 3 } }))).toBe('bad-name');
-    expect(await b.readJournal({ ...fromStart, deviceId: C })).toEqual({ records: [], next: { segment: 0, record: 0 }, status: 'cloud-pending' });
+    expect(await b.readJournal({ ...fromStart, deviceId: C })).toEqual({ records: [], next: { segment: 0, record: 0 }, status: 'cloud-pending', wait: 'state' });
   });
 
   it('segment trop grand : too-large avant lecture', async () => {

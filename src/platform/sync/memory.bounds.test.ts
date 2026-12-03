@@ -350,7 +350,7 @@ describe('curseurs de lecture (sections 1.4, 6)', () => {
 
   it('segment du milieu manquant : cloud-pending, le curseur reste sur le fichier attendu (jamais sauté)', async () => {
     folder.removeFile(A, seg(E1, 1));
-    expect(await read({ segment: 1, record: 0 })).toEqual({ records: [], next: { segment: 1, record: 0 }, status: 'cloud-pending' });
+    expect(await read({ segment: 1, record: 0 })).toEqual({ records: [], next: { segment: 1, record: 0 }, status: 'cloud-pending', wait: 'absent' });
     expect(await read({ segment: 2, record: 1 })).toEqual({ records: ['r3', 'r4'], next: { segment: 2, record: 3 }, status: 'complete' });
   });
 

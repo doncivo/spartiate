@@ -306,6 +306,24 @@ pub struct FolderScan {
 /// Clé du cache des fins d'instantané : (kid, appareil, époque, numéro).
 pub type SnapshotEndKey = (String, String, String, u64);
 
+/// SYNC-0315b (constat d'Ali du 03/12, hypothèse 3) : catégorie fixe d'une entrée ignorée d'un dossier d'appareil ou d'époque, inscrite au
+/// journal technique comme identifiant d'événement (ADR 0014 : jamais de détail en production) : copie de conflit d'iCloud d'un segment
+/// (« j-00000012 2.spj »), d'un instantané ou d'un état, substitut « .icloud », autre nom.
+pub fn ignored_kind(name: &str) -> &'static str {
+    let lower = name.to_ascii_lowercase();
+    if lower.ends_with(".icloud") {
+        "ignored-icloud-stub"
+    } else if lower.starts_with("j-") && lower.ends_with(".spj") {
+        "ignored-segment-copy"
+    } else if lower.starts_with("s-") && lower.ends_with(".sps") {
+        "ignored-snapshot-copy"
+    } else if lower.starts_with("state") && lower.ends_with(".spx") {
+        "ignored-state-copy"
+    } else {
+        "ignored-other"
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ReadPage {
     pub records: Vec<String>,
@@ -315,6 +333,11 @@ pub struct ReadPage {
     /// du JSON sinon.
     #[serde(rename = "cloudStopped", skip_serializing_if = "std::ops::Not::not")]
     pub cloud_stopped: bool,
+    /// SYNC-0315b (constat d'Ali du 03/12) : cause d'une page `cloud-pending` de journal, pour les Journaux (segment attendu : `next`) :
+    /// `state` état illisible, `epoch` tête dans une autre époque, `absent` segment annoncé absent du dossier, `cloud` segment dans le nuage
+    /// ou iCloud en erreur, `short` segment présent mais plus court que ce que l'état annonce. Absent du JSON sinon.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wait: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -523,6 +546,7 @@ impl<'a> Store<'a> {
                     out.bytes += entry.size;
                     out.ignored += 1;
                     log::event("ignored-entry", dev);
+                    log::event(ignored_kind(&entry.name), &entry.name);
                 }
             }
         }
@@ -566,6 +590,7 @@ impl<'a> Store<'a> {
                     _ => {
                         listing.ignored += 1;
                         log::event("ignored-entry", &name);
+                        log::event(ignored_kind(&file.name), &file.name);
                     }
                 }
             }
@@ -1269,6 +1294,7 @@ impl<'a> Store<'a> {
                 next: from,
                 status: "cloud-pending",
                 cloud_stopped: false,
+                wait: Some("state"),
             });
         };
         let head = RecordCursor {
@@ -1281,6 +1307,7 @@ impl<'a> Store<'a> {
                 next: from,
                 status: "cloud-pending",
                 cloud_stopped: false,
+                wait: Some("epoch"),
             });
         }
         if from >= head {
@@ -1289,6 +1316,7 @@ impl<'a> Store<'a> {
                 next: from,
                 status: "complete",
                 cloud_stopped: false,
+                wait: None,
             });
         }
         let mut records = Vec::new();
@@ -1296,6 +1324,7 @@ impl<'a> Store<'a> {
         let mut segment = from.segment.max(1);
         let mut record = if from.segment == 0 { 0 } else { from.record };
         let mut status = "complete";
+        let mut wait: Option<&'static str> = None;
         let mut current: Option<(u64, Vec<u8>)> = None;
         // Y-TECH-02 (ADR 0011 §21 point 2) : nombre d'enregistrements annoncé de chaque segment clos (sans entrée : règle d'avant).
         let closed_count = |n: u64| {
@@ -1330,13 +1359,14 @@ impl<'a> Store<'a> {
                     true,
                 ) {
                     Ok(bytes) => current = Some((segment, bytes)),
-                    Err(
-                        FsError::NotFound
-                        | FsError::CloudPending
-                        | FsError::ProviderStopped
-                        | FsError::CloudError,
-                    ) => {
+                    Err(FsError::NotFound) => {
                         status = "cloud-pending";
+                        wait = Some("absent");
+                        break;
+                    }
+                    Err(FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError) => {
+                        status = "cloud-pending";
+                        wait = Some("cloud");
                         break;
                     }
                     Err(error) => return Err(fs_error(error)),
@@ -1368,6 +1398,7 @@ impl<'a> Store<'a> {
                         continue 'outer;
                     }
                     status = "cloud-pending";
+                    wait = Some("short");
                     break 'outer;
                 };
                 let Some(line) = line_str(line) else {
@@ -1404,6 +1435,7 @@ impl<'a> Store<'a> {
             next: RecordCursor { segment, record },
             status,
             cloud_stopped: false,
+            wait,
         })
     }
 
@@ -1438,6 +1470,7 @@ impl<'a> Store<'a> {
             next: from,
             status: "cloud-pending",
             cloud_stopped: false,
+            wait: None,
         };
         let Some(state) = self.authenticated_state(dev, accepted)? else {
             return Ok(pending);
@@ -1511,6 +1544,7 @@ impl<'a> Store<'a> {
             },
             status,
             cloud_stopped: false,
+            wait: None,
         })
     }
 
@@ -1540,6 +1574,7 @@ impl<'a> Store<'a> {
             },
             status: "cloud-pending",
             cloud_stopped: false,
+            wait: None,
         };
         let Some(state) = self.authenticated_state(dev, accepted)? else {
             return Ok(pending);
@@ -1562,6 +1597,7 @@ impl<'a> Store<'a> {
                 },
                 status: "complete",
                 cloud_stopped: false,
+                wait: None,
             });
         }
         let path = [DEVICES_DIR, dev, epoch, &snapshot_name(seq as u32)];
@@ -1593,6 +1629,7 @@ impl<'a> Store<'a> {
             },
             status: "truncated",
             cloud_stopped: false,
+            wait: None,
         };
         let Some(line) = tail.last.as_deref().and_then(line_str) else {
             return Ok(truncated);
@@ -1617,6 +1654,7 @@ impl<'a> Store<'a> {
             },
             status: "complete",
             cloud_stopped: false,
+            wait: None,
         })
     }
 
