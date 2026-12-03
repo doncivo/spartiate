@@ -56,6 +56,7 @@ describe('cloud-pending nomme le fichier attendu', () => {
     await pc.cycle();
     const line = pendingLines(pc).at(-1);
     expect(line?.detail).toMatchObject({ files: 1, file: `${IPHONE_ID.slice(0, 8)}/${epoch}/${name}`, kind: 'segment', why: 'absent' });
+    expect(line?.detail).toMatchObject({ at: '1:0', head: '1:1' });
     expect(JSON.stringify(pc.logger.entries)).not.toContain('Ajout iPhone secret');
   });
 
@@ -87,5 +88,20 @@ describe('cloud-pending nomme le fichier attendu', () => {
     await pc.cycle();
     expect(pendingLines(pc)).toHaveLength(2);
     expect(pendingLines(pc).at(-1)?.detail).toMatchObject({ files: 1, file: `${IPHONE_ID.slice(0, 8)}/${epoch}/${name}`, why: 'cloud' });
+  });
+  it('segment livré plus court que la tête annoncée (version ancienne d’iCloud) : cause « short », arrêt et tête en nombres', async () => {
+    const { pc, iphone } = await pairedDevices();
+    await iphone.createTask('Un');
+    await iphone.createTask('Deux');
+    await iphone.cycle();
+    const { epoch, name } = lastSegment(iphone);
+    const lines = iphone.folder.devices.get(IPHONE_ID)?.epochs.get(epoch as never)?.segments.get(Number(name.slice(2, 10)))?.lines.length ?? 0;
+    propagate(iphone.folder, pc.folder, IPHONE_ID);
+    // iCloud pour Windows garde la version d'avant : la dernière ligne manque chez le PC.
+    pc.folder.devices.get(IPHONE_ID)?.epochs.get(epoch as never)?.segments.get(Number(name.slice(2, 10)))?.lines.pop();
+    await pc.cycle();
+    const line = pendingLines(pc).at(-1);
+    const n = Number(name.slice(2, 10));
+    expect(line?.detail).toMatchObject({ files: 1, file: `${IPHONE_ID.slice(0, 8)}/${epoch}/${name}`, kind: 'segment', why: 'short', at: `${String(n)}:${String(lines - 1)}`, head: `${String(n)}:${String(lines)}` });
   });
 });
