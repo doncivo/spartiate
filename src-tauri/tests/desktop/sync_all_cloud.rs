@@ -254,13 +254,19 @@ fn sync_0315b_pending_journal_page_tells_why_and_which_segment() {
     // Segment annoncé absent du dossier : `absent`.
     fs.remove(&seg1);
     let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
-    assert_eq!((page.status, page.wait, page.next.segment), ("cloud-pending", Some("absent"), 1));
+    assert_eq!(
+        (page.status, page.wait, page.next.segment),
+        ("cloud-pending", Some("absent"), 1)
+    );
     // Segment dans le nuage, téléchargement pas fini : `cloud`.
     fs.put(&seg1, &bytes);
     fs.set_availability(&seg1, Availability::Cloud);
     *fs.hydrate_error.lock().unwrap() = Some(FsError::CloudPending);
     let page = a.core.read_journal(DEV_A, &ep, C0, None).unwrap();
-    assert_eq!((page.status, page.wait, page.next.segment), ("cloud-pending", Some("cloud"), 1));
+    assert_eq!(
+        (page.status, page.wait, page.next.segment),
+        ("cloud-pending", Some("cloud"), 1)
+    );
     // Page lue en entier : aucun `wait` (champ absent du JSON).
     *fs.hydrate_error.lock().unwrap() = None;
     fs.set_availability(&seg1, Availability::Local);
@@ -278,7 +284,10 @@ fn sync_0315b_ignored_entries_are_classified() {
     assert_eq!(ignored_kind("J-00000012 (1).SPJ"), "ignored-segment-copy");
     assert_eq!(ignored_kind("s-00000003 2.sps"), "ignored-snapshot-copy");
     assert_eq!(ignored_kind("state 2.spx"), "ignored-state-copy");
-    assert_eq!(ignored_kind(".j-00000012.spj.icloud"), "ignored-icloud-stub");
+    assert_eq!(
+        ignored_kind(".j-00000012.spj.icloud"),
+        "ignored-icloud-stub"
+    );
     assert_eq!(ignored_kind("desktop.ini"), "ignored-other");
     let (a, fs) = device();
     a.setup(DEV_A);
@@ -287,10 +296,17 @@ fn sync_0315b_ignored_entries_are_classified() {
     a.core
         .write_state(14, state(DEV_A, &ep, 1, 1, 1, Some(hlc(10, DEV_A))))
         .unwrap();
-    let seg1 = fs.get(&["devices", DEV_A, ep.as_str(), "j-00000001.spj"]).unwrap();
+    let seg1 = fs
+        .get(&["devices", DEV_A, ep.as_str(), "j-00000001.spj"])
+        .unwrap();
     fs.put(&["devices", DEV_A, ep.as_str(), "j-00000001 2.spj"], &seg1);
     let capture = log::capture();
     a.core.scan(&[]).unwrap();
     let lines = capture.lines();
-    assert!(lines.iter().any(|l| l == "sync:ignored-segment-copy j-00000001 2.spj"), "{lines:?}");
+    assert!(
+        lines
+            .iter()
+            .any(|l| l == "sync:ignored-segment-copy j-00000001 2.spj"),
+        "{lines:?}"
+    );
 }

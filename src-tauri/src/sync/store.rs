@@ -1364,9 +1364,7 @@ impl<'a> Store<'a> {
                         wait = Some("absent");
                         break;
                     }
-                    Err(
-                        FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError,
-                    ) => {
+                    Err(FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError) => {
                         status = "cloud-pending";
                         wait = Some("cloud");
                         break;

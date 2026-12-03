@@ -86,6 +86,7 @@
         "src/domain/sync/naturalIds.ts",
         "src/domain/sync/ownState.ts",
         "src/domain/sync/parse.ts",
+        "src/domain/sync/pendingFiles.ts",
         "src/domain/sync/positions.ts",
         "src/domain/sync/retention.ts",
         "src/domain/sync/stored.ts",
@@ -272,6 +273,11 @@
       "fichier": "src/db/migrations/manifest.ts",
       "story": "LOT-29-DATA0292",
       "raison": "Manifeste des migrations (version, nom, somme de contrôle) lu par le migrateur à chaque démarrage pour savoir s'il y a du travail ; remplace, au départ, le registre complet et les 22 fichiers de SQL de migration (plus de 40 Ko de source), désormais chargés à la demande seulement quand la base a des migrations à appliquer (compense la migration 0022 et allège le départ)."
+    },
+    {
+      "fichier": "src/domain/sync/pendingFiles.ts",
+      "story": "LOT-31-SYNC0315b",
+      "raison": "Résumé pur des fichiers attendus d'iCloud (nombre, premier nom technique, type, cause) écrit par le moteur de synchro, déjà au départ, dans la ligne `cloud-pending` des Journaux (constat d'Ali du 03/12 : « 1 fichier en attente d'iCloud » sans nom) ; quelques fonctions sans dépendance, aucun texte ni écran."
     }
   ]
 }
