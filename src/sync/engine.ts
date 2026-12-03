@@ -1015,6 +1015,8 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
           const key = segment !== null ? `${marker}/${segmentFileName(segment)}` : marker;
           pending.add(key);
           awaitedWhy.set(key, outcome.wait?.why ?? 'cloud');
+          // SYNC-0315b (2) : position où la lecture s'arrête (enregistrements présents dans le segment) et tête annoncée : nombres seulement.
+          if (segment !== null) (seen.awaitedAt ??= new Map()).set(key, { at: `${String(segment)}:${String(outcome.wait?.record ?? 0)}`, head: `${String(target.head.segment)}:${String(target.head.record)}` });
         }
         if (outcome.status === 'truncated') {
           truncatedThisCycle.add(target.id);
@@ -1349,6 +1351,8 @@ interface CycleSeen {
   published?: { count: number; tables: Set<string> };
   /** SYNC-0315b : cause de chaque fichier attendu (clé : nom technique `<appareil 8>/…`), pour la ligne `cloud-pending`. */
   awaitedWhy?: Map<string, string>;
+  /** SYNC-0315b (2) : arrêt de lecture (`segment:enregistrement`) et tête annoncée par l'état de l'appareil, par fichier attendu. */
+  awaitedAt?: Map<string, { at: string; head: string }>;
 }
 
 /**
@@ -1383,7 +1387,8 @@ function reportCycle(deps: SyncDeps, seen: CycleSeen, startedAt: number, result:
   const before = lastPendingFiles.get(deps.data) ?? { files: 0, signature: '' };
   lastPendingFiles.set(deps.data, { files, signature });
   // SYNC-0315b : nom technique (appareil sur 8 caractères, époque, nom de fichier strict), type et cause ; jamais de contenu ni de chemin.
-  if (summary && signature !== before.signature) deps.logger.log('cloud-pending', { files, file: summary.file, kind: summary.kind, why: summary.why });
+  const where = summary ? seen.awaitedAt?.get(summary.file) : undefined;
+  if (summary && signature !== before.signature) deps.logger.log('cloud-pending', { files, file: summary.file, kind: summary.kind, why: summary.why, ...(where ?? {}) });
   else if (files === 0 && before.files > 0) deps.logger.log('cloud-ready', {});
 }
 

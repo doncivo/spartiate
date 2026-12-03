@@ -33,7 +33,7 @@ export interface ReadOutcome {
    * SYNC-0315b : lecture en attente d'iCloud (`cloud-pending`) : cause, et segment attendu quand la page le désigne (`absent`, `cloud`,
    * `short`) ; absent sinon. Le moteur en tire le nom du fichier attendu des Journaux.
    */
-  readonly wait?: { readonly why: ReadWait; readonly segment: number | null };
+  readonly wait?: { readonly why: ReadWait; readonly segment: number | null; readonly record: number | null };
 }
 
 export interface ReadRequest {
@@ -135,7 +135,7 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
       deps.logger.log('read-failed', { device: request.deviceId, code });
       if (code === 'newer-format') return finish('newer-major', code);
       if (code === 'key-mismatch') return finish('foreign', code);
-      if (code === 'cloud-pending') return finish('cloud-pending', code, { why: 'cloud', segment: null });
+      if (code === 'cloud-pending') return finish('cloud-pending', code, { why: 'cloud', segment: null, record: null });
       // Y-FIX-03 (ADR 0011 §31) : passagère (`io`, verrou d'iCloud pour Windows) : `error`, le cycle échoue avec ce code ; permanente
       // (`bad-header`, `decrypt-failed`…) : fichier illisible, chemin de la troncature (reprise depuis l'instantané, sinon `corrupt`).
       return finish(syncErrorFamily(code) === 'transient' ? 'error' : 'truncated', code);
@@ -197,7 +197,8 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
     if (page.status === 'complete') return finish('complete');
     if (page.status === 'cloud-pending') {
       const why = page.wait ?? 'cloud';
-      return finish('cloud-pending', null, { why, segment: why === 'state' || why === 'epoch' ? null : Math.max(1, page.next.segment) });
+      const named = why !== 'state' && why !== 'epoch';
+      return finish('cloud-pending', null, { why, segment: named ? Math.max(1, page.next.segment) : null, record: named ? page.next.record : null });
     }
     if (page.status === 'truncated') return finish('truncated');
     if (page.records.length === 0) return finish('complete');
