@@ -50,6 +50,16 @@ Ticket M (150k). Chapitres : PRD § 18 (états dégradés), ADR 0011 (journaux, 
 - Marqueur d'époque sans listage : cause `absent` (avant : `unknown`).
 - Non testé : le dédoublonnage par catégorie en production (`mod.rs`, compilé hors test-hooks).
 
+## Sortie de la commande de diagnostic (Ali, 03/12 14:48)
+
+- `devices\012bc529…` (iPhone) : `state.spx` 5 656 o (03/12 10:24) ; `e0001-8597dd67…\j-00000001.spj` 964 299 o (29/11 14:51) ;
+  `s-00000002.sps` (23/11), `s-00000003.sps` (02/12 17:21) ; aucun `j-00000002`, aucune copie de conflit.
+- Attributs : 0x00080420 partout (Pinned, ReparsePoint, Archive), aucun Offline ni Recall : **hypothèse 1 écartée**.
+- **Hypothèse 3 écartée pour le dossier de l'iPhone** ; les 3 entrées en trop sont ailleurs sous `devices\` (dossier du PC à lister).
+- Indice : état du jour, journal figé au 29/11, lecture du PC arrêtée au 27/11. L'état est chiffré (données réelles : aucune lecture par un
+  agent) : `short` ou `absent` est tranché par la ligne `cloud-pending` de la 0.31.5, qui porte désormais `at` (segment:enregistrements
+  présents, où la lecture s'arrête) et `head` (segment:enregistrement annoncés par l'état de l'iPhone).
+
 ## Reste
 
 Correctif selon la sortie de la commande de diagnostic d'Ali (liste de `devices\012bc529…`) : si une copie de conflit d'un segment porte la
