@@ -276,10 +276,16 @@ pub mod log {
     pub fn event(event: &'static str, _detail: &str) {
         // 0.1.4 (5) : les entrées ignorées (copies de conflit d'iCloud « state 2.spx », fichiers étrangers) sont signalées une seule fois par
         // session, pas à chaque cycle (un cycle toutes les 25 s au premier plan saturerait le journal).
-        if event == "ignored-entry" {
-            static REPORTED: std::sync::atomic::AtomicBool =
-                std::sync::atomic::AtomicBool::new(false);
-            if REPORTED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        // SYNC-0315b : de même pour chaque catégorie d'entrée ignorée (`ignored-segment-copy`…), une fois par session et par catégorie.
+        if event.starts_with("ignored-") {
+            use std::collections::HashSet;
+            use std::sync::Mutex;
+            static REPORTED: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
+            let fresh = REPORTED
+                .lock()
+                .map(|mut seen| seen.get_or_insert_with(HashSet::new).insert(event))
+                .unwrap_or(false);
+            if !fresh {
                 return;
             }
         }

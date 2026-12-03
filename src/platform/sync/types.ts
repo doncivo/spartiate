@@ -153,7 +153,16 @@ export interface ReadPage {
   readonly status: 'complete' | 'more' | 'cloud-pending' | 'truncated';
   /** SYNC-0315 : page `cloud-pending` d'un cycle où iCloud est arrêté (Rust) ; absent sinon. */
   readonly cloudStopped?: boolean;
+  /**
+   * SYNC-0315b (constat d'Ali du 03/12) : cause d'une page `cloud-pending` de journal, pour les Journaux (le fichier attendu est le segment
+   * `next.segment`) : `state` état de l'appareil illisible, `epoch` tête dans une autre époque, `absent` segment annoncé absent du dossier,
+   * `cloud` segment dans le nuage ou iCloud en erreur, `short` segment présent mais plus court que ce que l'état annonce. Absent sinon.
+   */
+  readonly wait?: ReadWait;
 }
+
+/** SYNC-0315b : cause d'une page de journal en attente (voir `ReadPage.wait`). */
+export type ReadWait = 'state' | 'epoch' | 'absent' | 'cloud' | 'short';
 
 export interface RestoreMarker {
   readonly backup: string;

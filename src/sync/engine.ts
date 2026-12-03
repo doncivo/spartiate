@@ -26,6 +26,7 @@ import { allowedSwitchTarget, clearResetFailure, evaluateReset, noticeToPublish,
 import type { CycleFacts } from './status';
 import { createCycleDeadline, isCycleInterrupted, type DeadlineUnit } from './deadline';
 import { scanWarnings, type SyncStatusWarning } from '../domain/syncBanners';
+import { summarizeAwaited } from '../domain/sync/pendingFiles';
 
 /**
  * 0.1.4 (5) : copies de conflit d'iCloud (« state 2.spx »), `*.tmp` et noms étrangers : ignorés à la lecture, jamais supprimés. Signalés dans le
@@ -366,6 +367,9 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
   const pending = new Set<string>(scan.devices.flatMap((d) => d.pending.map((p) => `${String(d.deviceId).slice(0, 8)}/${p.file}`)));
   /** Fichiers listés « dans le nuage » par le scan, élagués après la lecture (revue Y-IOS, QA : voir `pruneUnneeded`). */
   const scanPending = scan.devices.flatMap((d) => d.pending.map((p) => ({ deviceId: d.deviceId, file: p.file, key: `${String(d.deviceId).slice(0, 8)}/${p.file}` })));
+  // SYNC-0315b : cause de chaque attente pour les Journaux (disponibilité du listage, précisée ensuite par la lecture).
+  const awaitedWhy = (seen.awaitedWhy = new Map<string, string>());
+  for (const d of scan.devices) for (const p of d.pending) awaitedWhy.set(`${String(d.deviceId).slice(0, 8)}/${p.file}`, p.availability);
 
   // Y-10 : ordre total des oublis (déclarations des seuls états authentifiés). Appareil local oublié : il ne lit ni ne publie plus.
   let forgetView: ForgetView;
@@ -967,6 +971,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
           } else {
             allRead = false;
             pending.add(`${String(target.id).slice(0, 8)}/${readEpoch}/${segmentFileName(cursor.segment)}`);
+            awaitedWhy.set(`${String(target.id).slice(0, 8)}/${readEpoch}/${segmentFileName(cursor.segment)}`, 'absent');
             logger.log('segment-awaited', { device: target.id, segment: cursor.segment });
           }
           continue;
@@ -1002,7 +1007,14 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
         else readToHead.add(target.id);
         if (outcome.status === 'error') publishError ??= outcome.errorCode;
         else if (outcome.status === 'truncated' && outcome.errorCode) readFailed = true;
-        if (outcome.status === 'cloud-pending') pending.add(`${String(target.id).slice(0, 8)}/${readEpoch}`);
+        if (outcome.status === 'cloud-pending') {
+          // SYNC-0315b : le segment attendu est nommé quand la lecture le désigne ; sinon le marqueur appareil/époque (état, autre époque).
+          const marker = `${String(target.id).slice(0, 8)}/${readEpoch}`;
+          const segment = outcome.wait?.segment ?? null;
+          const key = segment !== null ? `${marker}/${segmentFileName(segment)}` : marker;
+          pending.add(key);
+          awaitedWhy.set(key, outcome.wait?.why ?? 'cloud');
+        }
         if (outcome.status === 'truncated') {
           truncatedThisCycle.add(target.id);
           if (resumed && !resumeWaiting) await repos.sync.saveState(target.id, { status: 'corrupt' });
@@ -1334,10 +1346,15 @@ interface CycleSeen {
   received?: Map<string, Map<string, Set<string>>>;
   /** 0.2.4 point 1 : enregistrements publiés pendant le cycle et leurs tables. */
   published?: { count: number; tables: Set<string> };
+  /** SYNC-0315b : cause de chaque fichier attendu (clé : nom technique `<appareil 8>/…`), pour la ligne `cloud-pending`. */
+  awaitedWhy?: Map<string, string>;
 }
 
-/** Nombre de fichiers attendus d'iCloud au dernier cycle terminé, par accès aux données (un service = un appareil). */
-const lastPendingFiles = new WeakMap<object, number>();
+/**
+ * Fichiers attendus d'iCloud au dernier cycle terminé, par accès aux données (un service = un appareil) : nombre, et signature (nombre,
+ * premier fichier, cause) pour journaliser à nouveau quand le fichier attendu ou sa cause change (SYNC-0315b).
+ */
+const lastPendingFiles = new WeakMap<object, { files: number; signature: string }>();
 
 /** Tables et nombres (`table:n`, triées), coupées à 200 caractères avec `+n` : le journal masque tout détail de plus de 300 caractères. */
 export function describeTables(counts: ReadonlyMap<string, number>): string {
@@ -1359,11 +1376,14 @@ function reportCycle(deps: SyncDeps, seen: CycleSeen, startedAt: number, result:
   }
   if (seen.published && seen.published.count > 0) deps.logger.log('published', { count: seen.published.count, tables: describeTables(new Map([...seen.published.tables].map((t) => [t, 0]))).replace(/:0/g, '') });
   if (result?.outcome !== 'done') return;
-  const files = result.pendingFiles.length;
-  const before = lastPendingFiles.get(deps.data) ?? 0;
-  lastPendingFiles.set(deps.data, files);
-  if (files > 0 && files !== before) deps.logger.log('cloud-pending', { files });
-  else if (files === 0 && before > 0) deps.logger.log('cloud-ready', {});
+  const summary = summarizeAwaited(result.pendingFiles, seen.awaitedWhy ?? new Map());
+  const files = summary?.files ?? 0;
+  const signature = summary ? `${String(summary.files)}|${summary.file}|${summary.why}` : '';
+  const before = lastPendingFiles.get(deps.data) ?? { files: 0, signature: '' };
+  lastPendingFiles.set(deps.data, { files, signature });
+  // SYNC-0315b : nom technique (appareil sur 8 caractères, époque, nom de fichier strict), type et cause ; jamais de contenu ni de chemin.
+  if (summary && signature !== before.signature) deps.logger.log('cloud-pending', { files, file: summary.file, kind: summary.kind, why: summary.why });
+  else if (files === 0 && before.files > 0) deps.logger.log('cloud-ready', {});
 }
 
 /**

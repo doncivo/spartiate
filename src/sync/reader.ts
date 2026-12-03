@@ -2,7 +2,7 @@ import { APPLY_BATCH_OPS, type EpochId, type JournalRecord, type RecordCursor } 
 import { recordIsAhead, recordMaxHlc } from '../domain/sync/drift';
 import { parseJournalRecord } from '../domain/sync/parse';
 import type { DeviceId, Hlc } from '../domain/types';
-import { syncErrorCodeOf } from '../platform/sync/types';
+import { syncErrorCodeOf, type ReadWait } from '../platform/sync/types';
 import { syncErrorFamily } from '../domain/sync/errorFamily';
 import { compareCursors } from '../domain/sync/epoch';
 import { applyOpsIsolated, mergeTouched, type ApplyContext } from './apply';
@@ -29,6 +29,11 @@ export interface ReadOutcome {
   readonly touched: Map<string, Set<string>>;
   readonly conflicts: number;
   readonly errorCode: string | null;
+  /**
+   * SYNC-0315b : lecture en attente d'iCloud (`cloud-pending`) : cause, et segment attendu quand la page le désigne (`absent`, `cloud`,
+   * `short`) ; absent sinon. Le moteur en tire le nom du fichier attendu des Journaux.
+   */
+  readonly wait?: { readonly why: ReadWait; readonly segment: number | null };
 }
 
 export interface ReadRequest {
@@ -78,7 +83,7 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
   let ackHlc = request.ackHlc;
   let records = 0;
   let conflicts = 0;
-  const finish = (status: ReadStatus, errorCode: string | null = null): ReadOutcome => ({ status, cursor, ackHlc, records, touched, conflicts, errorCode });
+  const finish = (status: ReadStatus, errorCode: string | null = null, wait?: ReadOutcome['wait']): ReadOutcome => ({ status, cursor, ackHlc, records, touched, conflicts, errorCode, ...(wait ? { wait } : {}) });
 
   /**
    * Applique des enregistrements entiers dans une transaction gardée, avec le curseur et l'accusé du dernier ; `commit` faux : valeurs
@@ -130,7 +135,7 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
       deps.logger.log('read-failed', { device: request.deviceId, code });
       if (code === 'newer-format') return finish('newer-major', code);
       if (code === 'key-mismatch') return finish('foreign', code);
-      if (code === 'cloud-pending') return finish('cloud-pending', code);
+      if (code === 'cloud-pending') return finish('cloud-pending', code, { why: 'cloud', segment: null });
       // Y-FIX-03 (ADR 0011 §31) : passagère (`io`, verrou d'iCloud pour Windows) : `error`, le cycle échoue avec ce code ; permanente
       // (`bad-header`, `decrypt-failed`…) : fichier illisible, chemin de la troncature (reprise depuis l'instantané, sinon `corrupt`).
       return finish(syncErrorFamily(code) === 'transient' ? 'error' : 'truncated', code);
@@ -190,7 +195,10 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
     }
     if (stop) return finish(stop);
     if (page.status === 'complete') return finish('complete');
-    if (page.status === 'cloud-pending') return finish('cloud-pending');
+    if (page.status === 'cloud-pending') {
+      const why = page.wait ?? 'cloud';
+      return finish('cloud-pending', null, { why, segment: why === 'state' || why === 'epoch' ? null : Math.max(1, page.next.segment) });
+    }
     if (page.status === 'truncated') return finish('truncated');
     if (page.records.length === 0) return finish('complete');
     from = page.next;

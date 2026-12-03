@@ -61,6 +61,7 @@ import {
   type DeviceStateStatus,
   type EpochListing,
   type FileAvailability,
+  type ReadWait,
   type FolderScan,
   type KeyImportInput,
   type KeyImportResult,
@@ -1505,12 +1506,12 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
     const limit = pageLimit(r.maxBytes);
     const { folder: f, kid: localKid } = requireReadable();
     const state = authenticatedState(f, localKid, r.deviceId);
-    if (!state) return { records: [], next: r.from, status: 'cloud-pending' };
+    if (!state) return { records: [], next: r.from, status: 'cloud-pending', wait: 'state' };
     const kid = kidFor(r.epoch, localKid);
     const head = state.head;
     // Une autre époque que celle de la tête : aucune tête authentifiée pour elle, rien n'est lu ; l'état annonçant cette époque
     // n'est peut-être pas encore arrivé (choix conservateur : en attente plutôt que terminé, le curseur ne bouge pas).
-    if (head.epoch !== r.epoch) return { records: [], next: r.from, status: 'cloud-pending' };
+    if (head.epoch !== r.epoch) return { records: [], next: r.from, status: 'cloud-pending', wait: 'epoch' };
     if (compareCursor(r.from, head) >= 0) return { records: [], next: r.from, status: 'complete' };
     const epochDir = f.devices.get(r.deviceId)?.epochs.get(r.epoch);
     const records: string[] = [];
@@ -1518,6 +1519,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
     let segment = Math.max(1, r.from.segment);
     let record = r.from.segment === 0 ? 0 : r.from.record;
     let status: ReadPage['status'] = 'complete';
+    let wait: ReadWait | undefined;
     let opened: number | null = null;
     const evictions: [FaultEntry, MemFile][] = [];
     // Y-TECH-02 (§21 point 2) : nombre d'enregistrements annoncé de chaque segment clos (sans entrée : règle d'avant).
@@ -1541,6 +1543,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
         if (fault?.effect === 'error') {
           if (fault.code !== 'cloud-pending') fail(fault.code ?? 'io');
           status = 'cloud-pending';
+          wait = 'cloud';
           break;
         }
         if (fault?.effect === 'evict-after-read') evictions.push([fault, file]);
@@ -1549,6 +1552,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
       // un fichier pas encore arrivé ne se distingue pas d'un trou).
       if (!file || !hydrated(file, r.deviceId, name)) {
         status = 'cloud-pending';
+        wait = file ? 'cloud' : 'absent';
         break;
       }
       checkFileForRead(file, kid, MAX_SEGMENT_BYTES);
@@ -1564,6 +1568,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
           continue;
         }
         status = 'cloud-pending';
+        wait = 'short';
         break;
       }
       const line = file.lines[record];
@@ -1584,7 +1589,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
       record += 1;
     }
     for (const [fault, file] of evictions) f.evictAfterRead(fault, file);
-    return { records, next: { segment, record }, status };
+    return { records, next: { segment, record }, status, ...(wait ? { wait } : {}) };
   };
 
   const readSnapshot = async (r: ReadSnapshotRequest): Promise<ReadPage> => {
