@@ -2,6 +2,15 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.5
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Rien ne change à l'écran.
+
+- **Journaux : le fichier attendu d'iCloud est nommé (SYNC-0315b)** : la ligne `cloud-pending` de Plus › Journaux donne le nom technique du fichier attendu (`<appareil sur 8 caractères>/<époque>/j-NNNNNNNN.spj`), son type (`segment`, `state`, `snapshot`, `epoch`), sa cause (`absent` : annoncé mais absent du dossier ; `cloud` : resté dans iCloud ; `short` : présent mais plus court que ce que l'autre appareil annonce ; `state` : état illisible ; `epoch` : autre époque), l'endroit où la lecture s'arrête (`at`, segment:enregistrements présents) et ce que l'autre appareil annonce (`head`). Jamais une donnée.
+- **Entrées en trop classées (SYNC-0315b)** : `ignored-segment-copy`, `ignored-state-copy`, `ignored-snapshot-copy`, `ignored-icloud-stub` ou `ignored-other`, une fois par session.
+
+À constater : après la mise à jour du PC, Plus › Journaux après quelques minutes ; relève la ligne `cloud-pending` (file, why, at, head) et les lignes `ignored-…`.
+
 ## 0.31.4
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé.
