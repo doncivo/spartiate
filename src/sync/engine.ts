@@ -986,6 +986,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
           if (!Number.isFinite(minListed)) {
             allRead = false;
             pending.add(`${String(target.id).slice(0, 8)}/${readEpoch}`);
+            awaitedWhy.set(`${String(target.id).slice(0, 8)}/${readEpoch}`, 'absent');
             continue;
           }
           // Sixième revue, point 4 : listage fini et aucune condition de trou (les branches de trou ci-dessus sont passées, y compris

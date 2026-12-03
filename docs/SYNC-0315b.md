@@ -40,6 +40,16 @@ Ticket M (150k). Chapitres : PRD § 18 (états dégradés), ADR 0011 (journaux, 
 - Tests : `tests/unit/sync/awaitedFile.test.ts` (3 rouges sur 0.31.4, verts après), `src/domain/sync/pendingFiles.test.ts`,
   `sync_all_cloud.rs` (`sync_0315b_*`).
 
+## Relecture sync-icloud (D-26)
+
+À corriger, deux points mineurs, sans perte ni changement de lecture ou de publication ; traités ainsi :
+- Nombre affiché : quand un segment est `short` et que le suivant est listé dans le nuage, l'écran compte 2 fichiers au lieu de 1 (le
+  marqueur masqué par son enfant devient un fichier nommé). C'est plus exact ; c'est accepté et consigné ici.
+- `advanced` / `lastSyncAt` : une clé de segment posée par le lecteur peut maintenant être élaguée dans le même cycle (reprise lue jusqu'à
+  la tête), là où le marqueur restait jusqu'au cycle suivant. « Dernière synchro » avance donc un cycle plus tôt. C'est accepté et consigné ici.
+- Marqueur d'époque sans listage : cause `absent` (avant : `unknown`).
+- Non testé : le dédoublonnage par catégorie en production (`mod.rs`, compilé hors test-hooks).
+
 ## Reste
 
 Correctif selon la sortie de la commande de diagnostic d'Ali (liste de `devices\012bc529…`) : si une copie de conflit d'un segment porte la
