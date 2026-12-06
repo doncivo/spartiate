@@ -99,12 +99,14 @@ describe('cloud-pending nomme le fichier attendu', () => {
     await pc.cycle();
     await pc.cycle();
     expect(pendingLines(pc), 'même fichier, même cause : une seule ligne').toHaveLength(1);
+    expectReadable(pendingLines(pc).at(0)?.detail);
     propagate(iphone.folder, pc.folder, IPHONE_ID, { placeholder: true });
     pc.folder.setAvailability(IPHONE_ID, 'state.spx', 'local');
     pc.folder.hydrateFails = (_device: string, file: string) => file.endsWith('.spj');
     await pc.cycle();
     expect(pendingLines(pc)).toHaveLength(2);
     expect(pendingLines(pc).at(-1)?.detail).toMatchObject({ files: 1, ...where(epoch, name), why: 'cloud' });
+    expectReadable(pendingLines(pc).at(-1)?.detail);
   });
   it('segment livré plus court que la tête annoncée (version ancienne d’iCloud) : cause « short », arrêt et tête en nombres', async () => {
     const { pc, iphone } = await pairedDevices();
