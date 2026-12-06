@@ -2,6 +2,16 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.31.6
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé.
+
+- **Journaux : ligne `cloud-pending` enfin lisible (SYNC-0316)** : en 0.31.5 elle s'affichait « [masqué] ». Elle donne maintenant `from` (appareil sur 8 caractères), `epoch`, `name` (fichier attendu), `kind`, `why`, `at` et `head` (positions `segment:enregistrement`). Toute autre valeur sous `at` ou `head` reste masquée.
+- **Date de début du cycle (CYCLE-0316)** : « Commencer le cycle » propose « Aujourd'hui » ou « Lundi prochain » ; jamais une date passée. Avant la date, l'écran dit « Le cycle commence le … », aucun jour n'est compté manqué, et « Terminer sans suite » annule le cycle prévu.
+- **Textes d'inactivité (CYCLE-0316)** : la durée de pause dite (« 3 semaines ») est calculée depuis la configuration du moteur, plus écrite en dur.
+
+À constater : après la mise à jour du PC, Plus › Journaux après quelques minutes ; relève la ligne `cloud-pending` (from, epoch, name, why, at, head). Les copies « state 2.spx » à « state 5.spx » du dossier du PC peuvent être déplacées hors du dossier (H-48, docs/SYNC-0316.md).
+
 ## 0.31.5
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Rien ne change à l'écran.
