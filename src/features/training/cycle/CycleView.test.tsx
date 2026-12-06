@@ -320,4 +320,16 @@ describe('section Cycle : date de début (CYCLE-0316, D-1010)', () => {
     r = await later(1);
     expect(await within(r).findByText('Semaine 1 sur 5 · Haut / Bas')).toBeInTheDocument();
   });
+
+  it('cycle prévu lundi prochain : « Terminer sans suite » l’annule avant son début, rien d’effacé', async () => {
+    open();
+    const r = await region();
+    fireEvent.click(within(r).getByRole('radio', { name: 'Haut / Bas' }));
+    fireEvent.click(within(r).getByRole('radio', { name: 'Lundi prochain (16 novembre)' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    await within(r).findByText('Le cycle commence le 16 novembre.');
+    fireEvent.click(within(r).getByRole('button', { name: 'Terminer sans suite' }));
+    expect(await within(r).findByText('Aucun cycle en cours.')).toBeInTheDocument();
+    expect(await cycles()).toMatchObject([{ status: 'completed', outcome: 'stopped' }]);
+  });
 });

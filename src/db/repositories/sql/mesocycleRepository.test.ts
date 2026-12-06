@@ -47,6 +47,13 @@ describe('MesocycleRepository (I3-02)', () => {
     expect((await (await repo()).list()).map((m) => m.id)).toEqual([M2, M1]);
   });
 
+  it('CYCLE-0316 : un cycle qui commence lundi prochain clôt l’actif à la date du jour (`today`), jamais à une date future', async () => {
+    db = await openBaseDb(DEVICE);
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(OTHER_ROUTINE_ID, day(14)), { id: M2, today: day(10) }));
+    expect(await (await repo()).get(M1)).toMatchObject({ status: 'completed', outcome: 'stopped', endedOn: day(10) });
+  });
+
   it('save : pause, reprise avec semaine allégée, deload anticipé, clôture ; valeurs invalides refusées sans rien écrire', async () => {
     db = await openBaseDb(DEVICE);
     await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDate } from '../types';
 import { DEFAULT_GENERATION_CONFIG as CONFIG } from './config';
 import { acceptCycleStart, cycleStartFor, isBeforeCycleStart, nextMonday } from './cycleStart';
-import { createMesocycleSpec, mesocycleState } from './mesocycle';
+import { cycleWeekMarker } from './cycleWeek';
+import { createMesocycleSpec, generationWeekOf, mesocycleState } from './mesocycle';
 import { countsAsMissedDay } from './programPause';
 import { adherence, constancy } from './progressStats';
 
@@ -44,6 +45,15 @@ describe('CYCLE-0316 : date de début du cycle', () => {
     expect(mesocycleState(spec, d('2026-12-07'), CONFIG).phase).toBe('active');
     expect(isBeforeCycleStart(spec.startDate, d('2026-12-07'))).toBe(false);
     expect(countsAsMissedDay(spec.pauses, d('2026-12-07'), spec.startDate)).toBe(true);
+  });
+
+  it('avant la date : ni semaine de génération (« Proposer une séance » suit la routine), ni repère « Semaine N sur M » sur Aujourd’hui', () => {
+    const spec = createMesocycleSpec({ routineId: 'r', startDate: d('2026-12-07'), weeks: 5 }, CONFIG);
+    if (spec === null) throw new Error('spec');
+    const before = mesocycleState(spec, d('2026-12-06'), CONFIG);
+    expect(generationWeekOf(before)).toBeNull();
+    expect(cycleWeekMarker(before)).toBeNull();
+    expect(generationWeekOf(mesocycleState(spec, d('2026-12-07'), CONFIG))).not.toBeNull();
   });
 
   it('progrès : un cycle qui commence lundi prochain n’impose pas son objectif avant (adhérence nulle, objectif par défaut cette semaine)', () => {
