@@ -61,8 +61,11 @@ déjà « Le cycle commence le … » (phase `not-started` existante). Relecture
   serait fausse entre 14 et 20 jours ; consigné en D-1010.
 - **agent du module (training-engine)** : tests rouges (commit « CYCLE-0316 : tests rouges », 9 échecs), puis vert.
 - **qa-test** : nouveaux tests verts ; suites `src/domain/training`, `src/features/training/session`, `src/features/progress`, garde des
-  milliers vertes ; deux tests existants de `CycleView.test.tsx` (« sans cycle … », « commencer … ») échouent EN LOCAL aussi sur
-  origin/main 0.31.5 (premier rendu à froid au-delà de 1 s sur ce PC), inchangés ici ; juge : la CI.
+  milliers vertes (node : 122 fichiers, 1 489 tests). DOM : sous forte charge locale, des tests attendent au-delà de 1 s (premier rendu à
+  froid ; « sans cycle … » et « commencer … » de `CycleView.test.tsx` échouent de même sur origin/main 0.31.5) ; relancés avec
+  `--maxWorkers=2`, les 19 fichiers concernés passent (94 tests). Attentes existantes mises à jour pour le nouveau paramètre `pause` (intention
+  gardée) : `constraints.test.ts`, `prescribe.i408.test.ts`, `fixAssist.test.ts` (toujours aucun `cut`), rendus figés de
+  `progressionText.test.ts` (texte affiché inchangé, « 3 semaines » ; 4 clés de durée ajoutées à `progression-rendus.json`).
 - **code-reviewer** : couches respectées (règle dans `src/domain`, écran dans `src/features`, textes dans `src/i18n`) ; `CycleView` reste à
   la demande (aucun module ajouté au départ) ; types des paramètres contrôlés par `ProgressionParamsCovered` (tsc vert) ; aucune
   couleur, aucun texte en dur.
