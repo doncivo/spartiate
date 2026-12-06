@@ -76,6 +76,8 @@ export const ALLOWED_LOG_KEYS: readonly string[] = [
   'entries', 'acks', 'appended', 'created', 'deleted', 'updated', 'unchanged', 'skipped', 'skipped_old', 'skipped_no_energy', 'skipped_journal', 'skipped_deleted', 'resumed',
   'rejected', 'read', 'kept', 'imported', 'added', 'absent', 'unreadable', 'uncovered', 'unexplained', 'tombstones', 'superseded', 'ignored', 'failed', 'duplicates', 'planned',
   'settings', 'codes', 'step', 'stage', 'attempt', 'attempts', 'status', 'http', 'written', 'removed', 'nights_known', 'days', 'size', 'previous', 'complete', 'id', 'code',
+  // SYNC-0316 : position `segment:enregistrement` de la ligne `cloud-pending` (où la lecture s'arrête, tête annoncée).
+  'at', 'head',
 ];
 export const ALLOWED_LOG_KEY_SUFFIXES: readonly string[] = ['count', 'version', 'known'];
 

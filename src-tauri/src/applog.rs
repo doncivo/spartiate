@@ -433,6 +433,9 @@ pub const ALLOWED_LOG_KEYS: &[&str] = &[
     "complete",
     "id",
     "code",
+    // SYNC-0316 : position `segment:enregistrement` de la ligne `cloud-pending` (où la lecture s'arrête, tête annoncée).
+    "at",
+    "head",
 ];
 pub const ALLOWED_LOG_KEY_SUFFIXES: &[&str] = &["count", "version", "known"];
 

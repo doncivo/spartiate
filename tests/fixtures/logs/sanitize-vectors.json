@@ -499,16 +499,16 @@
       "expected": "{\"files\":2,\"from\":\"8597dd67\",\"epoch\":\"e0002-0b1c2d3e\",\"name\":\"state.spx\",\"kind\":\"state\",\"why\":\"cloud\"}"
     },
     {
-      "input": "{\"at\":\"82.4\"}",
+      "input": "at=12:40 head=12:57 poids=82",
+      "expected": "at=12:40 head=12:57 [masqué]"
+    },
+    {
+      "input": "{\"at_kg\":82}",
       "expected": "[masqué]"
     },
     {
-      "input": "{\"head\":\"7h30\"}",
-      "expected": "[masqué]"
-    },
-    {
-      "input": "at=82,4 kg",
-      "expected": "[masqué] kg"
+      "input": "heart=72 header=7",
+      "expected": "[masqué] [masqué]"
     }
   ],
   "codeVectors": [
