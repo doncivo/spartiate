@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalDate } from '../types';
 import { DEFAULT_GENERATION_CONFIG as CONFIG } from './config';
-import { acceptCycleStart, cycleStartFor, isBeforeCycleStart, nextMonday } from './cycleStart';
+import { acceptCycleStart, cycleStartFor, isBeforeCycleStart, nextMonday, stoppedOnFor } from './cycleStart';
 import { cycleWeekMarker } from './cycleWeek';
 import { createMesocycleSpec, generationWeekOf, mesocycleState } from './mesocycle';
 import { countsAsMissedDay } from './programPause';
@@ -34,6 +34,13 @@ describe('CYCLE-0316 : date de début du cycle', () => {
     expect(acceptCycleStart(d('2026-12-14'), d('2026-12-06'))).toBe('2026-12-14');
     expect(acceptCycleStart('06/12/2026', d('2026-12-06'))).toBeNull();
     expect(acceptCycleStart(null, d('2026-12-06'))).toBeNull();
+  });
+
+  it('cycle actif remplacé : clos au jour du geste si le nouveau commence plus tard, sinon au début du nouveau (jamais une date future)', () => {
+    expect(stoppedOnFor(d('2026-12-14'), d('2026-12-06'))).toBe('2026-12-06');
+    expect(stoppedOnFor(d('2026-12-06'), d('2026-12-06'))).toBe('2026-12-06');
+    expect(stoppedOnFor(d('2026-12-01'), d('2026-12-06'))).toBe('2026-12-01');
+    expect(stoppedOnFor(d('2027-01-04'), d('2026-12-31'))).toBe('2026-12-31');
   });
 
   it('avant la date : « pas commencé », jour jamais manqué ; dès la date : cycle actif, jours comptés', () => {
