@@ -492,6 +492,36 @@ fn is_allowed_key(key: &str) -> bool {
                 .any(|suffix| lower.ends_with(suffix)))
 }
 
+/// SYNC-0316 (revue de la PR #305) : clés de position de la ligne `cloud-pending`, permises seulement si la valeur a la forme stricte
+/// `segment:enregistrement` (chiffres:chiffres, non suivie d'une lettre, d'un chiffre, d'une espace insécable, de `%`, `.`, `,` ou `:`) ;
+/// sinon règles ordinaires (clé non permise). Même règle en TypeScript (`isPositionValue`).
+pub const POSITION_LOG_KEYS: &[&str] = &["at", "head"];
+
+fn is_position_value(chars: &[char], start: usize) -> bool {
+    let digit = |i: usize| chars.get(i).is_some_and(char::is_ascii_digit);
+    let mut i = start;
+    while digit(i) {
+        i += 1;
+    }
+    if i == start || chars.get(i) != Some(&':') || !digit(i + 1) {
+        return false;
+    }
+    i += 1;
+    while digit(i) {
+        i += 1;
+    }
+    !chars
+        .get(i)
+        .is_some_and(|c| c.is_alphanumeric() || is_nbsp(*c) || matches!(c, '%' | '.' | ',' | ':'))
+}
+
+/// Clé permise pour la valeur qui commence en `start` (forme stricte exigée pour `at` et `head`).
+fn is_allowed_key_for(key: &str, chars: &[char], start: usize) -> bool {
+    is_allowed_key(key)
+        && (!POSITION_LOG_KEYS.contains(&key.to_lowercase().as_str())
+            || is_position_value(chars, start))
+}
+
 /// Valeur corporelle probable dans un mot : mêmes règles que `hasBodyNumber` de TypeScript (voir la fixture). Pour chaque nombre (chiffres,
 /// éventuellement suivis de parties `.` ou `,` + chiffres) : version de 3 parties ou plus séparées par des points gardée ; valeur d'une clé
 /// (`"clé":`, `clé=`, `clé:`) gardée si la clé est permise, masquée si c'est un extrait JSON ou un mot corporel ; sinon masquée si décimale,
@@ -546,7 +576,7 @@ fn has_body_number(
                 Some(open) => chars[open + 1..close].iter().collect(),
                 None => String::new(),
             };
-            if is_allowed_key(&key) {
+            if is_allowed_key_for(&key, &chars, start) {
                 continue;
             }
             return true;
@@ -564,7 +594,7 @@ fn has_body_number(
             } else {
                 own.clone()
             };
-            if is_allowed_key(&key) {
+            if is_allowed_key_for(&key, &chars, start) {
                 continue;
             }
             if starts_with_letter(&key) {
@@ -613,13 +643,13 @@ fn has_body_number(
         let starts_word = !keyed && chars[..start].iter().all(|c| !c.is_alphanumeric());
         if starts_word {
             if let Some(key) = json_key_ending(previous) {
-                if is_allowed_key(key) {
+                if is_allowed_key_for(key, &chars, start) {
                     continue;
                 }
                 return true;
             }
             if let Some(key) = sign_key_ending(previous).filter(|k| starts_with_letter(k)) {
-                if is_allowed_key(&key) {
+                if is_allowed_key_for(&key, &chars, start) {
                     continue;
                 }
                 return true;
