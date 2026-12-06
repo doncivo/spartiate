@@ -26,7 +26,7 @@ import { allowedSwitchTarget, clearResetFailure, evaluateReset, noticeToPublish,
 import type { CycleFacts } from './status';
 import { createCycleDeadline, isCycleInterrupted, type DeadlineUnit } from './deadline';
 import { scanWarnings, type SyncStatusWarning } from '../domain/syncBanners';
-import { summarizeAwaited } from '../domain/sync/pendingFiles';
+import { awaitedFileFields, summarizeAwaited } from '../domain/sync/pendingFiles';
 
 /**
  * 0.1.4 (5) : copies de conflit d'iCloud (« state 2.spx »), `*.tmp` et noms étrangers : ignorés à la lecture, jamais supprimés. Signalés dans le
@@ -1386,9 +1386,10 @@ function reportCycle(deps: SyncDeps, seen: CycleSeen, startedAt: number, result:
   const signature = summary ? `${String(summary.files)}|${summary.file}|${summary.why}` : '';
   const before = lastPendingFiles.get(deps.data) ?? { files: 0, signature: '' };
   lastPendingFiles.set(deps.data, { files, signature });
-  // SYNC-0315b : nom technique (appareil sur 8 caractères, époque, nom de fichier strict), type et cause ; jamais de contenu ni de chemin.
+  // SYNC-0315b : fichier attendu, type et cause ; jamais de contenu ni de chemin. SYNC-0316 : en champs courts (appareil sur 8 caractères,
+  // époque abrégée, nom strict) : le nom `a/b/c` était masqué entier par le journal (chemin, jeton de 24 caractères dans l'époque).
   const where = summary ? seen.awaitedAt?.get(summary.file) : undefined;
-  if (summary && signature !== before.signature) deps.logger.log('cloud-pending', { files, file: summary.file, kind: summary.kind, why: summary.why, ...(where ?? {}) });
+  if (summary && signature !== before.signature) deps.logger.log('cloud-pending', { files, ...awaitedFileFields(summary.file), kind: summary.kind, why: summary.why, ...(where ?? {}) });
   else if (files === 0 && before.files > 0) deps.logger.log('cloud-ready', {});
 }
 
