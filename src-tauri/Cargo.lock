@@ -4304,7 +4304,7 @@ dependencies = [
 
 [[package]]
 name = "spartiate"
-version = "0.31.5"
+version = "0.31.6"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
