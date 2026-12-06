@@ -43,7 +43,7 @@ describe('C-085 : tProgression typé', () => {
 describe('C-085 : aucun changement de texte affiché (rendus relevés avant la migration)', () => {
   it('chaque clé du catalogue', () => {
     for (const key of Object.keys(progressionFr) as (keyof typeof progressionFr)[]) {
-      const params = { ...ALL, value: 'V', option: 'O', date: '12 novembre', from: 'F', ramp: 'R', band: 'B', percent: 72, meters: 'M', status: 'S', pause: inactivityPauseText(ALL.pause), n: 1 };
+      const params = { ...ALL, value: 'V', option: 'O', date: '12 novembre', from: 'F', ramp: 'R', band: 'B', percent: 72, meters: 'M', status: 'S', pause: inactivityPauseText(ALL.pause), n: key.endsWith('Many') ? 2 : 1 };
       expect((tProgression as (k: string, p: object) => string)(key, params)).toBe(golden[`key:${key}`]);
     }
   });

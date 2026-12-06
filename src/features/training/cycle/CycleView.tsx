@@ -256,14 +256,16 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     );
 
   const startFresh = () => {
-    // CYCLE-0316 (D-1010) : date relue au geste (jamais une date passée, refusée par le domaine et dite comme une erreur).
-    const startDate = acceptCycleStart(cycleStartFor(startChoice, today()), today());
+    // CYCLE-0316 (D-1010) : date relue au geste, jour lu une seule fois (minuit entre deux lectures) ; jamais une date passée, refusée par
+    // le domaine et dite comme une erreur. Un cycle actif est clos à ce jour, jamais au début futur du nouveau.
+    const gestureDay = today();
+    const startDate = acceptCycleStart(cycleStartFor(startChoice, gestureDay), gestureDay);
     const spec = startDate === null ? null : createMesocycleSpec({ routineId, startDate, weeks: toWeeks(weeks), rampUp: rampUp && (weeks === '4' || weeks === '6') }, CONFIG);
     void write(
       spec === null
         ? null
         : async (repos) => {
-            await (await repos.mesocycles()).start(spec);
+            await (await repos.mesocycles()).start(spec, { today: gestureDay });
             await repos.settings.set('training.cycleWeeks', toWeeks(weeks));
           },
     );
@@ -357,7 +359,17 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         </>
       );
     } else if (state.phase === 'not-started') {
-      body = <p className="ct-cycle__status">{tCycle('notStarted', { date: cycleDate(record.startDate) })}</p>;
+      // CYCLE-0316 : un cycle prévu (lundi prochain) s'annule avant son début par l'arrêt existant (« Terminer sans suite »).
+      body = (
+        <>
+          <p className="ct-cycle__status">{tCycle('notStarted', { date: cycleDate(record.startDate) })}</p>
+          <div className="ct-cycle__actions">
+            <Button variant="secondary" disabled={busy} onClick={() => void write(saving(record, closeMesocycle(record, 'stopped', today())))}>
+              {tCycle('stop')}
+            </Button>
+          </div>
+        </>
+      );
     } else {
       body = (
         <>

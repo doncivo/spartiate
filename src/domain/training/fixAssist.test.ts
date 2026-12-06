@@ -238,6 +238,7 @@ describe('BL-091 : alertes secondaires d’un assisté dont l’assistance est m
     // CYCLE-0316 (B2) : seule la durée de pause tirée de la configuration est passée, jamais un pourcentage.
     expect(constraintAlerts({ ...p, headline: 'position' }).every((a) => !('cut' in a.params))).toBe(true);
     expect(constraintAlerts({ ...p, headline: 'position' })[0]?.params).toEqual({ pause: 21 });
+    expect(constraintAlerts({ ...p, headline: 'position' })[1]?.params).toEqual({});
   });
 
   it('revue : journée rouge acceptée d’un assisté en alerte secondaire, la journée rouge reste dite (assistance maintenue)', () => {

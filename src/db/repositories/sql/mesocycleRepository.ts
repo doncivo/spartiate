@@ -125,14 +125,16 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       check(spec, id);
       if (spec.status !== 'active') throw new RepositoryError('invalid', 'mesocycle', id);
       if ((await read(id)) !== undefined) throw new RepositoryError('conflict', 'mesocycle', id);
-      // Un seul cycle suivi : les autres actifs sont clos, pause en cours terminée au même jour.
+      // Un seul cycle suivi : les autres actifs sont clos, pause en cours terminée au même jour. CYCLE-0316 (D-1010) : à `options.today`
+      // (jour du geste) quand il est donné et précède le début du nouveau cycle (lundi prochain), jamais à une date future.
+      const closedOn = options?.today !== undefined && options.today < spec.startDate ? options.today : spec.startDate;
       for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
         const record = toRecord(other);
-        const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > spec.startDate ? p.from : spec.startDate } : p));
+        const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));
         const stamp = stamper.next();
         await db.execute(
           "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
-          [spec.startDate, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
+          [closedOn, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
         );
       }
       const stamp = stamper.next();

@@ -9,7 +9,7 @@ import type { DeviceId, Hlc, IsoDateTime, LocalDate } from '../../domain/types';
  * - Les valeurs écrites sont validées par le domaine (`validateMesocycleSpec`) : refus `'invalid'`, rien n'est écrit. Une ligne reçue
  *   illisible (pauses non JSON, autre version) est relue telle quelle, avec des pauses vides et `readable: false` : le domaine la déclare
  *   invalide, l'écran le dit (jamais suivie en silence).
- * - `start` clôt les autres cycles actifs (issue `stopped`, fin = début du nouveau) : plusieurs écritures, à appeler dans
+ * - `start` clôt les autres cycles actifs (issue `stopped`, fin = début du nouveau, ou `today` s'il le précède : CYCLE-0316) : plusieurs écritures, à appeler dans
  *   `DataAccess.transaction`.
  */
 
@@ -33,7 +33,7 @@ export interface MesocycleRepository {
   /** Cycles non supprimés, du plus récent au plus ancien. */
   list(): Promise<readonly MesocycleRecord[]>;
   /** Cycle actif ; identifiant (UUID) fabriqué si omis ; les autres actifs sont clos (`stopped`). */
-  start(spec: MesocycleSpec, options?: { readonly id?: string }): Promise<MesocycleRecord>;
+  start(spec: MesocycleSpec, options?: { readonly id?: string; readonly today?: LocalDate }): Promise<MesocycleRecord>;
   /** Nouvelles valeurs d'un cycle (pause, reprise, deload anticipé, clôture). Absent ou supprimé : `'not-found'`. */
   save(id: string, spec: MesocycleSpec): Promise<MesocycleRecord>;
 }

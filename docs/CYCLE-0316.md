@@ -32,13 +32,36 @@ explication), § 17.1 (constance). Demandes d'Ali du 06/12 (B1, B2). Décision :
   `fr.trainingCycle.ts` : `startDateLabel`, `startToday`, `startNextMonday`. Texte `notStarted` réutilisé tel quel.
 - Écran : `CycleView` ajoute le choix « Début du cycle » (Aujourd'hui / Lundi prochain (date)) au premier cycle ; la date est relue au geste
   et validée par le domaine (date passée : écriture refusée et dite). « Changer de programme » depuis le bilan garde aujourd'hui (inchangé).
+  Le refus d'une date passée vit dans `acceptCycleStart`, appelé par « Commencer le cycle » seulement : `createMesocycleSpec` accepte
+  encore toute date lisible (ses autres appelants passent aujourd'hui).
+- Revue (06/12) : le jour du geste est lu une seule fois ; `MesocycleRepository.start(spec, { today })` clôt un cycle actif à ce jour quand
+  le nouveau commence plus tard (avant : `ended_on` = début du nouveau, qui pouvait être futur) ; un cycle « pas commencé » s'annule par
+  l'arrêt existant « Terminer sans suite » (`closeMesocycle(…, 'stopped', aujourd'hui)`).
+
+## Pourquoi « aucun jour manqué avant le début » tient
+
+- `countsAsMissedDay` n'a **aucun appelant de production** : la garantie réelle vient de `progressStats.ts`, où l'objectif du programme ne
+  s'applique qu'à partir de la semaine de `since` = `startDate` (`weeklyTargetFor`, `adherence` saute les semaines antérieures). Le
+  paramètre `startDate` de `countsAsMissedDay` garde la règle du domaine cohérente pour un futur appelant.
+- Rien ne propose ni ne compte une séance du cycle avant son début : `generationWeekOf` rend `null` hors phase `active`, et
+  `GeneratedSession` (« Proposer une séance ») ne passe la semaine du cycle que si la phase est `active` (sinon « Cycle terminé ou pas encore
+  commencé : séance proposée selon la routine ») ; le repère d'Aujourd'hui (`cycleWeekMarker`) rend `null` pour `not-started` ; le bilan
+  hebdomadaire (`weeklyReview.ts`) aussi. Preuve : `cycleStart.test.ts` « avant la date : ni semaine de génération … ».
 
 ## Synchronisation
 
 **La date de début est la colonne `start_date` de la table synchronisée `mesocycle`** (déjà publiée). Aucune migration, aucune colonne
 nouvelle, aucun fichier sous `src/sync/**` ni `src/domain/sync/**` touché, aucun changement de ce qui est publié ni du moment de
 publication : seule la valeur peut désormais être dans le futur (lundi prochain). Un appareil en 0.31.5 qui reçoit un tel cycle l'affiche
-déjà « Le cycle commence le … » (phase `not-started` existante). Relecture sync-icloud demandée dans la PR (table synchronisée).
+déjà « Le cycle commence le … » (phase `not-started` existante).
+
+Cas préexistant consigné : `ACTIVE_ORDER` (`mesocycleRepository.ts`, `start_date DESC`) fait suivre un cycle futur devant un cycle en cours
+si deux cycles actifs viennent de deux appareils hors ligne ; le choix est le même sur les deux appareils (ordre déterministe) et l'écran
+dit « Plusieurs cycles sont actifs ».
+
+**Relecture sync-icloud (passe séparée, 06/12) : APPROUVÉE** — aucun chemin sync touché (D-26 ne l'exigeait pas), `start_date` déjà
+publiée, la 0.31.5 accepte une date future et affiche `notStarted` ; ses demandes (clôture à la date du jour, annulation d'un cycle pas
+commencé, cas `ACTIVE_ORDER` ci-dessus) sont traitées dans cette PR.
 
 ## Critères (Given / When / Then)
 
