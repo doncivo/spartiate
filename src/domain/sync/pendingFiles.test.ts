@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { awaitedKind, pendingFileCount, summarizeAwaited } from './pendingFiles';
+import { awaitedFileFields, awaitedKind, pendingFileCount, summarizeAwaited } from './pendingFiles';
 
 it.each([
   [[], 0],
@@ -32,5 +32,28 @@ describe('summarizeAwaited (SYNC-0315b)', () => {
   ] as const)('%s : %s', (path, kind) => {
     expect(awaitedKind(path)).toBe(kind);
     expect(summarizeAwaited([path], new Map())?.why).toBe('unknown');
+  });
+});
+
+// SYNC-0316 (constat d'Ali du 06/12) : le nom technique `<appareil 8>/<époque>/<fichier>` est masqué entier par le journal (chemin, jeton de
+// 24 caractères dans l'époque) ; il est journalisé en champs courts, aucun ne contient `/` ni une suite de 24 caractères.
+describe('awaitedFileFields : champs courts du fichier attendu', () => {
+  const epoch = 'e0001-8597dd67-3c2b-4a1d-9e8f-0123456789ab';
+  it.each([
+    [`1a2b3c4d/${epoch}/j-00000012.spj`, { from: '1a2b3c4d', epoch: 'e0001-8597dd67', name: 'j-00000012.spj' }],
+    [`1a2b3c4d/${epoch}/s-00000003.sps`, { from: '1a2b3c4d', epoch: 'e0001-8597dd67', name: 's-00000003.sps' }],
+    [`1a2b3c4d/${epoch}/snapshot`, { from: '1a2b3c4d', epoch: 'e0001-8597dd67', name: 'snapshot' }],
+    [`1a2b3c4d/${epoch}`, { from: '1a2b3c4d', epoch: 'e0001-8597dd67' }],
+    ['1a2b3c4d/state.spx', { from: '1a2b3c4d', name: 'state.spx' }],
+    ['1a2b3c4d/state.next.spx', { from: '1a2b3c4d', name: 'state.next.spx' }],
+    ['1a2b3c4d/state 2.spx', { from: '1a2b3c4d', name: 'other' }],
+    [`1a2b3c4d/${epoch}/C:\\x\\secret.txt`, { from: '1a2b3c4d', epoch: 'e0001-8597dd67', name: 'other' }],
+    ['../x/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', { from: 'other', epoch: 'other', name: 'other' }],
+  ] as const)('%s', (path, fields) => {
+    expect(awaitedFileFields(path)).toEqual(fields);
+    for (const value of Object.values(awaitedFileFields(path))) {
+      expect(value).not.toMatch(/[/\\ ]/);
+      expect(value).not.toMatch(/[A-Za-z0-9+/=_.-]{24,}/);
+    }
   });
 });

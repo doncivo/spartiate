@@ -76,6 +76,8 @@ export const ALLOWED_LOG_KEYS: readonly string[] = [
   'entries', 'acks', 'appended', 'created', 'deleted', 'updated', 'unchanged', 'skipped', 'skipped_old', 'skipped_no_energy', 'skipped_journal', 'skipped_deleted', 'resumed',
   'rejected', 'read', 'kept', 'imported', 'added', 'absent', 'unreadable', 'uncovered', 'unexplained', 'tombstones', 'superseded', 'ignored', 'failed', 'duplicates', 'planned',
   'settings', 'codes', 'step', 'stage', 'attempt', 'attempts', 'status', 'http', 'written', 'removed', 'nights_known', 'days', 'size', 'previous', 'complete', 'id', 'code',
+  // SYNC-0316 : position `segment:enregistrement` de la ligne `cloud-pending` (où la lecture s'arrête, tête annoncée).
+  'at', 'head',
 ];
 export const ALLOWED_LOG_KEY_SUFFIXES: readonly string[] = ['count', 'version', 'known'];
 
@@ -114,6 +116,28 @@ function bare(word: string | undefined): string {
   while (start < end && !isWordChar(chars[start])) start += 1;
   while (end > start && !isWordChar(chars[end - 1])) end -= 1;
   return chars.slice(start, end).join('').toLowerCase();
+}
+
+/**
+ * SYNC-0316 (revue de la PR #305) : clés de position de la ligne `cloud-pending`, permises seulement si la valeur a la forme stricte
+ * `segment:enregistrement` (chiffres:chiffres, non suivie d'une lettre, d'un chiffre, d'une espace insécable, de `%`, `.`, `,` ou `:`) ;
+ * sinon règles ordinaires (clé non permise). Même règle en Rust (`applog::is_position_value`).
+ */
+export const POSITION_LOG_KEYS: readonly string[] = ['at', 'head'];
+
+function isPositionValue(chars: readonly string[], start: number): boolean {
+  let i = start;
+  while (isDigit(chars[i])) i += 1;
+  if (i === start || chars[i] !== ':' || !isDigit(chars[i + 1])) return false;
+  i += 1;
+  while (isDigit(chars[i])) i += 1;
+  const after = chars[i];
+  return !(isAlnum(after) || isNbsp(after) || (after !== undefined && '%.,:'.includes(after)));
+}
+
+/** Clé permise pour la valeur qui commence en `start` (forme stricte exigée pour `at` et `head`). */
+function isAllowedKeyFor(key: string, chars: readonly string[], start: number): boolean {
+  return isAllowedKey(key) && (!POSITION_LOG_KEYS.includes(key.toLowerCase()) || isPositionValue(chars, start));
 }
 
 function isAllowedKey(key: string): boolean {
@@ -159,7 +183,7 @@ function hasBodyNumber(word: string, previous: string | undefined, next: string 
       let open = close - 1;
       while (open >= 0 && chars[open] !== '"') open -= 1;
       const key = open >= 0 ? chars.slice(open + 1, close).join('') : '';
-      if (isAllowedKey(key)) continue;
+      if (isAllowedKeyFor(key, chars, start)) continue;
       return true;
     }
     if (before === '=' || before === ':') {
@@ -169,7 +193,7 @@ function hasBodyNumber(word: string, previous: string | undefined, next: string 
       // tête de mot (`hrv =48`) : la clé est le mot précédent.
       const own = chars.slice(k, s0 - 1).join('');
       const key = own === '' && s0 - 1 === 0 ? bare(previous) : own;
-      if (isAllowedKey(key)) continue;
+      if (isAllowedKeyFor(key, chars, start)) continue;
       if (startsWithLetter(key)) return true;
       keyed = own !== '';
     }
@@ -192,12 +216,12 @@ function hasBodyNumber(word: string, previous: string | undefined, next: string 
     if (startsWord) {
       const key = jsonKeyEnding(previous);
       if (key !== null) {
-        if (isAllowedKey(key)) continue;
+        if (isAllowedKeyFor(key, chars, start)) continue;
         return true;
       }
       const signKey = signKeyEnding(previous);
       if (signKey !== null && startsWithLetter(signKey)) {
-        if (isAllowedKey(signKey)) continue;
+        if (isAllowedKeyFor(signKey, chars, start)) continue;
         return true;
       }
       const prev = bare(previous);
