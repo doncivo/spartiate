@@ -1,6 +1,7 @@
 import type { WriteStamper } from '../../../domain/hlc';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { stoppedOnFor } from '../../../domain/training/cycleStart';
 import { validateMesocycleSpec, type MesocycleOutcome, type MesocyclePause, type MesocycleSpec, type MesocycleStatus } from '../../../domain/training/mesocycle';
 import { isId, isLocalDate, type LocalDate } from '../../../domain/types';
 import type { SqlExecutor, SqlRow } from '../../driver';
@@ -120,14 +121,14 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
     },
 
     async start(spec, options) {
-      const id = options?.id ?? ids.next();
+      const id = options.id ?? ids.next();
       if (!isId(id)) throw new RepositoryError('invalid', 'mesocycle', id);
       check(spec, id);
-      if (spec.status !== 'active') throw new RepositoryError('invalid', 'mesocycle', id);
+      if (spec.status !== 'active' || !isLocalDate(options.today)) throw new RepositoryError('invalid', 'mesocycle', id);
       if ((await read(id)) !== undefined) throw new RepositoryError('conflict', 'mesocycle', id);
-      // Un seul cycle suivi : les autres actifs sont clos, pause en cours terminée au même jour. CYCLE-0316 (D-1010) : à `options.today`
-      // (jour du geste) quand il est donné et précède le début du nouveau cycle (lundi prochain), jamais à une date future.
-      const closedOn = options?.today !== undefined && options.today < spec.startDate ? options.today : spec.startDate;
+      // Un seul cycle suivi : les autres actifs sont clos, pause en cours terminée au même jour. CYCLE-0316 (D-1010) : jour de clôture
+      // décidé par le domaine (`stoppedOnFor`), jamais une date future.
+      const closedOn = stoppedOnFor(spec.startDate, options.today);
       for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
         const record = toRecord(other);
         const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));

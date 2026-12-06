@@ -61,7 +61,7 @@ describe('Progrès › Adhérence', () => {
     await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(PROGRAM));
     const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-10-19' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
     for (const at of ['2026-10-19', '2026-10-21', '2026-10-27', '2026-11-02', '2026-11-04', '2026-11-10', '2026-11-11', '2026-11-12']) await sessionAt(`${at}T08:00:00.000Z`);
     db.clock.set(NOW);
     mount();

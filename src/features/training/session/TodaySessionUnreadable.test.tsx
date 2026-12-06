@@ -62,7 +62,7 @@ async function follow(): Promise<void> {
   await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(PROGRAM));
   const spec = createMesocycleSpec({ routineId: PROGRAM.id ?? '', startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
 }
 /** `timed` : l'aperçu a abouti (durée affichée) ; sans aperçu, la ligne dit seulement le nombre d'exercices. */
 const loadCells = async (timed = true): Promise<string[]> => {

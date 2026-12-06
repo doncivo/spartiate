@@ -185,8 +185,9 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       ? null
       : async (repos: DataAccess['repos']) => {
           const repo = await repos.mesocycles();
-          if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, today()));
-          await repo.start(next);
+          const closedDay = today();
+          if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, closedDay));
+          await repo.start(next, { today: closedDay });
           if (outcome === 'change') await repos.settings.set('training.cycleWeeks', next.unlimited ? 'unlimited' : next.weeks);
         };
 

@@ -28,5 +28,11 @@ export function acceptCycleStart(start: unknown, today: LocalDate): LocalDate | 
   return daysBetween(today, start) >= 0 ? start : null;
 }
 
+/**
+ * Jour de clôture (`stopped`) d'un cycle actif remplacé par un cycle qui commence à `start` : le jour du geste `today` si le nouveau
+ * commence plus tard (lundi prochain), sinon son début ; jamais une date future.
+ */
+export const stoppedOnFor = (start: LocalDate, today: LocalDate): LocalDate => (daysBetween(today, start) > 0 ? today : start);
+
 /** Le jour précède-t-il le début du cycle ? */
 export const isBeforeCycleStart = (startDate: LocalDate, date: LocalDate): boolean => daysBetween(startDate, date) < 0;

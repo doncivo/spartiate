@@ -102,7 +102,7 @@ describe('séance proposée (I3-01)', () => {
   it('I3-02 : cycle de cette routine en semaine 1 : une série de moins par exercice, RIR 3, dit ; en pause ou autre routine : routine telle quelle', async () => {
     const spec = createMesocycleSpec({ routineId: ROUTINE.id, startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(90) }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(90), today: spec.startDate }));
     open();
     let region = await proposal();
     let list = within(region).getByRole('list', { name: 'Exercices proposés' });
@@ -162,7 +162,7 @@ describe('séance proposée (I3-01)', () => {
     await db.driver.execute("UPDATE routine_exercise SET sets = 1 WHERE exercise_id = 'triceps-pushdown-cable'", []);
     const spec = createMesocycleSpec({ routineId: ROUTINE.id, startDate: '2026-10-19' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(91) }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(91), today: spec.startDate }));
     open();
     const region = await proposal();
     expect(within(region).getByText('Cycle : semaine de décharge ; 2 séries par exercice, charges à 90 % arrondies vers le bas, 3 à 4 répétitions en réserve.')).toBeInTheDocument();

@@ -57,7 +57,7 @@ async function followProgram(): Promise<void> {
   await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(PROGRAM));
   const spec = createMesocycleSpec({ routineId: PROGRAM.id ?? '', startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
 }
 async function closeOnce(): Promise<void> {
   const repo = await db.data.repos.workouts();
@@ -158,7 +158,7 @@ describe('FIX-0243 (constat 7, D-260) : carte « Séance du jour » relue après
     const before = reads;
     const spec = createMesocycleSpec({ routineId: PROGRAM.id ?? '', startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
     await notify(['meal_entry']);
     expect(screen.queryByRole('region', { name: 'Séance du jour' })).toBeNull();
     await notify(['mesocycle']);

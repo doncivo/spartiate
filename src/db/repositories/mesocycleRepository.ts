@@ -32,8 +32,8 @@ export interface MesocycleRepository {
   get(id: string): Promise<MesocycleRecord | null>;
   /** Cycles non supprimés, du plus récent au plus ancien. */
   list(): Promise<readonly MesocycleRecord[]>;
-  /** Cycle actif ; identifiant (UUID) fabriqué si omis ; les autres actifs sont clos (`stopped`). */
-  start(spec: MesocycleSpec, options?: { readonly id?: string; readonly today?: LocalDate }): Promise<MesocycleRecord>;
+  /** Cycle actif ; identifiant (UUID) fabriqué si omis ; les autres actifs sont clos (`stopped`) au jour `stoppedOnFor(début, today)`. */
+  start(spec: MesocycleSpec, options: { readonly id?: string; readonly today: LocalDate }): Promise<MesocycleRecord>;
   /** Nouvelles valeurs d'un cycle (pause, reprise, deload anticipé, clôture). Absent ou supprimé : `'not-found'`. */
   save(id: string, spec: MesocycleSpec): Promise<MesocycleRecord>;
 }

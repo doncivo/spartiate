@@ -38,7 +38,7 @@ async function follow(): Promise<void> {
   await db.data.transaction(async (r) => (await r.trainingRoutines()).create(ROUTINE));
   const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-11-09' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (r) => (await r.mesocycles()).start(spec));
+  await db.data.transaction(async (r) => (await r.mesocycles()).start(spec, { today: spec.startDate }));
 }
 /** Retour au premier plan après minuit (veille de l'appareil). */
 function wakeAfterMidnight(): void {

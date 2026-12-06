@@ -72,7 +72,7 @@ async function pastSession(): Promise<void> {
 async function startCycle(startDate: string): Promise<void> {
   const spec = createMesocycleSpec({ routineId: CYCLE_ROUTINE.id, startDate: startDate as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(90) }));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(90), today: spec.startDate }));
 }
 /** « Proposer une séance » sur le jour de la routine du cycle, puis « Commencer cette séance ». */
 async function startProposed(): Promise<void> {

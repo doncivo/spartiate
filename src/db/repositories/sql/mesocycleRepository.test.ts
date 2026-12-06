@@ -30,7 +30,7 @@ describe('MesocycleRepository (I3-02)', () => {
   it('start : cycle actif relu tel quel, mis en file en ligne entière ; current et activeCount', async () => {
     db = await openBaseDb(DEVICE);
     expect(await (await repo()).current()).toBeNull();
-    const created = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    const created = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     expect(created).toMatchObject({ id: M1, ...spec(), deletedAt: null, deviceId: DEVICE });
     expect(await (await repo()).current()).toEqual(created);
     expect(await (await repo()).activeCount()).toBe(1);
@@ -39,8 +39,8 @@ describe('MesocycleRepository (I3-02)', () => {
 
   it('un seul cycle actif : en démarrer un autre clôt le premier (« stopped », date du nouveau début) dans la même transaction', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
-    const second = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(OTHER_ROUTINE_ID, day(10)), { id: M2 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
+    const second = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(OTHER_ROUTINE_ID, day(10)), { id: M2, today: spec(OTHER_ROUTINE_ID, day(10)).startDate }));
     expect((await (await repo()).current())?.id).toBe(second.id);
     expect(await (await repo()).get(M1)).toMatchObject({ status: 'completed', outcome: 'stopped', endedOn: day(10) });
     expect(await (await repo()).activeCount()).toBe(1);
@@ -49,14 +49,14 @@ describe('MesocycleRepository (I3-02)', () => {
 
   it('CYCLE-0316 : un cycle qui commence lundi prochain clôt l’actif à la date du jour (`today`), jamais à une date future', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(OTHER_ROUTINE_ID, day(14)), { id: M2, today: day(10) }));
     expect(await (await repo()).get(M1)).toMatchObject({ status: 'completed', outcome: 'stopped', endedOn: day(10) });
   });
 
   it('save : pause, reprise avec semaine allégée, deload anticipé, clôture ; valeurs invalides refusées sans rien écrire', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     const paused = pauseProgram(spec(), day(9));
     if (paused === null) throw new Error('pause');
     await (await repo()).save(M1, paused);
@@ -73,21 +73,21 @@ describe('MesocycleRepository (I3-02)', () => {
     const before = await db.driver.select('SELECT * FROM mesocycle');
     await expect((await repo()).save(M1, { ...early, weeks: 9 })).rejects.toMatchObject({ code: 'invalid' });
     await expect((await repo()).save(M2, early)).rejects.toMatchObject({ code: 'not-found' });
-    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).start({ ...spec(), status: 'completed' }, { id: M2 }))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).start({ ...spec(), status: 'completed' }, { id: M2, today: ({ ...spec(), status: 'completed' }).startDate }))).rejects.toMatchObject({ code: 'invalid' });
     expect(await db.driver.select('SELECT * FROM mesocycle')).toEqual(before);
   });
 
   it('revue : routine suivie non UUID refusée (la synchro la refuserait à la réception : divergence entre appareils)', async () => {
     db = await openBaseDb(DEVICE);
-    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec('haut-bas'), { id: M1 }))).rejects.toMatchObject({ code: 'invalid' });
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec('haut-bas'), { id: M1, today: spec('haut-bas').startDate }))).rejects.toMatchObject({ code: 'invalid' });
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     await expect((await repo()).save(M1, { ...spec(), routineId: 'haut-bas' })).rejects.toMatchObject({ code: 'invalid' });
     expect(await db.driver.select('SELECT routine_id FROM mesocycle')).toEqual([{ routine_id: ROUTINE_ID }]);
   });
 
   it('deux cycles actifs (créés hors ligne sur deux appareils) : le plus récent est suivi, le nombre est dit', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     await db.driver.execute(
       `INSERT INTO mesocycle (id, routine_id, start_date, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, created_at, updated_at, device_id, hlc)
        SELECT ?, ?, ?, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, created_at, updated_at, device_id, hlc FROM mesocycle WHERE id = ?`,
@@ -99,7 +99,7 @@ describe('MesocycleRepository (I3-02)', () => {
 
   it('ligne illisible (pauses non JSON, reçue d’une autre version) : relue, signalée invalide par le domaine, jamais suivie en silence', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     await db.driver.execute("UPDATE mesocycle SET pauses = 'illisible' WHERE id = ?", [M1]);
     const read = await (await repo()).current();
     expect(read?.id).toBe(M1);
@@ -109,7 +109,7 @@ describe('MesocycleRepository (I3-02)', () => {
 
   it('critère 9 : activer le profil Maison ne touche ni au cycle ni à la routine (réglage local, rien mis en file)', async () => {
     db = await openBaseDb(DEVICE);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     const equipment = await db.data.repos.equipmentProfiles();
     const home = await equipment.create({ id: '6d3c2b1a-0000-4000-8000-0000000000e1', name: 'Maison', kind: 'maison', inventory: emptyInventory(), increments: {} });
     await db.driver.execute('DELETE FROM sync_outbox');
@@ -126,7 +126,7 @@ describe('MesocycleRepository : durée du cycle suivant, semaine de reprise, cyc
     db = await openBaseDb(DEVICE);
     const s = createMesocycleSpec({ routineId: ROUTINE_ID, startDate: START, weeks: 4, rampUp: true }, CONFIG);
     if (s === null) throw new Error('spec');
-    const created = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(s, { id: M1 }));
+    const created = await db.data.transaction(async (repos) => (await repos.mesocycles()).start(s, { id: M1, today: s.startDate }));
     expect(created).toMatchObject({ weeks: 4, nextWeeks: null, rampUp: true });
     await db.driver.execute('DELETE FROM sync_outbox');
     const saved = await (await repo()).save(M1, { ...s, nextWeeks: 6 });
@@ -137,9 +137,9 @@ describe('MesocycleRepository : durée du cycle suivant, semaine de reprise, cyc
   it('closedBefore : cycles clos commencés avant la date, hors cycles supprimés et actifs', async () => {
     db = await openBaseDb(DEVICE);
     expect(await (await repo()).closedBefore(day(70))).toBe(0);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
     await (await repo()).save(M1, closeMesocycle(spec(), 'repeat', day(35)));
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(ROUTINE_ID, day(35)), { id: M2 }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(ROUTINE_ID, day(35)), { id: M2, today: spec(ROUTINE_ID, day(35)).startDate }));
     expect(await (await repo()).closedBefore(day(35))).toBe(1);
     expect(await (await repo()).closedBefore(START)).toBe(0);
   });

@@ -37,7 +37,7 @@ describe('export / import du mésocycle (I3-02)', () => {
     const spec = createMesocycleSpec({ routineId: ROUTINE_ID, startDate: START, weeks: 6 }, CONFIG);
     const paused = spec === null ? null : pauseProgram(spec, day(9));
     if (paused === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(paused, { id: M }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(paused, { id: M, today: paused.startDate }));
     const source = await read(db);
     expect(source.training?.mesocycle?.map((r) => [r.id, r.values['weeks'], r.values['pauses']])).toEqual([[M, 6, JSON.stringify(paused.pauses)]]);
     const archive = await buildExportArchive(source, { date: '2026-11-08T10:00:00.000Z', sv: 7 });

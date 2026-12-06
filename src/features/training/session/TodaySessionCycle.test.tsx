@@ -32,7 +32,7 @@ async function follow(startDate: LocalDate, weeks = 4): Promise<void> {
   // Routine absente : le repère ne dépend que du cycle (la carte garde son état « Commencer une séance »).
   const spec = createMesocycleSpec({ routineId: '5e4d3c00-0000-4000-8000-000000000099', startDate, weeks }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
 }
 
 beforeEach(async () => {

@@ -34,8 +34,10 @@ explication), § 17.1 (constance). Demandes d'Ali du 06/12 (B1, B2). Décision :
   et validée par le domaine (date passée : écriture refusée et dite). « Changer de programme » depuis le bilan garde aujourd'hui (inchangé).
   Le refus d'une date passée vit dans `acceptCycleStart`, appelé par « Commencer le cycle » seulement : `createMesocycleSpec` accepte
   encore toute date lisible (ses autres appelants passent aujourd'hui).
-- Revue (06/12) : le jour du geste est lu une seule fois ; `MesocycleRepository.start(spec, { today })` clôt un cycle actif à ce jour quand
-  le nouveau commence plus tard (avant : `ended_on` = début du nouveau, qui pouvait être futur) ; un cycle « pas commencé » s'annule par
+- Revue (06/12) : le jour du geste est lu une seule fois ; `MesocycleRepository.start(spec, { today })` (`today` obligatoire, passé aussi
+  par le bilan) clôt un cycle actif au jour décidé par le domaine, `stoppedOnFor(début, today)` (`cycleStart.ts`) : ce jour quand le
+  nouveau commence plus tard (avant : `ended_on` = début du nouveau, qui pouvait être futur), sinon le début ; appels de test mis à jour par
+  script (`today` = début du cycle, comportement d'avant) ; un cycle « pas commencé » s'annule par
   l'arrêt existant « Terminer sans suite » (`closeMesocycle(…, 'stopped', aujourd'hui)`).
 
 ## Pourquoi « aucun jour manqué avant le début » tient
