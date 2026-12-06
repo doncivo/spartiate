@@ -3,6 +3,7 @@ import { catalogText, type CatalogTranslator } from './catalogText';
 import { progressionFr } from './fr.progression';
 import type { FormattedNumber, ParamNames } from './types';
 import { formatLocaleNumber } from './units';
+import { tPlural } from './plural';
 
 /** Textes de la prescription (I2-01) ; importé seulement par le composant à la demande `ExerciseProgression`. */
 export type ProgressionTextKey = keyof typeof progressionFr;
@@ -159,6 +160,17 @@ export type ProgressionParamsCovered = [
  */
 const render = tProgression as unknown as (key: ProgressionTextKey, params: Readonly<Record<string, string | number>>) => string;
 
+/**
+ * CYCLE-0316 (B2) : durée de pause des textes d'inactivité (paramètre `pause`, en jours, tiré de la configuration par le domaine) ; en
+ * semaines quand elle tombe juste (21 → « 3 semaines »), sinon en jours (17 → « 17 jours »).
+ */
+export const inactivityPauseText = (days: number): string =>
+  days > 0 && days % 7 === 0 ? tPlural(tProgression, days / 7, 'pauseWeeksOne', 'pauseWeeksMany') : tPlural(tProgression, days, 'pauseDaysOne', 'pauseDaysMany');
+
+/** Paramètre `pause` (jours) écrit en durée. */
+const withPause = (params: Record<string, string | number>, source: Readonly<Record<string, number>>): Record<string, string | number> =>
+  typeof source['pause'] === 'number' ? { ...params, pause: inactivityPauseText(source['pause']) } : params;
+
 const numbersOf = (params: object): Readonly<Record<string, number>> => params as Readonly<Record<string, number>>;
 
 /** Phrase de la raison principale ; un écart en kg (`delta`) pour deux haltères prend la variante « par haltère » (D-261). */
@@ -172,7 +184,7 @@ export function explanationText(explanation: Explanation, held: Held): string {
     if (typeof value === 'number') params[name] = progressionNumber(value);
   }
   const pair = held === 2 && typeof source['delta'] === 'number' ? PAIR_TEXT[textKey] : undefined;
-  return render(pair ?? textKey, params);
+  return render(pair ?? textKey, withPause(params, source));
 }
 
 /**
@@ -191,7 +203,7 @@ export function progressionNoteText(note: ExplanationNote, held: Held): string {
 }
 
 /** Alerte d'une contrainte active (I2-02). */
-export const alertText = (alert: ConstraintAlert): string => render(ALERT_TEXT[alert.key], formatCounts(numbersOf(alert.params)));
+export const alertText = (alert: ConstraintAlert): string => render(ALERT_TEXT[alert.key], withPause(formatCounts(numbersOf(alert.params)), numbersOf(alert.params)));
 
 /** Choix facultatif ; `value` est la valeur proposée, déjà écrite par l'écran (vide si le choix n'en porte pas). */
 export const optionText = (option: ExplainedOption, value: string): string => render(OPTION_TEXT[option.key], { ...formatCounts(numbersOf(option.params)), value });

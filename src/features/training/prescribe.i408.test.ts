@@ -50,7 +50,7 @@ describe('I4-08 point 2 : décote d’inactivité arrondie au cran du matériel,
     expect(p.loadKg).toBe(20);
     expect(p.deltaKg).toBe(0);
     expect(p.sets.map((s) => s.reps)).toEqual([11, 10, 10]);
-    expect(explainPrescription(p)).toEqual({ key: 'inactivityHeld', params: { cut: 1 } });
+    expect(explainPrescription(p)).toEqual({ key: 'inactivityHeld', params: { cut: 1, pause: 21 } });
   });
 
   it('haltères, 20 kg, J49 (−5 % = 1 kg ≥ demi-cran) : un cran (18 kg), phrase « −2 kg (−10 %) » calculée sur la charge appliquée', () => {
@@ -58,19 +58,19 @@ describe('I4-08 point 2 : décote d’inactivité arrondie au cran du matériel,
     expect(p.inactivityCut).toBeCloseTo(0.05, 12);
     expect(p.loadKg).toBe(18);
     expect(p.deltaKg).toBe(-2);
-    expect(explainPrescription(p)).toEqual({ key: 'inactivity', params: { delta: 2, cut: 10 } });
+    expect(explainPrescription(p)).toEqual({ key: 'inactivity', params: { delta: 2, cut: 10, pause: 21 } });
   });
 
   it('barre, 60 kg, J21 (−1 % = 0,6 kg < 1,25 kg) : charge maintenue', () => {
     const p = bench(21);
     expect(p.loadKg).toBe(60);
-    expect(explainPrescription(p)).toEqual({ key: 'inactivityHeld', params: { cut: 1 } });
+    expect(explainPrescription(p)).toEqual({ key: 'inactivityHeld', params: { cut: 1, pause: 21 } });
   });
 
   it('barre, 60 kg, J35 (−3 % = 1,8 kg ≥ 1,25 kg) : un cran (57,5 kg), écart réel −2,5 kg (−4,2 %)', () => {
     const p = bench(35);
     expect(p.loadKg).toBe(57.5);
-    expect(explainPrescription(p)).toEqual({ key: 'inactivity', params: { delta: 2.5, cut: 4.2 } });
+    expect(explainPrescription(p)).toEqual({ key: 'inactivity', params: { delta: 2.5, cut: 4.2, pause: 21 } });
   });
 
   it('texte : « charge maintenue » dit en clair ; l’écart réel en kg et en %', () => {

@@ -16,6 +16,7 @@ import {
   type WeekPlan,
 } from '../../../domain/training/mesocycle';
 import { pauseProgram, resumeProgram, resumeProposal } from '../../../domain/training/programPause';
+import { acceptCycleStart, CYCLE_START_CHOICES, cycleStartFor, type CycleStartChoice } from '../../../domain/training/cycleStart';
 import type { Routine } from '../../../domain/training';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
@@ -76,6 +77,8 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const [routineId, setRoutineId] = useState('');
   const [weeks, setWeeks] = useState<WeeksChoice>('5');
   const [rampUp, setRampUp] = useState(false);
+  // CYCLE-0316 (D-1010) : date de début, aujourd'hui par défaut ou lundi prochain en un geste.
+  const [startChoice, setStartChoice] = useState<CycleStartChoice>('today');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   // PROG-05 (D-315) : séances closes depuis le début du cycle en cours, et durée en attente de confirmation (semaine 1).
@@ -226,6 +229,17 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
           options={WEEKS.map((w) => ({ value: w, label: w === 'unlimited' ? tCycle('unlimited') : tCycle('weeksOption', { weeks: w }) }))}
         />
         {weeks === 'unlimited' && <p className="ct-cycle__note">{tCycle('unlimitedHint')}</p>}
+        {mode !== 'change' && (
+          <SegmentedControl<CycleStartChoice>
+            label={tCycle('startDateLabel')}
+            value={startChoice}
+            onChange={setStartChoice}
+            options={CYCLE_START_CHOICES.map((c) => ({
+              value: c,
+              label: c === 'today' ? tCycle('startToday') : tCycle('startNextMonday', { date: cycleDate(cycleStartFor(c, today())) }),
+            }))}
+          />
+        )}
         {mode !== 'change' && (weeks === '4' || weeks === '6') && <Switch checked={rampUp} label={tCycle('rampUpLabel')} onChange={setRampUp} />}
         {mode !== 'change' && (weeks === '4' || weeks === '6') && <p className="ct-cycle__note">{tCycle('rampUpHint')}</p>}
         <div className="ct-cycle__actions">
@@ -242,7 +256,9 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     );
 
   const startFresh = () => {
-    const spec = createMesocycleSpec({ routineId, startDate: today(), weeks: toWeeks(weeks), rampUp: rampUp && (weeks === '4' || weeks === '6') }, CONFIG);
+    // CYCLE-0316 (D-1010) : date relue au geste (jamais une date passée, refusée par le domaine et dite comme une erreur).
+    const startDate = acceptCycleStart(cycleStartFor(startChoice, today()), today());
+    const spec = startDate === null ? null : createMesocycleSpec({ routineId, startDate, weeks: toWeeks(weeks), rampUp: rampUp && (weeks === '4' || weeks === '6') }, CONFIG);
     void write(
       spec === null
         ? null
