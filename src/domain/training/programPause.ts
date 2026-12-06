@@ -59,8 +59,12 @@ export function pausedDaysUntil(pauses: readonly MesocyclePause[], today: LocalD
   return total;
 }
 
-/** Streak (§ 17.1) : un jour sans séance compte comme manqué, sauf en pause. */
-export const countsAsMissedDay = (pauses: readonly MesocyclePause[], date: LocalDate): boolean => !isPausedOn(pauses, date);
+/**
+ * Streak (§ 17.1) : un jour sans séance compte comme manqué, sauf en pause ; CYCLE-0316 (D-1010) : ni avant `startDate` (début du cycle,
+ * qui peut être lundi prochain).
+ */
+export const countsAsMissedDay = (pauses: readonly MesocyclePause[], date: LocalDate, startDate?: LocalDate): boolean =>
+  !(startDate !== undefined && daysBetween(startDate, date) < 0) && !isPausedOn(pauses, date);
 
 /** Aucune notification de séance pendant une pause (§ 12.6) ; un cycle clos n'en appelle aucune non plus. */
 export const sessionNotificationsAllowed = (cycle: MesocycleSpec, date: LocalDate): boolean => cycle.status === 'active' && !isPausedOn(cycle.pauses, date);

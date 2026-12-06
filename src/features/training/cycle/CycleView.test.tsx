@@ -291,3 +291,45 @@ describe('section Cycle : réglages de l’onboarding au premier cycle seulement
     expect(within(r).getByRole('switch', { name: 'Semaine de reprise' })).not.toBeChecked();
   });
 });
+
+describe('section Cycle : date de début (CYCLE-0316, D-1010)', () => {
+  const startDates = () => db.driver.select<{ start_date: string }>('SELECT start_date FROM mesocycle ORDER BY created_at, id');
+
+  it('aujourd’hui par défaut, « lundi prochain » en un geste (date dite dans le choix)', async () => {
+    open();
+    const r = await region();
+    const start = within(r).getByRole('radiogroup', { name: 'Début du cycle' });
+    expect(within(start).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Aujourd’hui', 'Lundi prochain (16 novembre)']);
+    expect(within(start).getByRole('radio', { name: 'Aujourd’hui' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(within(r).getByRole('radio', { name: 'Haut / Bas' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    await within(r).findByText(/^Semaine 1 sur 5/);
+    expect(await startDates()).toEqual([{ start_date: '2026-11-09' }]);
+  });
+
+  it('lundi prochain : « Le cycle commence le 16 novembre. » jusqu’à la date, puis semaine 1', async () => {
+    open();
+    let r = await region();
+    fireEvent.click(within(r).getByRole('radio', { name: 'Haut / Bas' }));
+    fireEvent.click(within(r).getByRole('radio', { name: 'Lundi prochain (16 novembre)' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    expect(await within(r).findByText('Le cycle commence le 16 novembre.')).toBeInTheDocument();
+    expect(await startDates()).toEqual([{ start_date: '2026-11-16' }]);
+    r = await later(6);
+    expect(await within(r).findByText('Le cycle commence le 16 novembre.')).toBeInTheDocument();
+    r = await later(1);
+    expect(await within(r).findByText('Semaine 1 sur 5 · Haut / Bas')).toBeInTheDocument();
+  });
+
+  it('cycle prévu lundi prochain : « Terminer sans suite » l’annule avant son début, rien d’effacé', async () => {
+    open();
+    const r = await region();
+    fireEvent.click(within(r).getByRole('radio', { name: 'Haut / Bas' }));
+    fireEvent.click(within(r).getByRole('radio', { name: 'Lundi prochain (16 novembre)' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    await within(r).findByText('Le cycle commence le 16 novembre.');
+    fireEvent.click(within(r).getByRole('button', { name: 'Terminer sans suite' }));
+    expect(await within(r).findByText('Aucun cycle en cours.')).toBeInTheDocument();
+    expect(await cycles()).toMatchObject([{ status: 'completed', outcome: 'stopped' }]);
+  });
+});

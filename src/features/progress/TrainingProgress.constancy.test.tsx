@@ -73,7 +73,7 @@ describe('Constance', () => {
     await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(PROGRAM));
     const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
     for (const at of ['2026-11-03T08:00:00.000Z', '2026-11-10T08:00:00.000Z', '2026-11-12T08:00:00.000Z', '2026-11-16T08:00:00.000Z']) await sessionAt(at);
     db.clock.set(NOW);
     mount(<TodayStreak />);

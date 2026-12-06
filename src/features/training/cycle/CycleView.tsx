@@ -16,6 +16,7 @@ import {
   type WeekPlan,
 } from '../../../domain/training/mesocycle';
 import { pauseProgram, resumeProgram, resumeProposal } from '../../../domain/training/programPause';
+import { acceptCycleStart, CYCLE_START_CHOICES, cycleStartFor, type CycleStartChoice } from '../../../domain/training/cycleStart';
 import type { Routine } from '../../../domain/training';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
@@ -76,6 +77,8 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const [routineId, setRoutineId] = useState('');
   const [weeks, setWeeks] = useState<WeeksChoice>('5');
   const [rampUp, setRampUp] = useState(false);
+  // CYCLE-0316 (D-1010) : date de début, aujourd'hui par défaut ou lundi prochain en un geste.
+  const [startChoice, setStartChoice] = useState<CycleStartChoice>('today');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   // PROG-05 (D-315) : séances closes depuis le début du cycle en cours, et durée en attente de confirmation (semaine 1).
@@ -182,8 +185,9 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       ? null
       : async (repos: DataAccess['repos']) => {
           const repo = await repos.mesocycles();
-          if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, today()));
-          await repo.start(next);
+          const closedDay = today();
+          if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, closedDay));
+          await repo.start(next, { today: closedDay });
           if (outcome === 'change') await repos.settings.set('training.cycleWeeks', next.unlimited ? 'unlimited' : next.weeks);
         };
 
@@ -226,6 +230,17 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
           options={WEEKS.map((w) => ({ value: w, label: w === 'unlimited' ? tCycle('unlimited') : tCycle('weeksOption', { weeks: w }) }))}
         />
         {weeks === 'unlimited' && <p className="ct-cycle__note">{tCycle('unlimitedHint')}</p>}
+        {mode !== 'change' && (
+          <SegmentedControl<CycleStartChoice>
+            label={tCycle('startDateLabel')}
+            value={startChoice}
+            onChange={setStartChoice}
+            options={CYCLE_START_CHOICES.map((c) => ({
+              value: c,
+              label: c === 'today' ? tCycle('startToday') : tCycle('startNextMonday', { date: cycleDate(cycleStartFor(c, today())) }),
+            }))}
+          />
+        )}
         {mode !== 'change' && (weeks === '4' || weeks === '6') && <Switch checked={rampUp} label={tCycle('rampUpLabel')} onChange={setRampUp} />}
         {mode !== 'change' && (weeks === '4' || weeks === '6') && <p className="ct-cycle__note">{tCycle('rampUpHint')}</p>}
         <div className="ct-cycle__actions">
@@ -242,12 +257,16 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     );
 
   const startFresh = () => {
-    const spec = createMesocycleSpec({ routineId, startDate: today(), weeks: toWeeks(weeks), rampUp: rampUp && (weeks === '4' || weeks === '6') }, CONFIG);
+    // CYCLE-0316 (D-1010) : date relue au geste, jour lu une seule fois (minuit entre deux lectures) ; jamais une date passée, refusée par
+    // le domaine et dite comme une erreur. Un cycle actif est clos à ce jour, jamais au début futur du nouveau.
+    const gestureDay = today();
+    const startDate = acceptCycleStart(cycleStartFor(startChoice, gestureDay), gestureDay);
+    const spec = startDate === null ? null : createMesocycleSpec({ routineId, startDate, weeks: toWeeks(weeks), rampUp: rampUp && (weeks === '4' || weeks === '6') }, CONFIG);
     void write(
       spec === null
         ? null
         : async (repos) => {
-            await (await repos.mesocycles()).start(spec);
+            await (await repos.mesocycles()).start(spec, { today: gestureDay });
             await repos.settings.set('training.cycleWeeks', toWeeks(weeks));
           },
     );
@@ -341,7 +360,17 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         </>
       );
     } else if (state.phase === 'not-started') {
-      body = <p className="ct-cycle__status">{tCycle('notStarted', { date: cycleDate(record.startDate) })}</p>;
+      // CYCLE-0316 : un cycle prévu (lundi prochain) s'annule avant son début par l'arrêt existant (« Terminer sans suite »).
+      body = (
+        <>
+          <p className="ct-cycle__status">{tCycle('notStarted', { date: cycleDate(record.startDate) })}</p>
+          <div className="ct-cycle__actions">
+            <Button variant="secondary" disabled={busy} onClick={() => void write(saving(record, closeMesocycle(record, 'stopped', today())))}>
+              {tCycle('stop')}
+            </Button>
+          </div>
+        </>
+      );
     } else {
       body = (
         <>

@@ -17,6 +17,10 @@ export const trainingCycleFr = {
   unlimited: 'Illimité',
   unlimitedHint: 'Illimité : blocs de 5 semaines qui s’enchaînent, deload en fin de chaque bloc.',
   start: 'Commencer le cycle',
+  /** CYCLE-0316 (D-1010) : date de début, aujourd'hui par défaut ou lundi prochain ; jamais dans le passé. */
+  startDateLabel: 'Début du cycle',
+  startToday: 'Aujourd’hui',
+  startNextMonday: 'Lundi prochain ({date})',
   unknownRoutine: 'routine supprimée',
   weekOf: 'Semaine {week} sur {total} · {routine}',
   weekOfAnticipated: 'Semaine {week} sur {total} · deload anticipé · {routine}',

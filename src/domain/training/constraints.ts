@@ -81,6 +81,12 @@ export function inactivityCut(daysOff: number, config: ProgressionConfig): numbe
 }
 
 /**
+ * CYCLE-0316 (B2) : durée de pause, en jours, à partir de laquelle la décote s'applique (première semaine complète au-delà de
+ * `detrainStartDays`). Les textes d'inactivité la disent (paramètre `pause`), jamais une durée écrite en dur.
+ */
+export const inactivityPauseDays = (config: ProgressionConfig): number => config.detrainStartDays + 7;
+
+/**
  * C-025 : jours civils entre deux instants, dans le fuseau de décalage `utcOffsetMinutes` (0 : UTC), et non des tranches de 24 h (la veille
  * à 20 h puis le lendemain à 18 h : un jour). Instant illisible : NaN (aucune décote).
  */

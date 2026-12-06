@@ -56,7 +56,7 @@ const spec = (): MesocycleSpec => {
   if (s === null) throw new Error('spec');
   return s;
 };
-const startOn = (d: SimDevice) => d.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1 }));
+const startOn = (d: SimDevice) => d.data.transaction(async (repos) => (await repos.mesocycles()).start(spec(), { id: M1, today: spec().startDate }));
 const cycleOf = async (d: SimDevice) => (await d.data.repos.mesocycles()).get(M1);
 
 describe('catalogue de production : mesocycle (I3-02)', () => {

@@ -36,7 +36,7 @@ async function follow(weekdays: (number | null)[]): Promise<void> {
   await db.data.transaction(async (r) => (await r.trainingRoutines()).create(program(weekdays)));
   const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-11-16' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (r) => (await r.mesocycles()).start(spec));
+  await db.data.transaction(async (r) => (await r.mesocycles()).start(spec, { today: spec.startDate }));
 }
 /** Une seule séance close, le lundi, issue du jour « Lundi — Poussée ». */
 async function mondayClosed(): Promise<void> {

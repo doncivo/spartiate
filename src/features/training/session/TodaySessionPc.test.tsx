@@ -55,7 +55,7 @@ async function followAndCloseOnce(): Promise<void> {
   await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(PROGRAM));
   const spec = createMesocycleSpec({ routineId: PROGRAM.id ?? '', startDate: '2026-11-09' as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
   const repo = await db.data.repos.workouts();
   const w = await repo.start({ source: 'routine', routineId: u(20), dayId: u(21) });
   for (const s of w.sets) await repo.validateSet(s.id, { reps: 8, loadKg: DONE[s.exerciseId] ?? 0 });

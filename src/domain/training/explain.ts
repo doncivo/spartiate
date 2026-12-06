@@ -1,5 +1,6 @@
 import type { ProgressionConfig } from './config';
 import type { Prescription, PrescriptionHeadline, ProposalOption, ReasonCode } from './types';
+import { inactivityPauseDays } from './constraints';
 
 /**
  * Explication d'une prescription (PRD § 11.4 ; I2-01 PR 2/2, critères 10 et 11) : UNE phrase, choisie par la raison principale (`headline`)
@@ -11,6 +12,9 @@ import type { Prescription, PrescriptionHeadline, ProposalOption, ReasonCode } f
 type NoParams = Readonly<Record<never, never>>;
 type Delta = Readonly<{ delta: number; sets: number; reps: number }>;
 type Cut = Readonly<{ cut: number }>;
+/** CYCLE-0316 (B2) : durée de pause (jours) à partir de laquelle la décote d'inactivité s'applique, tirée de la configuration active. */
+type Pause = Readonly<{ pause: number }>;
+type CutPause = Readonly<{ cut: number; pause: number }>;
 type SetIndex = Readonly<{ set: number }>;
 
 /**
@@ -30,8 +34,8 @@ export interface ExplanationParams {
   extraRepCapped: SetIndex;
   extraRepMax: SetIndex;
   fatigue: NoParams;
-  inactivity: Readonly<{ delta: number; cut: number }>;
-  inactivityHeld: Cut;
+  inactivity: Readonly<{ delta: number; cut: number; pause: number }>;
+  inactivityHeld: CutPause;
   deload: Readonly<{ sets: number; rir: number }>;
   recoveryLow: Cut;
   recoveryLowSet: Cut;
@@ -43,7 +47,7 @@ export interface ExplanationParams {
   assistDecrease: Delta;
   assistDecreaseUnknownStep: Delta;
   extraRepAssistMin: SetIndex;
-  inactivityAssistHeld: Cut;
+  inactivityAssistHeld: CutPause;
   recoveryLowAssistHeld: NoParams;
   // MOTEUR-0281a : exercices sans charge (poids du corps, chronométrés).
   bodyweightRepLadder: SetIndex;
@@ -53,7 +57,7 @@ export interface ExplanationParams {
   timeLadder: Readonly<{ delta: number; set: number }>;
   holdHardNoLoad: NoParams;
   deloadNoLoad: Readonly<{ sets: number; rir: number }>;
-  inactivityNoLoad: NoParams;
+  inactivityNoLoad: Pause;
   recoveryLowNoLoad: NoParams;
   redDayNoLoad: NoParams;
   decisionNoLoad: NoParams;
@@ -147,13 +151,15 @@ export function explainPrescription(p: Prescription): Explanation {
     case 'fatigue':
       return { key: 'fatigue', params: {} };
     case 'inactivity': {
-      if (sameValues) return { key: 'inactivityNoLoad', params: {} };
-      if (p.reasons.includes('assistance-held')) return { key: 'inactivityAssistHeld', params: { cut: percent(p.inactivityCut ?? 0) } };
+      // CYCLE-0316 (B2) : durée de pause tirée de la configuration active, jamais écrite en dur dans le texte.
+      const pause = inactivityPauseDays(p.activeConfig);
+      if (sameValues) return { key: 'inactivityNoLoad', params: { pause } };
+      if (p.reasons.includes('assistance-held')) return { key: 'inactivityAssistHeld', params: { cut: percent(p.inactivityCut ?? 0), pause } };
       // I4-08 : l'écart dit est celui de la charge appliquée (arrondie au matériel), jamais la décote théorique ; aucun écart : charge maintenue.
       const ref = p.reference?.loadKg ?? 0;
       const delta = -(p.deltaKg ?? 0);
-      if (!(delta > 0) || !(ref > 0)) return { key: 'inactivityHeld', params: { cut: percent(p.inactivityCut ?? 0) } };
-      return { key: 'inactivity', params: { delta: Math.round(delta * 100) / 100, cut: Math.round((delta / ref) * 1000) / 10 } };
+      if (!(delta > 0) || !(ref > 0)) return { key: 'inactivityHeld', params: { cut: percent(p.inactivityCut ?? 0), pause } };
+      return { key: 'inactivity', params: { delta: Math.round(delta * 100) / 100, cut: Math.round((delta / ref) * 1000) / 10, pause } };
     }
     case 'deload':
       if (sameValues && !((p.loadKg ?? 0) < (p.reference?.loadKg ?? 0))) return { key: 'deloadNoLoad', params: { sets: p.sets.length, rir: p.rirTarget ?? 0 } };
@@ -234,8 +240,8 @@ const recoveryCut = (p: Prescription): number => percent(1 - p.activeConfig.lowR
 export interface AlertParams {
   alertFatigue: NoParams;
   alertStall: Readonly<{ sessions: number }>;
-  alertInactivity: Cut;
-  alertInactivityAssistHeld: NoParams;
+  alertInactivity: CutPause;
+  alertInactivityAssistHeld: Pause;
   alertDeload: NoParams;
   alertRecoveryLow: Cut;
   alertRecoveryLowSet: Cut;
@@ -274,11 +280,11 @@ export function constraintAlerts(p: Prescription): ConstraintAlert[] {
     if (a.key === 'alertStall') return { key: a.key, params: { sessions: p.activeConfig.stallSessions } };
     // BL-091 (FIX-ASSIST) : assistance maintenue, aucune « charge réduite de x % » : la contrainte est dite sans pourcentage.
     const held = p.reasons.includes('assistance-held');
-    if (a.key === 'alertInactivity' && held) return { key: 'alertInactivityAssistHeld', params: {} };
+    if (a.key === 'alertInactivity' && held) return { key: 'alertInactivityAssistHeld', params: { pause: inactivityPauseDays(p.activeConfig) } };
     if (a.key === 'alertRecoveryLow' && held && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDayAssistHeld', params: {} };
     if (a.key === 'alertRecoveryLow' && held && p.reasons.includes('recovery-set-removed')) return { key: 'alertRecoveryAssistHeldSet', params: {} };
     if (a.key === 'alertRecoveryLow' && held) return { key: 'alertRecoveryAssistHeld', params: {} };
-    if (a.key === 'alertInactivity') return { key: a.key, params: { cut: percent(p.inactivityCut ?? 0) } };
+    if (a.key === 'alertInactivity') return { key: a.key, params: { cut: percent(p.inactivityCut ?? 0), pause: inactivityPauseDays(p.activeConfig) } };
     if (a.key === 'alertRecoveryLow' && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDay', params: { cut: recoveryCut(p) } };
     if (a.key === 'alertRecoveryLow') return { key: p.reasons.includes('recovery-set-removed') ? 'alertRecoveryLowSet' : a.key, params: { cut: recoveryCut(p) } };
     return a.key === 'alertDeload' ? { key: 'alertDeload', params: {} } : { key: 'alertFatigue', params: {} };

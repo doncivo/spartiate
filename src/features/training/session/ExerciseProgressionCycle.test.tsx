@@ -47,7 +47,7 @@ async function seed(cycleStart: string, decisionKg: number | null = null): Promi
   if (decisionKg !== null) await (await db.data.repos.progression()).recordDecision({ exerciseId: BENCH_ID, workoutId: u(1), prescription: prescribe(input({ history: [session(3, 100, [8, 8, 8])] })), accepted: false, chosenLoadKg: decisionKg, chosenReps: [8, 8, 8] });
   const spec = createMesocycleSpec({ routineId: u(50), startDate: cycleStart as LocalDate, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
   if (spec === null) throw new Error('spec');
-  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(60) }));
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { id: u(60), today: spec.startDate }));
   // I4-08 point 5 : séance démarrée depuis la routine du cycle (le deload n'est jamais pré-activé sur une séance libre ni une autre routine).
   await (await db.data.repos.trainingRoutines()).create({
     id: u(50),

@@ -530,7 +530,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
     await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(routine(dayCount)));
     const spec = createMesocycleSpec({ routineId: u(1), startDate: TODAY, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
     if (spec === null) throw new Error('spec');
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: spec.startDate }));
   };
   const seedTarget = async (restPlan?: { rest: { kcal: number; proteinG: number; fatG: number; carbG: number }; trainingDays: number[] }) =>
     (await db.data.repos.nutritionTargets()).record({
