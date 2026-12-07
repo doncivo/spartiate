@@ -48,7 +48,7 @@ export const createSqlRepositoriesFor = (catalogue: SyncCatalogue, options: Repo
   // I2-01 : moteur de prescription, à la demande. Tables locales en 0.3.0 (aucune capture) : pas de signal de synchro.
   progression: () => import('./progressionRepository').then((m) => m.createProgressionRepository(executor, stamper)),
   // I3-02 : cycles d'entraînement, à la demande ; chaque écriture est publiable et lève le signal de synchro.
-  mesocycles: () => import('./mesocycleRepository').then((m) => signalingWrites(m.createMesocycleRepository(executor, stamper), ['start', 'save'])),
+  mesocycles: () => import('./mesocycleRepository').then((m) => signalingWrites(m.createMesocycleRepository(executor, stamper), ['start', 'keep', 'save'])),
   // I4-02 : fiches, journal et cibles de nutrition, à la demande ; chaque écriture est publiable et lève le signal de synchro.
   foods: () =>
     import('./foodRepository').then((m) =>
