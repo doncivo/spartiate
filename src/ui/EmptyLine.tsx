@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { NONE } from '../i18n/units';
 import './EmptyLine.css';
 
 /** Valeurs qui ne portent aucune information : 0, absence, « — » (tiret long ou court), chaîne vide. */
@@ -13,7 +14,7 @@ export function allEmpty(values: readonly EmptyCandidate[]): boolean {
     if (value === null || value === undefined) return true;
     if (typeof value === 'number') return value === 0 || Number.isNaN(value);
     const text = value.trim();
-    return text === '' || text === '—' || text === '-' || text === '0';
+    return text === '' || text === NONE || text === '-' || text === '0';
   });
 }
 
