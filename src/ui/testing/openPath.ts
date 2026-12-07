@@ -1,3 +1,4 @@
+import { tDisclosure } from '../../i18n/uiDisclosureText';
 import type { screen as testingScreen } from '@testing-library/react';
 import type { UserEvent } from './user';
 
@@ -28,8 +29,8 @@ export async function openPath(user: UserEvent, screen: Queries, steps: readonly
     let control: HTMLElement;
     try {
       if (glyph === '›') control = await screen.findByRole('button', { name: new RegExp(`^${escaped}`) });
-      else if (glyph === 'ⓘ') control = await screen.findByRole('button', { name: `Explication : ${name}` });
-      else if (glyph === '⋯') control = await screen.findByRole('button', { name: `Plus d’actions : ${name}` });
+      else if (glyph === 'ⓘ') control = await screen.findByRole('button', { name: tDisclosure('infoLabel', { subject: name }) });
+      else if (glyph === '⋯') control = await screen.findByRole('button', { name: tDisclosure('moreActionsLabel', { subject: name }) });
       else control = await screen.findByRole('menuitem', { name });
     } catch {
       throw new Error(`openPath : « ${step} » introuvable (nom accessible ${name}).`);

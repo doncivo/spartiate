@@ -16,7 +16,7 @@ export interface OverflowMenuProps {
 /**
  * UI-0320b (BL-191, D-1013) : bouton ⋯ de 44 pt qui ouvre un menu (iPhone et PC, au toucher ou au clic). Réutilise le type d'élément et
  * l'aspect de `ContextMenu`. Clavier : Flèche bas sur le bouton ouvre ; dans le menu flèches, Début, Fin, Entrée, Échap (focus rendu au
- * bouton), Tab ferme. Importé directement (`../../ui/OverflowMenu`), jamais par le barrel.
+ * bouton), Tab ferme et rend le focus au bouton (motif APG : le Tab natif repart de là). Importé directement (`../../ui/OverflowMenu`), jamais par le barrel.
  *
  * @example
  * <OverflowMenu subject={name} items={[{ id: 'edit', label: t('x.edit'), onSelect: edit }]} />
@@ -59,7 +59,7 @@ export function OverflowMenu({ subject, items }: OverflowMenuProps) {
       event.preventDefault();
       entries[event.key === 'Home' ? 0 : entries.length - 1]?.focus();
     } else if (event.key === 'Tab') {
-      close(false);
+      close(true);
     }
   };
 

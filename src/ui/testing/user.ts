@@ -43,12 +43,11 @@ export function createUser(): UserEvent {
       });
     },
     async keyboard(keys) {
-      await act(async () => {
-        for (const match of keys.matchAll(/\{(\w+)\}/g)) press(match[1] ?? '');
-      });
+      // Pas d'act() englobant : chaque fireEvent vide ses mises à jour avant l'action par défaut simulée (Tab), comme un navigateur.
+      for (const match of keys.matchAll(/\{(\w+)\}/g)) press(match[1] ?? '');
     },
     async tab() {
-      await act(async () => press('Tab'));
+      press('Tab');
     },
   };
 }

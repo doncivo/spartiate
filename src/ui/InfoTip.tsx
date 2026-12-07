@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import { tDisclosure } from '../i18n/uiDisclosureText';
 import { Icon } from './Icon';
@@ -28,10 +28,10 @@ export function InfoTip({ subject, text }: InfoTipProps) {
   const root = useRef<HTMLSpanElement>(null);
   const bubbleId = useId();
 
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
-  };
+  }, []);
 
   useEffect(() => {
     if (!open || !pc) return undefined;
@@ -50,7 +50,7 @@ export function InfoTip({ subject, text }: InfoTipProps) {
       document.removeEventListener('pointerdown', away);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, pc]);
+  }, [open, pc, close]);
 
   const label = tDisclosure('infoLabel', { subject });
   return (
