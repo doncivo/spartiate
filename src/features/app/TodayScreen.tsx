@@ -65,6 +65,8 @@ function WeightChart({ weights }: { readonly weights: readonly BodyWeight[] }) {
   );
 }
 
+const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+
 function WeightCard({ weights, nowMs, showActions }: { readonly weights: readonly BodyWeight[]; readonly nowMs: number; readonly showActions: boolean }) {
   const navigate = useNavigationStore((s) => s.navigate);
   const goBody = (): void => navigate({ tab: 'more', screen: 'body' });
@@ -84,7 +86,7 @@ function WeightCard({ weights, nowMs, showActions }: { readonly weights: readonl
                 <span className="ct-today__weight-unit">{tToday('weightUnit')}</span>
               </p>
               <p className="ct-today__muted">
-                {`${last.measuredAt ? formatStamp(last.measuredAt, nowMs) : formatDetailDate(last.date)} · ${tToday(last.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual')}`}
+                {`${tToday('weightLast', { when: last.measuredAt ? formatStamp(last.measuredAt, nowMs) : tToday('weightLastOnDate', { date: lowerFirst(formatDetailDate(last.date)) }) })} · ${tToday(last.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual')}`}
               </p>
             </>
           ) : (

@@ -34,6 +34,8 @@ export const bodyFr = {
   weightTrendCount: '{n} pesées',
   weightUnit: 'kg',
   weightLatestNone: 'Aucune pesée',
+  /** D-1015 : la valeur en grand est la dernière pesée, jamais la tendance. */
+  weightLatestLabel: 'dernière pesée le {date}',
   weightSourceManual: 'saisie',
   weightSourceHealth: 'Apple Santé',
   weightChart: 'Courbe des dernières pesées',

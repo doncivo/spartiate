@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import { planSupplementNotifications } from '../../../domain/supplementNotificationPlan';
@@ -42,7 +42,7 @@ describe('FIX-0242 : compléments', () => {
     for (const day of ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Samedi', 'Dimanche']) fireEvent.click(screen.getByRole('checkbox', { name: day }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     const row = await screen.findByRole('listitem', { name: 'Créatine' });
-    expect(within(row).getByText('1 g · 08:00 · ven.')).toBeInTheDocument();
+    expect(row.textContent).toContain('1 g · 08:00 · ven.');
     const supplements = await (await db.data.repos.supplements()).list();
     expect(supplements[0]).toMatchObject({ unit: 'g', days: 16 });
     // Jeudi 19/11 à 07:00 : sur 3 jours (jeudi, vendredi, samedi), un seul rappel, le vendredi 20/11 à 08:00.

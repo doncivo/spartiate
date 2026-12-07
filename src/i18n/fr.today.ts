@@ -27,6 +27,9 @@ export const todayFr = {
   weightSourceManual: 'saisie',
   weightSourceHealth: 'Apple Santé',
   trendLabel: 'tendance',
+  /** D-1015 : la valeur en grand est la dernière pesée, jamais la tendance. */
+  weightLast: 'dernière pesée {when}',
+  weightLastOnDate: 'le {date}',
   trendLearning: 'en apprentissage',
   trendNotComputed: 'pas encore calculée',
   weightsCount: '{n} pesées sur 14 nécessaires',

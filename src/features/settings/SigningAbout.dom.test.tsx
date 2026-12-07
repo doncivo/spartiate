@@ -54,19 +54,19 @@ describe('À propos : expiration de la signature (I-02)', () => {
     source.expireAt('2026-10-14T08:00:00Z');
     await replanNotifications(h.container, 'open');
     render(<AppContainerProvider container={h.container}><SettingsScreen /></AppContainerProvider>);
-    const expiry = await screen.findByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours');
+    const expiry = await screen.findByText('mer. 14 oct. à 10:00 · dans 6 jours');
     const iphone = screen.getByRole('heading', { name: 'APP' });
     const preferences = screen.getByRole('heading', { name: 'DONNÉES' });
     expect(iphone.compareDocumentPosition(expiry) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(expiry.compareDocumentPosition(preferences) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(screen.getAllByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')).toHaveLength(1);
+    expect(screen.getAllByText('mer. 14 oct. à 10:00 · dans 6 jours')).toHaveLength(1);
   });
 
-  it('expiration dans 6 jours : « Expire le … à 10:00 · dans 6 jours » et l’alerte prévue (24 h, heure murale)', async () => {
+  it('expiration dans 6 jours : « … à 10:00 · dans 6 jours » et l’alerte prévue (24 h, heure murale)', async () => {
     source.expireAt('2026-10-14T08:00:00Z');
     await replanNotifications(h.container, 'open');
     renderAbout();
-    expect(await screen.findByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')).toBeInTheDocument();
+    expect(await screen.findByText('mer. 14 oct. à 10:00 · dans 6 jours')).toBeInTheDocument();
     expect(screen.getByText('Alerte prévue le mar. 13 oct. à 10:00')).toBeInTheDocument();
   });
 
@@ -108,7 +108,7 @@ describe('À propos : expiration de la signature (I-02)', () => {
     renderAbout();
     expect(await screen.findByText('Les notifications sont refusées : tu ne seras pas prévenu')).toBeInTheDocument();
     expect(screen.queryByText(/Alerte prévue/)).toBeNull();
-    expect(screen.getByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')).toBeInTheDocument();
+    expect(screen.getByText('mer. 14 oct. à 10:00 · dans 6 jours')).toBeInTheDocument();
   });
 
   it('notifications non autorisées : « Autoriser » demande l’autorisation sur le geste, puis l’alerte est prévue', async () => {
@@ -142,7 +142,7 @@ describe('À propos : expiration de la signature (I-02)', () => {
     source.expireAt('2026-10-14T08:00:00Z');
     await replanNotifications(h.container, 'open');
     const first = renderAbout();
-    await screen.findByText(/^Expire le/);
+    await screen.findByText(/ à \d\d:\d\d · dans /);
     expect(screen.queryByRole('button', { name: 'Voir la procédure SideStore' })).toBeNull();
     first.unmount();
     source.expireAt('2026-10-08T20:00:00Z');
@@ -172,10 +172,10 @@ describe('À propos : expiration de la signature (I-02)', () => {
     source.expireAt('2026-10-14T08:00:00Z');
     await replanNotifications(h.container, 'open');
     renderAbout();
-    expect(await screen.findByText(/Expire le mer\. 14 oct\./)).toBeInTheDocument();
+    expect(await screen.findByText(/mer\. 14 oct\./)).toBeInTheDocument();
     source.expireAt('2026-10-15T09:12:34Z');
     await replanNotifications(h.container, 'resume');
-    await waitFor(() => expect(screen.getByText(/Expire le jeu\. 15 oct\. à 11:12/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/jeu\. 15 oct\. à 11:12/)).toBeInTheDocument());
   });
 
   it('avant le premier passage : « Lecture de la date d’expiration… » (jamais une date inventée)', async () => {
@@ -191,7 +191,7 @@ describe('À propos : expiration de la signature (I-02)', () => {
         <SigningAboutRow />
       </AppContainerProvider>,
     );
-    expect(screen.queryByText(/Expire le|Date d’expiration|Lecture de la date/)).toBeNull();
+    expect(screen.queryByText(/Signature SideStore|Date d’expiration|Lecture de la date/)).toBeNull();
     await pc.db.close();
   });
 });

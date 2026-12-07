@@ -8,6 +8,7 @@ import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { logFailure } from '../../../platform/desktop/log';
 import { useSyncedData } from '../../sync/remoteChanges';
+import { NowrapValue } from './NowrapValues';
 import { replanSupplementReminders } from './replan';
 import './Supplements.css';
 
@@ -20,6 +21,17 @@ const TROUBLE_KEY = 'notifications.actionTrouble';
 export function intakeLabel(item: DueIntake): string {
   const dose = formatSupplementDose(item.supplement.dose, item.supplement.unit);
   return dose === null ? tSupplements('intakeLabel', { time: item.moment, name: item.supplement.name }) : tSupplements('intakeLabelDose', { time: item.moment, name: item.supplement.name, dose });
+}
+
+/** Nom, puis dose avec son unité d'une seule pièce (FIX-0320b). */
+function IntakeText({ item }: { readonly item: DueIntake }) {
+  const dose = formatSupplementDose(item.supplement.dose, item.supplement.unit);
+  return (
+    <span className="ct-supplements__label">
+      <span>{dose === null ? item.supplement.name : `${item.supplement.name},`}</span>
+      {dose === null ? null : <NowrapValue>{dose}</NowrapValue>}
+    </span>
+  );
 }
 
 export function progressText(items: readonly DueIntake[]): string {
@@ -143,8 +155,8 @@ function SupplementsCard() {
               <span className="ct-supplements__mark" aria-hidden="true">
                 {item.taken ? <Icon icon={Check} size="sm" /> : null}
               </span>
-              <span className="ct-supplements__time">{item.moment}</span>
-              <span>{intakeLabel(item).slice(item.moment.length + 3)}</span>
+              <span className="ct-supplements__time ct-nowrap">{item.moment}</span>
+              <IntakeText item={item} />
             </button>
           </li>
         ))}

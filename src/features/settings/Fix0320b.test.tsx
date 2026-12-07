@@ -94,7 +94,7 @@ describe('FIX-0320b (2) : compléments, chaque valeur est d’une seule pièce',
   it('liste : dose, heure et jours sont des valeurs insécables séparées par « · »', async () => {
     render(
       <AppContainerProvider container={container()}>
-        <SupplementsView />
+        <SupplementsView today={'2026-11-13' as LocalDate} />
       </AppContainerProvider>,
     );
     const item = await screen.findByRole('listitem', { name: 'Créatine' });

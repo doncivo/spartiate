@@ -8,7 +8,7 @@ export const strengthFr = {
   globalLine: 'global · {level} · {counted} sur 8',
   groupOne: '{n} groupe',
   groupMany: '{n} groupes',
-  context: '{kg} kg · {sex} · catégorie : tous poids, ramenés à 80 kg',
+  context: '{kg} kg (tendance) · {sex} · catégorie : tous poids, ramenés à 80 kg',
   sexMale: 'homme',
   sexFemale: 'femme',
   frozen: 'Figé pendant la décharge, depuis le {date}.',

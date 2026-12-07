@@ -61,8 +61,9 @@ describe('Compléments (Complements-apres)', () => {
     expect(screen.getByText('Soir · 20:00')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Marquer Créatine comme pris' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Marquer Oméga-3 comme pris' })).not.toBeChecked();
-    expect(screen.getByText('5 g')).toBeInTheDocument();
-    expect(screen.getByText('2 capsules · prévu à 20:00')).toBeInTheDocument();
+    expect(screen.getAllByText('5 g').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2 capsules').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('prévu à 20:00').length).toBeGreaterThan(0);
   });
 
   it('la coche garde un libellé constant (l’état est porté par aria-checked seul) ; la section est nommée par son titre', async () => {
