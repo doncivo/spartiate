@@ -152,6 +152,103 @@ describe('appareil resté en schéma 6 (ADR 0011 §7.2)', () => {
   });
 });
 
+/**
+ * FIX-0320c (D-1016, relecture sync-icloud) : « garder un cycle » quand deux sont actifs (un commencé sur chaque appareil hors ligne).
+ * Le cycle gardé est réécrit (statut, issue, fin, pauses) à un hlc postérieur aux clôtures : deux choix croisés ne peuvent jamais clore
+ * les deux cycles (dernier choix gagnant, champ par champ, de façon cohérente sur la ligne).
+ */
+describe('FIX-0320c : cycles actifs en double, résolution sur deux appareils', () => {
+  const M2 = '6e4d3c2b-0000-4000-8000-000000000002';
+  const C_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const specFrom = (startDate: string): MesocycleSpec => {
+    const s = createMesocycleSpec({ routineId: ROUTINE_ID, startDate: startDate as MesocycleSpec['startDate'], weeks: 5 }, CONFIG);
+    if (s === null) throw new Error('spec');
+    return s;
+  };
+  const TODAY = day(10);
+  /** M1 commencé sur le PC, M2 sur l'iPhone, hors ligne : deux cycles actifs partout après la synchro. */
+  async function duplicated(): Promise<[SimDevice, SimDevice]> {
+    const [a, b] = await twoDevices();
+    await a.data.transaction(async (repos) => (await repos.mesocycles()).start(specFrom(START), { id: M1, today: START }));
+    await b.data.transaction(async (repos) => (await repos.mesocycles()).start(specFrom(day(3)), { id: M2, today: day(3) }));
+    await roundTrip();
+    for (const d of [a, b]) expect(await (await d.data.repos.mesocycles()).activeCount(), d.name).toBe(2);
+    return [a, b];
+  }
+  const keepOn = (d: SimDevice, id: string, closeIds: readonly string[]) =>
+    d.data.transaction(async (repos) => (await repos.mesocycles()).keep(id, { today: TODAY, closeIds }));
+  const states = async (d: SimDevice) =>
+    (await d.driver.select<{ id: string; status: string; outcome: string | null; ended_on: string | null }>('SELECT id, status, outcome, ended_on FROM mesocycle ORDER BY id')).map((r) => ({ ...r }));
+  const conflicts = async (d: SimDevice) => d.driver.select<{ row_id: string; field: string }>('SELECT row_id, field FROM conflict_log ORDER BY row_id, field');
+
+  it('même choix sur les deux appareils : un seul cycle actif partout, aucun conflit', async () => {
+    const [a, b] = await duplicated();
+    await keepOn(a, M2, [M1]);
+    b.clock.advance(2_000);
+    await keepOn(b, M2, [M1]);
+    await roundTrip();
+    for (const d of [a, b]) {
+      expect(await states(d), d.name).toEqual([
+        { id: M1, status: 'completed', outcome: 'stopped', ended_on: day(3) },
+        { id: M2, status: 'active', outcome: null, ended_on: null },
+      ]);
+      expect(await conflicts(d), d.name).toEqual([]);
+    }
+  });
+
+  it('choix croisés hors ligne (M2 gardé sur le PC, M1 sur l’iPhone, plus tard) : dernier choix gagnant, un seul actif des deux côtés, jamais zéro', async () => {
+    const [a, b] = await duplicated();
+    await keepOn(a, M2, [M1]);
+    b.clock.advance(2_000);
+    await keepOn(b, M1, [M2]);
+    await roundTrip();
+    for (const d of [a, b]) {
+      expect(await states(d), d.name).toEqual([
+        { id: M1, status: 'active', outcome: null, ended_on: null },
+        { id: M2, status: 'completed', outcome: 'stopped', ended_on: START },
+      ]);
+      expect(await (await d.data.repos.mesocycles()).activeCount(), d.name).toBe(1);
+    }
+    expect(await conflicts(a)).toEqual(await conflicts(b));
+  });
+
+  it('choix puis instantané reçu par un appareil associé après coup : un seul cycle actif', async () => {
+    const [a] = await duplicated();
+    await keepOn(a, M2, [M1]);
+    await roundTrip();
+    const c = await createSimDevice(C_ID, { name: 'iPad', schema: 'i0', clock: createManualClock(a.clock.nowMs()) });
+    devices.push(c);
+    await pair(a, c);
+    await c.cycle();
+    const expected = [
+      { id: M1, status: 'completed', outcome: 'stopped', ended_on: day(3) },
+      { id: M2, status: 'active', outcome: null, ended_on: null },
+    ];
+    // Le cycle gardé, réaffirmé par le PC, est dans ce que reçoit le nouvel appareil, même sans le journal de l'iPhone.
+    expect(await states(c)).toEqual(expected);
+    syncFolders(devices);
+    await roundTrip(devices);
+    for (const d of devices) expect(await states(d), d.name).toEqual(expected);
+  });
+
+  it('choix sur le PC pendant une pause du cycle écarté sur l’iPhone : cycle clos partout, conflits identiques des deux côtés', async () => {
+    const [a, b] = await duplicated();
+    await keepOn(a, M2, [M1]);
+    const m1 = await (await b.data.repos.mesocycles()).get(M1);
+    if (!m1) throw new Error('M1');
+    const paused = pauseProgram(m1, day(9));
+    if (!paused) throw new Error('pause');
+    b.clock.advance(2_000);
+    await (await b.data.repos.mesocycles()).save(M1, paused);
+    await roundTrip();
+    for (const d of [a, b]) {
+      expect((await states(d)).find((r) => r.id === M1), d.name).toEqual({ id: M1, status: 'completed', outcome: 'stopped', ended_on: day(3) });
+      expect(await (await d.data.repos.mesocycles()).activeCount(), d.name).toBe(1);
+    }
+    expect(await conflicts(a)).toEqual(await conflicts(b));
+  });
+});
+
 describe('libellés de synchro', () => {
   it('report d’époque : « Cycle d’entraînement »', () => {
     expect(carryKindText('mesocycle')).toBe('Cycle d’entraînement');

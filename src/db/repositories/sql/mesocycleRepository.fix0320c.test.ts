@@ -47,18 +47,42 @@ async function twoActive(secondStart = day(3)): Promise<void> {
 }
 
 describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
-  it('garder le plus récent : l’autre est clos (stopped) à la date de début du cycle gardé, capturé pour la synchro ; le gardé ne change pas', async () => {
+  it('garder le plus récent : l’autre est clos (stopped) à la date de début du cycle gardé ; le gardé garde ses valeurs, réaffirmées pour la synchro', async () => {
     await twoActive();
     const keptBefore = await (await repo()).get(M2);
-    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20) }));
-    expect(result).toEqual({ kept: keptBefore, closedIds: [M1], closedOn: day(3) });
+    if (!keptBefore) throw new Error('M2');
+    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1] }));
+    expect(result.closedIds).toEqual([M1]);
+    expect(result.closedOn).toBe(day(3));
+    const { updatedAt: _u, hlc: _h, ...values } = keptBefore;
+    expect(result.kept).toMatchObject(values);
     expect(await (await repo()).get(M1)).toMatchObject({ status: 'completed', outcome: 'stopped', endedOn: day(3), deviceId: DEVICE });
-    expect(await (await repo()).get(M2)).toEqual(keptBefore);
+    const kept = await (await repo()).get(M2);
+    expect(kept).toMatchObject(values);
+    const closed = await (await repo()).get(M1);
+    // Relecture sync-icloud : le cycle gardé est réécrit APRÈS les clôtures (hlc postérieur) : deux choix croisés ne closent jamais les deux.
+    expect(kept && closed && kept.hlc > closed.hlc).toBe(true);
     expect(await (await repo()).activeCount()).toBe(1);
     expect((await (await repo()).current())?.id).toBe(M2);
-    // Champs de clôture du cycle écarté seulement (HLC par champ) ; rien pour le cycle gardé.
-    expect((await outbox()).every((r) => r.row_id === M1)).toBe(true);
-    expect((await outbox()).map((r) => r.field)).toEqual(expect.arrayContaining(['ended_on', 'outcome', 'status']));
+    expect((await outbox()).filter((r) => r.row_id === M1).map((r) => r.field)).toEqual(expect.arrayContaining(['ended_on', 'outcome', 'status']));
+    expect((await outbox()).filter((r) => r.row_id === M2).map((r) => r.field)).toEqual(['ended_on', 'outcome', 'pauses', 'status']);
+    // Valeurs du gardé inchangées dans la base, horloges de champ à son hlc.
+    const clocks = await db.driver.select<{ field: string; hlc: string }>("SELECT field, hlc FROM sync_field_clock WHERE table_name = 'mesocycle' AND row_id = ? AND field IN ('status', 'outcome', 'ended_on', 'pauses') ORDER BY field", [M2]);
+    expect(clocks.map((c) => c.hlc)).toEqual(Array(4).fill(kept?.hlc));
+  });
+
+  it('revue : l’ensemble des cycles annoncés à clore a changé (troisième cycle reçu entre l’affichage et la confirmation) : `conflict`, rien n’est écrit', async () => {
+    await twoActive();
+    await receivedActive(M3, day(10));
+    await published();
+    const before = await db.driver.select('SELECT * FROM mesocycle');
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1] }))).rejects.toMatchObject({ code: 'conflict' });
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1, M3, M2] }))).rejects.toMatchObject({ code: 'conflict' });
+    expect(await db.driver.select('SELECT * FROM mesocycle')).toEqual(before);
+    expect(await outbox()).toEqual([]);
+    // Ordre indifférent : même ensemble.
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1, M3] }));
+    expect(await (await repo()).activeCount()).toBe(1);
   });
 
   it('garder l’autre : le plus récent est clos au début du cycle gardé, pause en cours terminée au même jour', async () => {
@@ -66,14 +90,14 @@ describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
     const paused = pauseProgram(spec(OTHER_ROUTINE_ID, day(3)), day(5));
     if (paused === null) throw new Error('pause');
     await (await repo()).save(M2, paused);
-    await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M1, { today: day(20) }));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M1, { today: day(20), closeIds: [M2] }));
     expect(await (await repo()).get(M2)).toMatchObject({ status: 'completed', outcome: 'stopped', endedOn: START, pauses: [{ from: day(5), to: day(5), lightWeek: false }] });
     expect((await (await repo()).current())?.id).toBe(M1);
   });
 
   it('D-1010 : cycle gardé qui commence dans le futur : l’autre est clos au jour `today`, jamais à une date future', async () => {
     await twoActive(day(28));
-    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20) }));
+    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1] }));
     expect(result.closedOn).toBe(day(20));
     expect(await (await repo()).get(M1)).toMatchObject({ status: 'completed', endedOn: day(20) });
   });
@@ -81,7 +105,7 @@ describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
   it('trois cycles actifs : un seul gardé, les deux autres clos à la même date', async () => {
     await twoActive();
     await receivedActive(M3, day(10));
-    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20) }));
+    const result = await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M3, M1] }));
     expect(result.closedIds).toEqual([M3, M1]);
     expect((await (await repo()).list()).map((m) => [m.id, m.status, m.endedOn])).toEqual([
       [M3, 'completed', day(3)],
@@ -93,14 +117,14 @@ describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
   it('refus sans rien écrire : cycle gardé introuvable, déjà clos (clôture arrivée entre-temps) ou jour illisible', async () => {
     await twoActive();
     const before = await db.driver.select('SELECT * FROM mesocycle');
-    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M3, { today: day(20) }))).rejects.toMatchObject({ code: 'not-found' });
-    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: '20/11/2026' as never }))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M3, { today: day(20), closeIds: [M1, M2] }))).rejects.toMatchObject({ code: 'not-found' });
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: '20/11/2026' as never, closeIds: [M1] }))).rejects.toMatchObject({ code: 'invalid' });
     expect(await db.driver.select('SELECT * FROM mesocycle')).toEqual(before);
     expect(await outbox()).toEqual([]);
     await db.driver.execute("UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ? WHERE id = ?", [day(3), M2]);
     await published();
     const closed = await db.driver.select('SELECT * FROM mesocycle');
-    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20) }))).rejects.toMatchObject({ code: 'conflict' });
+    await expect(db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1] }))).rejects.toMatchObject({ code: 'conflict' });
     expect(await db.driver.select('SELECT * FROM mesocycle')).toEqual(closed);
     expect(await outbox()).toEqual([]);
   });
