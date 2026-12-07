@@ -1,4 +1,4 @@
-import type { WriteStamp, WriteStamper } from '../../../domain/hlc';
+import type { WriteStamper } from '../../../domain/hlc';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
 import { stoppedOnFor } from '../../../domain/training/cycleStart';
@@ -99,21 +99,26 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
     if (!isId(spec.routineId) || !validateMesocycleSpec(spec, DEFAULT_GENERATION_CONFIG)) throw new RepositoryError('invalid', 'mesocycle', id);
   };
 
+  /** Pauses d'un cycle clos au jour `closedOn` : pause en cours terminée ce jour-là ; ligne illisible : texte gardé tel quel. */
+  const closedPauses = (row: MesocycleRow, closedOn: LocalDate): string => {
+    const record = toRecord(row);
+    if (!record.readable) return row.pauses;
+    return JSON.stringify(record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p)));
+  };
+
   /**
-   * Clôture `stopped` au jour `closedOn` de chaque cycle actif sauf `exceptId`, pause en cours terminée au même jour (ligne illisible :
-   * pauses gardées telles quelles). Chemin unique de `start` et de `keep` ; rend les identifiants clos, dans l'ordre de récence.
-   * `shared` (FIX-0320c, `keep`) : un seul tampon pour toutes les lignes ; absent (`start`) : un tampon par ligne, comme avant.
+   * Clôture `stopped` au jour `closedOn` de chaque cycle actif sauf `exceptId` (`start`) : un tampon par ligne, chacun suivi aussitôt de
+   * son écriture (Y-04, seconde revue, point 2). Rend les identifiants clos, dans l'ordre de récence.
    */
-  const closeActive = async (exceptId: string | null, closedOn: LocalDate, shared?: WriteStamp): Promise<string[]> => {
+  const closeActive = async (exceptId: string | null, closedOn: LocalDate): Promise<string[]> => {
     const closed: string[] = [];
     for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
       if (other.id === exceptId) continue;
-      const record = toRecord(other);
-      const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));
-      const stamp = shared ?? stamper.next();
+      const pauses = closedPauses(other, closedOn);
+      const stamp = stamper.next();
       await db.execute(
         "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
-        [closedOn, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
+        [closedOn, pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
       );
       closed.push(other.id);
     }
@@ -136,17 +141,25 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       [closedOn, `${row.pauses} `, transient.at, transient.deviceId, transient.hlc, row.id],
     );
   };
-  const settle = async (row: MesocycleRow, stamp: WriteStamp): Promise<void> => {
-    await db.execute('UPDATE mesocycle SET status = ?, outcome = ?, ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
-      row.status,
-      row.outcome,
-      row.ended_on,
-      row.pauses,
-      stamp.at,
-      stamp.deviceId,
-      stamp.hlc,
-      row.id,
-    ]);
+  /**
+   * Écritures finales de `keep` en UNE requête, au tampon pris juste avant (Y-04, seconde revue, point 2 : la première attente après
+   * `stamper.next()` est l'écriture ; une coupure de publication ne peut tomber entre les deux). Lignes et pauses lues et calculées avant le
+   * tampon. Cycles écartés : `completed`, `stopped`, `ended_on = closedOn`, pauses closes ; cycle gardé : ses valeurs exactes (`pauses`
+   * octet pour octet). Une seule instruction : atomique, toutes les lignes au même hlc, déclencheurs de capture ligne par ligne inchangés.
+   */
+  const settleAll = async (kept: MesocycleRow, closing: readonly { readonly id: string; readonly pauses: string }[], closedOn: LocalDate): Promise<void> => {
+    const ids = [kept.id, ...closing.map((c) => c.id)];
+    const pauseCases = closing.map(() => 'WHEN ? THEN ?').join(' ');
+    const sql = `UPDATE mesocycle SET
+        status = CASE WHEN id = ? THEN ? ELSE 'completed' END,
+        outcome = CASE WHEN id = ? THEN ? ELSE 'stopped' END,
+        ended_on = CASE WHEN id = ? THEN ? ELSE ? END,
+        pauses = CASE id WHEN ? THEN ? ${pauseCases} END,
+        updated_at = ?, device_id = ?, hlc = ?
+      WHERE id IN (${ids.map(() => '?').join(', ')})`;
+    const head = [kept.id, kept.status, kept.id, kept.outcome, kept.id, kept.ended_on, closedOn, kept.id, kept.pauses, ...closing.flatMap((c) => [c.id, c.pauses])];
+    const stamp = stamper.next();
+    await db.execute(sql, [...head, stamp.at, stamp.deviceId, stamp.hlc, ...ids]);
   };
 
   return {
@@ -196,17 +209,18 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       if (row.status !== 'active') throw new RepositoryError('conflict', 'mesocycle', id);
       // Revue : les cycles clos sont exactement ceux annoncés à la confirmation ; un cycle reçu entre-temps n'est jamais clos sans être dit.
       const announced = new Set(options.closeIds);
-      const others = (await db.select<{ id: string }>(`SELECT id FROM mesocycle ${ACTIVE_ORDER}`)).map((r) => r.id).filter((other) => other !== id);
-      if (announced.size !== options.closeIds.length || others.length !== announced.size || others.some((other) => !announced.has(other))) {
+      const others = (await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)).filter((other) => other.id !== id);
+      if (announced.size !== options.closeIds.length || others.length !== announced.size || others.some((other) => !announced.has(other.id))) {
         throw new RepositoryError('conflict', 'mesocycle', id);
       }
       // FIX-0320c (D-1016, D-1010) : clôture au début du cycle gardé, ou au jour même s'il commence plus tard.
       const closedOn = stoppedOnFor(row.start_date as LocalDate, options.today);
+      // Pauses de clôture calculées avant tout tampon ; puis valeur transitoire du gardé (son tampon, son écriture) ; puis tampon commun
+      // aussitôt suivi de l'unique écriture finale (relecture sync-icloud : même hlc partout ; Y-04 : rien entre tampon et écriture).
+      const closing = others.map((other) => ({ id: other.id, pauses: closedPauses(other, closedOn) }));
       await unsettle(row, closedOn);
-      const final = stamper.next();
-      const closedIds = await closeActive(id, closedOn, final);
-      await settle(row, final);
-      return { kept: await reload(id), closedIds, closedOn };
+      await settleAll(row, closing, closedOn);
+      return { kept: await reload(id), closedIds: closing.map((c) => c.id), closedOn };
     },
 
     async closedBefore(startDate) {
