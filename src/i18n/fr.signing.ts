@@ -10,9 +10,9 @@ export const signingFr = {
   durationHours: '{n} h',
   durationMinutes: '{n} min',
   about: {
-    /** Titre « Signature SideStore », valeur « jeu. 15 oct. à 09:12 · dans 6 jours » (D-1017). */
+    /** Titre « Signature SideStore », valeur « Expire le jeu. 15 oct. à 09:12 · dans 6 jours » (D-1017, lecture prudente). */
     title: 'Signature SideStore',
-    expires: '{date} à {time} · {remaining}',
+    expires: 'Expire le {date} à {time} · {remaining}',
     expired: 'Signature expirée depuis le {date} à {time}',
     remainingDays: 'dans {n} jours',
     remainingHours: 'dans {n} h',
