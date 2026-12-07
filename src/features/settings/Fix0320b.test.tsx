@@ -123,7 +123,29 @@ describe('FIX-0320b (3) : Plus, signature SideStore', () => {
     const line = row.closest('[data-kind="signing"]') as HTMLElement;
     expect(within(line).getByText('Signature SideStore')).toBeInTheDocument();
     expect(row.textContent).toBe('Expire le mer. 14 oct. à 10:00 · dans 6 jours');
+    expect(row).toHaveClass('ct-settings__hint');
+    expect(row).not.toHaveClass('ct-settings__hint--warning');
     await waitFor(() => expect(row).toBeInTheDocument());
+    cleanup();
+    vi.unstubAllGlobals();
+    await h.db.close();
+  });
+
+  it('expirée : la valeur porte ct-settings__hint et ct-settings__hint--warning', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const source = createFakeSigningSource();
+    const h = await setupSigning({ parts: { signing: { source, alert: createFakeSigningAlert() } } });
+    source.expireAt('2026-10-08T07:00:00Z');
+    await replanSigning(h.container, 'open');
+    render(
+      <AppContainerProvider container={h.container}>
+        <SigningAboutRow />
+      </AppContainerProvider>,
+    );
+    const row = await screen.findByText(/Signature expirée depuis le/);
+    expect(row).toHaveClass('ct-settings__hint');
+    expect(row).toHaveClass('ct-settings__hint--warning');
+    expect(within(row.closest('[data-kind="signing"]') as HTMLElement).getByText('Signature SideStore')).toBeInTheDocument();
     cleanup();
     vi.unstubAllGlobals();
     await h.db.close();
