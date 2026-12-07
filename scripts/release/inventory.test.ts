@@ -12,6 +12,8 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: '
 const read = (f: string): string => readFileSync(resolve(root, f), 'utf8');
 
 const SCREENS = ['aujourdhui', 'progres', 'nutrition', 'entrainement', 'plus'] as const;
+/** Nombre de lignes de chaque inventaire au 07/12 (UI-0320) : jamais abaissé. */
+const FLOORS: Readonly<Record<(typeof SCREENS)[number], number>> = { aujourdhui: 208, progres: 363, nutrition: 536, entrainement: 543, plus: 719 };
 const TYPES = new Set(['onglet', 'ecran', 'bloc', 'titre', 'donnee', 'action', 'etat', 'explication', 'navigation', 'reglage']);
 const PLATFORMS = new Set(['les-deux', 'iphone', 'pc']);
 
@@ -41,23 +43,36 @@ const load = (screen: string): Inventory => JSON.parse(read(inventoryPath(screen
 
 /** Code hors tests où une clé doit rester citée, et catalogues où elle doit exister. */
 const CODE = tracked.filter((f) => /^src\/.+\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) && !/^src\/i18n\/fr(\.[^/]+)?\.ts$/.test(f));
-const CATALOGS = tracked.filter((f) => /^src\/i18n\/fr(\.[^/]+)?\.ts$/.test(f));
-const codeText = CODE.map(read).join('\n');
-const catalogText = CATALOGS.map(read).join('\n');
-const quoted = (key: string): RegExp => new RegExp(`['"\`]${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`);
-/** Une clé existe si son dernier segment est une propriété d'un catalogue (clé plate `'a.b':` ou imbriquée `b:`). */
-function inCatalog(key: string): boolean {
-  const last = key.split('.').at(-1) ?? key;
-  const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(['"]${esc(key)}['"]\\s*:)|(^|[\\s{,])(['"]?)${esc(last)}\\3\\s*:`, 'm').test(catalogText);
+/** Catalogues : tous les modules de textes de src/i18n (fr.ts, fr.*.ts et les catalogues à la demande comme plusText.ts). */
+const CATALOGS = tracked.filter((f) => /^src\/i18n\/[^/]+\.ts$/.test(f) && !/\.test\.ts$/.test(f));
+/** Formes de clé des inventaires : « clé », « catalogue.clé » (catalogue = fichier fr.<catalogue>.ts) ou « traducteur:clé ». */
+function keyCandidates(cle: string): string[] {
+  const bare = cle.includes(':') ? cle.slice(cle.indexOf(':') + 1) : cle;
+  const parts = bare.split('.');
+  return parts.length > 1 ? [bare, parts.slice(1).join('.')] : [bare];
 }
+/** Un élément à plusieurs états peut citer plusieurs clés (« a.x / y + z ») : les suivantes héritent du préfixe de la première. */
+function splitKeys(cle: string): string[] {
+  const tokens = cle.split(/\s*[/+,]\s*/).map((s) => s.trim()).filter((s) => /^[\w:.*-]+$/.test(s) && !s.includes('*'));
+  const first = tokens[0] ?? '';
+  const prefix = first.includes(':') ? first.slice(0, first.lastIndexOf('.') + 1 || first.indexOf(':') + 1) : first.slice(0, first.lastIndexOf('.') + 1);
+  return tokens.map((t, i) => (i === 0 || t.includes('.') || t.includes(':') ? t : prefix + t));
+}
+/** Littéraux cités par le code hors tests (`'clé'`, `"clé"`, `` `clé` ``), relevés une fois. */
+const CITED = new Set([...CODE.map(read).join('\n').matchAll(/['"`]([\w.:-]+)['"`]/g)].map((m) => m[1] as string));
+/** Noms de propriétés des catalogues (clé plate `'a.b':` ou imbriquée `b:`), relevés une fois. */
+const CATALOG_KEYS = new Set([...CATALOGS.map(read).join('\n').matchAll(/(?:^|[\s{,])(['"]?)([\w.-]+)\1\s*:/gm)].map((m) => m[2] as string));
+const cited = (key: string): boolean => CITED.has(key);
+/** Une clé existe si elle, ou son dernier segment, est une propriété d'un catalogue. */
+const inCatalog = (key: string): boolean => CATALOG_KEYS.has(key) || CATALOG_KEYS.has(key.split('.').at(-1) ?? key);
 
 describe('inventaires de la refonte (D-1012)', () => {
   it.each(SCREENS)('%s : inventaire présent, bien formé, sans doublon', (screen) => {
     expect(tracked).toContain(inventoryPath(screen));
     const inv = load(screen);
     expect(inv.ecran).toBe(screen);
-    expect(inv.elements.length).toBeGreaterThan(10);
+    // Plancher : une ligne ne se retire jamais du fichier ; un retrait se marque par `retire_par` (D-), la ligne reste.
+    expect(inv.elements.length).toBeGreaterThanOrEqual(FLOORS[screen]);
     const problems: string[] = [];
     const seen = new Set<string>();
     for (const e of inv.elements) {
@@ -80,8 +95,11 @@ describe('inventaires de la refonte (D-1012)', () => {
     const missing: string[] = [];
     for (const e of load(screen).elements) {
       if (!e.cle || e.retire_par) continue;
-      if (!inCatalog(e.cle)) missing.push(`${e.id} : clé absente des catalogues ${e.cle}`);
-      else if (!e.cle_dynamique && !quoted(e.cle).test(codeText)) missing.push(`${e.id} : clé plus citée par le code ${e.cle}`);
+      for (const cle of splitKeys(e.cle)) {
+        const keys = keyCandidates(cle);
+        if (!keys.some(inCatalog)) missing.push(`${e.id} : clé absente des catalogues ${cle}`);
+        else if (!e.cle_dynamique && !keys.some(cited)) missing.push(`${e.id} : clé plus citée par le code ${cle}`);
+      }
     }
     expect(missing).toEqual([]);
   });

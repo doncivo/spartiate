@@ -568,3 +568,19 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 | BL-203 | lot 6 (D-1022) | Plus : carte État de l'app, 6 lignes avec résumé, zone Avancé, Face ID et SideStore masqués sur PC | à faire (0.32.4, réglages, L) |
 | BL-204 | lot 6 (D-1020) | Matériel dans Plus : familles repliées avec compteur, libellés corrigés, étiquette sur chaque disque | à faire (0.32.4, entraînement, M) |
 | BL-205 | livrables du 07/12 | Captures de CI des nouveaux écrans (iPhone et PC) et liste des constats d'Ali sur ses appareils | à faire (0.32.0, release, S) ; puis chaque version jusqu’à 0.32.4 |
+| BL-213 | inventaire de Progrès (UI-0320, D-1030) | Progrès › Récup › Tendances : un échec de lecture fait disparaître la carte sans message ; état d'échec d'une ligne | à faire (0.32.2, progrès, S) |
+| BL-214 | inventaires d'Entraînement et de Nutrition (UI-0320) | Consignes PC affichées sur iPhone : « Alt + flèche » (SessionStrip.tsx, trainingSession.stripHint) et « ↑ ↓ … Échap » (FoodSearchPanel.tsx) ; à rendre sur PC seulement (D-1013) | à faire (0.32.3, entraînement, S) |
+
+## 9. Fonctions nouvelles après la refonte (lot 0.33, demande d'Ali du 07/12)
+
+Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la publication de 0.32.4.
+
+| ID | Origine | Description (une ligne) | Statut |
+|---|---|---|---|
+| BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | à faire (0.33.0, entraînement, M) |
+| BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil Q-60, raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
+| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.1, nutrition et synchro, L) |
+| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.1, entraînement, L) |
+| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.2, progrès, L) |
+| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.2, architecture, S) |
+| BL-212 | écarté (D-1029) | Widgets et app Apple Watch : réévaluation le 04/01/2027 avec D-412 | reporté : réévaluation le lundi 4 janvier 2027 (D-1029) |

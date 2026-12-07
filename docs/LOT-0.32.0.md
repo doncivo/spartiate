@@ -1,8 +1,8 @@
 # Lot 0.32 — refonte des écrans PC et iPhone (prompt d'Ali du 07/12/2026, recopié)
 
-Recopie fidèle, à une exception près : les valeurs réelles d'Ali (poids, date et durée de la séance restée ouverte, charges de la
+Recopie fidèle, à une exception près : les valeurs du prompt d'origine (poids, date et durée de la séance restée ouverte, charges de la
 maquette) sont remplacées par « … » ou par un exemple synthétique, le dépôt étant public (D-318, `scripts/release/privacy.test.ts`).
-Décisions du lot : D-1011 à D-1022 (docs/decisions.md) ; registre : BL-190 à BL-205 (docs/backlog.md, section 8).
+Décisions du lot : D-1011 à D-1022 et D-1030 (docs/decisions.md) ; registre : BL-190 à BL-205, BL-213, BL-214 (docs/backlog.md, section 8).
 
 ## Prompt
 
