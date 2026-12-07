@@ -6,17 +6,30 @@ Le lot continue sans la réponse : le comportement actuel reste en place tant qu
 forme « Q-n : option ». Une question tranchée devient une D- dans docs/decisions.md et sort de ce fichier.
 
 
-Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989 ; Q-57 à Q-59 tranchées le 30/11 : D-1002 à D-1004. Aucune question ouverte. La revue par thème des choix prudents (D-490, BL-149) est
+Q-1 à Q-10 tranchées par Ali le 24/11 : D-496 à D-505 ; Q-32 à Q-39 tranchées le 26/11 : D-647 à D-654 ; Q-11 à Q-31 et Q-40 tranchées le 26/11 : D-657 à D-678 (docs/decisions.md ; D-655 et D-656 sont prises par TECH-0298). Q-42 tranchée le 26/11 : D-744 ; Q-43 à Q-49 (plan docs/plan-fait-en-partie.md) tranchées le 28/11 : D-808 à D-815 ; Q-41 tranchée le 26/11 : D-745 (PROG-0301b) ; Q-50 à Q-52 tranchées le 29/11 : D-913 à D-915 ; Q-53 à Q-56 tranchées le 29/11 : D-986 à D-989 ; Q-57 à Q-59 tranchées le 30/11 : D-1002 à D-1004. Questions ouvertes : Q-60 et Q-61 (lots 0.32 et 0.33, 07/12). La revue par thème des choix prudents (D-490, BL-149) est
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
+## Questions ouvertes du 07/12 (lots 0.32 et 0.33)
+
+**Q-60 — Seuil de « Alléger la séance » (D-1027, BL-207).** La carte Séance du jour propose d’alléger la séance quand la Recovery du jour est au plus :
+- A : 33, le seuil actuel de la journée rouge (`lowRecovery`) : une seule règle, peu de propositions. **Recommandé.**
+- B : 40 : propositions un peu plus fréquentes, la journée rouge reste à 33.
+- C : 50 : proposition dès une récupération moyenne ; risque de propositions fréquentes.
+Conséquence : sans réponse, le seuil reste 33.
+
+**Q-61 — Onglet ouvert par défaut dans Progrès (D-1020, BL-199).** Aujourd’hui Progrès s’ouvre sur Récup, qui devient le 4e onglet :
+- A : Séances, le premier onglet de la nouvelle barre. **Recommandé** (ordre choisi par Ali).
+- B : Récup, comme aujourd’hui.
+Conséquence : sans réponse, Progrès s’ouvre sur Récup (comportement actuel).
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-550 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+552 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -449,11 +462,12 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (79 : 39 à trancher, 40 à confirmer seulement)
+### écrans (81 : 40 à trancher, 41 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
 | 11 | D-645 | CLEAN-0297 (C-085) : 22 traducteurs de plus typés comme catalogText, par leur corps d'origine. | A garder · B réviser ; effet : moteur, synchro, données, chiffre, écran |
+| 8 | D-1030 | Places des 185 éléments sans place évidente dans la spec du 07/12 (inventaires UI-0320, champ decision). | A garder · B réviser ; effet : moteur, synchro, écran |
 | 6 | D-223 | I6-06 : écrans du cardio (sans maquette : motifs de Progrès › Corps, AGENTS.md). | A garder · B réviser ; effet : schéma, données |
 | 5 | D-144 | FIX-0173 : petites suites. | A garder · B réviser ; effet : synchro, écran |
 | 5 | D-390 | PROGRES-a (0.28.1) : volume affiché sans plage cible (§ 17.1 « vs plage »). | A garder · B réviser (déjà marquée « à trancher ») ; effet : écran |
@@ -537,6 +551,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-801 | GEST-0303 (D-653, BL-169). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1019 | Maquettes validées par Ali. | à confirmer seulement (aucun effet visible repéré) |
 
 ### CI et outillage (103 : 48 à trancher, 55 à confirmer seulement)
 
