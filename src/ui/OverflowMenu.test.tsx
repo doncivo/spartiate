@@ -79,11 +79,19 @@ describe('OverflowMenu', () => {
 });
 
 describe('OverflowMenu : Tab', () => {
-  it('Tab ferme le menu et rend le focus au bouton (jamais perdu sur body)', async () => {
-    const { user, button } = setup();
-    await user.click(button);
+  it('Tab ferme le menu, rend le focus au bouton puis avance à l’élément suivant (jamais perdu sur body)', async () => {
+    const user = createUser();
+    render(
+      <>
+        <OverflowMenu subject="Squat" items={[{ id: 'edit', label: 'Modifier', onSelect: () => undefined }]} />
+        <button type="button">{'Suivant'}</button>
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Plus d’actions : Squat' }));
     await user.keyboard('{Tab}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(button).toHaveFocus();
+    // Navigateur réel : close(true) rend le focus au bouton ⋯ avant l'action par défaut de Tab, qui avance à « Suivant ».
+    // Mutant close(false) : le focus tombe sur body, Tab va au premier focusable (le bouton ⋯) et ce test échoue.
+    expect(screen.getByRole('button', { name: 'Suivant' })).toHaveFocus();
   });
 });
