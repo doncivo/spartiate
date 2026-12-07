@@ -69,7 +69,7 @@
       "bloc": "Aujourd’hui",
       "type": "titre",
       "description": "Titre h1 de l’écran « Aujourd’hui »",
-      "cle": "today.title",
+      "cle": "fr.today#title",
       "selecteur": {
         "role": "heading",
         "nom": "Aujourd’hui"
@@ -77,7 +77,8 @@
       "condition": "toujours (chargement compris)",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:175",
-      "cible": "Aujourd’hui › En-tête › titre"
+      "cible": "Aujourd’hui › En-tête › titre",
+      "cle_origine": "today.title"
     },
     {
       "id": "aujourdhui.entete.date",
@@ -96,12 +97,13 @@
       "bloc": "Aujourd’hui",
       "type": "donnee",
       "description": "Date du jour dans la barre du haut PC (formatDetailDate), seulement sur l’onglet Aujourd’hui",
-      "cle": "nav.tabs.today",
+      "cle": "fr#nav.tabs.today",
       "selecteur": null,
       "condition": "onglet Aujourd’hui actif",
       "plateforme": "pc",
       "fichier": "src/App.tsx:92",
-      "cible": "Coquille PC › Barre du haut › date"
+      "cible": "Coquille PC › Barre du haut › date",
+      "cle_origine": "nav.tabs.today"
     },
     {
       "id": "aujourdhui.entete.chargement",
@@ -120,21 +122,22 @@
       "bloc": "Aujourd’hui",
       "type": "etat",
       "description": "Échec de lecture de l’écran : « Lecture impossible : réessaie. »",
-      "cle": "today.loadFailed",
+      "cle": "fr.today#loadFailed",
       "selecteur": {
         "texte": "Lecture impossible : réessaie."
       },
       "condition": "lecture du profil ou des pesées en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:186",
-      "cible": "Aujourd’hui › état d’échec (une ligne)"
+      "cible": "Aujourd’hui › état d’échec (une ligne)",
+      "cle_origine": "today.loadFailed"
     },
     {
       "id": "aujourdhui.entete.reessayer",
       "bloc": "Aujourd’hui",
       "type": "action",
       "description": "Bouton « Réessayer » qui relance la lecture de l’écran",
-      "cle": "files.retry",
+      "cle": "fr#files.retry",
       "selecteur": {
         "role": "button",
         "nom": "Réessayer"
@@ -142,40 +145,43 @@
       "condition": "échec de lecture",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:187",
-      "cible": "Aujourd’hui › état d’échec › Réessayer"
+      "cible": "Aujourd’hui › état d’échec › Réessayer",
+      "cle_origine": "files.retry"
     },
     {
       "id": "aujourdhui.raccourci.ctrl1",
       "bloc": "Aujourd’hui",
       "type": "navigation",
       "description": "Raccourci Ctrl+1 « Aller à la section Aujourd’hui » (affiché « Ctrl 1 » dans la barre latérale PC), ignoré si une fenêtre modale est ouverte",
-      "cle": "shortcuts.tabToday",
+      "cle": "fr#shortcuts.tabToday",
       "selecteur": null,
       "condition": "toujours (clavier)",
       "plateforme": "pc",
       "fichier": "src/App.tsx:82",
-      "cible": "Coquille › raccourci Ctrl+1"
+      "cible": "Coquille › raccourci Ctrl+1",
+      "cle_origine": "shortcuts.tabToday"
     },
     {
       "id": "aujourdhui.carte.echec-chargement",
       "bloc": "Aujourd’hui",
       "type": "etat",
       "description": "Bloc à la demande illisible : « Impossible d’afficher cet écran. » (chaque carte : Séance, Nutrition, Récupération, Compléments, Constance, Suivis, colonne PC)",
-      "cle": "app.screenError",
+      "cle": "fr#app.screenError",
       "selecteur": {
         "texte": "Impossible d’afficher cet écran."
       },
       "condition": "import dynamique d’une carte en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/app/lazyScreens.tsx:47",
-      "cible": "Aujourd’hui › chaque carte › état d’échec"
+      "cible": "Aujourd’hui › chaque carte › état d’échec",
+      "cle_origine": "app.screenError"
     },
     {
       "id": "aujourdhui.carte.echec-reessayer",
       "bloc": "Aujourd’hui",
       "type": "action",
       "description": "Bouton « Réessayer » (1er échec) puis « Recharger » (relance la page) de la frontière d’erreur",
-      "cle": "app.screenRetry",
+      "cle": "fr#app.screenRetry",
       "selecteur": {
         "role": "button",
         "nom": "Réessayer"
@@ -183,7 +189,8 @@
       "condition": "carte à la demande en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/app/lazyScreens.tsx:52",
-      "cible": "Aujourd’hui › chaque carte › état d’échec › Réessayer"
+      "cible": "Aujourd’hui › chaque carte › état d’échec › Réessayer",
+      "cle_origine": "app.screenRetry"
     },
     {
       "id": "aujourdhui.bandeau.region",
@@ -202,31 +209,33 @@
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "Expiration de la signature iPhone proche ou passée (texte composé avec la durée), bouton « Voir »",
-      "cle": "status.signingSoon",
+      "cle": "fr#status.signingSoon",
       "selecteur": null,
       "condition": "signature bientôt expirée ou expirée",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:33",
-      "cible": "Aujourd’hui › Bandeau (haut) › alerte signature"
+      "cible": "Aujourd’hui › Bandeau (haut) › alerte signature",
+      "cle_origine": "status.signingSoon"
     },
     {
       "id": "aujourdhui.bandeau.synchro-probleme",
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "Problème de synchro (texte de la ligne de Réglages, « (+N) » s’il y en a d’autres), bouton « Voir »",
-      "cle": "status.syncTroubleMore",
+      "cle": "fr#status.syncTroubleMore",
       "selecteur": null,
       "condition": "problème de synchro",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:42",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard/problème"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard/problème",
+      "cle_origine": "status.syncTroubleMore"
     },
     {
       "id": "aujourdhui.bandeau.synchro-voir",
       "bloc": "Bandeau d’état",
       "type": "action",
       "description": "Bouton « Voir » (nom accessible « Voir le problème de synchronisation ») vers Réglages › Synchronisation",
-      "cle": "status.syncTroubleView",
+      "cle": "fr#status.syncTroubleView",
       "selecteur": {
         "role": "button",
         "nom": "Voir le problème de synchronisation"
@@ -234,68 +243,73 @@
       "condition": "bandeau signature ou synchro avec action",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:46",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › Voir"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › Voir",
+      "cle_origine": "status.syncTroubleView"
     },
     {
       "id": "aujourdhui.bandeau.maj-requise",
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "Mise à jour requise (autre appareil plus récent) ou échec de réintégration, texte seul",
-      "cle": "sync.version.banner",
+      "cle": "fr#sync.version.banner",
       "selecteur": null,
       "condition": "version de schéma plus récente vue",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:51",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard",
+      "cle_origine": "sync.version.banner"
     },
     {
       "id": "aujourdhui.bandeau.attente-icloud",
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "« En attente d’iCloud » ou sa cause connue",
-      "cle": "status.waitingIcloud",
+      "cle": "fr#status.waitingIcloud",
       "selecteur": {
         "texte": "En attente d’iCloud"
       },
       "condition": "fichiers iCloud attendus",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:54",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard",
+      "cle_origine": "status.waitingIcloud"
     },
     {
       "id": "aujourdhui.bandeau.synchro-en-cours",
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "« Synchro en cours » (visible, jamais annoncé)",
-      "cle": "status.syncing",
+      "cle": "fr#status.syncing",
       "selecteur": {
         "texte": "Synchro en cours"
       },
       "condition": "cycle de synchro en cours",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:56",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro",
+      "cle_origine": "status.syncing"
     },
     {
       "id": "aujourdhui.bandeau.hors-ligne",
       "bloc": "Bandeau d’état",
       "type": "etat",
       "description": "« Hors ligne »",
-      "cle": "status.offline",
+      "cle": "fr#status.offline",
       "selecteur": {
         "texte": "Hors ligne"
       },
       "condition": "réseau absent",
       "plateforme": "les-deux",
       "fichier": "src/features/app/AppStatusBanner.tsx:58",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro › retard",
+      "cle_origine": "status.offline"
     },
     {
       "id": "aujourdhui.bandeau.mise-a-jour-pc",
       "bloc": "Mise à jour de Spartiate",
       "type": "etat",
       "description": "Bandeau de mise à jour (« Nouvelle version {version} disponible », Voir les notes, Installer et redémarrer, Plus tard, progression, échecs)",
-      "cle": "updater.available",
+      "cle": "fr#updater.available",
       "selecteur": {
         "role": "region",
         "nom": "Mise à jour de Spartiate"
@@ -303,14 +317,15 @@
       "condition": "mise à jour proposée par l’updater",
       "plateforme": "pc",
       "fichier": "src/features/updater/UpdateBanner.tsx:45",
-      "cible": "Coquille PC › Bandeau de mise à jour (commun à tous les écrans)"
+      "cible": "Coquille PC › Bandeau de mise à jour (commun à tous les écrans)",
+      "cle_origine": "updater.available"
     },
     {
       "id": "aujourdhui.coquille.carte-appareil",
       "bloc": "État de cet appareil",
       "type": "donnee",
       "description": "Carte du bas de la barre latérale PC : « PC · Bureau » et état réel de la synchro (forme courte), ou « Synchro iCloud : indisponible dans ce build »",
-      "cle": "nav.deviceCard.device",
+      "cle": "fr#nav.deviceCard.device",
       "selecteur": {
         "role": "group",
         "nom": "État de cet appareil"
@@ -318,33 +333,36 @@
       "condition": "toujours",
       "plateforme": "pc",
       "fichier": "src/features/app/ShellChrome.tsx:22",
-      "cible": "Coquille PC › Barre latérale › carte appareil"
+      "cible": "Coquille PC › Barre latérale › carte appareil",
+      "cle_origine": "nav.deviceCard.device"
     },
     {
       "id": "aujourdhui.synchro.ligne",
       "bloc": "Synchro",
       "type": "donnee",
       "description": "Ligne de pied d’écran : état court de la synchro (« À jour · {age} », « Synchro incomplète depuis plus de 24 h », « iCloud arrêté », « Synchronisé · {age} · lecture partielle »…)",
-      "cle": "sync.status.upToDate",
+      "cle": "fr#sync.status.upToDate",
       "selecteur": null,
       "condition": "synchro configurée",
       "plateforme": "iphone",
       "fichier": "src/features/app/TodayScreen.tsx:290",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro (« À jour » ou retard)"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro (« À jour » ou retard)",
+      "cle_origine": "sync.status.upToDate"
     },
     {
       "id": "aujourdhui.synchro.non-configuree",
       "bloc": "Synchro",
       "type": "etat",
       "description": "« Synchro non configurée » en pied d’écran",
-      "cle": "today.syncNotConfigured",
+      "cle": "fr.today#syncNotConfigured",
       "selecteur": {
         "texte": "Synchro non configurée"
       },
       "condition": "synchro absente ou non configurée",
       "plateforme": "iphone",
       "fichier": "src/features/app/TodayScreen.tsx:290",
-      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro (état non configuré)"
+      "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro (état non configuré)",
+      "cle_origine": "today.syncNotConfigured"
     },
     {
       "id": "aujourdhui.bienvenue.carte",
@@ -369,7 +387,7 @@
       "bloc": "Bienvenue",
       "type": "titre",
       "description": "Surtitre bronze « Bienvenue »",
-      "cle": "today.welcomeEyebrow",
+      "cle": "fr.today#welcomeEyebrow",
       "selecteur": {
         "texte": "Bienvenue"
       },
@@ -379,14 +397,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.welcomeEyebrow"
     },
     {
       "id": "aujourdhui.bienvenue.titre",
       "bloc": "Bienvenue",
       "type": "titre",
       "description": "« Trois réglages, puis on s’entraîne. »",
-      "cle": "today.welcomeTitle",
+      "cle": "fr.today#welcomeTitle",
       "selecteur": {
         "texte": "Trois réglages, puis on s’entraîne."
       },
@@ -396,14 +415,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.welcomeTitle"
     },
     {
       "id": "aujourdhui.bienvenue.texte",
       "bloc": "Bienvenue",
       "type": "explication",
       "description": "Paragraphe : le profil calibre charges et dépense ; rien n’est obligatoire",
-      "cle": "today.welcomeText",
+      "cle": "fr.today#welcomeText",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
@@ -411,14 +431,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage › ⓘ",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.welcomeText"
     },
     {
       "id": "aujourdhui.reglages.liste",
       "bloc": "Trois réglages",
       "type": "bloc",
       "description": "Liste numérotée de trois étapes (aria-label « Trois réglages »), chacune bouton avec chevron",
-      "cle": "today.stepsLabel",
+      "cle": "fr.today#stepsLabel",
       "selecteur": {
         "role": "region",
         "nom": "Trois réglages"
@@ -429,14 +450,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepsLabel"
     },
     {
       "id": "aujourdhui.reglages.fait",
       "bloc": "Trois réglages",
       "type": "etat",
       "description": "Marque coche (libellé « fait ») ou numéro de l’étape",
-      "cle": "today.stepDone",
+      "cle": "fr.today#stepDone",
       "selecteur": null,
       "condition": "étape faite",
       "plateforme": "iphone",
@@ -444,14 +466,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepDone"
     },
     {
       "id": "aujourdhui.reglages.profil",
       "bloc": "Trois réglages",
       "type": "navigation",
       "description": "Étape « Profil » vers Plus › Corps",
-      "cle": "today.stepProfile",
+      "cle": "fr.today#stepProfile",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
@@ -459,14 +482,15 @@
       "cible": "Plus › Profil (et bandeau premier usage)",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepProfile"
     },
     {
       "id": "aujourdhui.reglages.profil-aide",
       "bloc": "Trois réglages",
       "type": "explication",
       "description": "« Taille, année de naissance, objectif »",
-      "cle": "today.stepProfileHint",
+      "cle": "fr.today#stepProfileHint",
       "selecteur": {
         "texte": "Taille, année de naissance, objectif"
       },
@@ -476,14 +500,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage › ⓘ",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepProfileHint"
     },
     {
       "id": "aujourdhui.reglages.pesee",
       "bloc": "Trois réglages",
       "type": "navigation",
       "description": "Étape « Première pesée » vers Plus › Corps",
-      "cle": "today.stepWeight",
+      "cle": "fr.today#stepWeight",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
@@ -491,14 +516,15 @@
       "cible": "Aujourd’hui › Poids › + Pesée (état vide)",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepWeight"
     },
     {
       "id": "aujourdhui.reglages.pesee-aide",
       "bloc": "Trois réglages",
       "type": "explication",
       "description": "« Le matin, à jeun, même balance »",
-      "cle": "today.stepWeightHint",
+      "cle": "fr.today#stepWeightHint",
       "selecteur": {
         "texte": "Le matin, à jeun, même balance"
       },
@@ -508,14 +534,15 @@
       "cible": "Aujourd’hui › Poids › ⓘ",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepWeightHint"
     },
     {
       "id": "aujourdhui.reglages.pc",
       "bloc": "Trois réglages",
       "type": "navigation",
       "description": "Étape « Relier le PC » vers Plus › Synchronisation",
-      "cle": "today.stepPc",
+      "cle": "fr.today#stepPc",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
@@ -523,14 +550,15 @@
       "cible": "Plus › Appareils et synchro (et indicateur de synchro du bandeau)",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepPc"
     },
     {
       "id": "aujourdhui.reglages.pc-aide",
       "bloc": "Trois réglages",
       "type": "explication",
       "description": "« Un QR code, une fois, pour synchroniser »",
-      "cle": "today.stepPcHint",
+      "cle": "fr.today#stepPcHint",
       "selecteur": {
         "texte": "Un QR code, une fois, pour synchroniser"
       },
@@ -540,14 +568,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage › ⓘ",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stepPcHint"
     },
     {
       "id": "aujourdhui.reglages.action",
       "bloc": "Trois réglages",
       "type": "action",
       "description": "Bouton plein de la prochaine étape : « Renseigner mon profil », « Faire ma première pesée » ou « Relier le PC »",
-      "cle": "today.actionProfile",
+      "cle": "fr.today#actionProfile",
       "selecteur": {
         "role": "button",
         "nom": "Renseigner mon profil"
@@ -558,7 +587,8 @@
       "cible": "Aujourd’hui › Bandeau (haut) › premier usage",
       "a_trancher": true,
       "note": "Carte de premier usage sans place dans la spec : proposée en bandeau temporaire en tête (disparaît quand les trois réglages sont faits), sinon dans Plus › Profil.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.actionProfile"
     },
     {
       "id": "aujourdhui.seance.carte",
@@ -577,7 +607,7 @@
       "bloc": "Séance du jour",
       "type": "titre",
       "description": "Titre « Séance du jour » (programme suivi)",
-      "cle": "training.sessionTodayEyebrow",
+      "cle": "fr.training#sessionTodayEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Séance du jour"
@@ -585,14 +615,15 @@
       "condition": "cycle actif, jour désigné ou jour de repos",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:184",
-      "cible": "Aujourd’hui › Séance du jour › titre"
+      "cible": "Aujourd’hui › Séance du jour › titre",
+      "cle_origine": "training.sessionTodayEyebrow"
     },
     {
       "id": "aujourdhui.seance.titre-seance",
       "bloc": "Séance du jour",
       "type": "titre",
       "description": "Titre « Séance » (sans programme suivi, ou en échec)",
-      "cle": "training.sessionEyebrow",
+      "cle": "fr.training#sessionEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Séance"
@@ -600,14 +631,15 @@
       "condition": "aucune séance ouverte et aucun cycle actif",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:249",
-      "cible": "Aujourd’hui › Séance du jour › titre"
+      "cible": "Aujourd’hui › Séance du jour › titre",
+      "cle_origine": "training.sessionEyebrow"
     },
     {
       "id": "aujourdhui.seance.titre-en-cours",
       "bloc": "Séance du jour",
       "type": "titre",
       "description": "Titre « Séance en cours »",
-      "cle": "training.sessionOpenEyebrow",
+      "cle": "fr.training#sessionOpenEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Séance en cours"
@@ -615,33 +647,36 @@
       "condition": "séance ouverte",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:249",
-      "cible": "Aujourd’hui › Bandeau séance restée ouverte (> 24 h) ou Séance du jour › titre (< 24 h)"
+      "cible": "Aujourd’hui › Bandeau séance restée ouverte (> 24 h) ou Séance du jour › titre (< 24 h)",
+      "cle_origine": "training.sessionOpenEyebrow"
     },
     {
       "id": "aujourdhui.seance.semaine-cycle",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "« Semaine {week} sur {total} » du cycle en cours",
-      "cle": "training.cycleWeekMarker",
+      "cle": "fr.training#cycleWeekMarker",
       "selecteur": null,
       "condition": "cycle en cours",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:59",
-      "cible": "Aujourd’hui › Séance du jour › semaine du cycle"
+      "cible": "Aujourd’hui › Séance du jour › semaine du cycle",
+      "cle_origine": "training.cycleWeekMarker"
     },
     {
       "id": "aujourdhui.seance.decharge",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Badge bronze « Décharge » en semaine de décharge",
-      "cle": "training.cycleDeloadBadge",
+      "cle": "fr.training#cycleDeloadBadge",
       "selecteur": {
         "texte": "Décharge"
       },
       "condition": "semaine de décharge",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:60",
-      "cible": "Aujourd’hui › Séance du jour › semaine du cycle (badge)"
+      "cible": "Aujourd’hui › Séance du jour › semaine du cycle (badge)",
+      "cle_origine": "training.cycleDeloadBadge"
     },
     {
       "id": "aujourdhui.seance.nom",
@@ -660,19 +695,20 @@
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Durée estimée et nombre d’exercices (« ≈ {min} min · {n} exercices ») ; sans aperçu lisible, nombre seul",
-      "cle": "training.sessionTodayMetaTimed",
+      "cle": "fr.training#sessionTodayMetaTimed",
       "selecteur": null,
       "condition": "jour désigné",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:190",
-      "cible": "Aujourd’hui › Séance du jour › durée estimée"
+      "cible": "Aujourd’hui › Séance du jour › durée estimée",
+      "cle_origine": "training.sessionTodayMetaTimed"
     },
     {
       "id": "aujourdhui.seance.exercices-iphone",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Liste des trois premiers exercices avec la charge proposée en bronze si connue",
-      "cle": "training.sessionTodayExercises",
+      "cle": "fr.training#sessionTodayExercises",
       "selecteur": {
         "role": "list",
         "nom": "Exercices de la séance du jour"
@@ -680,26 +716,28 @@
       "condition": "jour désigné",
       "plateforme": "iphone",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:214",
-      "cible": "Aujourd’hui › Séance du jour › exercices"
+      "cible": "Aujourd’hui › Séance du jour › exercices",
+      "cle_origine": "training.sessionTodayExercises"
     },
     {
       "id": "aujourdhui.seance.exercices-plus",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "« + {n} exercices » au-delà des trois montrés",
-      "cle": "training.sessionTodayMore",
+      "cle": "fr.training#sessionTodayMore",
       "selecteur": null,
       "condition": "plus de trois exercices",
       "plateforme": "iphone",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:228",
-      "cible": "Aujourd’hui › Séance du jour › exercices"
+      "cible": "Aujourd’hui › Séance du jour › exercices",
+      "cle_origine": "training.sessionTodayMore"
     },
     {
       "id": "aujourdhui.seance.tableau-pc",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Tableau de tous les exercices : colonnes #, Exercice, Cible, Charge",
-      "cle": "training.sessionTableExercise",
+      "cle": "fr.training#sessionTableExercise",
       "selecteur": {
         "role": "table",
         "nom": "Exercices de la séance du jour"
@@ -707,19 +745,21 @@
       "condition": "jour désigné",
       "plateforme": "pc",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:193",
-      "cible": "Aujourd’hui › Séance du jour › exercices (PC : tableau)"
+      "cible": "Aujourd’hui › Séance du jour › exercices (PC : tableau)",
+      "cle_origine": "training.sessionTableExercise"
     },
     {
       "id": "aujourdhui.seance.cible-series",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Cible par exercice « {sets} × {min}–{max} » (séries × répétitions)",
-      "cle": "training.sessionTarget",
+      "cle": "fr.training#sessionTarget",
       "selecteur": null,
       "condition": "jour désigné",
       "plateforme": "pc",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:176",
-      "cible": "Aujourd’hui › Séance du jour › séries"
+      "cible": "Aujourd’hui › Séance du jour › séries",
+      "cle_origine": "training.sessionTarget"
     },
     {
       "id": "aujourdhui.seance.charge",
@@ -738,19 +778,20 @@
       "bloc": "Séance du jour",
       "type": "etat",
       "description": "Charge absente : « — à saisir » ou « — aperçu illisible »",
-      "cle": "training.loadToEnter",
+      "cle": "fr.training#loadToEnter",
       "selecteur": null,
       "condition": "charge inconnue (PC)",
       "plateforme": "pc",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:208",
-      "cible": "Aujourd’hui › Séance du jour › exercices (« — » masqué ou raison derrière ⓘ)"
+      "cible": "Aujourd’hui › Séance du jour › exercices (« — » masqué ou raison derrière ⓘ)",
+      "cle_origine": "training.loadToEnter"
     },
     {
       "id": "aujourdhui.seance.lancer",
       "bloc": "Séance du jour",
       "type": "action",
       "description": "Bouton plein « Lancer la séance » : démarre la séance du jour et ouvre l’écran de séance",
-      "cle": "training.sessionLaunch",
+      "cle": "fr.training#sessionLaunch",
       "selecteur": {
         "role": "button",
         "nom": "Lancer la séance"
@@ -758,14 +799,15 @@
       "condition": "jour désigné, aucune séance ouverte",
       "plateforme": "iphone",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:236",
-      "cible": "Aujourd’hui › Séance du jour › Démarrer"
+      "cible": "Aujourd’hui › Séance du jour › Démarrer",
+      "cle_origine": "training.sessionLaunch"
     },
     {
       "id": "aujourdhui.seance.saisir-ici",
       "bloc": "Séance du jour",
       "type": "action",
       "description": "Bouton plein « Saisir la séance ici » (même action sur PC)",
-      "cle": "training.sessionEnterHere",
+      "cle": "fr.training#sessionEnterHere",
       "selecteur": {
         "role": "button",
         "nom": "Saisir la séance ici"
@@ -773,14 +815,15 @@
       "condition": "jour désigné, aucune séance ouverte",
       "plateforme": "pc",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:236",
-      "cible": "Aujourd’hui › Séance du jour › Démarrer"
+      "cible": "Aujourd’hui › Séance du jour › Démarrer",
+      "cle_origine": "training.sessionEnterHere"
     },
     {
       "id": "aujourdhui.seance.autre",
       "bloc": "Séance du jour",
       "type": "navigation",
       "description": "Bouton « Autre séance… » vers les options de séance (Entraînement › Séance)",
-      "cle": "training.sessionOther",
+      "cle": "fr.training#sessionOther",
       "selecteur": {
         "role": "button",
         "nom": "Autre séance…"
@@ -791,104 +834,112 @@
       "cible": "Aujourd’hui › Séance du jour › ⋯ › Autre séance…",
       "a_trancher": true,
       "note": "Absent de la spec ; proposé dans un menu ⋯ de la carte (ou lien secondaire sous Démarrer).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "training.sessionOther"
     },
     {
       "id": "aujourdhui.seance.erreur-demarrage",
       "bloc": "Séance du jour",
       "type": "etat",
       "description": "« La séance n’a pas pu démarrer. Réessaie. »",
-      "cle": "training.sessionStartError",
+      "cle": "fr.training#sessionStartError",
       "selecteur": {
         "texte": "La séance n’a pas pu démarrer. Réessaie."
       },
       "condition": "échec du démarrage",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:232",
-      "cible": "Aujourd’hui › Séance du jour › état d’échec"
+      "cible": "Aujourd’hui › Séance du jour › état d’échec",
+      "cle_origine": "training.sessionStartError"
     },
     {
       "id": "aujourdhui.seance.repos-titre",
       "bloc": "Séance du jour",
       "type": "etat",
       "description": "Jour de repos : « Repos »",
-      "cle": "training.sessionRestTitle",
+      "cle": "fr.training#sessionRestTitle",
       "selecteur": {
         "texte": "Repos"
       },
       "condition": "cycle actif, jour sans séance prévue",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:149",
-      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)"
+      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)",
+      "cle_origine": "training.sessionRestTitle"
     },
     {
       "id": "aujourdhui.seance.repos-prochaine",
       "bloc": "Séance du jour",
       "type": "explication",
       "description": "« Repos aujourd’hui. Prochaine séance {weekday} : {name}. »",
-      "cle": "training.sessionRestToday",
+      "cle": "fr.training#sessionRestToday",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:150",
-      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)"
+      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)",
+      "cle_origine": "training.sessionRestToday"
     },
     {
       "id": "aujourdhui.seance.faite-titre",
       "bloc": "Séance du jour",
       "type": "etat",
       "description": "Séance du jour déjà faite : « Séance faite »",
-      "cle": "training.sessionDoneTitle",
+      "cle": "fr.training#sessionDoneTitle",
       "selecteur": {
         "texte": "Séance faite"
       },
       "condition": "séance du jour close aujourd’hui",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:149",
-      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)"
+      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)",
+      "cle_origine": "training.sessionDoneTitle"
     },
     {
       "id": "aujourdhui.seance.faite-prochaine",
       "bloc": "Séance du jour",
       "type": "explication",
       "description": "« Séance du jour faite. Prochaine séance {weekday} : {name}. »",
-      "cle": "training.sessionDoneToday",
+      "cle": "fr.training#sessionDoneToday",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:150",
-      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)"
+      "cible": "Aujourd’hui › Séance du jour › état vide (une ligne)",
+      "cle_origine": "training.sessionDoneToday"
     },
     {
       "id": "aujourdhui.seance.ouverte-nom",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Nom de la séance ouverte (ou « Séance libre »)",
-      "cle": "training.sessionFree",
+      "cle": "fr.training#sessionFree",
       "selecteur": null,
       "condition": "séance ouverte",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:254",
-      "cible": "Aujourd’hui › Bandeau séance restée ouverte (nom/jour) ou Séance du jour (< 24 h)"
+      "cible": "Aujourd’hui › Bandeau séance restée ouverte (nom/jour) ou Séance du jour (< 24 h)",
+      "cle_origine": "training.sessionFree"
     },
     {
       "id": "aujourdhui.seance.ouverte-series",
       "bloc": "Séance du jour",
       "type": "donnee",
       "description": "Chiffre héros « {done} / {planned} » séries",
-      "cle": "training.sessionSetsHero",
+      "cle": "fr.training#sessionSetsHero",
       "selecteur": null,
       "condition": "séance ouverte",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:257",
-      "cible": "Aujourd’hui › Bandeau séance restée ouverte « (n série) » ou Séance du jour (< 24 h)"
+      "cible": "Aujourd’hui › Bandeau séance restée ouverte « (n série) » ou Séance du jour (< 24 h)",
+      "cle_origine": "training.sessionSetsHero"
     },
     {
       "id": "aujourdhui.seance.reprendre",
       "bloc": "Séance du jour",
       "type": "action",
       "description": "Bouton plein « Reprendre la séance » vers l’écran de séance",
-      "cle": "training.sessionResume",
+      "cle": "fr.training#sessionResume",
       "selecteur": {
         "role": "button",
         "nom": "Reprendre la séance"
@@ -896,14 +947,15 @@
       "condition": "séance ouverte",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:263",
-      "cible": "Aujourd’hui › Séance du jour › Reprendre (< 24 h) ; remplacé par Terminer · Abandonner du bandeau (> 24 h)"
+      "cible": "Aujourd’hui › Séance du jour › Reprendre (< 24 h) ; remplacé par Terminer · Abandonner du bandeau (> 24 h)",
+      "cle_origine": "training.sessionResume"
     },
     {
       "id": "aujourdhui.seance.commencer",
       "bloc": "Séance du jour",
       "type": "action",
       "description": "Bouton contour « Commencer une séance » vers Entraînement › Séance",
-      "cle": "training.sessionStart",
+      "cle": "fr.training#sessionStart",
       "selecteur": {
         "role": "button",
         "nom": "Commencer une séance"
@@ -911,28 +963,30 @@
       "condition": "aucune séance ouverte et aucun programme suivi",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:263",
-      "cible": "Aujourd’hui › Séance du jour › Démarrer (sans programme)"
+      "cible": "Aujourd’hui › Séance du jour › Démarrer (sans programme)",
+      "cle_origine": "training.sessionStart"
     },
     {
       "id": "aujourdhui.seance.echec-lecture",
       "bloc": "Séance du jour",
       "type": "etat",
       "description": "« La séance du jour n’a pas pu être lue. »",
-      "cle": "training.sessionCardReadError",
+      "cle": "fr.training#sessionCardReadError",
       "selecteur": {
         "texte": "La séance du jour n’a pas pu être lue."
       },
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:124",
-      "cible": "Aujourd’hui › Séance du jour › état d’échec"
+      "cible": "Aujourd’hui › Séance du jour › état d’échec",
+      "cle_origine": "training.sessionCardReadError"
     },
     {
       "id": "aujourdhui.seance.reessayer",
       "bloc": "Séance du jour",
       "type": "action",
       "description": "Bouton « Réessayer » de la carte Séance",
-      "cle": "training.retry",
+      "cle": "fr.training#retry",
       "selecteur": {
         "role": "button",
         "nom": "Réessayer"
@@ -940,7 +994,8 @@
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/TodaySessionCard.tsx:132",
-      "cible": "Aujourd’hui › Séance du jour › état d’échec › Réessayer"
+      "cible": "Aujourd’hui › Séance du jour › état d’échec › Réessayer",
+      "cle_origine": "training.retry"
     },
     {
       "id": "aujourdhui.seance.chargement",
@@ -959,7 +1014,7 @@
       "bloc": "Constance",
       "type": "bloc",
       "description": "Carte « Constance » (série en semaines, semaine en cours)",
-      "cle": "trainingProgress.constancyTitle",
+      "cle": "fr.trainingProgress#constancyTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Constance"
@@ -967,43 +1022,47 @@
       "condition": "lecture réussie",
       "plateforme": "les-deux",
       "fichier": "src/features/progress/TodayStreak.tsx:54",
-      "cible": "Progrès › Séances › Constance"
+      "cible": "Progrès › Séances › Constance",
+      "cle_origine": "trainingProgress.constancyTitle"
     },
     {
       "id": "aujourdhui.constance.serie",
       "bloc": "Constance",
       "type": "donnee",
       "description": "« Série : {n} semaines »",
-      "cle": "trainingProgress.streak",
+      "cle": "fr.trainingProgress#streak",
       "selecteur": null,
       "condition": "au moins une séance close",
       "plateforme": "les-deux",
       "fichier": "src/features/progress/TodayStreak.tsx:23",
-      "cible": "Progrès › Séances › Constance"
+      "cible": "Progrès › Séances › Constance",
+      "cle_origine": "trainingProgress.streak"
     },
     {
       "id": "aujourdhui.constance.semaine",
       "bloc": "Constance",
       "type": "donnee",
       "description": "« Cette semaine : {n} séances sur {target} »",
-      "cle": "trainingProgress.weekDone",
+      "cle": "fr.trainingProgress#weekDone",
       "selecteur": null,
       "condition": "au moins une séance close",
       "plateforme": "les-deux",
       "fichier": "src/features/progress/TodayStreak.tsx:25",
-      "cible": "Progrès › Séances › Constance"
+      "cible": "Progrès › Séances › Constance",
+      "cle_origine": "trainingProgress.weekDone"
     },
     {
       "id": "aujourdhui.constance.vide",
       "bloc": "Constance",
       "type": "etat",
       "description": "« Aucune séance close pour l’instant : la série commencera avec la première. »",
-      "cle": "trainingProgress.streakNone",
+      "cle": "fr.trainingProgress#streakNone",
       "selecteur": null,
       "condition": "aucune séance close",
       "plateforme": "les-deux",
       "fichier": "src/features/progress/TodayStreak.tsx:19",
-      "cible": "Progrès › Séances › Constance (état vide)"
+      "cible": "Progrès › Séances › Constance (état vide)",
+      "cle_origine": "trainingProgress.streakNone"
     },
     {
       "id": "aujourdhui.constance.echec",
@@ -1022,7 +1081,7 @@
       "bloc": "Nutrition",
       "type": "bloc",
       "description": "Carte « Nutrition » à plat",
-      "cle": "nutrition.cardTitle",
+      "cle": "fr.nutrition#cardTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Nutrition"
@@ -1030,38 +1089,41 @@
       "condition": "lecture réussie",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:51",
-      "cible": "Aujourd’hui › Nutrition"
+      "cible": "Aujourd’hui › Nutrition",
+      "cle_origine": "nutrition.cardTitle"
     },
     {
       "id": "aujourdhui.nutrition.kcal",
       "bloc": "Nutrition",
       "type": "donnee",
       "description": "Chiffre héros des kcal restantes (« 1 240 kcal restantes »)",
-      "cle": "nutrition.remainingKcalUnit",
+      "cle": "fr.nutrition#remainingKcalUnit",
       "selecteur": null,
       "condition": "cible définie et reste calculable",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/shared.tsx:109",
-      "cible": "Aujourd’hui › Nutrition › kcal restantes"
+      "cible": "Aujourd’hui › Nutrition › kcal restantes",
+      "cle_origine": "nutrition.remainingKcalUnit"
     },
     {
       "id": "aujourdhui.nutrition.kcal-depasse",
       "bloc": "Nutrition",
       "type": "etat",
       "description": "Unité « kcal au-dessus de la cible » quand le reste est négatif",
-      "cle": "nutrition.overKcalUnit",
+      "cle": "fr.nutrition#overKcalUnit",
       "selecteur": null,
       "condition": "apports > cible",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/shared.tsx:114",
-      "cible": "Aujourd’hui › Nutrition › kcal restantes (dépassement)"
+      "cible": "Aujourd’hui › Nutrition › kcal restantes (dépassement)",
+      "cle_origine": "nutrition.overKcalUnit"
     },
     {
       "id": "aujourdhui.nutrition.type-jour",
       "bloc": "Nutrition",
       "type": "donnee",
       "description": "« Jour d’entraînement » ou « Jour de repos » (cible du type de jour)",
-      "cle": "nutrition.dayTypeTraining",
+      "cle": "fr.nutrition#dayTypeTraining",
       "selecteur": null,
       "condition": "cible par type de jour",
       "plateforme": "les-deux",
@@ -1069,14 +1131,15 @@
       "cible": "Aujourd’hui › Nutrition › ⓘ",
       "a_trancher": true,
       "note": "Pas dans la spec ; proposé derrière ⓘ ou en suffixe discret de la ligne kcal.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "nutrition.dayTypeTraining"
     },
     {
       "id": "aujourdhui.nutrition.etat-journee",
       "bloc": "Nutrition",
       "type": "donnee",
       "description": "État de la journée : « Journée partielle », « Journée complète (déduite) », « Journée complète (déclarée) »",
-      "cle": "nutrition.dayPartial",
+      "cle": "fr.nutrition#dayPartial",
       "selecteur": null,
       "condition": "au moins une entrée",
       "plateforme": "les-deux",
@@ -1084,54 +1147,58 @@
       "cible": "Aujourd’hui › Nutrition › ⓘ",
       "a_trancher": true,
       "note": "Pas dans la spec ; proposé derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "nutrition.dayPartial"
     },
     {
       "id": "aujourdhui.nutrition.vide",
       "bloc": "Nutrition",
       "type": "etat",
       "description": "« Rien de saisi aujourd’hui »",
-      "cle": "nutrition.emptyToday",
+      "cle": "fr.nutrition#emptyToday",
       "selecteur": {
         "texte": "Rien de saisi aujourd’hui"
       },
       "condition": "aucune entrée aujourd’hui",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:58",
-      "cible": "Aujourd’hui › Nutrition › état vide (une ligne)"
+      "cible": "Aujourd’hui › Nutrition › état vide (une ligne)",
+      "cle_origine": "nutrition.emptyToday"
     },
     {
       "id": "aujourdhui.nutrition.sans-cible",
       "bloc": "Nutrition",
       "type": "etat",
       "description": "« Aucune cible définie »",
-      "cle": "nutrition.noTarget",
+      "cle": "fr.nutrition#noTarget",
       "selecteur": {
         "texte": "Aucune cible définie"
       },
       "condition": "aucune cible",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:57",
-      "cible": "Aujourd’hui › Nutrition › état vide (une ligne)"
+      "cible": "Aujourd’hui › Nutrition › état vide (une ligne)",
+      "cle_origine": "nutrition.noTarget"
     },
     {
       "id": "aujourdhui.nutrition.inconnu",
       "bloc": "Nutrition",
       "type": "etat",
       "description": "« — » quand la cible existe mais le reste en kcal n’est pas calculable",
-      "cle": "nutrition.unknown",
+      "cle": "fr.nutrition#unknown",
       "selecteur": null,
       "condition": "reste kcal null",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:57",
-      "cible": "Aujourd’hui › Nutrition › kcal restantes (« — »)"
+      "cible": "Aujourd’hui › Nutrition › kcal restantes (« — »)",
+      "cle_origine": "nutrition.unknown"
     },
     {
       "id": "aujourdhui.nutrition.ajouter",
       "bloc": "Nutrition",
       "type": "action",
       "description": "Bouton « Ajouter un repas » : ouvre le Journal recherche active",
-      "cle": "nutrition.cardAddMeal",
+      "cle": "fr.nutrition#cardAddMeal",
       "selecteur": {
         "role": "button",
         "nom": "Ajouter un repas"
@@ -1139,14 +1206,15 @@
       "condition": "carte lue",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:68",
-      "cible": "Aujourd’hui › Nutrition › + Repas › Rechercher"
+      "cible": "Aujourd’hui › Nutrition › + Repas › Rechercher",
+      "cle_origine": "nutrition.cardAddMeal"
     },
     {
       "id": "aujourdhui.nutrition.recents",
       "bloc": "Nutrition",
       "type": "action",
       "description": "Bouton « Repas récents » : ouvre le Journal sur les repas rapides",
-      "cle": "nutrition.cardRecentMeals",
+      "cle": "fr.nutrition#cardRecentMeals",
       "selecteur": {
         "role": "button",
         "nom": "Repas récents"
@@ -1157,14 +1225,15 @@
       "cible": "Aujourd’hui › Nutrition › Récents",
       "a_trancher": true,
       "note": "Ouvre aujourd’hui les repas rapides : choisir entre « Récents » et « + Repas › Repas rapides ».",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "nutrition.cardRecentMeals"
     },
     {
       "id": "aujourdhui.nutrition.definir-cible",
       "bloc": "Nutrition",
       "type": "navigation",
       "description": "Bouton « Définir une cible » vers Nutrition › Stratégie",
-      "cle": "nutrition.setTarget",
+      "cle": "fr.nutrition#setTarget",
       "selecteur": {
         "role": "button",
         "nom": "Définir une cible"
@@ -1172,14 +1241,15 @@
       "condition": "aucune cible",
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/NutritionRemainingCard.tsx:75",
-      "cible": "Aujourd’hui › Nutrition › état vide › Définir une cible"
+      "cible": "Aujourd’hui › Nutrition › état vide › Définir une cible",
+      "cle_origine": "nutrition.setTarget"
     },
     {
       "id": "aujourdhui.nutrition.ouvrir-journal",
       "bloc": "Nutrition",
       "type": "navigation",
       "description": "Bouton « Ouvrir le journal » vers Nutrition › Journal",
-      "cle": "nutrition.cardOpen",
+      "cle": "fr.nutrition#cardOpen",
       "selecteur": {
         "role": "button",
         "nom": "Ouvrir le journal"
@@ -1190,7 +1260,8 @@
       "cible": "Aujourd’hui › Nutrition › › (toucher la carte ouvre le Journal)",
       "a_trancher": true,
       "note": "Pas de bouton dans la spec ; proposé en chevron › de l’en-tête de carte.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "nutrition.cardOpen"
     },
     {
       "id": "aujourdhui.nutrition.chargement-echec",
@@ -1209,7 +1280,7 @@
       "bloc": "Macros du jour",
       "type": "bloc",
       "description": "Liste « Macros du jour » sous la carte Nutrition",
-      "cle": "todayPc.macrosLabel",
+      "cle": "fr.todayPc#macrosLabel",
       "selecteur": {
         "role": "list",
         "nom": "Macros du jour"
@@ -1217,43 +1288,47 @@
       "condition": "cible définie",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayPcSide.tsx:184",
-      "cible": "Aujourd’hui › Nutrition › ligne P / G / L"
+      "cible": "Aujourd’hui › Nutrition › ligne P / G / L",
+      "cle_origine": "todayPc.macrosLabel"
     },
     {
       "id": "aujourdhui.macros.proteines",
       "bloc": "Macros du jour",
       "type": "donnee",
       "description": "« Protéines {done} / {target} g » avec barre de progression",
-      "cle": "todayPc.macroProtein",
+      "cle": "fr.todayPc#macroProtein",
       "selecteur": null,
       "condition": "cible définie",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayPcSide.tsx:174",
-      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (P)"
+      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (P)",
+      "cle_origine": "todayPc.macroProtein"
     },
     {
       "id": "aujourdhui.macros.glucides",
       "bloc": "Macros du jour",
       "type": "donnee",
       "description": "« Glucides {done} / {target} g » avec barre",
-      "cle": "todayPc.macroCarb",
+      "cle": "fr.todayPc#macroCarb",
       "selecteur": null,
       "condition": "cible définie",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayPcSide.tsx:175",
-      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (G)"
+      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (G)",
+      "cle_origine": "todayPc.macroCarb"
     },
     {
       "id": "aujourdhui.macros.lipides",
       "bloc": "Macros du jour",
       "type": "donnee",
       "description": "« Lipides {done} / {target} g » avec barre",
-      "cle": "todayPc.macroFat",
+      "cle": "fr.todayPc#macroFat",
       "selecteur": null,
       "condition": "cible définie",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayPcSide.tsx:176",
-      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (L)"
+      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (L)",
+      "cle_origine": "todayPc.macroFat"
     },
     {
       "id": "aujourdhui.macros.barres",
@@ -1275,54 +1350,58 @@
       "bloc": "Macros du jour",
       "type": "etat",
       "description": "« — rien de saisi » pour une macro sans valeur",
-      "cle": "todayPc.macroUnknown",
+      "cle": "fr.todayPc#macroUnknown",
       "selecteur": null,
       "condition": "aucune entrée",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayPcSide.tsx:195",
-      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (masquée si tout est « — »)"
+      "cible": "Aujourd’hui › Nutrition › ligne P / G / L (masquée si tout est « — »)",
+      "cle_origine": "todayPc.macroUnknown"
     },
     {
       "id": "aujourdhui.complements.carte",
       "bloc": "Compléments",
       "type": "bloc",
       "description": "Carte « Compléments » : prises dues du jour",
-      "cle": "supplements.cardTitle",
+      "cle": "fr.supplements#cardTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Compléments"
       },
       "condition": "au moins une prise due ou un échec de notification à signaler",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:199",
-      "cible": "Aujourd’hui › Compléments"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:116",
+      "cible": "Aujourd’hui › Compléments",
+      "cle_origine": "supplements.cardTitle"
     },
     {
       "id": "aujourdhui.complements.compteur",
       "bloc": "Compléments",
       "type": "donnee",
       "description": "Compteur « {n} sur {total} prises » / « {n} sur 1 prise »",
-      "cle": "supplements.cardProgressMany",
+      "cle": "fr.supplements#cardProgressMany",
       "selecteur": null,
       "condition": "au moins une prise due",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:203",
-      "cible": "Aujourd’hui › Compléments › compteur « 0 sur 3 »"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:27",
+      "cible": "Aujourd’hui › Compléments › compteur « 0 sur 3 »",
+      "cle_origine": "supplements.cardProgressMany"
     },
     {
       "id": "aujourdhui.complements.prise",
       "bloc": "Compléments",
       "type": "action",
       "description": "Case par prise (role checkbox, nom « {heure} · {nom}, {dose} ») : coche/décoche en un tap, replanifie les rappels",
-      "cle": "supplements.intakeLabelDose",
+      "cle": "fr.supplements#intakeLabelDose",
       "selecteur": {
         "role": "checkbox",
         "nom": "{time} · {name}, {dose}"
       },
       "condition": "pour chaque prise due",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:227",
-      "cible": "Aujourd’hui › Compléments › cocher d’un geste"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:22",
+      "cible": "Aujourd’hui › Compléments › cocher d’un geste",
+      "cle_origine": "supplements.intakeLabelDose"
     },
     {
       "id": "aujourdhui.complements.heure",
@@ -1333,7 +1412,7 @@
       "selecteur": null,
       "condition": "pour chaque prise",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:231",
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:146",
       "cible": "Aujourd’hui › Compléments › prise"
     },
     {
@@ -1341,95 +1420,102 @@
       "bloc": "Compléments",
       "type": "donnee",
       "description": "Nom du complément et dose",
-      "cle": "supplements.intakeLabel",
+      "cle": "fr.supplements#intakeLabel",
       "selecteur": null,
       "condition": "pour chaque prise",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:232",
-      "cible": "Aujourd’hui › Compléments › prise"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:20",
+      "cible": "Aujourd’hui › Compléments › prise",
+      "cle_origine": "supplements.intakeLabel"
     },
     {
       "id": "aujourdhui.complements.erreur-ecriture",
       "bloc": "Compléments",
       "type": "etat",
       "description": "« La prise n’a pas pu être enregistrée. Réessaie. »",
-      "cle": "supplements.writeError",
+      "cle": "fr.supplements#writeError",
       "selecteur": {
         "texte": "La prise n’a pas pu être enregistrée. Réessaie."
       },
       "condition": "échec d’écriture",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:239",
-      "cible": "Aujourd’hui › Compléments › état d’échec"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:154",
+      "cible": "Aujourd’hui › Compléments › état d’échec",
+      "cle_origine": "supplements.writeError"
     },
     {
       "id": "aujourdhui.complements.notif-echec",
       "bloc": "Compléments",
       "type": "etat",
       "description": "« Une prise cochée depuis la notification n’a pas pu être enregistrée. Coche-la ici. »",
-      "cle": "supplements.actionTroubleFailed",
+      "cle": "fr.supplements#actionTroubleFailed",
       "selecteur": null,
       "condition": "échec durable d’une action de notification",
       "plateforme": "iphone",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:206",
-      "cible": "Aujourd’hui › Compléments › alerte"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:121",
+      "cible": "Aujourd’hui › Compléments › alerte",
+      "cle_origine": "supplements.actionTroubleFailed"
     },
     {
       "id": "aujourdhui.complements.notif-perdue",
       "bloc": "Compléments",
       "type": "etat",
       "description": "« Une action « Pris » de la notification n’a pas pu être lue. Vérifie tes prises ici. »",
-      "cle": "supplements.actionTroubleLost",
+      "cle": "fr.supplements#actionTroubleLost",
       "selecteur": null,
       "condition": "action de notification perdue",
       "plateforme": "iphone",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:211",
-      "cible": "Aujourd’hui › Compléments › alerte"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:126",
+      "cible": "Aujourd’hui › Compléments › alerte",
+      "cle_origine": "supplements.actionTroubleLost"
     },
     {
       "id": "aujourdhui.complements.compris",
       "bloc": "Compléments",
       "type": "action",
       "description": "Bouton « Compris » qui efface l’alerte de notification",
-      "cle": "supplements.actionTroubleAck",
+      "cle": "fr.supplements#actionTroubleAck",
       "selecteur": {
         "role": "button",
         "nom": "Compris"
       },
       "condition": "alerte de notification affichée",
       "plateforme": "iphone",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:216",
-      "cible": "Aujourd’hui › Compléments › alerte › Compris"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:131",
+      "cible": "Aujourd’hui › Compléments › alerte › Compris",
+      "cle_origine": "supplements.actionTroubleAck"
     },
     {
       "id": "aujourdhui.complements.compris-echec",
       "bloc": "Compléments",
       "type": "etat",
       "description": "« Impossible d’effacer ce message. Réessaie. »",
-      "cle": "supplements.actionTroubleClearError",
+      "cle": "fr.supplements#actionTroubleClearError",
       "selecteur": null,
       "condition": "échec de l’effacement",
       "plateforme": "iphone",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:221",
-      "cible": "Aujourd’hui › Compléments › alerte"
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:136",
+      "cible": "Aujourd’hui › Compléments › alerte",
+      "cle_origine": "supplements.actionTroubleClearError"
     },
     {
       "id": "aujourdhui.complements.gerer",
       "bloc": "Compléments",
       "type": "navigation",
       "description": "Bouton « Gérer les compléments » vers Nutrition › Compléments",
-      "cle": "supplements.manage",
+      "cle": "fr.supplements#manage",
       "selecteur": {
         "role": "button",
         "nom": "Gérer les compléments"
       },
       "condition": "carte affichée",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:243",
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:158",
       "cible": "Aujourd’hui › Compléments › › (vers Nutrition › Compléments)",
       "a_trancher": true,
       "note": "Pas de bouton dans la spec ; proposé en chevron › de l’en-tête.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "supplements.manage"
     },
     {
       "id": "aujourdhui.complements.vide",
@@ -1440,7 +1526,7 @@
       "selecteur": null,
       "condition": "aucune prise due",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:197",
+      "fichier": "src/features/nutrition/supplements/SupplementsTodayCard.tsx:112",
       "cible": "Aujourd’hui › Compléments (carte masquée)"
     },
     {
@@ -1448,7 +1534,7 @@
       "bloc": "Où en est ta gêne ?",
       "type": "bloc",
       "description": "Carte check-in des gênes (chargée avec Compléments)",
-      "cle": "injuries.checkinTitle",
+      "cle": "fr.injuries#checkinTitle",
       "selecteur": {
         "role": "region",
         "nom": "Où en est ta gêne ?"
@@ -1459,14 +1545,15 @@
       "cible": "Aujourd’hui › Check-in du matin › Où en est ta gêne ?",
       "a_trancher": true,
       "note": "Carte conditionnelle absente de la spec ; proposée dans le check-in du matin (ligne qui s’ouvre), ou en carte d’alerte sous Compléments comme aujourd’hui.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "injuries.checkinTitle"
     },
     {
       "id": "aujourdhui.gene.explication",
       "bloc": "Où en est ta gêne ?",
       "type": "explication",
       "description": "« Un point rapide, sans conséquence si tu ne réponds pas. »",
-      "cle": "injuries.checkinLead",
+      "cle": "fr.injuries#checkinLead",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
@@ -1474,14 +1561,15 @@
       "cible": "Aujourd’hui › Check-in du matin › gêne › ⓘ",
       "a_trancher": true,
       "note": "Carte conditionnelle absente de la spec ; proposée dans le check-in du matin (ligne qui s’ouvre), ou en carte d’alerte sous Compléments comme aujourd’hui.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "injuries.checkinLead"
     },
     {
       "id": "aujourdhui.gene.reponses",
       "bloc": "Où en est ta gêne ?",
       "type": "action",
       "description": "Quatre boutons Mieux / Pareil / Pire / Guérie (Guérie clôt la gêne)",
-      "cle": "injuries.answerBetter",
+      "cle": "fr.injuries#answerBetter",
       "selecteur": {
         "role": "button",
         "nom": "Mieux"
@@ -1492,14 +1580,15 @@
       "cible": "Aujourd’hui › Check-in du matin › gêne",
       "a_trancher": true,
       "note": "Carte conditionnelle absente de la spec ; proposée dans le check-in du matin (ligne qui s’ouvre), ou en carte d’alerte sous Compléments comme aujourd’hui.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "injuries.answerBetter"
     },
     {
       "id": "aujourdhui.gene.pire",
       "bloc": "Où en est ta gêne ?",
       "type": "explication",
       "description": "Après « Pire » : phrase prudente (consulter un professionnel)",
-      "cle": "injuries.worseAdvice",
+      "cle": "fr.injuries#worseAdvice",
       "selecteur": null,
       "condition": "réponse « Pire »",
       "plateforme": "les-deux",
@@ -1507,14 +1596,15 @@
       "cible": "Aujourd’hui › Check-in du matin › gêne",
       "a_trancher": true,
       "note": "Carte conditionnelle absente de la spec ; proposée dans le check-in du matin (ligne qui s’ouvre), ou en carte d’alerte sous Compléments comme aujourd’hui.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "injuries.worseAdvice"
     },
     {
       "id": "aujourdhui.gene.echec",
       "bloc": "Où en est ta gêne ?",
       "type": "etat",
       "description": "« Réponse non enregistrée : réessaie. »",
-      "cle": "injuries.checkinSaveError",
+      "cle": "fr.injuries#checkinSaveError",
       "selecteur": null,
       "condition": "échec d’écriture",
       "plateforme": "les-deux",
@@ -1522,14 +1612,15 @@
       "cible": "Aujourd’hui › Check-in du matin › gêne › état d’échec",
       "a_trancher": true,
       "note": "Carte conditionnelle absente de la spec ; proposée dans le check-in du matin (ligne qui s’ouvre), ou en carte d’alerte sous Compléments comme aujourd’hui.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "injuries.checkinSaveError"
     },
     {
       "id": "aujourdhui.poids.carte",
       "bloc": "Poids",
       "type": "bloc",
       "description": "Carte « Poids »",
-      "cle": "today.weightEyebrow",
+      "cle": "fr.today#weightEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Poids"
@@ -1537,76 +1628,82 @@
       "condition": "iPhone : au moins une pesée ; PC : toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:74",
-      "cible": "Aujourd’hui › Poids"
+      "cible": "Aujourd’hui › Poids",
+      "cle_origine": "today.weightEyebrow"
     },
     {
       "id": "aujourdhui.poids.valeur",
       "bloc": "Poids",
       "type": "donnee",
       "description": "Dernière pesée en kg",
-      "cle": "today.weightUnit",
+      "cle": "fr.today#weightUnit",
       "selecteur": null,
       "condition": "au moins une pesée",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:83",
-      "cible": "Aujourd’hui › Poids › dernière pesée"
+      "cible": "Aujourd’hui › Poids › dernière pesée",
+      "cle_origine": "today.weightUnit"
     },
     {
       "id": "aujourdhui.poids.date-source",
       "bloc": "Poids",
       "type": "donnee",
       "description": "Date/heure de la pesée et source (« saisie » ou « Apple Santé »)",
-      "cle": "today.weightSourceManual",
+      "cle": "fr.today#weightSourceManual",
       "selecteur": null,
       "condition": "au moins une pesée",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:87",
-      "cible": "Aujourd’hui › Poids › dernière pesée (ⓘ pour la source)"
+      "cible": "Aujourd’hui › Poids › dernière pesée (ⓘ pour la source)",
+      "cle_origine": "today.weightSourceManual"
     },
     {
       "id": "aujourdhui.poids.tendance-label",
       "bloc": "Poids",
       "type": "titre",
       "description": "Libellé « tendance »",
-      "cle": "today.trendLabel",
+      "cle": "fr.today#trendLabel",
       "selecteur": {
         "texte": "tendance"
       },
       "condition": "au moins une pesée",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:99",
-      "cible": "Aujourd’hui › Poids › tendance"
+      "cible": "Aujourd’hui › Poids › tendance",
+      "cle_origine": "today.trendLabel"
     },
     {
       "id": "aujourdhui.poids.tendance",
       "bloc": "Poids",
       "type": "etat",
       "description": "Tendance : « en apprentissage » (moins de 14 pesées) ou « pas encore calculée »",
-      "cle": "today.trendLearning",
+      "cle": "fr.nutrition#trendLearning",
       "selecteur": null,
       "condition": "au moins une pesée",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:100",
-      "cible": "Aujourd’hui › Poids › tendance"
+      "cible": "Aujourd’hui › Poids › tendance",
+      "cle_origine": "today.trendLearning"
     },
     {
       "id": "aujourdhui.poids.compte",
       "bloc": "Poids",
       "type": "explication",
       "description": "« {n} pesées sur 14 nécessaires »",
-      "cle": "today.weightsCount",
+      "cle": "fr.today#weightsCount",
       "selecteur": null,
       "condition": "tendance en apprentissage",
       "plateforme": "les-deux",
       "fichier": "src/features/app/TodayScreen.tsx:101",
-      "cible": "Aujourd’hui › Poids › ⓘ"
+      "cible": "Aujourd’hui › Poids › ⓘ",
+      "cle_origine": "today.weightsCount"
     },
     {
       "id": "aujourdhui.poids.courbe",
       "bloc": "Poids",
       "type": "donnee",
       "description": "Courbe SVG des six dernières pesées",
-      "cle": "today.chartLabel",
+      "cle": "fr.today#chartLabel",
       "selecteur": {
         "role": "img",
         "nom": "Courbe des pesées récentes"
@@ -1617,33 +1714,36 @@
       "cible": "Aujourd’hui › Poids › › (vers Nutrition › Bilan › Poids sur 28 jours › › courbe)",
       "a_trancher": true,
       "note": "La spec réduit Poids à une ligne : la courbe passe derrière › vers Progrès › Corps (ou une mini-courbe dans la ligne).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.chartLabel"
     },
     {
       "id": "aujourdhui.poids.vide",
       "bloc": "Poids",
       "type": "etat",
       "description": "« Aucune pesée pour l’instant. »",
-      "cle": "today.weightEmpty",
+      "cle": "fr.today#weightEmpty",
       "selecteur": {
         "texte": "Aucune pesée pour l’instant."
       },
       "condition": "aucune pesée",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayScreen.tsx:92",
-      "cible": "Aujourd’hui › Poids › état vide (une ligne)"
+      "cible": "Aujourd’hui › Poids › état vide (une ligne)",
+      "cle_origine": "today.weightEmpty"
     },
     {
       "id": "aujourdhui.poids.vide-aide",
       "bloc": "Poids",
       "type": "explication",
       "description": "« Ta première pesée apparaîtra ici avec sa courbe. »",
-      "cle": "today.weightEmptyHint",
+      "cle": "fr.today#weightEmptyHint",
       "selecteur": null,
       "condition": "aucune pesée",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayScreen.tsx:93",
-      "cible": "Aujourd’hui › Poids › ⓘ"
+      "cible": "Aujourd’hui › Poids › ⓘ",
+      "cle_origine": "today.weightEmptyHint"
     },
     {
       "id": "aujourdhui.poids.absent-iphone",
@@ -1662,7 +1762,7 @@
       "bloc": "Poids",
       "type": "action",
       "description": "Bouton « Nouvelle pesée » vers Plus › Corps (absent sur iPhone)",
-      "cle": "today.newWeight",
+      "cle": "fr.today#newWeight",
       "selecteur": {
         "role": "button",
         "nom": "Nouvelle pesée"
@@ -1670,14 +1770,15 @@
       "condition": "toujours",
       "plateforme": "pc",
       "fichier": "src/features/app/TodayScreen.tsx:108",
-      "cible": "Aujourd’hui › Poids › + Pesée"
+      "cible": "Aujourd’hui › Poids › + Pesée",
+      "cle_origine": "today.newWeight"
     },
     {
       "id": "aujourdhui.poids.profil",
       "bloc": "Poids",
       "type": "navigation",
       "description": "Bouton « Profil et poids » vers Plus › Corps",
-      "cle": "today.profileAndWeight",
+      "cle": "fr.today#profileAndWeight",
       "selecteur": {
         "role": "button",
         "nom": "Profil et poids"
@@ -1688,107 +1789,114 @@
       "cible": "Aujourd’hui › Poids › › (vers Plus › Corps)",
       "a_trancher": true,
       "note": "Doublon de + Pesée (même route) ; proposé en chevron › de la ligne Poids.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.profileAndWeight"
     },
     {
       "id": "aujourdhui.inhabituel.carte",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "bloc",
       "description": "Carte d’alerte (marque « ! » décorative) quand deux nuits de suite s’écartent de la base",
-      "cle": "recoveryFactors.unusualTitle",
+      "cle": "fr.recoveryFactors#unusualTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Valeurs inhabituelles : repos conseillé"
       },
       "condition": "deux nuits consécutives inhabituelles",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:72",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:15",
       "cible": "Aujourd’hui › Récupération › alerte",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualTitle"
     },
     {
       "id": "aujourdhui.inhabituel.intro",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "explication",
       "description": "« Deux nuits de suite, une de tes mesures s’écarte nettement de ta base personnelle : »",
-      "cle": "recoveryFactors.unusualLead",
+      "cle": "fr.recoveryFactors#unusualLead",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:79",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:17",
       "cible": "Aujourd’hui › Récupération › alerte › ⓘ",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualLead"
     },
     {
       "id": "aujourdhui.inhabituel.hrv",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "donnee",
       "description": "« HRV basse (plus de 2 σ sous ta base). »",
-      "cle": "recoveryFactors.unusualHrvLow",
+      "cle": "fr.recoveryFactors#unusualHrvLow",
       "selecteur": null,
       "condition": "HRV basse",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:83",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:21",
       "cible": "Aujourd’hui › Récupération › alerte (HRV)",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualHrvLow"
     },
     {
       "id": "aujourdhui.inhabituel.fc",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "donnee",
       "description": "« Fréquence cardiaque au repos élevée (plus de 2 σ au-dessus de ta base). »",
-      "cle": "recoveryFactors.unusualRhrHigh",
+      "cle": "fr.recoveryFactors#unusualRhrHigh",
       "selecteur": null,
       "condition": "FC repos haute",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:83",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:21",
       "cible": "Aujourd’hui › Récupération › alerte (FC)",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualRhrHigh"
     },
     {
       "id": "aujourdhui.inhabituel.conseil",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "explication",
       "description": "« Un repos est conseillé aujourd’hui : allège ta journée si tu le peux. »",
-      "cle": "recoveryFactors.unusualAdvice",
+      "cle": "fr.recoveryFactors#unusualAdvice",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:87",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:25",
       "cible": "Aujourd’hui › Récupération › alerte",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualAdvice"
     },
     {
       "id": "aujourdhui.inhabituel.avertissement",
       "bloc": "Valeurs inhabituelles : repos conseillé",
       "type": "explication",
       "description": "« Estimation à partir de tes données, pas un avis médical. »",
-      "cle": "recoveryFactors.unusualDisclaimer",
+      "cle": "fr.recoveryFactors#unusualDisclaimer",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/UnusualValuesCard.tsx:88",
+      "fichier": "src/features/recovery/UnusualValuesCard.tsx:26",
       "cible": "Aujourd’hui › Récupération › ⓘ",
       "a_trancher": true,
       "note": "Alerte absente de la spec ; proposée en tête de la carte Récupération (bandeau d’alerte), texte long derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recoveryFactors.unusualDisclaimer"
     },
     {
       "id": "aujourdhui.recup.carte",
       "bloc": "Récupération",
       "type": "bloc",
       "description": "Carte « Récupération » (cadrans Recovery, Exertion, Sommeil)",
-      "cle": "recovery.title",
+      "cle": "fr.recovery#title",
       "selecteur": {
         "role": "heading",
         "nom": "Récupération"
@@ -1796,42 +1904,45 @@
       "condition": "lecture réussie",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:135",
-      "cible": "Aujourd’hui › Récupération"
+      "cible": "Aujourd’hui › Récupération",
+      "cle_origine": "recovery.title"
     },
     {
       "id": "aujourdhui.recup.chargement",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Chargement de la récupération… » (role status)",
-      "cle": "recovery.loading",
+      "cle": "fr.recovery#loading",
       "selecteur": {
         "texte": "Chargement de la récupération…"
       },
       "condition": "lecture en cours",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:272",
-      "cible": "Aujourd’hui › Récupération › chargement"
+      "cible": "Aujourd’hui › Récupération › chargement",
+      "cle_origine": "recovery.loading"
     },
     {
       "id": "aujourdhui.recup.echec",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Lecture impossible des données de récupération. »",
-      "cle": "recovery.loadFailed",
+      "cle": "fr.recovery#loadFailed",
       "selecteur": {
         "texte": "Lecture impossible des données de récupération."
       },
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:280",
-      "cible": "Aujourd’hui › Récupération › état d’échec"
+      "cible": "Aujourd’hui › Récupération › état d’échec",
+      "cle_origine": "recovery.loadFailed"
     },
     {
       "id": "aujourdhui.recup.reessayer",
       "bloc": "Récupération",
       "type": "action",
       "description": "Bouton « Réessayer » de la carte Récupération",
-      "cle": "recovery.retry",
+      "cle": "fr.recovery#retry",
       "selecteur": {
         "role": "button",
         "nom": "Réessayer"
@@ -1839,86 +1950,93 @@
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:289",
-      "cible": "Aujourd’hui › Récupération › état d’échec › Réessayer"
+      "cible": "Aujourd’hui › Récupération › état d’échec › Réessayer",
+      "cle_origine": "recovery.retry"
     },
     {
       "id": "aujourdhui.recup.vide-iphone",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Aucune donnée de récupération importée pour l’instant. »",
-      "cle": "recovery.neverImportedPhone",
+      "cle": "fr.recovery#neverImportedPhone",
       "selecteur": null,
       "condition": "aucun résumé, jamais importé",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:98",
-      "cible": "Aujourd’hui › Récupération › état vide (une ligne)"
+      "cible": "Aujourd’hui › Récupération › état vide (une ligne)",
+      "cle_origine": "recovery.neverImportedPhone"
     },
     {
       "id": "aujourdhui.recup.vide-iphone-aide",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Va dans Plus → Apple Santé → Raccourcis pour importer ton sommeil, ta HRV et ta FC de repos. »",
-      "cle": "recovery.neverImportedPhoneHint",
+      "cle": "fr.recovery#neverImportedPhoneHint",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:99",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.neverImportedPhoneHint"
     },
     {
       "id": "aujourdhui.recup.sans-resume-iphone",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Pas encore de résumé calculé pour ces derniers jours. »",
-      "cle": "recovery.noSummaryPhone",
+      "cle": "fr.recovery#noSummaryPhone",
       "selecteur": null,
       "condition": "import fait mais aucun résumé",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:98",
-      "cible": "Aujourd’hui › Récupération › état vide (une ligne)"
+      "cible": "Aujourd’hui › Récupération › état vide (une ligne)",
+      "cle_origine": "recovery.noSummaryPhone"
     },
     {
       "id": "aujourdhui.recup.sans-resume-iphone-aide",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Relance l’import dans Plus → Apple Santé → Raccourcis. »",
-      "cle": "recovery.noSummaryPhoneHint",
+      "cle": "fr.recovery#noSummaryPhoneHint",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:99",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.noSummaryPhoneHint"
     },
     {
       "id": "aujourdhui.recup.vide-pc",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Aucun résumé de récupération reçu de l’iPhone. »",
-      "cle": "recovery.neverReceivedPc",
+      "cle": "fr.recovery#neverReceivedPc",
       "selecteur": null,
       "condition": "aucun résumé reçu",
       "plateforme": "pc",
       "fichier": "src/features/recovery/RecoveryToday.tsx:98",
-      "cible": "Aujourd’hui › Récupération › état vide (une ligne)"
+      "cible": "Aujourd’hui › Récupération › état vide (une ligne)",
+      "cle_origine": "recovery.neverReceivedPc"
     },
     {
       "id": "aujourdhui.recup.vide-pc-aide",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« L’iPhone calcule la récupération depuis ses imports Raccourcis et la publie ici par la synchro. »",
-      "cle": "recovery.neverReceivedPcHint",
+      "cle": "fr.recovery#neverReceivedPcHint",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "pc",
       "fichier": "src/features/recovery/RecoveryToday.tsx:99",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.neverReceivedPcHint"
     },
     {
       "id": "aujourdhui.recup.ouvrir-sante",
       "bloc": "Récupération",
       "type": "navigation",
       "description": "Bouton « Ouvrir Apple Santé » vers Plus › Apple Santé (sans résumé, ou résumé périmé)",
-      "cle": "recovery.neverImportedAction",
+      "cle": "fr.recovery#neverImportedAction",
       "selecteur": {
         "role": "button",
         "nom": "Ouvrir Apple Santé"
@@ -1926,38 +2044,41 @@
       "condition": "aucun résumé ou import périmé",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:101",
-      "cible": "Aujourd’hui › Récupération › état vide/périmé › Ouvrir Apple Santé"
+      "cible": "Aujourd’hui › Récupération › état vide/périmé › Ouvrir Apple Santé",
+      "cle_origine": "recovery.neverImportedAction"
     },
     {
       "id": "aujourdhui.recup.perime",
       "bloc": "Récupération",
       "type": "etat",
       "description": "Avis « Dernier import il y a {n} jours : les valeurs peuvent être dépassées. » (iPhone) / « Dernier résumé reçu il y a {n} jours… » (PC)",
-      "cle": "recovery.staleImport",
+      "cle": "fr.recovery#staleImport",
       "selecteur": null,
       "condition": "résumé ou import ancien",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:139",
-      "cible": "Aujourd’hui › Récupération › avis périmé (une ligne)"
+      "cible": "Aujourd’hui › Récupération › avis périmé (une ligne)",
+      "cle_origine": "recovery.staleImport"
     },
     {
       "id": "aujourdhui.recup.jour-resume",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« Résumé du {date} » quand le résumé n’est pas celui du jour",
-      "cle": "recovery.summaryOfDay",
+      "cle": "fr.recovery#summaryOfDay",
       "selecteur": null,
       "condition": "résumé d’un autre jour",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:146",
-      "cible": "Aujourd’hui › Récupération › ⓘ (date du résumé)"
+      "cible": "Aujourd’hui › Récupération › ⓘ (date du résumé)",
+      "cle_origine": "recovery.summaryOfDay"
     },
     {
       "id": "aujourdhui.recup.score",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "Cadran héros Recovery : score sur 100 (anneau), nom « Recovery » ; libellé accessible complet avec la qualité",
-      "cle": "recovery.recoveryLabel",
+      "cle": "fr.recovery#recoveryLabel",
       "selecteur": {
         "role": "region",
         "nom": "Recovery"
@@ -1965,78 +2086,84 @@
       "condition": "score calculé",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:150",
-      "cible": "Aujourd’hui › Récupération › score sur 100"
+      "cible": "Aujourd’hui › Récupération › score sur 100",
+      "cle_origine": "recovery.recoveryLabel"
     },
     {
       "id": "aujourdhui.recup.apprentissage",
       "bloc": "Récupération",
       "type": "etat",
       "description": "Score en apprentissage : « J+{x}/14 » dans l’anneau et « En apprentissage »",
-      "cle": "recovery.learning",
+      "cle": "fr.recovery#learning",
       "selecteur": null,
       "condition": "base en construction (< 7 nuits)",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:154",
-      "cible": "Aujourd’hui › Récupération › score (état apprentissage)"
+      "cible": "Aujourd’hui › Récupération › score (état apprentissage)",
+      "cle_origine": "recovery.learning"
     },
     {
       "id": "aujourdhui.recup.apprentissage-aide",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Ta base personnelle demande 14 nuits valides ; le score arrive dès 7 nuits. »",
-      "cle": "recovery.learningHint",
+      "cle": "fr.recovery#learningHint",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:155",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.learningHint"
     },
     {
       "id": "aujourdhui.recup.base-construction",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Base en construction : J+{x}/14 » sous un score calculé",
-      "cle": "recovery.learningCaption",
+      "cle": "fr.recovery#learningCaption",
       "selecteur": null,
       "condition": "score calculé, moins de 14 nuits",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:157",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.learningCaption"
     },
     {
       "id": "aujourdhui.recup.abstention",
       "bloc": "Récupération",
       "type": "etat",
       "description": "Pas de score : « — » et la raison (HRV, FC ou sommeil manquant, base incomplète, variance nulle)",
-      "cle": "recovery.abstain_measure_missing_hrv",
+      "cle": "fr.recovery#abstain_measure_missing_hrv",
       "selecteur": null,
       "condition": "score non calculé",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:156",
       "cible": "Aujourd’hui › Récupération › score « — » + phrase",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.abstain_measure_missing_hrv"
     },
     {
       "id": "aujourdhui.recup.qualite",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "Qualité des données de la nuit : complètes / partielles / insuffisantes",
-      "cle": "recovery.quality_good",
+      "cle": "fr.recovery#quality_good",
       "selecteur": null,
       "condition": "résumé présent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:158",
       "cible": "Aujourd’hui › Récupération › ⓘ",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.quality_good"
     },
     {
       "id": "aujourdhui.recup.exertion",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "Cadran Exertion : score sur 10, nom « Exertion », portée « Musculation et cardio saisi »",
-      "cle": "recovery.exertionLabel",
+      "cle": "fr.recovery#exertionLabel",
       "selecteur": {
         "role": "region",
         "nom": "Exertion"
@@ -2047,14 +2174,15 @@
       "cible": "Aujourd’hui › Récupération › › détail (Exertion)",
       "a_trancher": true,
       "note": "Exertion absente des trois cases de la spec (HRV, FC, Sommeil) ; proposée derrière ⓘ ou dans Progrès › Récup.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recovery.exertionLabel"
     },
     {
       "id": "aujourdhui.recup.exertion-aucune",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Aucune séance de musculation comptée » (cadran « — »)",
-      "cle": "recovery.exertionNone",
+      "cle": "fr.recovery#exertionNone",
       "selecteur": null,
       "condition": "aucune séance comptée",
       "plateforme": "les-deux",
@@ -2062,14 +2190,15 @@
       "cible": "Aujourd’hui › Récupération › › détail (Exertion, état « aucune séance »)",
       "a_trancher": true,
       "note": "Suit le sort de l’Exertion.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recovery.exertionNone"
     },
     {
       "id": "aujourdhui.recup.zone-cible",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« Zone cible : {from} à {to} » (effort conseillé)",
-      "cle": "recovery.targetZone",
+      "cle": "fr.recovery#targetZone",
       "selecteur": null,
       "condition": "zone cible connue",
       "plateforme": "les-deux",
@@ -2077,26 +2206,28 @@
       "cible": "Aujourd’hui › Récupération › ⓘ",
       "a_trancher": true,
       "note": "Pas dans la spec ; proposée derrière ⓘ (ou dans la carte Séance du jour).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "recovery.targetZone"
     },
     {
       "id": "aujourdhui.recup.zone-phrase",
       "bloc": "Récupération",
       "type": "explication",
       "description": "Phrase du palier : « Récupération haute (66 ou plus) : effort soutenu possible. » / moyenne / basse",
-      "cle": "recovery.zoneHigh",
+      "cle": "fr.recovery#zoneHigh",
       "selecteur": null,
       "condition": "zone cible connue",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:170",
-      "cible": "Aujourd’hui › Récupération › phrase sous le score"
+      "cible": "Aujourd’hui › Récupération › phrase sous le score",
+      "cle_origine": "recovery.zoneHigh"
     },
     {
       "id": "aujourdhui.recup.sommeil",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "Cadran Sommeil : durée, anneau = part du besoin",
-      "cle": "recovery.sleepLabel",
+      "cle": "fr.recovery#sleepLabel",
       "selecteur": {
         "role": "region",
         "nom": "Sommeil"
@@ -2104,134 +2235,144 @@
       "condition": "résumé présent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:175",
-      "cible": "Aujourd’hui › Récupération › Sommeil (case)"
+      "cible": "Aujourd’hui › Récupération › Sommeil (case)",
+      "cle_origine": "recovery.sleepLabel"
     },
     {
       "id": "aujourdhui.recup.sommeil-part",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« {n} % du besoin »",
-      "cle": "recovery.sleepShare",
+      "cle": "fr.recovery#sleepShare",
       "selecteur": null,
       "condition": "sommeil mesuré",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:179",
-      "cible": "Aujourd’hui › Récupération › Sommeil (case, sous-ligne)"
+      "cible": "Aujourd’hui › Récupération › Sommeil (case, sous-ligne)",
+      "cle_origine": "recovery.sleepShare"
     },
     {
       "id": "aujourdhui.recup.sommeil-besoin",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« Besoin : {d} »",
-      "cle": "recovery.sleepNeed",
+      "cle": "fr.recovery#sleepNeed",
       "selecteur": null,
       "condition": "résumé présent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:181",
-      "cible": "Aujourd’hui › Récupération › Sommeil › ⓘ"
+      "cible": "Aujourd’hui › Récupération › Sommeil › ⓘ",
+      "cle_origine": "recovery.sleepNeed"
     },
     {
       "id": "aujourdhui.recup.sommeil-non-mesure",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Sommeil non mesuré » (cadran « — »)",
-      "cle": "recovery.sleepUnmeasured",
+      "cle": "fr.recovery#sleepUnmeasured",
       "selecteur": null,
       "condition": "sommeil absent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:180",
-      "cible": "Aujourd’hui › Récupération › Sommeil (case « — »)"
+      "cible": "Aujourd’hui › Récupération › Sommeil (case « — »)",
+      "cle_origine": "recovery.sleepUnmeasured"
     },
     {
       "id": "aujourdhui.recup.contributeurs-titre",
       "bloc": "Récupération",
       "type": "titre",
       "description": "Sous-titre « Ce qui compte »",
-      "cle": "recovery.contributors",
+      "cle": "fr.recovery#contributors",
       "selecteur": {
         "texte": "Ce qui compte"
       },
       "condition": "au moins un contributeur",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:186",
-      "cible": "Aujourd’hui › Récupération › trois cases (HRV, FC au repos, Sommeil)"
+      "cible": "Aujourd’hui › Récupération › trois cases (HRV, FC au repos, Sommeil)",
+      "cle_origine": "recovery.contributors"
     },
     {
       "id": "aujourdhui.recup.contrib-hrv",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« HRV au-dessus / proche / sous ta base » avec ▲▬▼ et (favorable/neutre/défavorable) ; la valeur brute de HRV n’est pas affichée aujourd’hui",
-      "cle": "recovery.hrv_up",
+      "cle": "fr.recovery#hrv_up",
       "selecteur": null,
       "condition": "contributeur HRV",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:195",
       "cible": "Aujourd’hui › Récupération › HRV (case)",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.hrv_up"
     },
     {
       "id": "aujourdhui.recup.contrib-fc",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« FC de repos sous / proche / au-dessus de ta base » avec ▲▬▼ ; la valeur brute n’est pas affichée aujourd’hui",
-      "cle": "recovery.resting_hr_up",
+      "cle": "fr.recovery#resting_hr_up",
       "selecteur": null,
       "condition": "contributeur FC repos",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:195",
       "cible": "Aujourd’hui › Récupération › FC au repos (case)",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.resting_hr_up"
     },
     {
       "id": "aujourdhui.recup.contrib-sommeil",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« Sommeil suffisant » / « Sommeil court : score ajusté »",
-      "cle": "recovery.sleep_up",
+      "cle": "fr.recovery#sleep_up",
       "selecteur": null,
       "condition": "contributeur sommeil",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:195",
       "cible": "Aujourd’hui › Récupération › Sommeil (case)",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.sleep_up"
     },
     {
       "id": "aujourdhui.recup.explications",
       "bloc": "Récupération",
       "type": "explication",
       "description": "Liste d’explications (nuit courte, dette de sommeil, nuits atypiques écartées, seuils généraux, cardio compté…)",
-      "cle": "recovery.explain_sleep_short",
+      "cle": "fr.recovery#explain_sleep_short",
       "selecteur": null,
       "condition": "clés d’explication présentes",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:207",
       "cible": "Aujourd’hui › Récupération › ⓘ",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "recovery.explain_sleep_short"
     },
     {
       "id": "aujourdhui.recup.avertissement",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Estimation, pas un avis médical. »",
-      "cle": "recovery.disclaimer",
+      "cle": "fr.recovery#disclaimer",
       "selecteur": {
         "texte": "Estimation, pas un avis médical."
       },
       "condition": "résumé présent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:212",
-      "cible": "Aujourd’hui › Récupération › ⓘ"
+      "cible": "Aujourd’hui › Récupération › ⓘ",
+      "cle_origine": "recovery.disclaimer"
     },
     {
       "id": "aujourdhui.recup.pas-titre",
       "bloc": "Récupération",
       "type": "titre",
       "description": "Sous-section « Pas » de la carte Récupération",
-      "cle": "recovery.stepsTitle",
+      "cle": "fr.recovery#stepsTitle",
       "selecteur": {
         "role": "region",
         "nom": "Pas"
@@ -2239,62 +2380,67 @@
       "condition": "résumé présent",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:215",
-      "cible": "Progrès › Activité › Pas (retiré d’Aujourd’hui ; pas du jour dans le check-in)"
+      "cible": "Progrès › Activité › Pas (retiré d’Aujourd’hui ; pas du jour dans le check-in)",
+      "cle_origine": "recovery.stepsTitle"
     },
     {
       "id": "aujourdhui.recup.pas-jour",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "Pas d’aujourd’hui (« {n} pas ») ou « Pas de total pour aujourd’hui »",
-      "cle": "recovery.stepsToday",
+      "cle": "fr.recovery#stepsToday",
       "selecteur": null,
       "condition": "pas importés",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:224",
-      "cible": "Aujourd’hui › Check-in du matin › pas (et Progrès › Activité)"
+      "cible": "Aujourd’hui › Check-in du matin › pas (et Progrès › Activité)",
+      "cle_origine": "recovery.stepsToday"
     },
     {
       "id": "aujourdhui.recup.pas-moyenne",
       "bloc": "Récupération",
       "type": "donnee",
       "description": "« Moyenne sur 7 jours » ou « Moyenne sur {n} jours connus (sur 7) »",
-      "cle": "recovery.stepsAverage",
+      "cle": "fr.recovery#stepsAverage",
       "selecteur": null,
       "condition": "pas importés",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:227",
-      "cible": "Progrès › Activité › Pas"
+      "cible": "Progrès › Activité › Pas",
+      "cle_origine": "recovery.stepsAverage"
     },
     {
       "id": "aujourdhui.recup.pas-aucun",
       "bloc": "Récupération",
       "type": "etat",
       "description": "« Aucun pas importé ces 7 derniers jours. »",
-      "cle": "recovery.stepsNone",
+      "cle": "fr.recovery#stepsNone",
       "selecteur": null,
       "condition": "aucun pas",
       "plateforme": "iphone",
       "fichier": "src/features/recovery/RecoveryToday.tsx:219",
-      "cible": "Progrès › Activité › Pas (état vide)"
+      "cible": "Progrès › Activité › Pas (état vide)",
+      "cle_origine": "recovery.stepsNone"
     },
     {
       "id": "aujourdhui.recup.pas-pc",
       "bloc": "Récupération",
       "type": "explication",
       "description": "« Les pas restent sur l’iPhone : ils ne sont pas publiés vers le PC. »",
-      "cle": "recovery.stepsOnPhone",
+      "cle": "fr.recovery#stepsOnPhone",
       "selecteur": null,
       "condition": "toujours sur PC (résumé présent)",
       "plateforme": "pc",
       "fichier": "src/features/recovery/RecoveryToday.tsx:217",
-      "cible": "Progrès › Activité › Pas (PC, état indisponible)"
+      "cible": "Progrès › Activité › Pas (PC, état indisponible)",
+      "cle_origine": "recovery.stepsOnPhone"
     },
     {
       "id": "aujourdhui.facteurs.carte",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "bloc",
       "description": "Groupe de cases « Hier ({date}) : qu’est-ce qui a compté ? » (fieldset, rendu par RecoveryToday)",
-      "cle": "recoveryFactors.journalLegend",
+      "cle": "fr.recoveryFactors#journalLegend",
       "selecteur": {
         "role": "group",
         "nom": "Hier ({date}) : qu’est-ce qui a compté ?"
@@ -2302,14 +2448,15 @@
       "condition": "lecture de la récupération réussie",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/RecoveryToday.tsx:321",
-      "cible": "Aujourd’hui › Check-in du matin › 9 cases « ce qui a compté hier »"
+      "cible": "Aujourd’hui › Check-in du matin › 9 cases « ce qui a compté hier »",
+      "cle_origine": "recoveryFactors.journalLegend"
     },
     {
       "id": "aujourdhui.facteurs.cases",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "action",
       "description": "Huit cases : Alcool, Caféine après 16 h, Repas tardif, Stress, Courbatures, Maladie, Voyage, Entraînement tardif",
-      "cle": "recoveryFactors.factor_alcohol",
+      "cle": "fr.recoveryFactors#factor_alcohol",
       "selecteur": {
         "role": "checkbox",
         "nom": "Alcool"
@@ -2317,14 +2464,15 @@
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/FactorJournalCard.tsx:42",
-      "cible": "Aujourd’hui › Check-in du matin › 9 cases"
+      "cible": "Aujourd’hui › Check-in du matin › 9 cases",
+      "cle_origine": "recoveryFactors.factor_alcohol"
     },
     {
       "id": "aujourdhui.facteurs.rien",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "action",
       "description": "Neuvième case « Rien de particulier » (exclusive)",
-      "cle": "recoveryFactors.none",
+      "cle": "fr.recoveryFactors#none",
       "selecteur": {
         "role": "checkbox",
         "nom": "Rien de particulier"
@@ -2332,50 +2480,54 @@
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/FactorJournalCard.tsx:49",
-      "cible": "Aujourd’hui › Check-in du matin › 9 cases"
+      "cible": "Aujourd’hui › Check-in du matin › 9 cases",
+      "cle_origine": "recoveryFactors.none"
     },
     {
       "id": "aujourdhui.facteurs.etat",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "donnee",
       "description": "État en toutes lettres : « Non renseigné », « Rien de particulier noté », « Noté : {list} »",
-      "cle": "recoveryFactors.statusSome",
+      "cle": "fr.recoveryFactors#statusSome",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/FactorJournalCard.tsx:53",
-      "cible": "Aujourd’hui › Check-in du matin › ligne repliée (résumé)"
+      "cible": "Aujourd’hui › Check-in du matin › ligne repliée (résumé)",
+      "cle_origine": "recoveryFactors.statusSome"
     },
     {
       "id": "aujourdhui.facteurs.aide",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "explication",
       "description": "« Facultatif, modifiable toute la journée. Ces cases ne sont envoyées à aucun service… »",
-      "cle": "recoveryFactors.journalHint",
+      "cle": "fr.recoveryFactors#journalHint",
       "selecteur": null,
       "condition": "idem",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/FactorJournalCard.tsx:54",
-      "cible": "Aujourd’hui › Check-in du matin › ⓘ"
+      "cible": "Aujourd’hui › Check-in du matin › ⓘ",
+      "cle_origine": "recoveryFactors.journalHint"
     },
     {
       "id": "aujourdhui.facteurs.echec",
       "bloc": "Hier : qu’est-ce qui a compté ?",
       "type": "etat",
       "description": "« Enregistrement impossible. Réessaie. » (la case revient à l’état enregistré)",
-      "cle": "recoveryFactors.saveFailed",
+      "cle": "fr.recoveryFactors#saveFailed",
       "selecteur": null,
       "condition": "échec d’écriture",
       "plateforme": "les-deux",
       "fichier": "src/features/recovery/FactorJournalCard.tsx:57",
-      "cible": "Aujourd’hui › Check-in du matin › état d’échec"
+      "cible": "Aujourd’hui › Check-in du matin › état d’échec",
+      "cle_origine": "recoveryFactors.saveFailed"
     },
     {
       "id": "aujourdhui.suivis.carte",
       "bloc": "Suivis du jour",
       "type": "bloc",
       "description": "Carte « Suivis du jour » (objectif de pas, notes du matin)",
-      "cle": "tracking.todayTitle",
+      "cle": "fr.tracking#todayTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Suivis du jour"
@@ -2383,42 +2535,45 @@
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:67",
-      "cible": "Aujourd’hui › Check-in du matin (ligne repliée, s’ouvre au toucher)"
+      "cible": "Aujourd’hui › Check-in du matin (ligne repliée, s’ouvre au toucher)",
+      "cle_origine": "tracking.todayTitle"
     },
     {
       "id": "aujourdhui.suivis.chargement",
       "bloc": "Suivis du jour",
       "type": "etat",
       "description": "« Chargement des suivis… »",
-      "cle": "tracking.loading",
+      "cle": "fr.tracking#loading",
       "selecteur": {
         "texte": "Chargement des suivis…"
       },
       "condition": "lecture en cours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:73",
-      "cible": "Aujourd’hui › Check-in du matin › chargement"
+      "cible": "Aujourd’hui › Check-in du matin › chargement",
+      "cle_origine": "tracking.loading"
     },
     {
       "id": "aujourdhui.suivis.echec",
       "bloc": "Suivis du jour",
       "type": "etat",
       "description": "« Lecture impossible des suivis. »",
-      "cle": "tracking.loadFailed",
+      "cle": "fr.tracking#loadFailed",
       "selecteur": {
         "texte": "Lecture impossible des suivis."
       },
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:77",
-      "cible": "Aujourd’hui › Check-in du matin › état d’échec"
+      "cible": "Aujourd’hui › Check-in du matin › état d’échec",
+      "cle_origine": "tracking.loadFailed"
     },
     {
       "id": "aujourdhui.suivis.reessayer",
       "bloc": "Suivis du jour",
       "type": "action",
       "description": "Bouton « Réessayer » des suivis",
-      "cle": "tracking.retry",
+      "cle": "fr.tracking#retry",
       "selecteur": {
         "role": "button",
         "nom": "Réessayer"
@@ -2426,33 +2581,36 @@
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:85",
-      "cible": "Aujourd’hui › Check-in du matin › état d’échec › Réessayer"
+      "cible": "Aujourd’hui › Check-in du matin › état d’échec › Réessayer",
+      "cle_origine": "tracking.retry"
     },
     {
       "id": "aujourdhui.suivis.pas-titre",
       "bloc": "Suivis du jour",
       "type": "titre",
       "description": "Sous-titre « Objectif de pas »",
-      "cle": "tracking.stepsGoalTitle",
+      "cle": "fr.tracking#stepsGoalTitle",
       "selecteur": {
         "texte": "Objectif de pas"
       },
       "condition": "lecture réussie",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:21",
-      "cible": "Aujourd’hui › Check-in du matin › pas"
+      "cible": "Aujourd’hui › Check-in du matin › pas",
+      "cle_origine": "tracking.stepsGoalTitle"
     },
     {
       "id": "aujourdhui.suivis.pas-valeur",
       "bloc": "Suivis du jour",
       "type": "donnee",
       "description": "« {steps} / {goal} pas ({percent} %) »",
-      "cle": "tracking.stepsProgress",
+      "cle": "fr.tracking#stepsProgress",
       "selecteur": null,
       "condition": "pas du jour connus",
       "plateforme": "iphone",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:24",
-      "cible": "Aujourd’hui › Check-in du matin › pas"
+      "cible": "Aujourd’hui › Check-in du matin › pas",
+      "cle_origine": "tracking.stepsProgress"
     },
     {
       "id": "aujourdhui.suivis.pas-barre",
@@ -2474,33 +2632,35 @@
       "bloc": "Suivis du jour",
       "type": "etat",
       "description": "« Objectif atteint »",
-      "cle": "tracking.stepsReached",
+      "cle": "fr.tracking#stepsReached",
       "selecteur": {
         "texte": "Objectif atteint"
       },
       "condition": "objectif atteint",
       "plateforme": "iphone",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:28",
-      "cible": "Aujourd’hui › Check-in du matin › pas"
+      "cible": "Aujourd’hui › Check-in du matin › pas",
+      "cle_origine": "tracking.stepsReached"
     },
     {
       "id": "aujourdhui.suivis.pas-inconnu",
       "bloc": "Suivis du jour",
       "type": "etat",
       "description": "« — » et la raison : aucun pas.csv lu, pas de total pour aujourd’hui, lecture impossible",
-      "cle": "tracking.stepsReason_never_read",
+      "cle": "fr.tracking#stepsReason_never_read",
       "selecteur": null,
       "condition": "pas inconnus",
       "plateforme": "iphone",
       "fichier": "src/features/tracking/TrackingTodayCard.tsx:32",
-      "cible": "Aujourd’hui › Check-in du matin › pas (« — » masqué ; raison derrière ⓘ)"
+      "cible": "Aujourd’hui › Check-in du matin › pas (« — » masqué ; raison derrière ⓘ)",
+      "cle_origine": "tracking.stepsReason_never_read"
     },
     {
       "id": "aujourdhui.suivis.pas-pc",
       "bloc": "Suivis du jour",
       "type": "explication",
       "description": "« — » et « Les pas restent sur l’iPhone (pas.csv) : ils ne sont pas publiés vers le PC. »",
-      "cle": "tracking.stepsReason_on_pc",
+      "cle": "fr.tracking#stepsReason_on_pc",
       "selecteur": null,
       "condition": "toujours sur PC",
       "plateforme": "pc",
@@ -2508,40 +2668,43 @@
       "cible": "Aujourd’hui › Check-in du matin › pas (masqué sur PC)",
       "a_trancher": true,
       "note": "Consigne propre à l’iPhone affichée sur PC : la règle « aucune consigne PC sur iPhone et inversement » demande de la masquer ou de la garder derrière ⓘ.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "tracking.stepsReason_on_pc"
     },
     {
       "id": "aujourdhui.notes.titre",
       "bloc": "Notes du matin",
       "type": "titre",
       "description": "Sous-titre « Notes du matin »",
-      "cle": "tracking.ratingsTitle",
+      "cle": "fr.tracking#ratingsTitle",
       "selecteur": {
         "texte": "Notes du matin"
       },
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:74",
-      "cible": "Aujourd’hui › Check-in du matin › fatigue, sommeil"
+      "cible": "Aujourd’hui › Check-in du matin › fatigue, sommeil",
+      "cle_origine": "tracking.ratingsTitle"
     },
     {
       "id": "aujourdhui.notes.aide",
       "bloc": "Notes du matin",
       "type": "explication",
       "description": "« Facultatif : un geste, modifiable aujourd’hui. Sans effet sur la récupération. »",
-      "cle": "tracking.ratingsHint",
+      "cle": "fr.tracking#ratingsHint",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:75",
-      "cible": "Aujourd’hui › Check-in du matin › ⓘ"
+      "cible": "Aujourd’hui › Check-in du matin › ⓘ",
+      "cle_origine": "tracking.ratingsHint"
     },
     {
       "id": "aujourdhui.notes.fatigue",
       "bloc": "Notes du matin",
       "type": "action",
       "description": "Échelle Fatigue 1 à 10 (dix boutons, aria-pressed, nom « Fatigue : {n} sur 10 »)",
-      "cle": "tracking.rating_note_fatigue",
+      "cle": "fr.tracking#rating_note_fatigue",
       "selecteur": {
         "role": "button",
         "nom": "Fatigue : 1 sur 10"
@@ -2551,28 +2714,30 @@
       "fichier": "src/features/tracking/MorningRatings.tsx:90",
       "cible": "Aujourd’hui › Check-in du matin › fatigue",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "tracking.rating_note_fatigue"
     },
     {
       "id": "aujourdhui.notes.fatigue-echelle",
       "bloc": "Notes du matin",
       "type": "explication",
       "description": "« 1 = pas fatigué, 10 = épuisé »",
-      "cle": "tracking.rating_note_fatigue_scale",
+      "cle": "fr.tracking#rating_note_fatigue_scale",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:86",
       "cible": "Aujourd’hui › Check-in du matin › ⓘ",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "tracking.rating_note_fatigue_scale"
     },
     {
       "id": "aujourdhui.notes.sommeil",
       "bloc": "Notes du matin",
       "type": "action",
       "description": "Échelle Qualité du sommeil 1 à 10",
-      "cle": "tracking.rating_note_sleep",
+      "cle": "fr.tracking#rating_note_sleep",
       "selecteur": {
         "role": "button",
         "nom": "Qualité du sommeil : 1 sur 10"
@@ -2582,40 +2747,43 @@
       "fichier": "src/features/tracking/MorningRatings.tsx:90",
       "cible": "Aujourd’hui › Check-in du matin › sommeil",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "tracking.rating_note_sleep"
     },
     {
       "id": "aujourdhui.notes.sommeil-echelle",
       "bloc": "Notes du matin",
       "type": "explication",
       "description": "« 1 = très mauvaise, 10 = excellente »",
-      "cle": "tracking.rating_note_sleep_scale",
+      "cle": "fr.tracking#rating_note_sleep_scale",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:86",
       "cible": "Aujourd’hui › Check-in du matin › ⓘ",
       "cle_dynamique": true,
-      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)"
+      "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
+      "cle_origine": "tracking.rating_note_sleep_scale"
     },
     {
       "id": "aujourdhui.notes.etat",
       "bloc": "Notes du matin",
       "type": "donnee",
       "description": "« Noté : {n} sur 10 » ou « Non noté » par note",
-      "cle": "tracking.ratingCurrent",
+      "cle": "fr.tracking#ratingCurrent",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:97",
-      "cible": "Aujourd’hui › Check-in du matin › ligne repliée (résumé)"
+      "cible": "Aujourd’hui › Check-in du matin › ligne repliée (résumé)",
+      "cle_origine": "tracking.ratingCurrent"
     },
     {
       "id": "aujourdhui.notes.effacer",
       "bloc": "Notes du matin",
       "type": "action",
       "description": "Bouton « Effacer » (nom « Effacer la note {label} »)",
-      "cle": "tracking.ratingClear",
+      "cle": "fr.tracking#ratingClear",
       "selecteur": {
         "role": "button",
         "nom": "Effacer la note Fatigue"
@@ -2623,38 +2791,41 @@
       "condition": "note posée",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:101",
-      "cible": "Aujourd’hui › Check-in du matin › fatigue/sommeil › Effacer"
+      "cible": "Aujourd’hui › Check-in du matin › fatigue/sommeil › Effacer",
+      "cle_origine": "tracking.ratingClear"
     },
     {
       "id": "aujourdhui.notes.echec-lecture",
       "bloc": "Notes du matin",
       "type": "etat",
       "description": "« Lecture des notes impossible. »",
-      "cle": "tracking.ratingsReadFailed",
+      "cle": "fr.tracking#ratingsReadFailed",
       "selecteur": null,
       "condition": "lecture en échec",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:112",
-      "cible": "Aujourd’hui › Check-in du matin › état d’échec"
+      "cible": "Aujourd’hui › Check-in du matin › état d’échec",
+      "cle_origine": "tracking.ratingsReadFailed"
     },
     {
       "id": "aujourdhui.notes.echec-ecriture",
       "bloc": "Notes du matin",
       "type": "etat",
       "description": "« Enregistrement impossible. Réessaie. »",
-      "cle": "tracking.ratingSaveFailed",
+      "cle": "fr.tracking#ratingSaveFailed",
       "selecteur": null,
       "condition": "échec d’écriture",
       "plateforme": "les-deux",
       "fichier": "src/features/tracking/MorningRatings.tsx:117",
-      "cible": "Aujourd’hui › Check-in du matin › état d’échec"
+      "cible": "Aujourd’hui › Check-in du matin › état d’échec",
+      "cle_origine": "tracking.ratingSaveFailed"
     },
     {
       "id": "aujourdhui.pc.echec-colonne",
       "bloc": "Colonne PC",
       "type": "etat",
       "description": "« Lecture impossible : nutrition, semaine et records ne sont pas affichés. Réessaie en rouvrant l’écran. » (role alert)",
-      "cle": "todayPc.sideFailed",
+      "cle": "fr.todayPc#sideFailed",
       "selecteur": null,
       "condition": "lecture de la colonne en échec",
       "plateforme": "pc",
@@ -2662,7 +2833,8 @@
       "cible": "Aujourd’hui › Nutrition › état d’échec (une ligne)",
       "a_trancher": true,
       "note": "Message propre à la colonne PC ; à répartir selon la cible de ses blocs.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.sideFailed"
     },
     {
       "id": "aujourdhui.pc.donnee-manquante",
@@ -2681,7 +2853,7 @@
       "bloc": "Dépense",
       "type": "bloc",
       "description": "Carte « Dépense » (TDEE)",
-      "cle": "todayPc.spendEyebrow",
+      "cle": "fr.todayPc#spendEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Dépense"
@@ -2692,14 +2864,15 @@
       "cible": "Aujourd’hui › Nutrition › › détail (Dépense) ; et Nutrition › Bilan › Dépense estimée",
       "a_trancher": true,
       "note": "Dépense (TDEE) absente de la spec ; proposée derrière ⓘ de la carte Nutrition, et reste dans Nutrition › Stratégie.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.spendEyebrow"
     },
     {
       "id": "aujourdhui.depense.valeur",
       "bloc": "Dépense",
       "type": "donnee",
       "description": "Dépense estimée en kcal",
-      "cle": "todayPc.spendUnit",
+      "cle": "fr.todayPc#spendUnit",
       "selecteur": null,
       "condition": "dépense estimée",
       "plateforme": "pc",
@@ -2707,14 +2880,15 @@
       "cible": "Aujourd’hui › Nutrition › › détail (Dépense) ; et Nutrition › Bilan › Dépense estimée",
       "a_trancher": true,
       "note": "Dépense (TDEE) absente de la spec ; proposée derrière ⓘ de la carte Nutrition, et reste dans Nutrition › Stratégie.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.spendUnit"
     },
     {
       "id": "aujourdhui.depense.base",
       "bloc": "Dépense",
       "type": "explication",
       "description": "Base du calcul : formule Mifflin-St Jeor, transition ({pct} % mesuré) ou mesurée",
-      "cle": "nutrition.tdeeBasisFormula",
+      "cle": "fr.nutrition#tdeeBasisFormula",
       "selecteur": null,
       "condition": "dépense estimée",
       "plateforme": "pc",
@@ -2722,14 +2896,15 @@
       "cible": "Aujourd’hui › Nutrition › › détail (Dépense) ; et Nutrition › Bilan › Dépense estimée",
       "a_trancher": true,
       "note": "Dépense (TDEE) absente de la spec ; proposée derrière ⓘ de la carte Nutrition, et reste dans Nutrition › Stratégie.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "nutrition.tdeeBasisFormula"
     },
     {
       "id": "aujourdhui.depense.manquante",
       "bloc": "Dépense",
       "type": "etat",
       "description": "« — pas encore estimée »",
-      "cle": "todayPc.spendMissing",
+      "cle": "fr.todayPc#spendMissing",
       "selecteur": null,
       "condition": "aucune estimation",
       "plateforme": "pc",
@@ -2737,14 +2912,15 @@
       "cible": "Aujourd’hui › Nutrition › › détail (Dépense) ; et Nutrition › Bilan › bandeau « Dépense inconnue »",
       "a_trancher": true,
       "note": "Dépense (TDEE) absente de la spec ; proposée derrière ⓘ de la carte Nutrition, et reste dans Nutrition › Stratégie.",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.spendMissing"
     },
     {
       "id": "aujourdhui.semaine.carte",
       "bloc": "Cette semaine",
       "type": "bloc",
       "description": "Carte « Cette semaine » avec compteur « · {n} séances » dans le titre",
-      "cle": "todayPc.weekEyebrow",
+      "cle": "fr.todayPc#weekEyebrow",
       "selecteur": {
         "role": "region",
         "nom": "Cette semaine"
@@ -2755,14 +2931,15 @@
       "cible": "Progrès › Séances › Constance",
       "a_trancher": true,
       "note": "Semaine des séances absente de la spec (Constance retirée) ; proposée dans Progrès › Séances › Constance (semaine en cours).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.weekEyebrow"
     },
     {
       "id": "aujourdhui.semaine.compteur",
       "bloc": "Cette semaine",
       "type": "donnee",
       "description": "« {n} séances » cette semaine (masqué à 0)",
-      "cle": "todayPc.weekCount",
+      "cle": "fr.todayPc#weekCount",
       "selecteur": null,
       "condition": "au moins une séance cette semaine",
       "plateforme": "pc",
@@ -2770,14 +2947,15 @@
       "cible": "Progrès › Séances › Constance",
       "a_trancher": true,
       "note": "Semaine des séances absente de la spec (Constance retirée) ; proposée dans Progrès › Séances › Constance (semaine en cours).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.weekCount"
     },
     {
       "id": "aujourdhui.semaine.jours",
       "bloc": "Cette semaine",
       "type": "donnee",
       "description": "Sept jours abrégés (début selon le réglage) avec marque séance faite et jour courant ; aria « {jour} : séance faite / pas de séance »",
-      "cle": "todayPc.weekDone",
+      "cle": "fr.trainingProgress#weekDone",
       "selecteur": null,
       "condition": "colonne lue",
       "plateforme": "pc",
@@ -2785,14 +2963,15 @@
       "cible": "Progrès › Séances › Constance",
       "a_trancher": true,
       "note": "Semaine des séances absente de la spec (Constance retirée) ; proposée dans Progrès › Séances › Constance (semaine en cours).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.weekDone"
     },
     {
       "id": "aujourdhui.records.carte",
       "bloc": "Derniers records",
       "type": "bloc",
       "description": "Carte « Derniers records » (records de charge des 3 dernières séances closes)",
-      "cle": "todayPc.recordsEyebrow",
+      "cle": "fr.todayPc#recordsEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "Derniers records"
@@ -2803,7 +2982,8 @@
       "cible": "Progrès › Force › Records",
       "a_trancher": true,
       "note": "Records absents de la spec ; proposés dans Progrès › Force › Records (ou derrière › de la Séance du jour).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.recordsEyebrow"
     },
     {
       "id": "aujourdhui.records.ligne",
@@ -2825,7 +3005,7 @@
       "bloc": "Derniers records",
       "type": "etat",
       "description": "« — pas encore de record »",
-      "cle": "todayPc.recordsMissing",
+      "cle": "fr.todayPc#recordsMissing",
       "selecteur": null,
       "condition": "aucun record",
       "plateforme": "pc",
@@ -2833,14 +3013,15 @@
       "cible": "Progrès › Force › Records (état vide)",
       "a_trancher": true,
       "note": "Records absents de la spec ; proposés dans Progrès › Force › Records (ou derrière › de la Séance du jour).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.recordsMissing"
     },
     {
       "id": "aujourdhui.records.echec",
       "bloc": "Derniers records",
       "type": "etat",
       "description": "« — lecture impossible des séances »",
-      "cle": "todayPc.recordsFailed",
+      "cle": "fr.todayPc#recordsFailed",
       "selecteur": null,
       "condition": "lecture des records en échec",
       "plateforme": "pc",
@@ -2848,14 +3029,15 @@
       "cible": "Progrès › Force › Records (état d’échec)",
       "a_trancher": true,
       "note": "Records absents de la spec ; proposés dans Progrès › Force › Records (ou derrière › de la Séance du jour).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.recordsFailed"
     },
     {
       "id": "aujourdhui.etat.carte",
       "bloc": "État",
       "type": "bloc",
       "description": "Petite carte « État » en dernier dans la colonne PC (liste clé-valeur)",
-      "cle": "today.stateEyebrow",
+      "cle": "fr.today#stateEyebrow",
       "selecteur": {
         "role": "heading",
         "nom": "État"
@@ -2866,14 +3048,15 @@
       "cible": "Plus › État de l’app",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.stateEyebrow"
     },
     {
       "id": "aujourdhui.etat.synchro",
       "bloc": "État",
       "type": "donnee",
       "description": "Ligne « Synchro » : état court de la synchro ou « non configurée »",
-      "cle": "today.sync",
+      "cle": "fr.today#sync",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
@@ -2881,14 +3064,15 @@
       "cible": "Aujourd’hui › Bandeau (haut) › indicateur de synchro (et Plus › État de l’app)",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.sync"
     },
     {
       "id": "aujourdhui.etat.signature",
       "bloc": "État",
       "type": "donnee",
       "description": "Ligne « Signature » : « — lue sur l’iPhone »",
-      "cle": "todayPc.signatureMissing",
+      "cle": "fr.todayPc#signatureMissing",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
@@ -2896,14 +3080,15 @@
       "cible": "Plus › État de l’app",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.signatureMissing"
     },
     {
       "id": "aujourdhui.etat.sante",
       "bloc": "État",
       "type": "donnee",
       "description": "Ligne « Apple Santé » : « — iPhone seulement »",
-      "cle": "todayPc.healthKitMissing",
+      "cle": "fr.todayPc#healthKitMissing",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
@@ -2911,14 +3096,15 @@
       "cible": "Plus › État de l’app",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.healthKitMissing"
     },
     {
       "id": "aujourdhui.etat.sauvegarde",
       "bloc": "État",
       "type": "donnee",
       "description": "Ligne « Sauvegarde » : date de la dernière sauvegarde, « jamais » ou « — non disponible ici »",
-      "cle": "today.backup",
+      "cle": "fr.today#backup",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
@@ -2926,14 +3112,15 @@
       "cible": "Plus › État de l’app (et Plus › Sauvegarde)",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.backup"
     },
     {
       "id": "aujourdhui.etat.export",
       "bloc": "État",
       "type": "donnee",
       "description": "Ligne « Dernier export » : « — aucun export noté »",
-      "cle": "todayPc.lastExportMissing",
+      "cle": "fr.todayPc#lastExportMissing",
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
@@ -2941,14 +3128,15 @@
       "cible": "Plus › État de l’app (et Plus › Export / import)",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "todayPc.lastExportMissing"
     },
     {
       "id": "aujourdhui.etat.jamais",
       "bloc": "État",
       "type": "etat",
       "description": "Valeurs « jamais » (aucune sauvegarde) et « non configurée » (synchro)",
-      "cle": "today.never",
+      "cle": "fr.today#never",
       "selecteur": null,
       "condition": "aucune sauvegarde / synchro absente",
       "plateforme": "pc",
@@ -2956,7 +3144,8 @@
       "cible": "Plus › État de l’app",
       "a_trancher": true,
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
-      "decision": "D-1030"
+      "decision": "D-1030",
+      "cle_origine": "today.never"
     }
   ]
 }

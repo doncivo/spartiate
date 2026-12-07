@@ -570,6 +570,9 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 | BL-205 | livrables du 07/12 | Captures de CI des nouveaux écrans (iPhone et PC) et liste des constats d'Ali sur ses appareils | à faire (0.32.0, release, S) ; puis chaque version jusqu’à 0.32.4 |
 | BL-213 | inventaire de Progrès (UI-0320, D-1030) | Progrès › Récup › Tendances : un échec de lecture fait disparaître la carte sans message ; état d'échec d'une ligne | à faire (0.32.2, progrès, S) |
 | BL-214 | inventaires d'Entraînement et de Nutrition (UI-0320) | Consignes PC affichées sur iPhone : « Alt + flèche » (SessionStrip.tsx, trainingSession.stripHint) et « ↑ ↓ … Échap » (FoodSearchPanel.tsx) ; à rendre sur PC seulement (D-1013) | à faire (0.32.3, entraînement, S) |
+| BL-215 | CI de #308 (run 47825700020, 07/12) | Smoke Windows : la désinstallation dépasse 180 s à l’étape « désinstallation en cours puis bouton Fermer » ; passée sur #309 le même jour (intermittent) : cause à nommer, ni test ignoré ni relance de commodité | à faire (0.32.0, CI, S) |
+| BL-216 | FIX-0320a (07/12, D-1014) | Récupération : une séance restée ouverte close à l’heure de sa dernière activité charge un jour passé ; `recovery_day` de ce jour n’est pas recalculé dans le cas courant (`recoveryImport/service.ts` ne recalcule qu’aujourd’hui et la veille, ou un jour dont une fin de séance est postérieure à `computedAt`) : Exertion et charge du jour restent sans la séance | à faire (0.32.0, récupération, S) |
+| BL-217 | FIX-0320a, test de synchro (07/12) | Synchro : dans le banc à deux appareils, quand seule l’horloge de A avance de 400 h, B ne reçoit pas la séance close ; cause à établir (garde de dérive du hlc ou artefact du banc) avec sync-icloud | à faire (0.32.1, synchro, S) |
 
 ## 9. Fonctions nouvelles après la refonte (lot 0.33, demande d'Ali du 07/12)
 

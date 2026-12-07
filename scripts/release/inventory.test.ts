@@ -5,7 +5,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { type CatalogIndex, indexCode, isCited, isCodeFile, loadCatalogs, parseKey, wrappersOf } from './lib/inventoryKeys';
 
 const root = resolve(__dirname, '..', '..');
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
@@ -22,7 +23,7 @@ interface Element {
   readonly bloc: string;
   readonly type: string;
   readonly description: string;
-  readonly cle: string | null;
+  readonly cle: string | readonly string[] | null;
   readonly cle_dynamique?: boolean;
   readonly condition: string;
   readonly plateforme: string;
@@ -41,30 +42,22 @@ interface Inventory {
 const inventoryPath = (screen: string): string => `docs/refonte/inventaire/${screen}.json`;
 const load = (screen: string): Inventory => JSON.parse(read(inventoryPath(screen))) as Inventory;
 
-/** Code hors tests où une clé doit rester citée, et catalogues où elle doit exister. */
-const CODE = tracked.filter((f) => /^src\/.+\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) && !/^src\/i18n\/fr(\.[^/]+)?\.ts$/.test(f));
-/** Catalogues : tous les modules de textes de src/i18n (fr.ts, fr.*.ts et les catalogues à la demande comme plusText.ts). */
-const CATALOGS = tracked.filter((f) => /^src\/i18n\/[^/]+\.ts$/.test(f) && !/\.test\.ts$/.test(f));
-/** Formes de clé des inventaires : « clé », « catalogue.clé » (catalogue = fichier fr.<catalogue>.ts) ou « traducteur:clé ». */
-function keyCandidates(cle: string): string[] {
-  const bare = cle.includes(':') ? cle.slice(cle.indexOf(':') + 1) : cle;
-  const parts = bare.split('.');
-  return parts.length > 1 ? [bare, parts.slice(1).join('.')] : [bare];
-}
-/** Un élément à plusieurs états peut citer plusieurs clés (« a.x / y + z ») : les suivantes héritent du préfixe de la première. */
-function splitKeys(cle: string): string[] {
-  const tokens = cle.split(/\s*[/+,]\s*/).map((s) => s.trim()).filter((s) => /^[\w:.*-]+$/.test(s) && !s.includes('*'));
-  const first = tokens[0] ?? '';
-  const prefix = first.includes(':') ? first.slice(0, first.lastIndexOf('.') + 1 || first.indexOf(':') + 1) : first.slice(0, first.lastIndexOf('.') + 1);
-  return tokens.map((t, i) => (i === 0 || t.includes('.') || t.includes(':') ? t : prefix + t));
-}
-/** Littéraux cités par le code hors tests (`'clé'`, `"clé"`, `` `clé` ``), relevés une fois. */
-const CITED = new Set([...CODE.map(read).join('\n').matchAll(/['"`]([\w.:-]+)['"`]/g)].map((m) => m[1] as string));
-/** Noms de propriétés des catalogues (clé plate `'a.b':` ou imbriquée `b:`), relevés une fois. */
-const CATALOG_KEYS = new Set([...CATALOGS.map(read).join('\n').matchAll(/(?:^|[\s{,])(['"]?)([\w.-]+)\1\s*:/gm)].map((m) => m[2] as string));
-const cited = (key: string): boolean => CITED.has(key);
-/** Une clé existe si elle, ou son dernier segment, est une propriété d'un catalogue. */
-const inCatalog = (key: string): boolean => CATALOG_KEYS.has(key) || CATALOG_KEYS.has(key.split('.').at(-1) ?? key);
+/** Code hors tests où une clé doit rester citée (catalogues exclus), et modules de textes où elle doit exister. */
+/** Relevé fait une fois (littéraux, imports, accès de propriété) : la recherche par clé reste rapide. */
+const CODE = indexCode(new Map(tracked.filter(isCodeFile).map((f) => [f, read(f)] as const)));
+const I18N = tracked.filter((f) => /^src\/i18n\/[^/]+\.ts$/.test(f) && !/\.test\.ts$/.test(f));
+/** Une clé est `<module>#<chemin>` ou une liste de telles clés (élément à plusieurs états). */
+const keysOf = (e: Element): string[] => (e.cle === null || e.cle === undefined ? [] : Array.isArray(e.cle) ? [...e.cle] : [e.cle]);
+const wrapperCache = new Map<string, string[]>();
+const wrappers = (module: string): string[] => {
+  let w = wrapperCache.get(module);
+  if (!w) wrapperCache.set(module, (w = wrappersOf(root, I18N, module)));
+  return w;
+};
+let catalogs: CatalogIndex = new Map();
+beforeAll(async () => {
+  catalogs = await loadCatalogs(root, I18N);
+}, 120_000);
 
 describe('inventaires de la refonte (D-1012)', () => {
   it.each(SCREENS)('%s : inventaire présent, bien formé, sans doublon', (screen) => {
@@ -87,6 +80,7 @@ describe('inventaires de la refonte (D-1012)', () => {
       if (e.retire_par && !/^D-\d+$/.test(e.retire_par)) problems.push(`${e.id} : retrait sans D-`);
       const file = e.fichier.split(':')[0] ?? '';
       if (!tracked.includes(file)) problems.push(`${e.id} : fichier introuvable ${file}`);
+      else if (Number(e.fichier.split(':')[1]) > read(file).split('\n').length) problems.push(`${e.id} : ligne au-delà de la fin de ${file}`);
     }
     expect(problems).toEqual([]);
   });
@@ -94,11 +88,12 @@ describe('inventaires de la refonte (D-1012)', () => {
   it.each(SCREENS)('%s : chaque clé de texte existe et reste citée par le code (rien ne disparaît)', (screen) => {
     const missing: string[] = [];
     for (const e of load(screen).elements) {
-      if (!e.cle || e.retire_par) continue;
-      for (const cle of splitKeys(e.cle)) {
-        const keys = keyCandidates(cle);
-        if (!keys.some(inCatalog)) missing.push(`${e.id} : clé absente des catalogues ${cle}`);
-        else if (!e.cle_dynamique && !keys.some(cited)) missing.push(`${e.id} : clé plus citée par le code ${cle}`);
+      if (e.retire_par) continue;
+      for (const cle of keysOf(e)) {
+        const key = parseKey(cle);
+        if (!key) missing.push(`${e.id} : clé hors forme <module>#<chemin> ${cle}`);
+        else if (!catalogs.get(key.module)?.has(key.path)) missing.push(`${e.id} : clé absente de son module ${cle}`);
+        else if (!e.cle_dynamique && !isCited(key, CODE, wrappers)) missing.push(`${e.id} : clé plus citée par le code qui importe son module ${cle}`);
       }
     }
     expect(missing).toEqual([]);
