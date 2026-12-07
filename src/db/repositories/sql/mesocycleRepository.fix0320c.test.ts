@@ -60,8 +60,10 @@ describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
     const kept = await (await repo()).get(M2);
     expect(kept).toMatchObject(values);
     const closed = await (await repo()).get(M1);
-    // Relecture sync-icloud : le cycle gardé est réécrit APRÈS les clôtures (hlc postérieur) : deux choix croisés ne closent jamais les deux.
-    expect(kept && closed && kept.hlc > closed.hlc).toBe(true);
+    // Relecture sync-icloud : le cycle gardé est réaffirmé au MÊME hlc que les clôtures (un seul tampon) : deux choix croisés ne closent
+    // jamais les deux, et l'autre appareil ne voit jamais un groupe coupé.
+    expect(kept?.hlc).toBeDefined();
+    expect(kept?.hlc).toBe(closed?.hlc);
     expect(await (await repo()).activeCount()).toBe(1);
     expect((await (await repo()).current())?.id).toBe(M2);
     expect((await outbox()).filter((r) => r.row_id === M1).map((r) => r.field)).toEqual(expect.arrayContaining(['ended_on', 'outcome', 'status']));
@@ -112,6 +114,28 @@ describe('MesocycleRepository.keep (FIX-0320c, D-1016)', () => {
       [M2, 'active', null],
       [M1, 'completed', day(3)],
     ]);
+  });
+
+  it('relecture sync-icloud (a) : un seul tampon pour les écritures finales (clôtures et cycle gardé), groupe de même hlc jamais coupé', async () => {
+    await twoActive();
+    await receivedActive(M3, day(10));
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M3, M1] }));
+    const rows = await db.driver.select<{ id: string; hlc: string; updated_at: string }>('SELECT id, hlc, updated_at FROM mesocycle ORDER BY id');
+    expect(new Set(rows.map((r) => r.hlc)).size).toBe(1);
+    const clocks = await db.driver.select<{ hlc: string }>(
+      "SELECT DISTINCT hlc FROM sync_field_clock WHERE table_name = 'mesocycle' AND field IN ('status', 'outcome', 'ended_on', 'pauses') AND row_id IN (?, ?, ?)",
+      [M1, M2, M3],
+    );
+    expect(clocks.map((c) => c.hlc)).toEqual([rows[0]?.hlc]);
+  });
+
+  it('relecture sync-icloud (b) : `pauses` du cycle gardé identique octet pour octet après `keep` (jamais réécrit par le domaine)', async () => {
+    await twoActive();
+    const raw = '[ {"from": "2026-11-05", "to": "2026-11-06", "lightWeek": false} ]';
+    await db.driver.execute('UPDATE mesocycle SET pauses = ? WHERE id = ?', [raw, M2]);
+    await published();
+    await db.data.transaction(async (repos) => (await repos.mesocycles()).keep(M2, { today: day(20), closeIds: [M1] }));
+    expect(await db.driver.select('SELECT pauses FROM mesocycle WHERE id = ?', [M2])).toEqual([{ pauses: raw }]);
   });
 
   it('refus sans rien écrire : cycle gardé introuvable, déjà clos (clôture arrivée entre-temps) ou jour illisible', async () => {
