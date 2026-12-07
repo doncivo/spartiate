@@ -545,3 +545,26 @@ Lignes de l'audit du projet du 24/11 (lecture seule sur origin/main f5a1b88), re
 | H-1 | BL-156 (audit du projet 24/11, O-06) | Algorithmes publiés par Gravl reproductibles : vecteurs du moteur comparés aux exemples publiés, limites documentées (UNVERIFIED, capability-matrix.md) | fait (D-661 et D-662, Ali, 26/11, Q-15 A et Q-16 A : écarts G3 et G2b assumés) ; vérification écrite faite (SEANCE-0292b : gravl.h1.test.ts, 2 concordances, 4 écarts assumés, docs/SEANCE-0292b.md) |
 | H-6 | BL-156 (audit du projet 24/11, O-06) | Quota CI macOS suffisant (INHERITED, D-13) | fait (CI-0292b : mesure du 24/11 dans capability-matrix.md sur les 6 derniers build-ios réussis : 4 à 11 min de durée murale, 4 à 9 min de somme des jobs, runner macOS disponible, 0 minute facturée ; l'essai 9 du gate et SPA-010, anciens, ne sont pas remesurés) |
 | H-11 | BL-156 (audit du projet 24/11, O-06) | Licence Ciqual (Etalab 2.0) permettant l'embarquement (UNVERIFIED) | constat d'Ali à faire (docs/constats-ali.md) ; licence relue dans docs/licences.md et attribution affichée (BL-107, PR #201) le 24/11 (CI-0292b) |
+
+## 8. Refonte des écrans (lot 0.32, demande d'Ali du 07/12)
+
+Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refonte/inventaire/ (D-1012).
+
+| ID | Origine | Description (une ligne) | Statut |
+|---|---|---|---|
+| BL-190 | demande d'Ali du 07/12 (D-1012) | Inventaire de chaque écran refondu (Aujourd'hui, Progrès, Nutrition, Entraînement dont Journal et séance, Plus) et garde statique « rien ne disparaît » | à faire (0.32.0, docs et qualité, M) |
+| BL-191 | demande d'Ali du 07/12 (D-1013) | Règles de texte : ⓘ, état vide d'une ligne, listes à 0 masquées, onglets dans 440 px, consignes par plateforme ; composants communs | à faire (0.32.0, ui, M) |
+| BL-192 | lot 1, défaut 1 (D-1014) | Séance restée ouverte > 24 h : bandeau Terminer · Abandonner sur Aujourd'hui et Entraînement, chrono borné | à faire (0.32.0, entraînement, M) |
+| BL-193 | lot 1, défaut 2 (D-1015) | Poids : chaque affichage dit « tendance » ou « dernière pesée le … » | à faire (0.32.0, nutrition et app, S) |
+| BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | à faire (0.32.0, entraînement et synchro, M) |
+| BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | à faire (0.32.0, nutrition, S) |
+| BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | à faire (0.32.0, réglages, S) |
+| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.4, réglages et synchro, S) |
+| BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | à faire (0.32.1, app, L) |
+| BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | à faire (0.32.2, progrès, L) |
+| BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | à faire (0.32.2, nutrition, L) |
+| BL-201 | lot 5 (D-1020) | Entraînement en 4 onglets (Programme, Journal, Cardio, Bibliothèque), Cardio compact (ressenti en 10 boutons, aide derrière ⓘ) | à faire (0.32.3, entraînement, M) |
+| BL-202 | lot 5 (D-1021) | Séance compacte : en-tête, lignes de série, appui long, glisser pour supprimer, menu ⋯, repli et ouverture automatique de l'exercice suivant | à faire (0.32.3, entraînement, L) |
+| BL-203 | lot 6 (D-1022) | Plus : carte État de l'app, 6 lignes avec résumé, zone Avancé, Face ID et SideStore masqués sur PC | à faire (0.32.4, réglages, L) |
+| BL-204 | lot 6 (D-1020) | Matériel dans Plus : familles repliées avec compteur, libellés corrigés, étiquette sur chaque disque | à faire (0.32.4, entraînement, M) |
+| BL-205 | livrables du 07/12 | Captures de CI des nouveaux écrans (iPhone et PC) et liste des constats d'Ali sur ses appareils | à faire (0.32.0, release, S) ; puis chaque version jusqu’à 0.32.4 |
