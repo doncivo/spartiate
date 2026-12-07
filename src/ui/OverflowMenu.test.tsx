@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { createUser } from './testing/user';
 import { describe, expect, it, vi } from 'vitest';
 import { OverflowMenu } from './OverflowMenu';
 
@@ -15,7 +15,7 @@ const setup = () => {
       ]}
     />,
   );
-  return { user: userEvent.setup(), onEdit, onDelete, button: screen.getByRole('button', { name: 'Plus d’actions : Squat' }) };
+  return { user: createUser(), onEdit, onDelete, button: screen.getByRole('button', { name: 'Plus d’actions : Squat' }) };
 };
 
 describe('OverflowMenu', () => {

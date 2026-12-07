@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { createUser } from './user';
 import { describe, expect, it } from 'vitest';
 import { DisclosureRow } from '../DisclosureRow';
 import { InfoTip } from '../InfoTip';
@@ -11,27 +11,29 @@ import { openPath } from './openPath';
 describe('openPath', () => {
   it('ouvre une suite › ⓘ ⋯ par leurs noms accessibles, puis un élément de menu', async () => {
     window.innerWidth = 1440;
-    const user = userEvent.setup();
+    const user = createUser();
     let picked = '';
     render(
-      <DisclosureRow title="Réglages avancés">
+      <DisclosureRow title={'Réglages avancés'}>
         <InfoTip subject="Seuil" text="Seuil d’alerte." />
         <OverflowMenu subject="Seuil" items={[{ id: 'r', label: 'Réinitialiser', onSelect: () => (picked = 'r') }]} />
       </DisclosureRow>,
     );
-    await openPath(user, screen, ['› Réglages avancés', 'ⓘ Seuil', '⋯ Seuil', '↳ Réinitialiser']);
+    await openPath(user, screen, ['› Réglages avancés', 'ⓘ Seuil']);
     expect(screen.getByText('Seuil d’alerte.')).toBeInTheDocument();
+    // Ouvrir le menu ⋯ ferme la bulle ⓘ (clic à l'extérieur) : chaque chemin d'inventaire s'ouvre donc séparément.
+    await openPath(user, screen, ['⋯ Seuil', '↳ Réinitialiser']);
     expect(picked).toBe('r');
   });
 
   it('échoue clairement sur une étape introuvable', async () => {
-    const user = userEvent.setup();
-    render(<DisclosureRow title="A">x</DisclosureRow>);
+    const user = createUser();
+    render(<DisclosureRow title={'A'}>{'x'}</DisclosureRow>);
     await expect(openPath(user, screen, ['› Absent'])).rejects.toThrow(/Absent/);
   });
 
   it('refuse une étape sans glyphe connu', async () => {
-    const user = userEvent.setup();
+    const user = createUser();
     await expect(openPath(user, screen, ['Absent'])).rejects.toThrow(/›|ⓘ|⋯/);
   });
 });
@@ -41,7 +43,7 @@ describe('expectTabsFit', () => {
   const mount = (labels: string[]) =>
     render(
       <Tabs label="Vues" idBase="t" items={items(labels)} value={labels[0] ?? ''} onChange={() => undefined}>
-        x
+        {'x'}
       </Tabs>,
     ).container;
 

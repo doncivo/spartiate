@@ -4,7 +4,7 @@ import { allEmpty, EmptyLine } from './EmptyLine';
 
 describe('EmptyLine', () => {
   it('rend une seule ligne de texte, sans paragraphe', () => {
-    const { container } = render(<EmptyLine>Aucune séance cette semaine</EmptyLine>);
+    const { container } = render(<EmptyLine>{'Aucune séance cette semaine'}</EmptyLine>);
     expect(screen.getByText('Aucune séance cette semaine')).toBeInTheDocument();
     expect(container.querySelector('p')).toBeNull();
     expect(container.children).toHaveLength(1);

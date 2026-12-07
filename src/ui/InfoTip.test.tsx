@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { createUser } from './testing/user';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InfoTip } from './InfoTip';
 
@@ -15,7 +15,7 @@ describe.each([
   const setup = () => {
     window.innerWidth = width;
     render(<InfoTip subject="Charge estimée" text="Dernière charge × (1 + reps / 30)." />);
-    return userEvent.setup();
+    return createUser();
   };
 
   it('nomme le bouton « Explication : sujet », replié au départ', () => {
@@ -61,11 +61,11 @@ describe.each([
 describe('InfoTip : particularités PC', () => {
   it('un clic à l’extérieur ferme la bulle', async () => {
     window.innerWidth = 1440;
-    const user = userEvent.setup();
+    const user = createUser();
     render(
       <>
         <InfoTip subject="Volume" text="Séries × reps × charge." />
-        <p>Dehors</p>
+        <p>{'Dehors'}</p>
       </>,
     );
     await user.click(screen.getByRole('button', { name: 'Explication : Volume' }));

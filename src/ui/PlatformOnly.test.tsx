@@ -9,8 +9,8 @@ afterEach(() => {
 
 const tree = (
   <>
-    <DesktopOnly>Ctrl+K pour chercher</DesktopOnly>
-    <PhoneOnly>Glisse pour supprimer</PhoneOnly>
+    <DesktopOnly>{'Ctrl+K pour chercher'}</DesktopOnly>
+    <PhoneOnly>{'Glisse pour supprimer'}</PhoneOnly>
   </>
 );
 
