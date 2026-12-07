@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { SEP } from '../../../i18n/units';
 
 const NBSP = ' ';
 
@@ -13,7 +14,7 @@ export function NowrapValues({ parts, className }: { readonly parts: readonly (s
     <p className={className}>
       {parts.map((part, i) => (
         <Fragment key={i}>
-          {i > 0 ? ' · ' : null}
+          {i > 0 ? SEP : null}
           {typeof part === 'string' ? (
             <NowrapValue>{part}</NowrapValue>
           ) : (
