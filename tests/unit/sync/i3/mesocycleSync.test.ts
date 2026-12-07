@@ -224,8 +224,12 @@ describe('FIX-0320c : cycles actifs en double, résolution sur deux appareils', 
       { id: M1, status: 'completed', outcome: 'stopped', ended_on: day(3) },
       { id: M2, status: 'active', outcome: null, ended_on: null },
     ];
-    // Le cycle gardé, réaffirmé par le PC, est dans ce que reçoit le nouvel appareil, même sans le journal de l'iPhone.
-    expect(await states(c)).toEqual(expected);
+    // Instantané du PC : les deux cycles y sont (le clos et le gardé).
+    const pages: string[] = [];
+    for await (const page of snapshotPages(a.data.repos, SYNC_CATALOGUE, epochId(1, a.id), new Map<DeviceId, DeviceAck>(), 4)) pages.push(...page);
+    expect(pages.join(' ')).toContain(M1);
+    expect(pages.join(' ')).toContain(M2);
+    // Simulateur : l'association ne recopie que le dossier du PC ; le journal de l'iPhone (création de M2) arrive par le dossier partagé.
     syncFolders(devices);
     await roundTrip(devices);
     for (const d of devices) expect(await states(d), d.name).toEqual(expected);

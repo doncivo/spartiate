@@ -119,6 +119,34 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
     return closed;
   };
 
+  /**
+   * FIX-0320c (relecture sync-icloud) : réaffirme le cycle gardé APRÈS les clôtures, valeurs inchangées, pour que ses champs d'état
+   * (`status`, `outcome`, `ended_on`, `pauses`) portent un hlc postérieur à toute clôture écrite ici. Deux choix croisés sur deux appareils
+   * (chacun garde un cycle différent) ne peuvent alors jamais clore les deux lignes : pour chaque ligne, le champ le plus récent l'emporte,
+   * et la clôture de l'une précède toujours la réaffirmation de l'autre sur le même appareil (dernier choix gagnant, ou deux actifs : la
+   * question revient). Les déclencheurs de capture (0007) ne publient un champ que si sa valeur change : la ligne passe, dans la même
+   * transaction, par une valeur transitoire (jamais lue ni publiée : la file ne publie que la valeur finale), puis revient à ses valeurs.
+   * Aucun changement de protocole, de déclencheur ni de migration.
+   */
+  const reaffirm = async (row: MesocycleRow, closedOn: LocalDate): Promise<void> => {
+    const transient = stamper.next();
+    await db.execute(
+      "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
+      [closedOn, `${row.pauses} `, transient.at, transient.deviceId, transient.hlc, row.id],
+    );
+    const stamp = stamper.next();
+    await db.execute('UPDATE mesocycle SET status = ?, outcome = ?, ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
+      row.status,
+      row.outcome,
+      row.ended_on,
+      row.pauses,
+      stamp.at,
+      stamp.deviceId,
+      stamp.hlc,
+      row.id,
+    ]);
+  };
+
   return {
     async current() {
       const row = (await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER} LIMIT 1`))[0];
@@ -159,15 +187,22 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
     },
 
     async keep(id, options) {
-      if (!isLocalDate(options.today)) throw new RepositoryError('invalid', 'mesocycle', id);
+      if (!isLocalDate(options.today) || !Array.isArray(options.closeIds)) throw new RepositoryError('invalid', 'mesocycle', id);
       const row = await read(id);
       if (!row || row.deleted_at !== null) throw new RepositoryError('not-found', 'mesocycle', id);
       // Clôture arrivée entre-temps (synchro) : la question affichée est périmée, rien n'est écrit.
       if (row.status !== 'active') throw new RepositoryError('conflict', 'mesocycle', id);
+      // Revue : les cycles clos sont exactement ceux annoncés à la confirmation ; un cycle reçu entre-temps n'est jamais clos sans être dit.
+      const announced = new Set(options.closeIds);
+      const others = (await db.select<{ id: string }>(`SELECT id FROM mesocycle ${ACTIVE_ORDER}`)).map((r) => r.id).filter((other) => other !== id);
+      if (announced.size !== options.closeIds.length || others.length !== announced.size || others.some((other) => !announced.has(other))) {
+        throw new RepositoryError('conflict', 'mesocycle', id);
+      }
       // FIX-0320c (D-1016, D-1010) : clôture au début du cycle gardé, ou au jour même s'il commence plus tard.
       const closedOn = stoppedOnFor(row.start_date as LocalDate, options.today);
       const closedIds = await closeActive(id, closedOn);
-      return { kept: toRecord(row), closedIds, closedOn };
+      await reaffirm(row, closedOn);
+      return { kept: await reload(id), closedIds, closedOn };
     },
 
     async closedBefore(startDate) {

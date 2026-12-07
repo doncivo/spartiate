@@ -117,8 +117,9 @@ describe('cycles actifs en double (FIX-0320c, D-1016)', () => {
       { routine_id: u(10), start_date: '2026-11-05', status: 'completed', outcome: 'stopped', ended_on: '2026-11-09' },
       { routine_id: u(1), start_date: '2026-11-09', status: 'active', outcome: null, ended_on: null },
     ]);
-    const queued = await db.driver.select<{ row_id: string }>("SELECT DISTINCT row_id FROM sync_outbox WHERE table_name = 'mesocycle'");
-    expect(queued).toEqual([{ row_id: OTHER }]);
+    // Cycle écarté clos, cycle gardé réaffirmé (relecture sync-icloud : deux choix croisés ne closent jamais les deux).
+    const queued = await db.driver.select<{ row_id: string }>("SELECT DISTINCT row_id FROM sync_outbox WHERE table_name = 'mesocycle' ORDER BY row_id");
+    expect(queued.map((r) => r.row_id).sort()).toEqual([OTHER, (await db.driver.select<{ id: string }>("SELECT id FROM mesocycle WHERE status = 'active'"))[0]?.id].sort());
   });
 
   it('B : garder l’autre ; le cycle le plus récent est clos au début du cycle gardé (5 novembre), l’autre devient suivi', async () => {

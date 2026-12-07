@@ -499,10 +499,11 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               confirmLabel={tCycle('duplicatesConfirm')}
               cancelLabel={tCycle('duplicatesCancel')}
               onConfirm={() => {
-                const keepId = pendingKeep.keep.id;
+                const { keep, closeIds } = pendingKeep;
                 setPendingKeep(null);
-                // Jour relu au geste : la base recalcule la date de clôture (début du gardé, ou aujourd'hui s'il est futur).
-                void write(async (repos) => void (await (await repos.mesocycles()).keep(keepId, { today: today() })));
+                // Jour relu au geste : la base recalcule la date de clôture (début du gardé, ou aujourd'hui s'il est futur). Cycles annoncés
+                // passés à la base : un cycle reçu entre-temps refuse l'écriture (erreur dite, question relue), jamais clos sans être annoncé.
+                void write(async (repos) => void (await (await repos.mesocycles()).keep(keep.id, { today: today(), closeIds })));
               }}
               onCancel={() => setPendingKeep(null)}
             />

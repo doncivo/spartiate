@@ -36,11 +36,16 @@ export interface MesocycleRepository {
   /** Cycle actif ; identifiant (UUID) fabriqué si omis ; les autres actifs sont clos (`stopped`) au jour `stoppedOnFor(début, today)`. */
   start(spec: MesocycleSpec, options: { readonly id?: string; readonly today: LocalDate }): Promise<MesocycleRecord>;
   /**
-   * FIX-0320c (D-1016) : plusieurs cycles actifs (deux appareils) ; garde `id` (inchangé) et clôt chaque autre cycle actif (`stopped`) au
-   * jour `stoppedOnFor(début du gardé, today)`, par la même écriture que `start`. Absent ou supprimé : `'not-found'` ; déjà clos :
-   * `'conflict'` ; jour illisible : `'invalid'` ; rien n'est écrit. Plusieurs écritures : à appeler dans `DataAccess.transaction`.
+   * FIX-0320c (D-1016) : plusieurs cycles actifs (deux appareils) ; clôt chaque autre cycle actif (`stopped`) au jour
+   * `stoppedOnFor(début du gardé, today)`, par la même écriture que `start`, puis réaffirme `id` (valeurs inchangées, hlc postérieur :
+   * deux choix croisés ne closent jamais les deux cycles). `closeIds` : cycles annoncés à la confirmation ; ensemble des autres actifs
+   * différent : `'conflict'`. Absent ou supprimé : `'not-found'` ; déjà clos : `'conflict'` ; jour illisible : `'invalid'` ; rien n'est
+   * écrit. Plusieurs écritures : à appeler dans `DataAccess.transaction`.
    */
-  keep(id: string, options: { readonly today: LocalDate }): Promise<{ readonly kept: MesocycleRecord; readonly closedIds: readonly string[]; readonly closedOn: LocalDate }>;
+  keep(
+    id: string,
+    options: { readonly today: LocalDate; readonly closeIds: readonly string[] },
+  ): Promise<{ readonly kept: MesocycleRecord; readonly closedIds: readonly string[]; readonly closedOn: LocalDate }>;
   /** Nouvelles valeurs d'un cycle (pause, reprise, deload anticipé, clôture). Absent ou supprimé : `'not-found'`. */
   save(id: string, spec: MesocycleSpec): Promise<MesocycleRecord>;
 }
