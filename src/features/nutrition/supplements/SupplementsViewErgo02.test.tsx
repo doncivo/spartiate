@@ -59,11 +59,16 @@ describe('Compléments (Complements-apres)', () => {
     mount();
     expect(await screen.findByText('Matin · 08:00')).toBeInTheDocument();
     expect(screen.getByText('Soir · 20:00')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Marquer Créatine comme pris' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Marquer Oméga-3 comme pris' })).not.toBeChecked();
-    expect(screen.getAllByText('5 g').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('2 capsules').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('prévu à 20:00').length).toBeGreaterThan(0);
+    const creatine = screen.getByRole('checkbox', { name: 'Marquer Créatine comme pris' });
+    const omega = screen.getByRole('checkbox', { name: 'Marquer Oméga-3 comme pris' });
+    expect(creatine).toBeChecked();
+    expect(omega).not.toBeChecked();
+    const creatineRow = within(creatine.closest('li') as HTMLElement);
+    expect(creatineRow.getByText('5 g')).toBeInTheDocument();
+    expect(creatineRow.getByText('pris')).toBeInTheDocument();
+    const omegaRow = within(omega.closest('li') as HTMLElement);
+    expect(omegaRow.getByText('2 capsules')).toBeInTheDocument();
+    expect(omegaRow.getByText('prévu à 20:00')).toBeInTheDocument();
   });
 
   it('la coche garde un libellé constant (l’état est porté par aria-checked seul) ; la section est nommée par son titre', async () => {

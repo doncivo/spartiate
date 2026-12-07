@@ -75,14 +75,14 @@ test.describe('I-02 — alerte avant expiration (iPhone, profil et planificateur
     expect(await signing(page, (hooks) => hooks.alert.scheduled.length)).toBe(1);
 
     await openSettings(page);
-    await expect(page.getByText('mer. 14 oct. à 09:00 · dans 6 jours')).toBeVisible();
+    await expect(page.getByText('Expire le mer. 14 oct. à 09:00 · dans 6 jours')).toBeVisible();
     await expect(page.getByText('Alerte prévue le mar. 13 oct. à 09:00')).toBeVisible();
 
     // SideStore a actualisé l'app : nouvelle échéance, l'alerte est remplacée.
     await signing(page, (hooks) => hooks.source.expireAt('2026-10-15T07:12:34Z'));
     await resume(page);
     await expect.poll(() => signing(page, (hooks) => hooks.alert.scheduled.length)).toBe(2);
-    await expect(page.getByText('jeu. 15 oct. à 09:12 · dans 7 jours')).toBeVisible();
+    await expect(page.getByText('Expire le jeu. 15 oct. à 09:12 · dans 7 jours')).toBeVisible();
     expect(await page.locator('.ct-status-banner').count()).toBe(0);
   });
 
@@ -168,12 +168,12 @@ test.describe('I-02 — 440 × 956 : À propos et bandeau sans défilement horiz
 });
 
 test.describe('I-02 — PC', () => {
-  test('aucune alerte ni ligne « Signature SideStore » sur le PC', async ({ page }, testInfo) => {
+  test('aucune alerte ni ligne « Expire le » sur le PC', async ({ page }, testInfo) => {
     test.skip(isPhone(testInfo), 'Comportement du projet pc.');
     await page.clock.install({ time: NOW });
     await openApp(page);
     await openSettings(page);
     await expect(settingsSectionHeading(page, testInfo, 'about')).toBeVisible(); // UI-REFONTE-09
-    await expect(page.getByText(/Signature SideStore|Date d’expiration inconnue|Lecture de la date/)).toHaveCount(0);
+    await expect(page.getByText(/Expire le|Date d’expiration inconnue|Lecture de la date/)).toHaveCount(0);
   });
 });

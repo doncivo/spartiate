@@ -23,7 +23,7 @@ import { PC_MEDIA_QUERY } from '../../ui';
  * a son titre. Données synthétiques.
  */
 const DEVICE = '60000000-0000-4000-8000-0000000000f3' as DeviceId;
-const NBSP = ' ';
+const NBSP = '\u00a0';
 let db: TestDb;
 
 const container = () => createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data });
@@ -108,7 +108,7 @@ describe('FIX-0320b (2) : compléments, chaque valeur est d’une seule pièce',
 });
 
 describe('FIX-0320b (3) : Plus, signature SideStore', () => {
-  it('la ligne a le titre « Signature SideStore » et la date passe en valeur', async () => {
+  it('la ligne a le titre « Signature SideStore » ; la valeur dit « Expire le … » (D-1017, lecture prudente)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     const source = createFakeSigningSource();
     const h = await setupSigning({ parts: { signing: { source, alert: createFakeSigningAlert() } } });
@@ -119,10 +119,10 @@ describe('FIX-0320b (3) : Plus, signature SideStore', () => {
         <SigningAboutRow />
       </AppContainerProvider>,
     );
-    const row = await screen.findByText(/mer\. 14 oct\. à 10:00 · dans 6 jours/);
+    const row = await screen.findByText(/Expire le mer\. 14 oct\. à 10:00 · dans 6 jours/);
     const line = row.closest('[data-kind="signing"]') as HTMLElement;
     expect(within(line).getByText('Signature SideStore')).toBeInTheDocument();
-    expect(row.textContent).not.toMatch(/^Expire le/);
+    expect(row.textContent).toBe('Expire le mer. 14 oct. à 10:00 · dans 6 jours');
     await waitFor(() => expect(row).toBeInTheDocument());
     cleanup();
     vi.unstubAllGlobals();

@@ -45,7 +45,7 @@ describe('I6-05 : SupplementsView', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Dimanche' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     const row = await screen.findByRole('listitem', { name: 'Magnésium' });
-    expect(row.textContent).toContain('300 mg · 21:30 · lun., mar., mer., jeu., ven., sam.');
+    expect(row.textContent).toContain('300\u00a0mg · 21:30 · lun., mar., mer., jeu., ven., sam.');
     const [saved] = await (await db.data.repos.supplements()).list();
     expect(saved).toMatchObject({ name: 'Magnésium', dose: 300, unit: 'mg', times: ['21:30'], days: 63, active: true });
   });
