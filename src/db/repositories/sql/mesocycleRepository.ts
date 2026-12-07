@@ -1,4 +1,4 @@
-import type { WriteStamper } from '../../../domain/hlc';
+import type { WriteStamp, WriteStamper } from '../../../domain/hlc';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
 import { stoppedOnFor } from '../../../domain/training/cycleStart';
@@ -102,14 +102,15 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
   /**
    * Clôture `stopped` au jour `closedOn` de chaque cycle actif sauf `exceptId`, pause en cours terminée au même jour (ligne illisible :
    * pauses gardées telles quelles). Chemin unique de `start` et de `keep` ; rend les identifiants clos, dans l'ordre de récence.
+   * `shared` (FIX-0320c, `keep`) : un seul tampon pour toutes les lignes ; absent (`start`) : un tampon par ligne, comme avant.
    */
-  const closeActive = async (exceptId: string | null, closedOn: LocalDate): Promise<string[]> => {
+  const closeActive = async (exceptId: string | null, closedOn: LocalDate, shared?: WriteStamp): Promise<string[]> => {
     const closed: string[] = [];
     for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
       if (other.id === exceptId) continue;
       const record = toRecord(other);
       const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));
-      const stamp = stamper.next();
+      const stamp = shared ?? stamper.next();
       await db.execute(
         "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
         [closedOn, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
@@ -120,21 +121,22 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
   };
 
   /**
-   * FIX-0320c (relecture sync-icloud) : réaffirme le cycle gardé APRÈS les clôtures, valeurs inchangées, pour que ses champs d'état
-   * (`status`, `outcome`, `ended_on`, `pauses`) portent un hlc postérieur à toute clôture écrite ici. Deux choix croisés sur deux appareils
-   * (chacun garde un cycle différent) ne peuvent alors jamais clore les deux lignes : pour chaque ligne, le champ le plus récent l'emporte,
-   * et la clôture de l'une précède toujours la réaffirmation de l'autre sur le même appareil (dernier choix gagnant, ou deux actifs : la
-   * question revient). Les déclencheurs de capture (0007) ne publient un champ que si sa valeur change : la ligne passe, dans la même
-   * transaction, par une valeur transitoire (jamais lue ni publiée : la file ne publie que la valeur finale), puis revient à ses valeurs.
-   * Aucun changement de protocole, de déclencheur ni de migration.
+   * FIX-0320c (relecture sync-icloud) : le cycle gardé est réaffirmé, valeurs inchangées, au MÊME tampon que les clôtures (un seul hlc
+   * pour toutes les écritures finales de `keep`) : ses champs d'état (`status`, `outcome`, `ended_on`, `pauses`) et ceux des cycles clos
+   * forment un groupe de même hlc, jamais coupé à la lecture ni à la publication. Deux choix croisés sur deux appareils (chacun garde un
+   * cycle différent) ne closent alors jamais les deux lignes : le groupe au hlc le plus grand l'emporte sur les deux lignes à la fois
+   * (dernier choix gagnant). Les déclencheurs de capture (0007) ne publient un champ que si sa valeur change : la ligne passe d'abord, dans
+   * la même transaction, par une valeur transitoire (tampon antérieur, jamais lue hors de la transaction ni publiée : la file publie la
+   * valeur courante), puis revient à ses valeurs au tampon commun. Aucun changement de protocole, de déclencheur ni de migration.
    */
-  const reaffirm = async (row: MesocycleRow, closedOn: LocalDate): Promise<void> => {
+  const unsettle = async (row: MesocycleRow, closedOn: LocalDate): Promise<void> => {
     const transient = stamper.next();
     await db.execute(
       "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
       [closedOn, `${row.pauses} `, transient.at, transient.deviceId, transient.hlc, row.id],
     );
-    const stamp = stamper.next();
+  };
+  const settle = async (row: MesocycleRow, stamp: WriteStamp): Promise<void> => {
     await db.execute('UPDATE mesocycle SET status = ?, outcome = ?, ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
       row.status,
       row.outcome,
@@ -200,8 +202,10 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       }
       // FIX-0320c (D-1016, D-1010) : clôture au début du cycle gardé, ou au jour même s'il commence plus tard.
       const closedOn = stoppedOnFor(row.start_date as LocalDate, options.today);
-      const closedIds = await closeActive(id, closedOn);
-      await reaffirm(row, closedOn);
+      await unsettle(row, closedOn);
+      const final = stamper.next();
+      const closedIds = await closeActive(id, closedOn, final);
+      await settle(row, final);
       return { kept: await reload(id), closedIds, closedOn };
     },
 

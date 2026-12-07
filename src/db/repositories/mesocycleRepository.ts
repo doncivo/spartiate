@@ -37,7 +37,7 @@ export interface MesocycleRepository {
   start(spec: MesocycleSpec, options: { readonly id?: string; readonly today: LocalDate }): Promise<MesocycleRecord>;
   /**
    * FIX-0320c (D-1016) : plusieurs cycles actifs (deux appareils) ; clôt chaque autre cycle actif (`stopped`) au jour
-   * `stoppedOnFor(début du gardé, today)`, par la même écriture que `start`, puis réaffirme `id` (valeurs inchangées, hlc postérieur :
+   * `stoppedOnFor(début du gardé, today)`, par la même écriture que `start`, puis réaffirme `id` (valeurs inchangées, même hlc que les clôtures :
    * deux choix croisés ne closent jamais les deux cycles). `closeIds` : cycles annoncés à la confirmation ; ensemble des autres actifs
    * différent : `'conflict'`. Absent ou supprimé : `'not-found'` ; déjà clos : `'conflict'` ; jour illisible : `'invalid'` ; rien n'est
    * écrit. Plusieurs écritures : à appeler dans `DataAccess.transaction`.
