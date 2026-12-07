@@ -48,7 +48,7 @@ describe('expectTabsFit', () => {
     ).container;
 
   it('accepte 4 onglets courts à 440 px', () => {
-    expect(() => expectTabsFit(mount(['Semaine', 'Mois', 'Année', 'Tout']), 440)).not.toThrow();
+    expect(expectTabsFit(mount(['Semaine', 'Mois', 'Année', 'Tout']), 440)).toBe('estimated');
   });
 
   it('refuse 6 onglets longs à 440 px', () => {
@@ -57,11 +57,38 @@ describe('expectTabsFit', () => {
   });
 
   it('estime la largeur depuis les libellés (limite jsdom : pas de mise en page)', () => {
-    expect(estimateTabsWidth(['a'])).toBeLessThan(estimateTabsWidth(['a', 'b']));
+    expect(estimateTabsWidth(['Semaine'])).toBe(88); // 7 × 8 + 24 de marge + 8 de rembourrage
+    expect(estimateTabsWidth(['a', 'b'])).toBe(2 * 44 + 4 + 8);
   });
 
   it('exige une rangée d’onglets', () => {
     const { container } = render(<div />);
     expect(() => expectTabsFit(container, 440)).toThrow(/tablist/);
+  });
+});
+
+describe('expectTabsFit : mesure réelle (moteur avec mise en page)', () => {
+  const measured = (clientWidth: number, scrollWidth: number) => {
+    const { container } = render(
+      <Tabs label="Vues" idBase="m" items={[{ id: 'a', label: 'A' }]} value="a" onChange={() => undefined}>
+        {'x'}
+      </Tabs>,
+    );
+    const list = container.querySelector('[role="tablist"]') as HTMLElement;
+    Object.defineProperty(list, 'clientWidth', { value: clientWidth });
+    Object.defineProperty(list, 'scrollWidth', { value: scrollWidth });
+    return container;
+  };
+
+  it('rend « measured » quand la rangée tient', () => {
+    expect(expectTabsFit(measured(400, 400), 440)).toBe('measured');
+  });
+
+  it('refuse un défilement caché', () => {
+    expect(() => expectTabsFit(measured(400, 520), 440)).toThrow(/défilement caché/);
+  });
+
+  it('refuse une mesure faite dans une fenêtre plus large que la largeur demandée', () => {
+    expect(() => expectTabsFit(measured(1380, 1380), 440)).toThrow(/non probante/);
   });
 });

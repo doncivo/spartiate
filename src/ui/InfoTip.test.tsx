@@ -52,7 +52,7 @@ describe.each([
     expect(button).toHaveFocus();
   });
 
-  it('cible tactile de 44 pt portée par le style du bouton', () => {
+  it('porte la classe 44 pt (la cible réelle est posée par InfoTip.css)', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Explication : Charge estimée' })).toHaveClass('ct-info-tip__button');
   });

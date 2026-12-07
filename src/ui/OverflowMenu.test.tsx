@@ -77,3 +77,13 @@ describe('OverflowMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });
+
+describe('OverflowMenu : Tab', () => {
+  it('Tab ferme le menu et rend le focus au bouton (jamais perdu sur body)', async () => {
+    const { user, button } = setup();
+    await user.click(button);
+    await user.keyboard('{Tab}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+});
