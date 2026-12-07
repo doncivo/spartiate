@@ -2,6 +2,19 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.32.0
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Première version du lot de refonte des écrans (0.32.0 à 0.32.4) : les six défauts relevés, sans changement d'écran.
+
+- **Séance restée ouverte (FIX-0320a)** : une séance sans activité depuis plus de 24 h affiche un bandeau « Terminer · Abandonner » sur Aujourd'hui et dans la séance ; le chrono ne compte plus au-delà. « Terminer » la clôt à l'heure de sa dernière série, pas à l'heure du geste ; le minuteur de repos s'arrête.
+- **Poids étiqueté (FIX-0320b)** : chaque poids affiché dit « tendance » ou « dernière pesée le … » (Aujourd'hui, Plus › Profil et poids, Progrès › Force, Nutrition › tableau de bord et légende de sa courbe). Aucun calcul changé.
+- **Compléments (FIX-0320b)** : heure, dose et état ne sont plus coupés en fin de ligne (« 14:15 », « 5 g » d'un seul tenant).
+- **Signature SideStore (FIX-0320b)** : la ligne s'intitule « Signature SideStore » ; la valeur reste « Expire le … · dans N jours ».
+- **Plusieurs cycles actifs (FIX-0320c)** : quand un cycle a été commencé sur chaque appareil, une question fermée demande lequel garder (A, B ou Plus tard) ; l'autre est clos à la date de début du cycle gardé, sans jamais clore les deux, même si tu choisis différemment sur le PC et sur l'iPhone.
+- Interne : inventaire de chaque écran avant la refonte et garde « rien ne disparaît » (UI-0320) ; composants ⓘ, › et ⋯ (UI-0320b) ; serde_json 1.0.157 (CI-0320).
+
+À constater : une séance laissée ouverte plus de 24 h montre le bandeau et se clôt à l'heure de sa dernière série ; les poids portent leur étiquette ; la ligne Compléments ne coupe plus « 5 g » ; s'il existe deux cycles actifs, la question apparaît sur les deux appareils. Synchro iPhone → PC : cette version ne change rien au blocage en cours (constat dans l'app Fichiers attendu).
+
 ## 0.31.6
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé.
