@@ -17,6 +17,7 @@ import {
 } from '../../../domain/training/mesocycle';
 import { pauseProgram, resumeProgram, resumeProposal } from '../../../domain/training/programPause';
 import { acceptCycleStart, CYCLE_START_CHOICES, cycleStartFor, type CycleStartChoice } from '../../../domain/training/cycleStart';
+import { duplicateCycleChoices, type DuplicateCycleChoices, type KeepChoice } from '../../../domain/training/cycleDuplicates';
 import type { Routine } from '../../../domain/training';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
@@ -41,7 +42,11 @@ import './CycleView.css';
 
 type WeeksChoice = '4' | '5' | '6' | '7' | 'unlimited';
 type Mode = 'view' | 'anticipate' | 'resume' | 'review' | 'change';
-type Load = { readonly status: 'loading' } | { readonly status: 'error' } | { readonly status: 'ready'; readonly current: CurrentCycle | null; readonly routines: readonly Routine[] };
+type Duplicates = DuplicateCycleChoices<MesocycleRecord>;
+type Load =
+  | { readonly status: 'loading' }
+  | { readonly status: 'error' }
+  | { readonly status: 'ready'; readonly current: CurrentCycle | null; readonly routines: readonly Routine[]; readonly duplicates: Duplicates | null };
 
 const WEEKS: readonly WeeksChoice[] = ['4', '5', '6', '7', 'unlimited'];
 const toWeeks = (choice: WeeksChoice): number | 'unlimited' => (choice === 'unlimited' ? 'unlimited' : Number(choice));
@@ -84,6 +89,9 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   // PROG-05 (D-315) : séances closes depuis le début du cycle en cours, et durée en attente de confirmation (semaine 1).
   const [closedSince, setClosedSince] = useState(0);
   const [pendingWeeks, setPendingWeeks] = useState<number | null>(null);
+  // FIX-0320c (D-1016) : cycles actifs en double ; « Plus tard » replie la question sans rien écrire, le choix attend sa confirmation.
+  const [duplicatesLater, setDuplicatesLater] = useState(false);
+  const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
 
   const fetchCycle = useCallback(async () => {
     const [current, routines, cycles, answers, lastChoice, closed] = await Promise.all([
@@ -102,7 +110,8 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     const weeks = defaultCycleWeeks({ lastChoice, cycles, onboardingWeeks: parsed?.mesoWeeks ?? null }, CONFIG);
     const start = current?.record.startDate ?? null;
     const closedSince = start === null ? 0 : closed.filter((w) => w.endedAt !== null && localDayOf(Date.parse(w.endedAt)) >= start).length;
-    return { current, routines, answers: first ? parsed : null, weeks, closedSince };
+    const duplicates = duplicateCycleChoices(cycles, today());
+    return { current, routines, answers: first ? parsed : null, weeks, closedSince, duplicates };
   }, [access, today]);
   const apply = useCallback(
     ({
@@ -111,14 +120,16 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       answers,
       weeks: proposed,
       closedSince: closedCount,
+      duplicates,
     }: {
       readonly current: CurrentCycle | null;
       readonly routines: readonly Routine[];
       readonly answers?: ReturnType<typeof parseDraft> | null;
       readonly weeks: number | 'unlimited';
       readonly closedSince: number;
+      readonly duplicates: Duplicates | null;
     }): void => {
-    setLoad({ status: 'ready', current, routines });
+    setLoad({ status: 'ready', current, routines, duplicates });
     setClosedSince(closedCount);
     setWeeks(String(proposed) as WeeksChoice);
     // FIX-PROGRAMME (C-064) : hors premier cycle, la reprise revient éteinte (D-267 : elle ne se reprend jamais), même sans quitter l'écran.
@@ -209,7 +220,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     );
   }
 
-  const { current, routines } = load;
+  const { current, routines, duplicates } = load;
   const routineName = (id: string): string => routines.find((r) => r.id === id)?.name ?? tCycle('unknownRoutine');
   const errorLine = error ? (
     <p role="alert" className="ct-cycle__error">
@@ -447,10 +458,57 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       <h3 id="ct-cycle-title" className="ct-training__heading">
         {tCycle('title')}
       </h3>
-      {current !== null && current.activeCount > 1 && (
-        <p role="status" className="ct-cycle__warning">
-          {tCycle('duplicates')}
-        </p>
+      {duplicates !== null && (
+        <div className="ct-cycle__duplicates">
+          <p role="status" className="ct-cycle__warning">
+            {tCycle('duplicates')}
+          </p>
+          {duplicatesLater ? (
+            <div className="ct-cycle__actions">
+              <Button variant="secondary" disabled={busy} onClick={() => setDuplicatesLater(false)}>
+                {tCycle('duplicatesReopen')}
+              </Button>
+            </div>
+          ) : (
+            <div className="ct-cycle__choices">
+              <Button variant="secondary" disabled={busy} onClick={() => setPendingKeep(duplicates.a)}>
+                {tCycle(duplicates.a.closedToday ? 'duplicatesKeepFirstToday' : 'duplicatesKeepFirst', {
+                  date: cycleDate(duplicates.a.keep.startDate),
+                  routine: routineName(duplicates.a.keep.routineId),
+                  others: tCycle(duplicates.count > 2 ? 'duplicatesOthers' : 'duplicatesOther'),
+                })}
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setPendingKeep(duplicates.b)}>
+                {tCycle(duplicates.b.closedToday ? 'duplicatesKeepOtherFuture' : 'duplicatesKeepOther', {
+                  date: cycleDate(duplicates.b.keep.startDate),
+                  routine: routineName(duplicates.b.keep.routineId),
+                })}
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setDuplicatesLater(true)}>
+                {tCycle('duplicatesLater')}
+              </Button>
+            </div>
+          )}
+          {pendingKeep !== null && (
+            <ConfirmDialog
+              title={tCycle(pendingKeep.closedToday ? 'duplicatesConfirmTitleFuture' : 'duplicatesConfirmTitle', {
+                date: cycleDate(pendingKeep.keep.startDate),
+                routine: routineName(pendingKeep.keep.routineId),
+              })}
+              description={tCycle(pendingKeep.closeIds.length > 1 ? 'duplicatesConfirmTextMany' : 'duplicatesConfirmText', { closedOn: cycleDate(pendingKeep.closedOn) })}
+              confirmLabel={tCycle('duplicatesConfirm')}
+              cancelLabel={tCycle('duplicatesCancel')}
+              onConfirm={() => {
+                const { keep, closeIds } = pendingKeep;
+                setPendingKeep(null);
+                // Jour relu au geste : la base recalcule la date de clôture (début du gardé, ou aujourd'hui s'il est futur). Cycles annoncés
+                // passés à la base : un cycle reçu entre-temps refuse l'écriture (erreur dite, question relue), jamais clos sans être annoncé.
+                void write(async (repos) => void (await (await repos.mesocycles()).keep(keep.id, { today: today(), closeIds })));
+              }}
+              onCancel={() => setPendingKeep(null)}
+            />
+          )}
+        </div>
       )}
       {body}
       {errorLine}
