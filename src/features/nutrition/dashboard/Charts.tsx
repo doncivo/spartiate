@@ -71,6 +71,7 @@ export function TrendChart({ points, endDate }: { readonly points: readonly Tren
       {points.length > 1 ? <polyline className="ct-nutrition__trend-line" points={line} /> : null}
       <circle className="ct-nutrition__trend-end" cx={x(points[points.length - 1]?.date ?? endDate)} cy={y(points[points.length - 1]?.trend ?? min)} r={4} />
       </svg>
+      <p className="ct-nutrition__muted">{tNutrition('trendChartLegend')}</p>
       {clipped > 0 ? <p className="ct-nutrition__muted">{tNutrition('trendClipped', { n: clipped })}</p> : null}
     </>
   );

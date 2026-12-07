@@ -81,7 +81,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('68', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
     expect(screen.getByText('global · Intermédiaire · 1 groupe sur 8')).toBeInTheDocument();
-    expect(screen.getByText('80 kg · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    expect(screen.getByText('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
     expect(within(row('Pectoraux')).getByText('68')).toBeInTheDocument();
     expect(within(row('Pectoraux')).getByText('Intermédiaire · Développé couché à la barre')).toBeInTheDocument();
     const detail = screen.getByRole('list', { name: 'Détail par mouvement' });
@@ -101,7 +101,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('100', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
     expect(screen.getByText('global · Élite · 1 groupe sur 8')).toBeInTheDocument();
-    expect(screen.getByText('80 kg · femme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    expect(screen.getByText('80 kg (tendance) · femme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
   });
 
   it('semaine de décharge : le score est figé et l’écran le dit, avec le poids d’avant la décharge', async () => {
@@ -114,7 +114,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('Figé pendant la décharge, depuis le 12/11/2026.')).toBeInTheDocument();
     expect(screen.getByText('68', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
-    expect(screen.getByText('80 kg · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    expect(screen.getByText('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
   });
 
   it('méthode en français simple, version citée ; aucune norme tierce ni attribution', async () => {

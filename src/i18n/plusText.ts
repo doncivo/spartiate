@@ -25,7 +25,7 @@ const fr = {
   profileSummaryEmpty: 'Taille, poids et objectif',
   profileSummarySeparator: ' · ',
   profileHeight: '{cm} cm',
-  profileWeight: '{kg} kg {when}',
+  profileWeight: '{kg} kg · dernière pesée {when}',
   profileWeightToday: 'aujourd’hui',
   profileWeightOn: 'le {date}',
   // PC : sommaire (cinq entrées) et titres de section

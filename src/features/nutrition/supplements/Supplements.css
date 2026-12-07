@@ -209,3 +209,20 @@
   border-style: dashed;
   border-color: var(--ct-color-border);
 }
+
+/* FIX-0320b (D-1017) : heure, dose et unité d'une seule pièce ; le retour à la ligne se fait entre deux valeurs. */
+.ct-nowrap {
+  white-space: nowrap;
+}
+
+.ct-supplements__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ct-space-1);
+  min-width: 0;
+}
+
+.ct-supplements__time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

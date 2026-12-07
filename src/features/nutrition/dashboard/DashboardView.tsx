@@ -118,7 +118,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
           <>
             {model.learning && model.lastWeighIn ? (
               <>
-                <p className="ct-nutrition__big ct-nutrition__num">{tNutrition('trendValue', { n: formatTenth(model.lastWeighIn.kg) })}</p>
+                <p className="ct-nutrition__big ct-nutrition__num">{tNutrition('trendValueLast', { n: formatTenth(model.lastWeighIn.kg), date: formatDayShort(model.lastWeighIn.date) })}</p>
                 <p className="ct-nutrition__muted ct-nutrition__num">{tNutrition('trendLearning', { count: tPlural(tNutrition, model.weighInCount, 'trendLearningCountOne', 'trendLearningCount') })}</p>
               </>
             ) : (
@@ -128,7 +128,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
               </>
             )}
             <TrendChart points={model.trendPoints} endDate={snapshot.today} />
-            {model.lastWeighIn ? <p className="ct-nutrition__muted ct-nutrition__num">{tNutrition('trendLast', { kg: formatTenth(model.lastWeighIn.kg), date: formatDayShort(model.lastWeighIn.date) })}</p> : null}
+            {model.lastWeighIn && !model.learning ? <p className="ct-nutrition__muted ct-nutrition__num">{tNutrition('trendLast', { kg: formatTenth(model.lastWeighIn.kg), date: formatDayShort(model.lastWeighIn.date) })}</p> : null}
             {model.imputedWeightToday === null || model.learning ? null : (
               <p className="ct-nutrition__muted ct-nutrition__num">{tNutrition('imputedWeightLine', { kg: formatTenth(model.imputedWeightToday.kg), spread: formatTenth(model.imputedWeightToday.spread) })}</p>
             )}

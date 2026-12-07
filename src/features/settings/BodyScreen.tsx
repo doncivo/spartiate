@@ -210,6 +210,7 @@ export function BodyScreen() {
                   <>
                     <span className="ct-body__big ct-hero__num">{formatKg(latest.kg)}</span>
                     <span className="ct-body__unit ct-hero__unit">{tBody('weightUnit')}</span>
+                    <span className="ct-body__hint">{tBody('weightLatestLabel', { date: formatDayLabel(latest.date) })}</span>
                   </>
                 ) : (
                   <span className="ct-body__hint">{tBody('weightLatestNone')}</span>
