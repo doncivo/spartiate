@@ -277,6 +277,12 @@ export const trainingFr = {
   cycleWeekMarker: 'Semaine {week} sur {total}',
   cycleDeloadBadge: 'Décharge',
   sessionResume: 'Reprendre la séance',
+  // FIX-0320a (D-1014) : séance restée ouverte plus de 24 h : bandeau à la place de « Reprendre la séance » ; chrono borné à 24 h.
+  sessionStaleOne: 'Séance de {weekday} {date} restée ouverte ({n} série)',
+  sessionStale: 'Séance de {weekday} {date} restée ouverte ({n} séries)',
+  sessionStaleFinish: 'Terminer',
+  sessionStaleAbandon: 'Abandonner',
+  sessionClockOverCap: 'plus de 24 h',
   // ERGO-01b P1 (D-238) : séance du jour désignée par le programme suivi, lancée en un tap.
   sessionTodayEyebrow: 'Séance du jour',
   sessionTodayMeta: '{n} exercices',

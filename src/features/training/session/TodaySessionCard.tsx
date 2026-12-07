@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { summarizeSets, type RoutineDay, type WorkoutWithSets } from '../../../domain/training';
 import { cycleWeekMarker, type CycleWeekMarker } from '../../../domain/training/cycleWeek';
 import { programDayFor } from '../../../domain/training/programDay';
-import { formatExerciseLoad, tTraining } from '../../../i18n/trainingText';
-import { Button, useLayout } from '../../../ui';
+import { formatExerciseLoad, formatWeekdayDate, tTraining } from '../../../i18n/trainingText';
+import { isStaleSession, staleCloseAt } from '../../../domain/training/staleSession';
+import { Button, ConfirmDialog, useLayout } from '../../../ui';
 import { MissingValue } from '../../../ui/MissingValue';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
-import { useSyncedData } from '../../sync/remoteChanges';
+import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
+import { closeWorkout } from './closeWorkout';
 import { useLocalDay } from '../../app/useLocalDay';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import type { TodaySessionPreview } from './todaySessionPreview';
@@ -59,6 +61,92 @@ function CycleMarker({ marker }: { readonly marker: CycleWeekMarker | null }) {
       <span>{tTraining('cycleWeekMarker', { week: marker.week, total: marker.total })}</span>
       {marker.deload ? <span className="ct-session-card__deload">{tTraining('cycleDeloadBadge')}</span> : null}
     </p>
+  );
+}
+
+/**
+ * FIX-0320a (BL-192, D-1014) : séance restée ouverte plus de 24 h (`isStaleSession`). Plus de « Reprendre la séance » : un bandeau
+ * « Séance de jeudi 3/12 restée ouverte (n séries) » avec « Terminer » (clôture à l'heure de la dernière activité ; la règle « au moins une série de
+ * travail validée » tient : sinon le message existant le dit, rien n'est écrit) et « Abandonner » (l'abandon existant, avec sa confirmation).
+ */
+function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWithSets; readonly onDone: () => void }) {
+  const container = useAppContainer();
+  const { data } = container;
+  // Relecture FIX-0320a : comme l'écran de séance, minuteur de repos arrêté (notification, Live Activity) une fois la séance close ou abandonnée ;
+  // contrôleur chargé à la demande, un échec ne rouvre rien.
+  const stopTimer = (): Promise<void> =>
+    import('./restController')
+      .then((m) => m.restControllerFor(container).stop())
+      .catch(() => undefined);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const live = workout.sets.filter((s) => s.deletedAt === null);
+  const validated = live.filter((s) => s.done).length;
+  const { weekday, date } = formatWeekdayDate(workout.startedAt);
+
+  async function finish(): Promise<void> {
+    setError(null);
+    if (!live.some((s) => s.done && s.setKind !== 'warmup')) {
+      setError(tTraining('sessionFinishNone'));
+      return;
+    }
+    const endedAt = staleCloseAt(workout);
+    setBusy(true);
+    try {
+      await closeWorkout(data, workout.id, endedAt === null ? undefined : { endedAt });
+      await stopTimer();
+      onDone();
+    } catch {
+      setError(tTraining('sessionFinishError'));
+      setBusy(false);
+    }
+  }
+
+  async function abandon(): Promise<void> {
+    setConfirm(false);
+    setError(null);
+    setBusy(true);
+    try {
+      await data.transaction(async (repos) => (await repos.workouts()).discard(workout.id));
+      announceLocalChanges(['workout', 'workout_set']);
+      await stopTimer();
+      onDone();
+    } catch {
+      setError(tTraining('sessionWriteError'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="ct-today__card ct-session-card" aria-labelledby="ct-session-card-title">
+      <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
+        {tTraining('sessionOpenEyebrow')}
+      </h2>
+      <div className="ct-session-card__body">
+        <p className="ct-session-card__name">{tPlural(tTraining, validated, 'sessionStaleOne', 'sessionStale', { weekday, date })}</p>
+      </div>
+      {error === null ? null : (
+        <p className="ct-training__error" role="alert">
+          {error}
+        </p>
+      )}
+      <Button fullWidth disabled={busy} onClick={() => void finish()}>
+        {tTraining('sessionStaleFinish')}
+      </Button>
+      <Button fullWidth variant="danger" disabled={busy} onClick={() => setConfirm(true)}>
+        {tTraining('sessionStaleAbandon')}
+      </Button>
+      {confirm ? (
+        <ConfirmDialog
+          title={tTraining('sessionAbandonTitle')}
+          description={tTraining('sessionAbandonHint')}
+          confirmLabel={tTraining('sessionAbandonConfirm')}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => void abandon()}
+        />
+      ) : null}
+    </section>
   );
 }
 
@@ -241,6 +329,8 @@ export function TodaySessionCard() {
       </section>
     );
   }
+
+  if (open !== null && isStaleSession(open, clock.nowMs())) return <StaleSessionBanner workout={open} onDone={() => setAttempt((n) => n + 1)} />;
 
   const summary = open ? summarizeSets(open.sets) : null;
   return (

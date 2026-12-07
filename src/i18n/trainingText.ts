@@ -45,6 +45,17 @@ export function formatClock(ms: number): string {
   return h > 0 ? `${String(h)}:${String(m).padStart(2, '0')}:${s}` : `${String(m)}:${s}`;
 }
 
+/** FIX-0320a (D-1014) : chrono borné de la séance (`sessionClockMs`) : « 45:00 », « plus de 24 h » au-delà ; illisible : « 0:00 ». */
+export const formatSessionClock = (clock: { readonly ms: number; readonly overCap: boolean } | null): string =>
+  clock?.overCap === true ? tTraining('sessionClockOverCap') : formatClock(clock?.ms ?? 0);
+
+/** FIX-0320a (D-1014) : jour et date courte d'une séance, « jeudi », « 3/12 » (heure locale). */
+export function formatWeekdayDate(iso: string): { readonly weekday: string; readonly date: string } {
+  const d = new Date(iso);
+  const weekday = tTraining('weekdayNames').split('|')[(d.getDay() + 6) % 7] ?? '';
+  return { weekday, date: `${String(d.getDate())}/${String(d.getMonth() + 1)}` };
+}
+
 /** Jour d'une séance passée : « 26 octobre » (heure locale). */
 export const formatDay = (iso: string): string => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
