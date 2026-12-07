@@ -1,0 +1,10 @@
+/* UI-0320b (D-1013) : état vide d'une ligne ; tokens seulement. */
+.ct-empty-line {
+  display: flex;
+  align-items: center;
+  min-height: var(--ct-hit-target-min);
+  padding: 0 var(--ct-space-1);
+  color: var(--ct-color-text-secondary);
+  font-family: var(--ct-font-text);
+  font-size: var(--ct-font-size-text-sm);
+}
