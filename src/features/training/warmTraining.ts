@@ -40,6 +40,7 @@ export async function warmTraining(db: TestDb): Promise<void> {
     import('./session/WorkoutSummary'),
     import('./session/GeneratedSession'),
     import('./session/todaySessionPreview'),
+    import('./session/restController'),
     import('../../../content/equipment-profiles/profiles.json'),
     import('../../../content/exercises/equipment.json'),
     import('../../../content/exercises/exercises.json'),

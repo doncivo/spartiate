@@ -4,7 +4,6 @@ import { formatTimerRemaining } from '../../../domain/syntheticTimer';
 import {
   REST_CHOICES_SEC,
   circuitsOf,
-  effectiveElapsedMs,
   groupByExercise,
   isPaused,
   loadFieldOf,
@@ -36,7 +35,7 @@ import { logFailure } from '../../../platform/desktop/log';
 import type { Haptics } from '../../../platform/haptics';
 import type { UndoStack } from '../../app/undo';
 import type { SessionGestures } from './sessionGestures';
-import { formatClock, formatExerciseLoad, formatRest, tTraining } from '../../../i18n/trainingText';
+import { formatExerciseLoad, formatRest, formatSessionClock, tTraining } from '../../../i18n/trainingText';
 import { tSession } from '../../../i18n/trainingSessionText';
 import { Button, ConfirmDialog } from '../../../ui';
 import { ExerciseList } from '../LibraryView';
@@ -50,7 +49,8 @@ import { SetRow } from './SetRow';
 import { recordText } from './SummaryFigures';
 import { useKeyboardSelect } from './keyboardSelect';
 import { heldFor } from '../loadDisplay';
-import { announceLocalChanges } from '../../sync/remoteChanges';
+import { closeWorkout } from './closeWorkout';
+import { isStaleSession, sessionClockMs, staleCloseAt } from '../../../domain/training/staleSession';
 import { SEP } from '../../../i18n/units';
 
 /**
@@ -443,16 +443,9 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
     setError(null);
     setBusy(true);
     try {
-      const closed = await access.transaction(async (repos) => {
-        const result = await (await repos.workouts()).close(workout.id);
-        // 0.2.4 point 6 : la question de routine attend sa réponse même si l'app est fermée pendant le résumé (même transaction que la clôture).
-        if (!result.alreadyClosed) await repos.settings.set('training.routineUpdateAsk', result.routineDiff.hasChanges ? workout.id : null);
-        // I2-01 (relecture de la #61, point B) : recalibrage « Facile » consigné à la clôture seulement, dans la même transaction.
-        if (!result.alreadyClosed) await (await repos.progression()).applyClosedWorkout(workout.id, (event) => logFailure('training', event));
-        return result;
-      });
-      // FIX-0243 : les cartes déjà montées (nutrition, « Séance du jour ») se relisent ; la séance close est lisible (transaction faite).
-      if (!closed.alreadyClosed) announceLocalChanges(['workout', 'workout_set']);
+      // FIX-0320a : séance restée ouverte (D-1014) close à l'heure de sa dernière activité, pas à l'heure du geste.
+      const endedAt = isStaleSession(workout, clock.nowMs()) ? staleCloseAt(workout) : null;
+      const closed = await closeWorkout(access, workout.id, endedAt === null ? undefined : { endedAt });
       // Séance close (repos effacé en base) : minuteur, notification et Live Activity s'arrêtent ; un échec ici ne la rouvre pas.
       await timer.stop().catch(() => undefined);
       haptics.notification('success');
@@ -706,7 +699,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           <h2 className="ct-session__title">{workout.name === '' ? tTraining('sessionFree') : workout.name}</h2>
           <p className="ct-session__muted ct-session__num">
             <span role="timer" aria-live="off" aria-label={tTraining('sessionElapsed')}>
-              {formatClock(effectiveElapsedMs(workout, now) ?? now - startedMs)}
+              {formatSessionClock(sessionClockMs(workout, now))}
             </span>
             {SEP}
             <span>{tTraining('sessionSummary', { done: summary.validated, planned: summary.planned })}</span>

@@ -1,0 +1,35 @@
+/* UI-0320b (D-1013) : bouton ⋯ ; le menu reprend ContextMenu.css, ancré sous le bouton. Tokens seulement. */
+.ct-overflow {
+  position: relative;
+  display: inline-flex;
+}
+
+.ct-overflow__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ct-hit-target-min);
+  min-height: var(--ct-hit-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ct-radius-md);
+  background: transparent;
+  color: var(--ct-color-text-secondary);
+  cursor: pointer;
+}
+
+.ct-overflow__button:hover,
+.ct-overflow__button[aria-expanded='true'] {
+  color: var(--ct-color-text);
+}
+
+.ct-overflow__button:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ct-overflow__menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+}

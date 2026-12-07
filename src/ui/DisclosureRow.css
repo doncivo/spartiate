@@ -1,0 +1,45 @@
+/* UI-0320b (D-1013) : ligne dépliable ; tokens seulement. */
+.ct-disclosure__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-3);
+  width: 100%;
+  min-height: var(--ct-hit-target-min);
+  padding: 0 var(--ct-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ct-color-text);
+  font-family: var(--ct-font-text);
+  font-size: var(--ct-font-size-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ct-disclosure__row:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: -2px;
+}
+
+.ct-disclosure__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ct-disclosure__summary {
+  flex: 0 1 auto;
+  color: var(--ct-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-disclosure__chevron {
+  flex: none;
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-disclosure__row[aria-expanded='true'] .ct-disclosure__chevron {
+  transform: rotate(90deg);
+}
+
+.ct-disclosure__content {
+  padding: var(--ct-space-2) var(--ct-space-1) var(--ct-space-3);
+}
