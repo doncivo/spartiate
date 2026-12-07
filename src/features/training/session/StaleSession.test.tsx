@@ -152,12 +152,12 @@ describe('Abandonner (critère 4) : confirmation existante', () => {
     db.clock.advance(400 * H);
     renderToday();
     fireEvent.click(await screen.findByRole('button', { name: 'Abandonner' }));
-    let dialog = await screen.findByRole('dialog', { name: 'Abandonner la séance ?' });
+    let dialog = await screen.findByRole('alertdialog', { name: 'Abandonner la séance ?' });
     expect(within(dialog).getByText('Les séries saisies seront effacées de cet appareil.')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     expect((await row())?.deleted_at).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Abandonner' }));
-    dialog = await screen.findByRole('dialog', { name: 'Abandonner la séance ?' });
+    dialog = await screen.findByRole('alertdialog', { name: 'Abandonner la séance ?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Abandonner' }));
     await waitFor(async () => expect((await row())?.deleted_at).not.toBeNull());
     expect((await row())?.ended_at).toBeNull();

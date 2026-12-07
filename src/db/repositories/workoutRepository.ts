@@ -189,8 +189,10 @@ export interface WorkoutRepository {
    * effacées, chaque série restante reçoit le tampon de la clôture, puis `ended_at` est posé avec ce même tampon : le déclencheur met la
    * séance et toutes ses séries en file ensemble (un seul hlc, publication atomique). Repos en cours effacé. Déjà close : rien n'est écrit
    * (`alreadyClosed`, rejeu idempotent). Absente ou supprimée : `'not-found'` ; aucune série validée : `'invalid'` (abandonner la séance).
+   * FIX-0320a (D-1014) : `endedAt` donné (séance restée ouverte, close à l'heure de sa dernière activité) : `ended_at` prend cette heure, le
+   * tampon (hlc, `updated_at`) reste celui du geste ; hors de [début, maintenant] : `'invalid'`, rien n'est écrit.
    */
-  close(workoutId: string): Promise<ClosedWorkout>;
+  close(workoutId: string, options?: CloseOptions): Promise<ClosedWorkout>;
   /** Séance close non supprimée, séries dans l'ordre ; `null` sinon (ouverte, supprimée, absente). */
   getClosed(id: string): Promise<WorkoutWithSets | null>;
   /** Résumé § 13.5 (durée, séries, tonnage hors échauffement / drop / partielles / chrono, records contre les séances closes antérieures). */
@@ -213,6 +215,12 @@ export interface WorkoutRepository {
   applyRoutineUpdate(workoutId: string): Promise<RoutineDiff>;
   /** Écarts de la séance avec son jour de routine (lecture seule, pour poser la question). */
   routineChanges(workoutId: string): Promise<RoutineDiff>;
+}
+
+/** FIX-0320a (D-1014) : options de clôture. */
+export interface CloseOptions {
+  /** Heure de fin (ISO UTC) posée au lieu de l'heure du geste. */
+  readonly endedAt?: string;
 }
 
 /** Correction d'une série d'une séance close ; les champs omis gardent leur valeur. */

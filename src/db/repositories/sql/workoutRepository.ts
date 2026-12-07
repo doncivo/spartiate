@@ -909,8 +909,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
 
     // --- I1-03 -----------------------------------------------------------------------------------------------------------------------
 
-    async close(workoutId) {
-      const outer = atomic((r) => r.close(workoutId));
+    async close(workoutId, options) {
+      const outer = atomic((r) => r.close(workoutId, options));
       if (outer) return outer;
       const row = await rawWorkout(workoutId);
       if (!row) throw new RepositoryError('not-found', 'workout', workoutId);
@@ -919,6 +919,10 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         if (!sets.some((s) => s.done === 1)) invalid('workout', workoutId);
         // Un seul tampon pour tout l'agrégat (un hlc : un groupe jamais coupé, ni à l'écriture ni à la lecture).
         const stamp = stamper.next();
+        // FIX-0320a (D-1014) : séance restée ouverte close à l'heure de sa dernière activité ; heure hors de [début, geste] refusée.
+        const endedAt = options?.endedAt ?? stamp.at;
+        const endMs = Date.parse(endedAt);
+        if (options?.endedAt !== undefined && (!Number.isFinite(endMs) || endMs < Date.parse(row.started_at) || endMs > Date.parse(stamp.at))) invalid('workout', workoutId);
         // Séance encore ouverte : ces écritures ne sont pas capturées (déclencheurs gardés). Les séries retirées pendant la séance, jamais
         // publiées, disparaissent ; les autres prennent le tampon de la clôture (leurs anciens hlc peuvent être sous la tête déjà publiée).
         await db.execute('DELETE FROM workout_set WHERE workout_id = ? AND deleted_at IS NOT NULL', [workoutId]);
@@ -927,12 +931,12 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         await db.execute('UPDATE recommendation_decision SET updated_at = ?, device_id = ?, hlc = ? WHERE workout_id = ?', [stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
         // SESS-0302 (D-658) : clôture pendant une pause : la pause en cours rejoint le cumul, avant la clôture (ligne publiée entière ensuite).
         if (typeof row.paused_at === 'string') {
-          const folded = endPause({ pausedAt: row.paused_at, pausedMs: row.paused_ms ?? 0 }, Date.parse(stamp.at));
+          const folded = endPause({ pausedAt: row.paused_at, pausedMs: row.paused_ms ?? 0 }, endMs);
           await db.execute('UPDATE workout SET paused_at = NULL, paused_ms = ? WHERE id = ? AND ended_at IS NULL', [folded.pausedMs, workoutId]);
         }
         // Clôture : le déclencheur `sync_workout_au` met en file la séance et toutes ses séries (« * »), dans cette instruction.
         await db.execute('UPDATE workout SET ended_at = ?, rest_timer_end_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE id = ? AND ended_at IS NULL', [
-          stamp.at,
+          endedAt,
           stamp.at,
           stamp.deviceId,
           stamp.hlc,
