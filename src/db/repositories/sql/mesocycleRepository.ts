@@ -99,6 +99,26 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
     if (!isId(spec.routineId) || !validateMesocycleSpec(spec, DEFAULT_GENERATION_CONFIG)) throw new RepositoryError('invalid', 'mesocycle', id);
   };
 
+  /**
+   * Clôture `stopped` au jour `closedOn` de chaque cycle actif sauf `exceptId`, pause en cours terminée au même jour (ligne illisible :
+   * pauses gardées telles quelles). Chemin unique de `start` et de `keep` ; rend les identifiants clos, dans l'ordre de récence.
+   */
+  const closeActive = async (exceptId: string | null, closedOn: LocalDate): Promise<string[]> => {
+    const closed: string[] = [];
+    for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
+      if (other.id === exceptId) continue;
+      const record = toRecord(other);
+      const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));
+      const stamp = stamper.next();
+      await db.execute(
+        "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
+        [closedOn, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
+      );
+      closed.push(other.id);
+    }
+    return closed;
+  };
+
   return {
     async current() {
       const row = (await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER} LIMIT 1`))[0];
@@ -128,16 +148,7 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       if ((await read(id)) !== undefined) throw new RepositoryError('conflict', 'mesocycle', id);
       // Un seul cycle suivi : les autres actifs sont clos, pause en cours terminée au même jour. CYCLE-0316 (D-1010) : jour de clôture
       // décidé par le domaine (`stoppedOnFor`), jamais une date future.
-      const closedOn = stoppedOnFor(spec.startDate, options.today);
-      for (const other of await db.select<MesocycleRow>(`SELECT * FROM mesocycle ${ACTIVE_ORDER}`)) {
-        const record = toRecord(other);
-        const pauses = record.pauses.map((p) => (p.to === null ? { ...p, to: p.from > closedOn ? p.from : closedOn } : p));
-        const stamp = stamper.next();
-        await db.execute(
-          "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = ?, pauses = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?",
-          [closedOn, record.readable ? JSON.stringify(pauses) : other.pauses, stamp.at, stamp.deviceId, stamp.hlc, other.id],
-        );
-      }
+      await closeActive(null, stoppedOnFor(spec.startDate, options.today));
       const stamp = stamper.next();
       await db.execute(
         `INSERT INTO mesocycle (id, routine_id, start_date, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, next_weeks, ramp_up, created_at, updated_at, device_id, hlc)
@@ -145,6 +156,18 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
         [id, ...values(spec), stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
       );
       return reload(id);
+    },
+
+    async keep(id, options) {
+      if (!isLocalDate(options.today)) throw new RepositoryError('invalid', 'mesocycle', id);
+      const row = await read(id);
+      if (!row || row.deleted_at !== null) throw new RepositoryError('not-found', 'mesocycle', id);
+      // Clôture arrivée entre-temps (synchro) : la question affichée est périmée, rien n'est écrit.
+      if (row.status !== 'active') throw new RepositoryError('conflict', 'mesocycle', id);
+      // FIX-0320c (D-1016, D-1010) : clôture au début du cycle gardé, ou au jour même s'il commence plus tard.
+      const closedOn = stoppedOnFor(row.start_date as LocalDate, options.today);
+      const closedIds = await closeActive(id, closedOn);
+      return { kept: toRecord(row), closedIds, closedOn };
     },
 
     async closedBefore(startDate) {

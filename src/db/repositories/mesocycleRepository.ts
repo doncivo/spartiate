@@ -11,6 +11,7 @@ import type { DeviceId, Hlc, IsoDateTime, LocalDate } from '../../domain/types';
  *   invalide, l'écran le dit (jamais suivie en silence).
  * - `start` clôt les autres cycles actifs (issue `stopped`, fin = début du nouveau, ou `today` s'il le précède : CYCLE-0316) : plusieurs écritures, à appeler dans
  *   `DataAccess.transaction`.
+ * - `keep` (FIX-0320c, D-1016) règle deux cycles actifs à la demande d'Ali : même clôture que `start`, au début du cycle gardé.
  */
 
 export interface MesocycleRecord extends MesocycleSpec {
@@ -34,6 +35,12 @@ export interface MesocycleRepository {
   list(): Promise<readonly MesocycleRecord[]>;
   /** Cycle actif ; identifiant (UUID) fabriqué si omis ; les autres actifs sont clos (`stopped`) au jour `stoppedOnFor(début, today)`. */
   start(spec: MesocycleSpec, options: { readonly id?: string; readonly today: LocalDate }): Promise<MesocycleRecord>;
+  /**
+   * FIX-0320c (D-1016) : plusieurs cycles actifs (deux appareils) ; garde `id` (inchangé) et clôt chaque autre cycle actif (`stopped`) au
+   * jour `stoppedOnFor(début du gardé, today)`, par la même écriture que `start`. Absent ou supprimé : `'not-found'` ; déjà clos :
+   * `'conflict'` ; jour illisible : `'invalid'` ; rien n'est écrit. Plusieurs écritures : à appeler dans `DataAccess.transaction`.
+   */
+  keep(id: string, options: { readonly today: LocalDate }): Promise<{ readonly kept: MesocycleRecord; readonly closedIds: readonly string[]; readonly closedOn: LocalDate }>;
   /** Nouvelles valeurs d'un cycle (pause, reprise, deload anticipé, clôture). Absent ou supprimé : `'not-found'`. */
   save(id: string, spec: MesocycleSpec): Promise<MesocycleRecord>;
 }

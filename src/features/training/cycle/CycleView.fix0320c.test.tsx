@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import { DEFAULT_GENERATION_CONFIG as CONFIG } from '../../../domain/training/config';
@@ -10,6 +10,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { readTrainingData } from '../trainingState';
 
 /**
  * FIX-0320c (BL-194, D-1016, D-1010) : plusieurs cycles actifs (commencés sur deux appareils). La notice pose une question fermée : A garde
@@ -63,6 +64,13 @@ async function twoDevices(otherStart: string, third?: string): Promise<HTMLEleme
   return r;
 }
 
+// Bloc, contenu d'entraînement et dépôts compilés et lus une fois avant les tests (dans l'app, déjà chargés au premier affichage).
+beforeAll(async () => {
+  await import('./CycleView');
+  const warm = await openBaseDb(DEVICE);
+  await Promise.all([readTrainingData(warm.data), warm.data.repos.workouts(), warm.data.repos.mesocycles()]);
+  await warm.close();
+});
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   db = await openBaseDb(DEVICE, '2026-11-09T17:00:00.000Z');

@@ -75,6 +75,7 @@ describe('duplicateCycleChoices (FIX-0320c, D-1016)', () => {
     const list = [ref(B, '2026-11-02'), ref(A, '2026-11-30', '2026-11-30T07:00:00.000Z'), ref(C, '2026-11-30', '2026-11-30T09:00:00.000Z')];
     expect([...list].sort(compareCycleRecency).map((c) => c.id)).toEqual([C, A, B]);
     expect([...list].reverse().sort(compareCycleRecency).map((c) => c.id)).toEqual([C, A, B]);
-    expect(compareCycleRecency(list[0]!, list[0]!)).toBe(0);
+    const one = ref(B, '2026-11-02');
+    expect(compareCycleRecency(one, { ...one })).toBe(0);
   });
 });
