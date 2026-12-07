@@ -133,7 +133,8 @@ export function SigningAboutRow() {
   return (
     <div className="ct-settings__row" data-kind="signing">
       <span className="ct-settings__stack">
-        <span className={mainWarn ? 'ct-settings__hint--warning' : undefined}>{main}</span>
+        <span>{t('signing.about.title')}</span>
+        <span className={mainWarn ? 'ct-settings__hint ct-settings__hint--warning' : 'ct-settings__hint'}>{main}</span>
         {hint !== null && (
           <span className={hintWarn ? 'ct-settings__hint ct-settings__hint--warning' : 'ct-settings__hint'} role="status">
             {hint}

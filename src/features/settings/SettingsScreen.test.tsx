@@ -160,7 +160,7 @@ describe('SettingsScreen (T-06)', () => {
       await (await b.data.repos.bodyWeights()).saveManual({ date: '2026-01-10' as LocalDate, kg: 81.4, timezone: 'Europe/Paris' }, '2026-11-04' as LocalDate);
     });
     const card = screen.getByRole('button', { name: /Profil et poids/ });
-    expect(await within(card).findByText('178 cm · 81,4 kg le 10 janv. · prise de masse')).toBeInTheDocument();
+    expect(await within(card).findByText('178 cm · 81,4 kg · dernière pesée le 10 janv. · prise de masse')).toBeInTheDocument();
     cleanup();
     await base.close();
   });
@@ -170,7 +170,7 @@ describe('SettingsScreen (T-06)', () => {
       await (await b.data.repos.bodyWeights()).saveManual({ date: '2026-01-10' as LocalDate, kg: 80, timezone: 'Europe/Paris' }, '2026-11-04' as LocalDate);
     });
     const card = screen.getByRole('button', { name: /Profil et poids/ });
-    expect(await within(card).findByText('80 kg le 10 janv.')).toBeInTheDocument();
+    expect(await within(card).findByText('80 kg · dernière pesée le 10 janv.')).toBeInTheDocument();
     cleanup();
     await base.close();
   });

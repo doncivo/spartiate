@@ -27,7 +27,7 @@ import { constancyDays, type ConstancyDay } from './constancy';
 import { replanSupplementReminders } from './replan';
 import { logFailure } from '../../../platform/desktop/log';
 import './Supplements.css';
-import { SEP } from '../../../i18n/units';
+import { NowrapValues } from './NowrapValues';
 
 const WEEK: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 const ERROR_KEY: Record<SupplementDraftError, SupplementsPlainKey> = { name: 'errorName', dose: 'errorDose', unit: 'errorUnit', times: 'errorTimes', days: 'errorDays' };
@@ -50,12 +50,13 @@ const maskOf = (days: readonly Weekday[]): number => days.reduce((m, d) => m | (
 const EMPTY_FORM: FormState = { id: null, name: '', dose: '', unit: '', times: ['08:00'], days: WEEK, active: true };
 
 /** « lun., mar. » ou « tous les jours ». */
-function daysText(mask: number): string {
-  return mask === ALL_DAYS ? tSupplements('everyDay') : daysOf(mask).map((d) => weekdayName(d, 'short')).join(', ');
+function daysText(mask: number): string | string[] {
+  return mask === ALL_DAYS ? tSupplements('everyDay') : daysOf(mask).map((d) => weekdayName(d, 'short'));
 }
 
-function summary(s: Supplement): string {
-  return [formatSupplementDose(s.dose, s.unit), s.times.join(', '), daysText(s.days)].filter((x): x is string => x !== null).join(SEP);
+function summaryParts(s: Supplement): (string | readonly string[])[] {
+  const dose = formatSupplementDose(s.dose, s.unit);
+  return [...(dose === null ? [] : [dose]), s.times, daysText(s.days)];
 }
 
 function adherenceText(a: SupplementAdherence): string {
@@ -72,10 +73,10 @@ function momentName(time: string): string {
 }
 
 /** Sous-titre d'une prise : « 5 g · pris » ou « 2 capsules · prévu à 20:00 ». */
-function intakeSub(item: DueIntake): string {
+function intakeSubParts(item: DueIntake): string[] {
   const dose = formatSupplementDose(item.supplement.dose, item.supplement.unit);
   const state = item.taken ? tSupplements('intakeTaken') : tSupplements('intakePlanned', { time: item.moment });
-  return dose === null ? state : `${dose} · ${state}`;
+  return dose === null ? [state] : [dose, state];
 }
 
 /** Rappels : état lisible du dernier passage (iPhone) ; PC : « envoyés par l'iPhone ». */
@@ -363,7 +364,7 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
             <li key={s.id} className="ct-supplements__item" aria-label={s.name}>
               <div className="ct-supplements__item-text">
                 <p className="ct-supplements__item-name">{s.name}</p>
-                <p className="ct-nutrition__muted">{summary(s)}</p>
+                <NowrapValues className="ct-nutrition__muted" parts={summaryParts(s)} />
                 {!s.active ? <p className="ct-nutrition__muted">{tSupplements('paused')}</p> : null}
               </div>
               <div className="ct-supplements__actions">
@@ -442,13 +443,13 @@ function TodayIntakes({ items, onToggle }: { readonly items: readonly DueIntake[
         </p>
       ) : (
         <p className="ct-hero">
-          <span className="ct-hero__num">{tSupplements('todayCount', { taken: items.filter((i) => i.taken).length, total: items.length })}</span>
+          <span className="ct-hero__num ct-nowrap">{tSupplements('todayCount', { taken: items.filter((i) => i.taken).length, total: items.length })}</span>
           <span className="ct-hero__unit">{tSupplements('todayUnit')}</span>
         </p>
       )}
       {groups.map((group) => (
         <section key={group.moment} className="ct-supplements__group" aria-labelledby={`${baseId}-${group.moment}`}>
-          <h3 id={`${baseId}-${group.moment}`} className="ct-section-title">{tSupplements('groupHeading', { moment: momentName(group.moment), time: group.moment })}</h3>
+          <h3 id={`${baseId}-${group.moment}`} className="ct-section-title ct-nowrap">{tSupplements('groupHeading', { moment: momentName(group.moment), time: group.moment })}</h3>
           <ul className="ct-supplements__rows">
             {group.items.map((item) => (
               <li key={item.supplement.id} className="ct-supplements__row">
@@ -464,7 +465,7 @@ function TodayIntakes({ items, onToggle }: { readonly items: readonly DueIntake[
                 </button>
                 <div className="ct-supplements__item-text">
                   <p>{item.supplement.name}</p>
-                  <p className="ct-nutrition__muted">{intakeSub(item)}</p>
+                  <NowrapValues className="ct-nutrition__muted" parts={intakeSubParts(item)} />
                 </div>
               </li>
             ))}
