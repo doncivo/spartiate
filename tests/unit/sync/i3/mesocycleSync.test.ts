@@ -154,8 +154,8 @@ describe('appareil resté en schéma 6 (ADR 0011 §7.2)', () => {
 
 /**
  * FIX-0320c (D-1016, relecture sync-icloud) : « garder un cycle » quand deux sont actifs (un commencé sur chaque appareil hors ligne).
- * Le cycle gardé est réécrit (statut, issue, fin, pauses) à un hlc postérieur aux clôtures : deux choix croisés ne peuvent jamais clore
- * les deux cycles (dernier choix gagnant, champ par champ, de façon cohérente sur la ligne).
+ * Le cycle gardé est réaffirmé (statut, issue, fin, pauses) au même hlc que les clôtures (un seul tampon) : le groupe au hlc le plus
+ * grand l'emporte sur les deux lignes à la fois, deux choix croisés ne peuvent jamais clore les deux cycles (dernier choix gagnant).
  */
 describe('FIX-0320c : cycles actifs en double, résolution sur deux appareils', () => {
   const M2 = '6e4d3c2b-0000-4000-8000-000000000002';
