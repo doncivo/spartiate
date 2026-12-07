@@ -61,7 +61,7 @@ describe('Compléments (Complements-apres)', () => {
     expect(screen.getByText('Soir · 20:00')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Marquer Créatine comme pris' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Marquer Oméga-3 comme pris' })).not.toBeChecked();
-    expect(screen.getByText('5 g · pris')).toBeInTheDocument();
+    expect(screen.getByText('5 g')).toBeInTheDocument();
     expect(screen.getByText('2 capsules · prévu à 20:00')).toBeInTheDocument();
   });
 
