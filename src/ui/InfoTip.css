@@ -1,0 +1,70 @@
+/* UI-0320b (D-1013) : ⓘ et sa bulle ; tokens seulement, aucune couleur en dur, aucune animation. */
+.ct-info-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.ct-info-tip__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ct-hit-target-min);
+  min-height: var(--ct-hit-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ct-radius-md);
+  background: transparent;
+  color: var(--ct-color-text-secondary);
+  cursor: pointer;
+}
+
+.ct-info-tip__button:hover,
+.ct-info-tip__button[aria-expanded='true'] {
+  color: var(--ct-color-text);
+}
+
+.ct-info-tip__button:focus-visible,
+.ct-info-tip__close:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ct-info-tip__bubble {
+  position: absolute;
+  z-index: 50;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-2);
+  width: max-content;
+  max-width: min(320px, 80vw);
+  padding: var(--ct-space-3);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-color-surface);
+  box-shadow: 0 8px 24px var(--ct-shadow-soft);
+  box-sizing: border-box;
+}
+
+.ct-info-tip__text {
+  margin: 0;
+  color: var(--ct-color-text);
+  font-family: var(--ct-font-text);
+  font-size: var(--ct-font-size-text-sm);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.ct-info-tip__close {
+  align-self: flex-end;
+  min-height: var(--ct-hit-target-min);
+  padding: 0 var(--ct-space-3);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  background: transparent;
+  color: var(--ct-color-text);
+  font-family: var(--ct-font-text);
+  font-size: var(--ct-font-size-text-sm);
+  cursor: pointer;
+}
