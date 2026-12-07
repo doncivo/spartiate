@@ -6543,7 +6543,7 @@
       "condition": "proposition",
       "plateforme": "les-deux",
       "fichier": "src/features/training/session/ExerciseProgression.tsx:402",
-      "cible": "Séance › Exercice › Proposition (une ligne) › « 50 kg × 10·9·8·8 »",
+      "cible": "Séance › Exercice › Proposition (une ligne) › « X kg × 10·9·8·8 »",
       "cle_origine": "progression.value"
     },
     {

@@ -78,6 +78,7 @@ describe('inventaires de la refonte (D-1012)', () => {
       if (!e.cible?.trim() && !e.retire_par) problems.push(`${e.id} : aucune cible`);
       if (e.a_trancher && !/^D-\d+$/.test(e.decision ?? '')) problems.push(`${e.id} : à trancher sans décision`);
       if (e.retire_par && !/^D-\d+$/.test(e.retire_par)) problems.push(`${e.id} : retrait sans D-`);
+      if (!/^[^:]+:[1-9]\d*$/.test(e.fichier)) problems.push(`${e.id} : renvoi hors forme fichier:ligne ${e.fichier}`);
       const file = e.fichier.split(':')[0] ?? '';
       if (!tracked.includes(file)) problems.push(`${e.id} : fichier introuvable ${file}`);
       else if (Number(e.fichier.split(':')[1]) > read(file).split('\n').length) problems.push(`${e.id} : ligne au-delà de la fin de ${file}`);
