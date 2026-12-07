@@ -70,7 +70,14 @@ function CycleMarker({ marker }: { readonly marker: CycleWeekMarker | null }) {
  * travail validée » tient : sinon le message existant le dit, rien n'est écrit) et « Abandonner » (l'abandon existant, avec sa confirmation).
  */
 function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWithSets; readonly onDone: () => void }) {
-  const { data } = useAppContainer();
+  const container = useAppContainer();
+  const { data } = container;
+  // Relecture FIX-0320a : comme l'écran de séance, minuteur de repos arrêté (notification, Live Activity) une fois la séance close ou abandonnée ;
+  // contrôleur chargé à la demande, un échec ne rouvre rien.
+  const stopTimer = (): Promise<void> =>
+    import('./restController')
+      .then((m) => m.restControllerFor(container).stop())
+      .catch(() => undefined);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +95,7 @@ function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWith
     setBusy(true);
     try {
       await closeWorkout(data, workout.id, endedAt === null ? undefined : { endedAt });
+      await stopTimer();
       onDone();
     } catch {
       setError(tTraining('sessionFinishError'));
@@ -102,6 +110,7 @@ function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWith
     try {
       await data.transaction(async (repos) => (await repos.workouts()).discard(workout.id));
       announceLocalChanges(['workout', 'workout_set']);
+      await stopTimer();
       onDone();
     } catch {
       setError(tTraining('sessionWriteError'));
