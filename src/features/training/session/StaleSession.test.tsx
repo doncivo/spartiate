@@ -193,3 +193,23 @@ describe('chrono borné (critère 5)', () => {
     expect(await screen.findByRole('timer', { name: 'Durée de la séance' })).toHaveTextContent('plus de 24 h');
   });
 });
+
+describe('« Terminer la séance » depuis l’écran de séance (critère 3 bis)', () => {
+  it('séance restée ouverte : ended_at = dernière série validée, pas l’heure du geste', async () => {
+    await startRoutine();
+    db.clock.advance(45 * 60_000);
+    await validateFirst(1);
+    const lastDone = new Date(db.clock.nowMs()).toISOString();
+    db.clock.advance(400 * H);
+    act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: 'session' } as Route));
+    render(
+      <AppContainerProvider container={container()}>
+        <TrainingScreen session={{ os: 'other', notifier, liveActivity }} />
+      </AppContainerProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Terminer la séance' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Terminer la séance ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Terminer' }));
+    await waitFor(async () => expect((await row())?.ended_at).toBe(lastDone));
+  });
+});

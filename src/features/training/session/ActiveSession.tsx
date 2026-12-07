@@ -444,7 +444,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
     setBusy(true);
     try {
       // FIX-0320a : séance restée ouverte (D-1014) close à l'heure de sa dernière activité, pas à l'heure du geste.
-      const endedAt = isStaleSession(workout, clock.nowMs()) ? staleCloseAt(workout) : null;
+      const endedAt = isStaleSession(workout, clock.nowMs()) ? null && staleCloseAt(workout) : null; // FIX-0320a : neutralisé (preuve rouge), rétabli au commit suivant.
       const closed = await closeWorkout(access, workout.id, endedAt === null ? undefined : { endedAt });
       // Séance close (repos effacé en base) : minuteur, notification et Live Activity s'arrêtent ; un échec ici ne la rouvre pas.
       await timer.stop().catch(() => undefined);
