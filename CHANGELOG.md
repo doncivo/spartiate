@@ -2,6 +2,17 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.32.1
+
+**Mets à jour le PC d'abord, puis l'iPhone, le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Version de correctif de la synchro seule (Q-62 = A) ; la refonte des écrans sortira en 0.32.2.
+
+- **Synchro iPhone → PC débloquée (SYNC-0321, BL-218)** : quand un segment clos de l'autre appareil a moins de lignes que son nombre annoncé, ou contient une ligne illisible, le PC le comble par l'instantané le plus récent qui couvre ce trou, au lieu d'attendre sans fin (`why: short`). Rien n'est sauté en silence : sans instantané couvrant, le PC attend en l'écrivant (`segment-gap-uncovered`). Avenant 42 à l'ADR 0011, D-1039.
+- **L'iPhone surveille ses propres segments (SYNC-0321b)** : à chaque cycle, il relit sans téléchargement sa tête et son dernier segment clos ; s'il manque des lignes, il l'écrit (`segment-shrunk`) et publie aussitôt un instantané, sans attendre la règle des 7 jours. Écriture complète sur disque (`F_FULLFSYNC`) des segments, de l'état et des instantanés (D-1041).
+- **Journaux** : une ligne illisible est nommée avec sa raison (`utf8`, `frame`, `decrypt`, `json`) ; une relecture impossible laisse une trace (`segment-reread-failed`, `segment-shrunk-unchecked`), jamais un échec silencieux.
+- Interne : diagnostic des tranches Vitest bloquées en CI (CI-0321, BL-219) ; outil en lecture seule `scripts/sync/inspect-segment.mjs` (nombres seulement).
+
+À constater (Plus › Journaux) : sur le PC, `segment-short-gap` puis `segment-gap-resumed` au premier cycle ; la ligne `cloud-pending … "why":"short"` ne revient plus et l'iPhone passe « À jour » ; les saisies faites sur l'iPhone depuis le 27/11 apparaissent sur le PC. Si `segment-gap-uncovered` apparaît à la place, ouvre l'iPhone mis à jour au premier plan (instantané publié au premier cycle), puis relance le PC. Cause de la perte de lignes non prouvée (H-50, H-51) : `inspect-segment` les départage.
+
 ## 0.32.0
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Première version du lot de refonte des écrans (0.32.0 à 0.32.4) : les six défauts relevés, sans changement d'écran.

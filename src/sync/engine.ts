@@ -15,7 +15,7 @@ import { AWAITING_ACK_SEQ, ackSeqAwaited, comparableState, deviceStatusOf } from
 import { finishResumeTx, isJoining, joinFromSnapshot, triedTracker } from './join';
 import { evaluateForget, finishRejoin, FORGET_META, forgetKnownDevices, forgetPublishPending, readForgetStatus, readLimit, rejoinPending, runForgetDeletions, setSnapshotWait, type ForgetView } from './forget';
 import { pickEligible, readSnapshotEnd, snapshotCandidates, type ForgetCoverage } from './eligible';
-import { addOwnStateMark, decideSegmentGap, type ResumeTried, type SnapshotRef, coversForgotten, eligibleSnapshot, purgeExplainsMissingSegment, forgetGaps, type OwnStateMark, forgetOrder, forgottenDeleteCheck, publishedEpochs, snapshotInEpoch, withoutStaleAcks, type SnapshotEndRead } from '../domain/sync/retention';
+import { addOwnStateMark, decideSegmentGap, type ResumeTried, type SnapshotRef, coversForgotten, eligibleSnapshot, purgeExplainsMissingSegment, uncoveredOwnLosses, forgetGaps, type OwnStateMark, forgetOrder, forgottenDeleteCheck, publishedEpochs, snapshotInEpoch, withoutStaleAcks, type SnapshotEndRead } from '../domain/sync/retention';
 import { publishOutbox, readInflight, retireOlderWrites } from './publisher';
 import type { LocalBound } from '../domain/sync/firstPublication';
 import { storedDeviceStatuses } from './deviceStatus';
@@ -642,7 +642,17 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
       listedMaxSegment: Math.max(0, ...(listed?.segments ?? [])),
     });
     stateSeq = bounds.nextStateSeq - 1;
-    const storedSnapshot = await readJson<{ epoch: EpochId; seq: number; endHlc: Hlc }>(repos, META.snapshot);
+    const storedSnapshot = await readJson<{ epoch: EpochId; seq: number; endHlc: Hlc; covers?: Record<string, unknown> }>(repos, META.snapshot);
+    // SYNC-0321b (BL-218) : lignes perdues de ses propres segments vues au scan (tête et dernier segment clos, relus sans hydratation par
+    // Rust), pas seulement à la rotation : `segment-shrunk` (at: scan) et instantané forcé, une fois par perte qu'aucun instantané de soi ne
+    // couvre encore (`uncoveredOwnLosses`) ; sans cela, une perte passée pendant que le segment était dans le nuage ne se rattrapait jamais.
+    if (scan.ownShrunk?.epoch === currentEpoch) {
+      const losses = uncoveredOwnLosses(scan.ownShrunk.segments, storedSnapshot, currentEpoch, self);
+      if (losses.length > 0 && (await readJson<{ epoch?: string }>(repos, META.snapshotForced))?.epoch !== currentEpoch) {
+        for (const l of losses) logger.log('segment-shrunk', { segment: l.segment, announced: l.announced, lines: l.lines, at: 'scan' });
+        await writeJson(repos, META.snapshotForced, { epoch: currentEpoch });
+      }
+    }
     /**
      * Y-IOS-02 (point de contrôle 0.2.3, étape 4) : époque ouverte par cet appareil dont l'état n'a jamais été écrit (arrêt entre
      * l'instantané et l'état : échéance du cycle `hide` de l'iPhone, erreur d'écriture). Preuve locale : son propre instantané est le seul
