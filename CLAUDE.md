@@ -62,7 +62,10 @@ Les 24 fiches de rôle sont dans .claude/agents/ (README : matrice de propriét�
 - Suite complète dans la CI, plus en local : unitaires, Rust, e2e pc et iphone, perf et bundle, smoke Windows sur des runners parallèles
   (.github/workflows/tests.yml, seul workflow de tests), à chaque pull request vers main et à chaque push sur main (un push de branche seul ne lance rien :
   ouvrir la PR ou `gh workflow run tests.yml --ref <branche>`, D-482). En local : seulement les tests du module en cours.
-- Une fusion dans main attend la CI verte sur la branche (statut « suite verte », branche à jour), jamais une suite locale.
+- Une fusion dans main attend la CI verte sur la branche (statut « suite verte ») et la relecture approuvée, jamais une suite locale.
+  D-1036 : une PR verte, relue et sans conflit est fusionnée sans remise à jour avec main ; la CI complète tourne sur main après chaque
+  fusion, aucun tag tant qu'elle n'est pas verte sur le commit publié, et main cassée se corrige avant toute autre fusion. Exception :
+  une PR qui touche la synchro, les migrations ou `.github/workflows/**` est remise à jour avec main et repasse la CI avant fusion.
 - Pendant qu'un lot est en QA ou en revue, le développement du lot suivant démarre s'il ne touche pas les mêmes dossiers.
 - Une seule compilation iPhone (build-ios.yml) par lot terminé, pas une par essai ; exception SideStore N → N+1 dans AGENTS.md.
 - Pas de « fait » sans test rouge avant et vert après, tests verts, lint, typage et revue approuvée ; jamais de test désactivé,
