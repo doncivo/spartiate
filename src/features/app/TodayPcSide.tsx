@@ -1,9 +1,8 @@
 import { tPlural } from '../../i18n/plural';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { todayLocal } from '../../domain/clock';
 import type { PersonalRecord } from '../../domain/training/closure';
 import type { LocalDate, Weekday } from '../../domain/types';
-import { formatInt, tNutrition } from '../../i18n/nutritionText';
 import { formatStamp } from '../../i18n/format';
 import { getFirstWeekday } from '../../i18n/formatPrefs';
 import { daysFromWeekStart, type FirstWeekday } from '../../domain/week';
@@ -12,8 +11,8 @@ import { tToday } from '../../i18n/todayText';
 import { tTodayPc } from '../../i18n/todayPcText';
 import { formatExerciseLoad } from '../../i18n/trainingText';
 import { MissingValue } from '../../ui/MissingValue';
+import { DisclosureRow } from '../../ui/DisclosureRow';
 import { useSyncedData } from '../sync/remoteChanges';
-import { loadNutritionSnapshot, type NutritionSnapshot } from '../nutrition/useCases';
 import { heldLookup } from '../training/loadDisplay';
 import { readTrainingData } from '../training/trainingState';
 import { useAppContainer } from './AppContainerContext';
@@ -45,7 +44,6 @@ interface RecordRow {
 }
 interface Ready {
   readonly status: 'ready';
-  readonly snapshot: NutritionSnapshot;
   /** Jours locaux des dernières séances closes (la semaine affichée en retient 7). */
   readonly doneDays: ReadonlySet<string>;
   /** 'failed' : lecture impossible, dite comme une erreur (jamais « pas encore de record »). */
@@ -84,9 +82,7 @@ async function readRecords(container: ReturnType<typeof useAppContainer>, closed
 }
 
 export interface TodayPcSideProps {
-  /** Carte Poids, rendue par Aujourd'hui (départ) et placée ici dans l'ordre de l'aperçu. */
-  readonly weight: ReactNode;
-  /** Carte « État » (petite, en dernier) : ligne de synchro déjà formulée, dernière sauvegarde (undefined : indisponible ici ; null : jamais). */
+  /** Carte « État » : ligne de synchro déjà formulée, dernière sauvegarde (undefined : indisponible ici ; null : jamais). */
   readonly state: { readonly sync: string; readonly backupMs: number | null | undefined; readonly nowMs: number };
 }
 
@@ -117,18 +113,21 @@ function StateCard({ sync, backupMs, nowMs }: TodayPcSideProps['state']) {
   );
 }
 
-export function TodayPcSide({ weight, state }: TodayPcSideProps) {
+/**
+ * TODAY-0321 (D-1031, décision d'Ali du 08/12 : provisoire jusqu'à la refonte de Progrès et Plus) : « Cette semaine », « Derniers records » et la
+ * carte « État » restent sur PC, derrière la ligne › « Semaine, records et état », tant que PROG-0322 (Progrès › Séances et Force) et PLUS-0324
+ * (Plus › État de l'app) ne les accueillent pas. Les macros et la dépense sont passées dans « Macros et dépense » de la carte Nutrition.
+ */
+function PcSideBody({ state }: TodayPcSideProps) {
   const container = useAppContainer();
   const { data, clock } = container;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const synced = useSyncedData(['meal_entry', 'nutrition_target', 'day_completeness', 'workout', 'workout_set']);
+  const synced = useSyncedData(['workout', 'workout_set']);
 
   useEffect(() => {
     let live = true;
     void (async () => {
       try {
-        const today = todayLocal(clock);
-        const snapshot = await loadNutritionSnapshot(data, today);
         const workouts = await data.repos.workouts();
         const closed = await workouts.listClosed(RECENT);
         // Jours de toutes les séances récentes : la semaine affichée (réglage « Début de semaine ») filtre au rendu, sans relecture au changement du réglage.
@@ -140,7 +139,7 @@ export function TodayPcSide({ weight, state }: TodayPcSideProps) {
           logFailure('today-records', error);
           records = 'failed';
         }
-        if (live) setLoad({ status: 'ready', snapshot, doneDays, records });
+        if (live) setLoad({ status: 'ready', doneDays, records });
       } catch (error) {
         logFailure('today-side', error);
         if (live) setLoad({ status: 'failed' });
@@ -151,12 +150,10 @@ export function TodayPcSide({ weight, state }: TodayPcSideProps) {
     };
   }, [data, clock, container, synced]);
 
-  // La carte Poids garde sa clé d'un état à l'autre : elle n'est pas démontée quand la colonne finit de se lire (aucun clignotement).
   const stateCard = <StateCard key="state" {...state} />;
   if (load.status !== 'ready')
     return (
       <>
-        <Fragment key="weight">{weight}</Fragment>
         {load.status === 'failed' ? (
           <p key="failed" className="ct-today__text" role="alert">
             {tTodayPc('sideFailed')}
@@ -165,63 +162,18 @@ export function TodayPcSide({ weight, state }: TodayPcSideProps) {
         {stateCard}
       </>
     );
-  const { snapshot, doneDays, records } = load;
-  const today = snapshot.today;
-  const day = snapshot.days.find((d) => d.date === today);
-  const target = snapshot.target?.target ?? null;
-  const tdee = snapshot.tdee;
-  const macros = [
-    { key: 'macroProtein', done: day?.proteinG ?? null, goal: target?.proteinG ?? null },
-    { key: 'macroCarb', done: day?.carbG ?? null, goal: target?.carbG ?? null },
-    { key: 'macroFat', done: day?.fatG ?? null, goal: target?.fatG ?? null },
-  ] as const;
+  const { doneDays, records } = load;
+  const today = todayLocal(clock);
   const week = weekOf(today, getFirstWeekday());
   const count = week.filter((d) => doneDays.has(d.day)).length;
 
   return (
     <>
-      {target === null ? null : (
-        <ul className="ct-today__macros" aria-label={tTodayPc('macrosLabel')}>
-          {macros.map((m) => {
-            const goal = m.goal ?? 0;
-            const pct = m.done === null || goal <= 0 ? 0 : Math.max(0, Math.min(100, (m.done / goal) * 100));
-            return (
-              <li key={m.key} className="ct-today__macro">
-                <span className="ct-today__macro-bar" aria-hidden="true">
-                  <span className="ct-today__macro-fill" style={{ width: `${String(pct)}%` }} />
-                </span>
-                <span className="ct-today__macro-text">
-                  <span className="ct-today__muted">{tTodayPc(m.key)}</span>{' '}
-                  {m.done === null ? <MissingValue reason={tTodayPc('macroUnknown')} /> : tTodayPc('macroOf', { done: formatInt(m.done), target: formatInt(m.goal ?? 0) })}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <Fragment key="weight">{weight}</Fragment>
-      <section className="ct-today__card ct-today__card--flat" aria-labelledby="ct-today-spend">
-        <h2 id="ct-today-spend" className="ct-today__eyebrow ct-section-title">
-          {tTodayPc('spendEyebrow')}
-        </h2>
-        {tdee.value === null ? (
-          <p className="ct-today__text">
-            <MissingValue reason={tTodayPc('spendMissing')} />
-          </p>
-        ) : (
-          <>
-            <p className="ct-today__text">
-              <b className="ct-today__figure">{formatInt(tdee.value)}</b> <span className="ct-today__muted">{tTodayPc('spendUnit')}</span>
-            </p>
-            <p className="ct-today__muted">{tdee.basis === 'formula' ? tNutrition('tdeeBasisFormula') : tdee.basis === 'blend' ? tNutrition('tdeeBasisBlend', { pct: formatInt(tdee.weightMeasured * 100) }) : tNutrition('tdeeBasisMeasured')}</p>
-          </>
-        )}
-      </section>
       <section className="ct-today__card ct-today__card--flat" aria-label={tTodayPc('weekEyebrow')}>
-        <h2 className="ct-today__eyebrow ct-section-title">
+        <h3 className="ct-today__eyebrow ct-section-title">
           {tTodayPc('weekEyebrow')}
           {count === 0 ? '' : `${SEP}${tPlural(tTodayPc, count, 'weekCountOne', 'weekCount')}`}
-        </h2>
+        </h3>
         <ul className="ct-today__week">
           {week.map((d) => {
             const done = doneDays.has(d.day);
@@ -237,9 +189,9 @@ export function TodayPcSide({ weight, state }: TodayPcSideProps) {
         </ul>
       </section>
       <section className="ct-today__card ct-today__card--flat" aria-labelledby="ct-today-records">
-        <h2 id="ct-today-records" className="ct-today__eyebrow ct-section-title">
+        <h3 id="ct-today-records" className="ct-today__eyebrow ct-section-title">
           {tTodayPc('recordsEyebrow')}
-        </h2>
+        </h3>
         {records === 'failed' || records.length === 0 ? (
           <p className="ct-today__text">
             <MissingValue reason={tTodayPc(records === 'failed' ? 'recordsFailed' : 'recordsMissing')} />
@@ -257,5 +209,14 @@ export function TodayPcSide({ weight, state }: TodayPcSideProps) {
       </section>
       {stateCard}
     </>
+  );
+}
+
+/** Ligne › « Semaine, records et état » (PC) ; le contenu ne se lit qu'à l'ouverture. */
+export function TodayPcSide(props: TodayPcSideProps) {
+  return (
+    <DisclosureRow title={tTodayPc('detailsTitle')}>
+      <PcSideBody {...props} />
+    </DisclosureRow>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { RATING_KINDS, RATING_MAX, RATING_MIN, type RatingKind } from '../../domain/bodyProgress/measurements';
 import type { LocalDate } from '../../domain/types';
 import { tTracking } from '../../i18n/trackingText';
+import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 
@@ -21,7 +22,7 @@ async function readValues(container: ReturnType<typeof useAppContainer>, today: 
   return { note_fatigue: live(fatigue), note_sleep: live(sleep) };
 }
 
-export function MorningRatings({ today }: { readonly today: LocalDate }) {
+export function MorningRatings({ today, onSaved }: { readonly today: LocalDate; /** TODAY-0321 : le check-in relit son résumé replié après une saisie. */ readonly onSaved?: () => void }) {
   const container = useAppContainer();
   const id = useId();
   const synced = useSyncedData(['measurement']);
@@ -65,25 +66,28 @@ export function MorningRatings({ today }: { readonly today: LocalDate }) {
         setFailed(true);
       }
       pending.current -= 1;
-      if (pending.current === 0) setEpoch((n) => n + 1);
+      if (pending.current === 0) {
+        setEpoch((n) => n + 1);
+        onSaved?.();
+      }
     });
   };
 
   return (
     <div className="ct-tracking__block">
-      <h3 className="ct-today__eyebrow ct-section-title">{tTracking('ratingsTitle')}</h3>
-      <p className="ct-today__muted">{tTracking('ratingsHint')}</p>
+      <div className="ct-today__title-row">
+        <h3 className="ct-today__eyebrow ct-section-title">{tTracking('ratingsTitle')}</h3>
+        {/* TODAY-0321 (D-1013) : l'aide et les deux échelles derrière un seul ⓘ. */}
+        <InfoTip subject={tTracking('ratingsTitle')} text={RATING_KINDS.map((k) => `${tTracking(`rating_${k}`)} : ${tTracking(`rating_${k}_scale`)}.`).join(' ') + ' ' + tTracking('ratingsHint')} />
+      </div>
       {RATING_KINDS.map((kind) => {
         const label = tTracking(`rating_${kind}`);
         const current = values[kind];
         return (
           <div key={kind} className="ct-tracking__block">
-            <div role="group" aria-labelledby={`${id}-${kind}`} aria-describedby={`${id}-${kind}-scale`} className="ct-tracking__block">
+            <div role="group" aria-labelledby={`${id}-${kind}`} className="ct-tracking__block">
               <p id={`${id}-${kind}`} className="ct-tracking__value">
                 {label}
-              </p>
-              <p id={`${id}-${kind}-scale`} className="ct-today__muted">
-                {tTracking(`rating_${kind}_scale`)}
               </p>
               <div className="ct-tracking__scale">
                 {SCALE.map((n) => (

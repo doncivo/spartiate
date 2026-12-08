@@ -7,6 +7,8 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { quickAddDraft, saveManualTarget } from '../nutrition/useCases';
 import { setFormatPrefs } from '../../i18n/formatPrefs';
 import { PC_MEDIA_QUERY } from '../../ui';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { AppContainerProvider } from './AppContainerContext';
 import { AppStatusBanner } from './AppStatusBanner';
 import { createAppContainer } from './container';
@@ -39,6 +41,8 @@ const open = () =>
       <TodayScreen />
     </AppContainerProvider>,
   );
+/** TODAY-0321 (D-1031) : semaine, records et carte État sont derrière › « Semaine, records et état » ; macros et dépense derrière › « Macros et dépense ». */
+const openDetails = (...steps: ('pc' | 'nutrition')[]): Promise<void> => openPath(createUser(), screen, steps.map((x) => (x === 'pc' ? '› Semaine, records et état' : '› Macros et dépense')));
 async function closeWith(loadKg: number): Promise<void> {
   const repo = await db.data.repos.workouts();
   const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
@@ -62,6 +66,7 @@ afterEach(async () => {
 
 describe('ERGO-02b (critère 4) : la semaine d’Aujourd’hui PC suit « Début de semaine »', () => {
   const labels = async (): Promise<string[]> => {
+    await openDetails('pc');
     const week = await screen.findByRole('region', { name: 'Cette semaine' });
     return within(week)
       .getAllByRole('listitem')
@@ -87,6 +92,7 @@ describe('ERGO-02b (critère 4) : la semaine d’Aujourd’hui PC suit « Début
     await closeWith(80);
     db.clock.advance(46 * 3_600_000); // mardi 10/11, 07 h
     open();
+    await openDetails('pc');
     const week = await screen.findByRole('region', { name: 'Cette semaine' });
     expect(await within(week).findByLabelText('dimanche : séance faite')).toBeInTheDocument();
   });
@@ -95,6 +101,7 @@ describe('ERGO-02b (critère 4) : la semaine d’Aujourd’hui PC suit « Début
 describe('ERGO-02 : Aujourd’hui sur PC, colonne droite', () => {
   it('données vides : semaine et records sans faux zéro, dépense et records en « — » avec leur raison', async () => {
     open();
+    await openDetails('pc', 'nutrition');
     const week = await screen.findByRole('region', { name: 'Cette semaine' });
     expect(within(week).getAllByRole('listitem')).toHaveLength(7);
     const records = screen.getByRole('region', { name: 'Derniers records' });
@@ -113,6 +120,7 @@ describe('ERGO-02 : Aujourd’hui sur PC, colonne droite', () => {
     db.clock.advance(60_000);
     await closeWith(85);
     open();
+    await openDetails('nutrition', 'pc');
     const macros = await screen.findByRole('list', { name: 'Macros du jour' });
     const text = (macros.textContent ?? '').replace(/\s/g, ' ');
     expect(text).toContain('Protéines 96 / 170 g');
@@ -136,6 +144,7 @@ describe('ERGO-02 : Aujourd’hui sur PC, colonne droite', () => {
     db.clock.advance(60_000);
     await closeWith(80);
     open();
+    await openDetails('pc');
     const records = await screen.findByRole('region', { name: 'Derniers records' });
     await within(records).findByText('pas encore de record', { exact: false });
     expect(within(records).queryByText('80 kg')).toBeNull();
@@ -147,6 +156,7 @@ describe('ERGO-02 : Aujourd’hui sur PC, colonne droite', () => {
     const real = await db.data.repos.workouts();
     vi.spyOn(db.data.repos, 'workouts').mockResolvedValue({ ...real, summary: () => Promise.reject(new Error('base illisible')) });
     open();
+    await openDetails('pc');
     const records = await screen.findByRole('region', { name: 'Derniers records' });
     expect(await within(records).findByText(/lecture impossible/i)).toBeInTheDocument();
     expect(within(records).queryByText(/pas encore de record/)).toBeNull();
@@ -156,27 +166,30 @@ describe('ERGO-02 : Aujourd’hui sur PC, colonne droite', () => {
     const real = await db.data.repos.workouts();
     vi.spyOn(db.data.repos, 'workouts').mockResolvedValue({ ...real, listClosed: () => Promise.reject(new Error('base illisible')) });
     open();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/lecture impossible/i);
+    await openDetails('pc');
+    expect(await screen.findByText(/Lecture impossible : nutrition, semaine et records/i)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Cette semaine' })).toBeNull();
     expect(screen.getByRole('region', { name: 'État' })).toBeInTheDocument();
   });
 
-  it('ordre de la colonne droite : nutrition, poids, semaine, records ; carte « État » en dernier et sans titre plus grand que les autres', async () => {
+  it('ordre du détail « Semaine, records et état » : semaine, records ; carte « État » en dernier', async () => {
     const { container } = open();
+    await openDetails('pc');
     await screen.findByRole('region', { name: 'Cette semaine' });
-    const aside = container.querySelector('aside.ct-today__col');
-    const names = [...(aside?.querySelectorAll(':scope > section') ?? [])].map((s) => s.getAttribute('aria-label') ?? s.querySelector('h2')?.textContent);
+    const details = container.querySelector('.ct-disclosure__content');
+    const names = [...(details?.querySelectorAll(':scope > section') ?? [])].map((s) => s.getAttribute('aria-label') ?? s.querySelector('h2, h3')?.textContent);
     expect(names.slice(-3)).toEqual(['Cette semaine', 'Derniers records', 'État']);
-    expect(aside?.querySelector('section.ct-today__state')).not.toBeNull();
+    expect(details?.querySelector('section.ct-today__state')).not.toBeNull();
   });
 
-  it('Récupération en tête de la colonne gauche, puis la séance du jour', async () => {
+  it('TODAY-0321 : une seule colonne, la séance du jour d’abord, puis Récupération', async () => {
     const { container } = open();
-    await screen.findByRole('region', { name: 'Cette semaine' });
     await screen.findByText('Aucun résumé de récupération reçu de l’iPhone.');
-    const left = container.querySelector('.ct-today__col');
-    expect(left?.firstElementChild?.querySelector('h2')).toHaveTextContent('Récupération');
-    expect(left?.querySelector('aside')).toBeNull();
+    const column = container.querySelector('.ct-today__col');
+    const headings = [...(column?.querySelectorAll('h2') ?? [])].map((h) => h.textContent ?? '');
+    expect(headings.findIndex((h) => /^Séance/.test(h))).toBeGreaterThanOrEqual(0);
+    expect(headings.findIndex((h) => /^Séance/.test(h))).toBeLessThan(headings.indexOf('Récupération'));
+    expect(column?.querySelector('aside')).toBeNull();
   });
 });
 

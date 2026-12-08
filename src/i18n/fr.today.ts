@@ -35,7 +35,7 @@ export const todayFr = {
   weightsCount: '{n} pesées sur 14 nécessaires',
   weightsCountOne: '{n} pesée sur 14 nécessaires',
   chartLabel: 'Courbe des pesées récentes',
-  newWeight: 'Nouvelle pesée',
+  newWeight: '+ Pesée',
   profileAndWeight: 'Profil et poids',
   /** ERGO-01b P4 (D-238) : carte unique de la colonne de droite d'Aujourd'hui sur PC. */
   stateEyebrow: 'État',
@@ -50,4 +50,15 @@ export const todayFr = {
   lastExport: 'Dernier export',
   never: 'jamais',
   notConfigured: 'non configurée',
+  /** TODAY-0321 (D-1013) : check-in du matin replié en une ligne, courbe et profil derrière ›. */
+  checkinTitle: 'Check-in du matin',
+  checkinFatigue: 'Fatigue',
+  checkinSleep: 'Sommeil',
+  checkinFactors: 'Hier',
+  checkinInjury: 'Gêne',
+  checkinInjuryDue: 'à préciser',
+  weightCurveTitle: 'Courbe et profil',
+  weightInfoSubject: 'Poids',
+  weightAdd: '+ Pesée',
+  trendValue: 'tendance : {value}',
 } as const;

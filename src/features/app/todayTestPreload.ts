@@ -14,6 +14,12 @@ const WARM_DEVICE = '60000000-0000-4000-8000-00000000fa11' as DeviceId;
 export async function preloadTodayBlocks(nowIso: string, withReads = true): Promise<void> {
   await Promise.all([
     import('./TodayPcSide'),
+    import('./TodayBlocks'),
+    import('./TodayCheckin'),
+    import('./TodayCheckinBody'),
+    import('../settings/injuries/InjuryCheckinCard'),
+    import('../tracking/TrackingTodayCard'),
+    import('../nutrition/NutritionTodayDetails'),
     import('./SectionNotice'),
     import('../training/session/TodaySessionCard'),
     import('../nutrition/NutritionRemainingCard'),

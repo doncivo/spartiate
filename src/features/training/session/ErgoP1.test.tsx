@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
 import { TodaySessionCard } from './TodaySessionCard';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 
 /**
  * ERGO-01b P1 (D-238, maquette docs/maquettes/propositions/ergo-01-structure/P1-Aujourdhui-lancer-direct.svg) : avec un programme suivi
@@ -74,7 +76,9 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
     const launch = within(card).getByRole('button', { name: 'Lancer la séance' });
     expect(launch).toHaveClass('ct-button--primary');
     expect(card.querySelectorAll('.ct-button--primary')).toHaveLength(1);
-    expect(within(card).getByRole('button', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
+    // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte, plus un bouton en pied.
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
   });
 
   it('un tap : la séance du jour est ouverte depuis la routine du programme et l’écran de séance s’affiche', async () => {
@@ -102,7 +106,8 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
   it('« Autre séance… » mène aux options actuelles (écran de départ), sans rien ouvrir', async () => {
     await followProgram();
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Autre séance…' }));
+    await screen.findByRole('region', { name: 'Séance du jour' });
+    await openPath(createUser(), screen, ['⋯ Séance du jour', '↳ Autre séance…']);
     expect(useNavigationStore.getState().route).toEqual({ tab: 'training', screen: 'session' });
     expect(await openWorkout()).toBeNull();
   });

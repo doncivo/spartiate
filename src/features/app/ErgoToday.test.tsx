@@ -109,14 +109,14 @@ const save = async (s: RecoveryDaySummary): Promise<void> => {
 };
 
 describe('ERGO-01 : Récupération sur Aujourd’hui', () => {
-  it('cadran Recovery en héros, Pas dans la même carte (une carte de moins)', async () => {
+  it('TODAY-0321 : score Recovery en héros ; les Pas ont quitté la carte (D-1020, ils sont dans le check-in du matin)', async () => {
     await save(summary());
     mount(<RecoveryToday />);
     const recovery = await screen.findByRole('region', { name: 'Recovery' });
-    expect(recovery).toHaveClass('ct-recovery__cell--hero');
+    expect(recovery).toHaveClass('ct-recovery__score');
     const card = screen.getByRole('heading', { level: 2, name: 'Récupération' }).closest('section');
     expect(card).not.toBeNull();
-    expect(card).toContainElement(screen.getByRole('heading', { name: 'Pas' }));
+    expect(screen.queryByRole('heading', { name: 'Pas' })).toBeNull();
   });
 
   it('résumé périmé sur l’iPhone : « Ouvrir Apple Santé » directement depuis la carte (un tap gagné)', async () => {

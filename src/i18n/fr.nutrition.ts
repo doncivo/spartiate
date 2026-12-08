@@ -477,4 +477,10 @@ export const nutritionFr = {
   cardOpen: 'Ouvrir le journal',
   /** ERGO-01b P2 (D-238) : ouvre le Journal recherche active. */
   cardAddMeal: 'Ajouter un repas',
+  /** TODAY-0321 (D-1013) : carte d'Aujourd'hui, détail › « Macros et dépense », menu « + Repas ». */
+  cardDetails: 'Macros et dépense',
+  cardPlusMeal: '+ Repas',
+  cardMenuSearch: 'Rechercher',
+  cardLoadFailed: 'Lecture impossible de la nutrition du jour.',
+  cardBarLabel: '{pct} % de la cible',
 } as const;

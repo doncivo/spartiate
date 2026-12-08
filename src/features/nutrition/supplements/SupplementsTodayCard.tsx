@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { todayLocal } from '../../../domain/clock';
 import { dueIntakes, NO_SUPPLEMENT_ACTION_TROUBLE, parseSupplementActionTrouble, troubleAfterManualTake, type DueIntake, type SupplementActionTrouble } from '../../../domain/nutrition/supplements';
 import { formatSupplementDose, tSupplements } from '../../../i18n/supplementsText';
 import { Button, Icon } from '../../../ui';
+import { DisclosureRow } from '../../../ui/DisclosureRow';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { logFailure } from '../../../platform/desktop/log';
@@ -11,9 +12,6 @@ import { useSyncedData } from '../../sync/remoteChanges';
 import { NowrapValue } from './NowrapValues';
 import { replanSupplementReminders } from './replan';
 import './Supplements.css';
-
-/** BLESSURES-b : carte de check-in des gênes, chargée avec ce bloc d'Aujourd'hui (aucun point d'entrée de plus dans le départ) ; rien tant qu'elle n'est pas due. */
-const InjuryCheckinCard = lazy(() => import('../../settings/injuries/InjuryCheckinCard').then((m) => ({ default: m.InjuryCheckinCard })));
 
 const TROUBLE_KEY = 'notifications.actionTrouble';
 
@@ -166,21 +164,13 @@ function SupplementsCard() {
           {tSupplements('writeError')}
         </p>
       ) : null}
-      <Button variant="secondary" fullWidth onClick={() => navigate({ tab: 'nutrition', screen: 'supplements' })}>
-        {tSupplements('manage')}
-      </Button>
+      {/* TODAY-0321 : « Gérer » devient une ligne › (même route). */}
+      <DisclosureRow title={tSupplements('manage')} onOpen={() => navigate({ tab: 'nutrition', screen: 'supplements' })} />
     </section>
   );
 }
 
-/** Bloc « Compléments » d'Aujourd'hui, suivi de la carte de check-in des gênes (BLESSURES-b). */
+/** Bloc « Compléments » d'Aujourd'hui. TODAY-0321 : la carte de check-in des gênes (BLESSURES-b) est passée dans le check-in du matin. */
 export function SupplementsTodayCard() {
-  return (
-    <>
-      <SupplementsCard />
-      <Suspense fallback={null}>
-        <InjuryCheckinCard />
-      </Suspense>
-    </>
-  );
+  return <SupplementsCard />;
 }

@@ -3,6 +3,7 @@ import { todayLocal } from '../../domain/clock';
 import { stepsToday, type StepsToday } from '../../domain/tracking';
 import { formatCount, tTracking } from '../../i18n/trackingText';
 import { Button } from '../../ui';
+import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
 import { MorningRatings } from './MorningRatings';
 import { isPhone, loadGoals, readStepsDays } from './trackingData';
@@ -18,7 +19,11 @@ type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | { r
 export function StepsGoal({ steps }: { readonly steps: StepsToday }) {
   return (
     <div className="ct-tracking__block" data-steps="">
-      <h3 className="ct-today__eyebrow ct-section-title">{tTracking('stepsGoalTitle')}</h3>
+      <div className="ct-today__title-row">
+        <h3 className="ct-today__eyebrow ct-section-title">{tTracking('stepsGoalTitle')}</h3>
+        {/* TODAY-0321 (D-1013) : pas de « — » seul ; la raison de l'absence derrière ⓘ. */}
+        {steps.kind === 'value' ? null : <InfoTip subject={tTracking('stepsGoalTitle')} text={tTracking(`stepsReason_${steps.reason}`)} />}
+      </div>
       {steps.kind === 'value' ? (
         <>
           <p className="ct-tracking__value">{tTracking('stepsProgress', { steps: formatCount(steps.steps), goal: formatCount(steps.goal), percent: steps.percent })}</p>
@@ -27,17 +32,13 @@ export function StepsGoal({ steps }: { readonly steps: StepsToday }) {
           </div>
           {steps.reached ? <p className="ct-today__muted">{tTracking('stepsReached')}</p> : null}
         </>
-      ) : (
-        <>
-          <p className="ct-tracking__value">{tTracking('missing')}</p>
-          <p className="ct-today__muted">{tTracking(`stepsReason_${steps.reason}`)}</p>
-        </>
-      )}
+      ) : null}
     </div>
   );
 }
 
-export function TrackingTodayCard() {
+/** TODAY-0321 : objectif de pas avec ses états (chargement, échec et « Réessayer »), sans carte autour : ouvert dans le check-in du matin. */
+export function StepsGoalBlock() {
   const container = useAppContainer();
   const today = todayLocal(container.clock);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -64,10 +65,7 @@ export function TrackingTodayCard() {
   }, [container, today, attempt]);
 
   return (
-    <section className="ct-today__card ct-tracking" aria-labelledby="ct-tracking-today-title">
-      <h2 id="ct-tracking-today-title" className="ct-today__eyebrow ct-section-title">
-        {tTracking('todayTitle')}
-      </h2>
+    <>
       {load.status === 'loading' ? (
         <p className="ct-today__muted" role="status">
           {tTracking('loading')}
@@ -88,6 +86,20 @@ export function TrackingTodayCard() {
       ) : (
         <StepsGoal steps={load.steps} />
       )}
+    </>
+  );
+}
+
+/** Carte « Suivis du jour » d'avant (objectif de pas, notes du matin) : gardée pour Progrès et les essais ; Aujourd'hui ouvre ces deux blocs dans le check-in. */
+export function TrackingTodayCard() {
+  const container = useAppContainer();
+  const today = todayLocal(container.clock);
+  return (
+    <section className="ct-today__card ct-tracking" aria-labelledby="ct-tracking-today-title">
+      <h2 id="ct-tracking-today-title" className="ct-today__eyebrow ct-section-title">
+        {tTracking('todayTitle')}
+      </h2>
+      <StepsGoalBlock />
       <MorningRatings today={today} />
     </section>
   );

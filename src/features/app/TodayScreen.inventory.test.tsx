@@ -26,6 +26,7 @@ import { openPath } from '../../ui/testing/openPath';
 import { createUser } from '../../ui/testing/user';
 import { quickAddDraft, saveManualTarget } from '../nutrition/useCases';
 import type { SyncEngineService } from '../../platform/sync/types';
+import type { BackupService } from '../../platform/backup';
 import { AppContainerProvider } from './AppContainerContext';
 import { AppStatusBanner } from './AppStatusBanner';
 import { createAppContainer } from './container';
@@ -55,7 +56,7 @@ const TODAY = '2026-11-10' as LocalDate;
 const u = (n: number): string => `7d3c2b00-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 type Layout = 'mobile' | 'pc';
-type ScenarioId = 'full' | 'deload' | 'empty' | 'learning' | 'abstain' | 'rest' | 'done' | 'nocycle' | 'open' | 'stale' | 'oldSummary' | 'phoneNoSummary' | 'overtarget' | 'failedProfile' | 'failedCards' | 'startFails' | 'trouble' | 'ackFails' | 'takeFails' | 'targetOnly';
+type ScenarioId = 'full' | 'deload' | 'empty' | 'learning' | 'abstain' | 'rest' | 'done' | 'nocycle' | 'open' | 'stale' | 'oldSummary' | 'phoneNoSummary' | 'overtarget' | 'failedProfile' | 'failedCards' | 'startFails' | 'trouble' | 'ackFails' | 'takeFails' | 'targetOnly' | 'injuryFails' | 'injuryWorse' | 'factorFails' | 'stepsPending' | 'stepsFails' | 'recordsFail';
 
 interface InventoryElement {
   readonly id: string;
@@ -80,7 +81,7 @@ function lookup(module: string, path: string): string | null {
   }
   return null;
 }
-const SPACES = /[   ]/g;
+const SPACES = /[\u00A0\u202F\u2009]/g;
 const norm = (text: string): string => text.replace(SPACES, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function templateRegex(template: string): RegExp {
@@ -161,7 +162,7 @@ const program = (weekdays: (number | null)[]): RoutineInput => ({
 
 let db: TestDb;
 const seeds = {
-  profile: async () => (await db.data.repos.profile()).save({ heightCm: 178, birthYear: 1990, goal: 'gain', experience: 'intermediate' }, 2026),
+  profile: async () => (await db.data.repos.profile()).save({ sex: 'male', heightCm: 178, birthYear: 1990, goal: 'gain', experience: 'intermediate' }, 2026),
   weights: async (n: number) => {
     const repo = await db.data.repos.bodyWeights();
     for (let i = 0; i < n; i += 1) {
@@ -181,6 +182,8 @@ const seeds = {
     await samples.recordImport({ type: 'pas', importedAt: '2026-11-10T08:00:00.000Z', newestSampleAt: '2026-11-10T12:00:00.000Z', added: 2, duplicates: 0, rejected: 0 });
   },
   nutrition: async (kcalEaten: number | null, restPlan: boolean) => {
+    // Niveau d'activité renseigné : la dépense (TDEE) est estimée, sa base est affichée.
+    await db.data.repos.settings.set('nutrition.prefs', { activity: 'moderate', style: 'collaborative', goal: { kind: 'maintain' }, checkInWeekday: 1 } as never);
     await saveManualTarget(db.data, {
       weekStart: '2026-11-08' as LocalDate,
       target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 },
@@ -263,7 +266,7 @@ const SCENARIOS: Record<ScenarioId, Seed> = {
   },
   abstain: async () => {
     await seeds.profile();
-    await seeds.recovery(summary({ recovery: null, abstainReason: 'measure_missing_hrv', sleepMinutes: null, sleepScore: null, exertion: 0, targetZone: null, contributors: [], explanationKeys: [] }));
+    await seeds.recovery(summary({ recovery: null, abstainReason: 'measure_missing_hrv', sleepMinutes: null, sleepScore: null, hrvMs: null, restingHr: null, exertion: 0, targetZone: null, contributors: [], explanationKeys: [] }));
   },
   rest: async () => {
     await seeds.profile();
@@ -320,6 +323,27 @@ const SCENARIOS: Record<ScenarioId, Seed> = {
     await seeds.profile();
     await saveManualTarget(db.data, { weekStart: '2026-11-08' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false } as never);
   },
+  injuryWorse: async () => {
+    await seeds.profile();
+    await seeds.injury();
+  },
+  injuryFails: async () => {
+    await seeds.profile();
+    await seeds.injury();
+  },
+  factorFails: async () => {
+    await seeds.profile();
+  },
+  stepsPending: async () => {
+    await seeds.profile();
+  },
+  stepsFails: async () => {
+    await seeds.profile();
+  },
+  recordsFail: async () => {
+    await seeds.profile();
+    await seeds.cycle([1, 2], '2026-11-09', true);
+  },
   takeFails: async () => {
     await seeds.profile();
     await seeds.supplements();
@@ -329,17 +353,19 @@ const SCENARIOS: Record<ScenarioId, Seed> = {
 function viewport(layout: Layout): void {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_MEDIA_QUERY && layout === 'pc', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 }
+/** Sauvegardes disponibles, aucune faite : « jamais » (carte État du PC). */
+const noBackups = { available: () => true, list: () => Promise.resolve({ versions: [] }) } as unknown as BackupService;
 /** Synchro configurée, à jour (ligne d'en-tête de l'iPhone) : fausse source d'état, sans moteur. */
 function fakeSync(): SyncEngineService {
   const self = { deviceId: DEVICE, platform: 'ios', self: true, lastReadAt: null, status: 'active' };
   const status = { phase: 'idle', lastSyncAt: '2026-11-10T08:55:00.000Z', folderLabel: null, devices: [self], pendingFiles: [], conflictsThisWeek: 0, progress: null };
   return { status: () => status, subscribe: () => () => undefined } as unknown as SyncEngineService;
 }
-const containerOf = (layout: Layout, data = db.data, sync?: SyncEngineService) =>
-  createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data, platform: { runtime: 'web', os: layout === 'mobile' ? 'ios' : 'other' }, ...(sync ? { sync } : {}) });
-const mount = (layout: Layout, data = db.data, sync?: SyncEngineService) =>
+const containerOf = (layout: Layout, data = db.data, sync?: SyncEngineService, backups?: BackupService) =>
+  createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data, platform: { runtime: 'web', os: layout === 'mobile' ? 'ios' : 'other' }, ...(sync ? { sync } : {}), ...(backups ? { backups } : {}) });
+const mount = (layout: Layout, data = db.data, sync?: SyncEngineService, backups?: BackupService) =>
   render(
-    <AppContainerProvider container={containerOf(layout, data, sync)}>
+    <AppContainerProvider container={containerOf(layout, data, sync, backups)}>
       <TodayScreen />
     </AppContainerProvider>,
   );
@@ -384,7 +410,7 @@ interface Plan {
 }
 const RULES: readonly (readonly [RegExp, Plan])[] = [
   // En-tête, ordre, chargement
-  [/^aujourdhui\.ordre\./, { s: 'full', check: () => inOrder([tTraining('sessionTodayEyebrow'), tRecovery('title'), tNutrition('cardTitle'), tSupplements('cardTitle'), tToday('checkinTitle'), tToday('weightEyebrow')]) }],
+  [/^aujourdhui\.ordre\./, { s: 'full', check: () => inOrderEventually([tTraining('sessionTodayEyebrow'), tRecovery('title'), tNutrition('cardTitle'), tSupplements('cardTitle'), tToday('checkinTitle'), tToday('weightEyebrow')]) }],
   [/^aujourdhui\.entete\.(titre)$/, { s: 'full' }],
   [/^aujourdhui\.entete\.date$/, { s: 'full', has: [formatTodayEyebrow(TODAY)] }],
   [/^aujourdhui\.entete\.chargement$/, { s: 'full', check: () => screen.queryByRole('heading', { name: tToday('title') }) !== null }],
@@ -432,6 +458,10 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.macros\.(liste|proteines|glucides|lipides)$/, { s: 'full', path: [P.nutriDetails] }],
   // Cible sans entrée : la ligne P / G / L est masquée (D-1013, « — » en liste), l'état vide « Rien de saisi » la remplace.
   [/^aujourdhui\.macros\.inconnu$/, { s: 'targetOnly', check: async () => (await seen([tNutrition('emptyToday')])) && screen.queryByRole('list', { name: tTodayPc('macrosLabel') }) === null }],
+  // Base du calcul : formule, transition ou mesurée, selon les pesées et les repas de la base.
+  [/^aujourdhui\.depense\.base$/, { s: 'full', path: [P.nutriDetails], has: ['formula', 'blend', 'measured'].flatMap((b) => keyRegexes('fr.nutrition#tdeeBasis' + b[0]?.toUpperCase() + b.slice(1))) }],
+  // Sans pesée ni niveau d'activité : « pas encore estimée ».
+  [/^aujourdhui\.depense\.manquante$/, { s: 'targetOnly', layouts: ['pc'], path: [P.nutriDetails] }],
   [/^aujourdhui\.(depense)\./, { s: 'full', path: [P.nutriDetails] }],
   // Compléments
   [/^aujourdhui\.complements\.heure$/, { s: 'full', has: ['08:00'] }],
@@ -443,6 +473,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.complements\./, { s: 'full' }],
   // Gêne : check-in du matin
   [/^aujourdhui\.gene\.explication$/, { s: 'full', path: [P.checkin, P.injuryInfo] }],
+  [/^aujourdhui\.gene\.pire$/, { s: 'injuryWorse', path: [P.checkin], act: async (user) => user.click(await screen.findByRole('button', { name: tInjuries('answerWorse') })) }],
+  [/^aujourdhui\.gene\.echec$/, { s: 'injuryFails', path: [P.checkin], act: async (user) => user.click(await screen.findByRole('button', { name: tInjuries('answerBetter') })) }],
   [/^aujourdhui\.gene\./, { s: 'full', path: [P.checkin] }],
   // Poids
   [/^aujourdhui\.poids\.(vide|vide-aide)$/, { s: 'empty', layouts: ['pc'], path: [P.weightInfo], has: [tToday('weightEmpty'), tToday('weightEmptyHint')] }],
@@ -477,15 +509,19 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.recup\.sommeil-non-mesure$/, { s: 'abstain' }],
   [/^aujourdhui\.recup\.(carte|score|sommeil|sommeil-part|contributeurs-titre|contrib-hrv|contrib-fc|contrib-sommeil)$/, { s: 'full' }],
   // Pas : déplacés vers le check-in du matin (et Progrès › Activité pour la semaine)
-  [/^aujourdhui\.recup\.pas-(titre|jour|moyenne)$/, { s: 'full', layouts: ['mobile'], path: [P.checkin] }],
+  // Moyenne : les pas sont connus sur deux jours seulement, le texte est celui de la moyenne partielle.
+  [/^aujourdhui\.recup\.pas-moyenne$/, { s: 'full', layouts: ['mobile'], path: [P.checkin], has: [...keyRegexes('fr.recovery#stepsAverage'), ...keyRegexes('fr.recovery#stepsAveragePartial')] }],
+  [/^aujourdhui\.recup\.pas-(titre|jour)$/, { s: 'full', layouts: ['mobile'], path: [P.checkin] }],
   [/^aujourdhui\.recup\.pas-aucun$/, { s: 'phoneNoSummary', layouts: ['mobile'], path: [P.checkin] }],
   [/^aujourdhui\.recup\.pas-pc$/, { s: 'full', layouts: ['pc'], path: [P.checkin] }],
   // Journal d'hier, suivis du jour, notes du matin : check-in du matin
   [/^aujourdhui\.facteurs\.aide$/, { s: 'full', path: [P.checkin, P.factorsInfo] }],
   [/^aujourdhui\.facteurs\.etat$/, { s: 'full' }],
+  [/^aujourdhui\.facteurs\.echec$/, { s: 'factorFails', path: [P.checkin], act: async (user) => user.click(await screen.findByRole('checkbox', { name: tRecoveryFactors('factor_alcohol') })) }],
   [/^aujourdhui\.facteurs\./, { s: 'full', path: [P.checkin] }],
   [/^aujourdhui\.suivis\.(carte)$/, { s: 'full', has: [tToday('checkinTitle')] }],
-  [/^aujourdhui\.suivis\.(chargement|echec|reessayer)$/, { s: 'failedCards', path: [P.checkin] }],
+  [/^aujourdhui\.suivis\.chargement$/, { s: 'stepsPending', path: [P.checkin] }],
+  [/^aujourdhui\.suivis\.(echec|reessayer)$/, { s: 'stepsFails', path: [P.checkin] }],
   [/^aujourdhui\.suivis\.pas-barre$/, { s: 'full', layouts: ['mobile'], path: [P.checkin], check: () => screen.queryByRole('progressbar') !== null }],
   [/^aujourdhui\.suivis\.pas-inconnu$/, { s: 'phoneNoSummary', layouts: ['mobile'], path: [P.checkin, P.stepsInfo] }],
   [/^aujourdhui\.suivis\.pas-pc$/, { s: 'full', layouts: ['pc'], path: [P.checkin, P.stepsInfo] }],
@@ -499,6 +535,9 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.pc\.echec-colonne$/, { s: 'failedCards', layouts: ['pc'], has: [tTodayPc('sideFailed'), tNutrition('cardLoadFailed')] }],
   [/^aujourdhui\.pc\.donnee-manquante$/, { s: 'full', layouts: ['pc'], path: [P.pcDetails], has: [tTodayPc('lastExportMissing')] }],
   [/^aujourdhui\.records\.ligne$/, { s: 'full', layouts: ['pc'], path: [P.pcDetails], check: async () => document.querySelector('.ct-today__record') !== null || seen([tTodayPc('recordsMissing')]) }],
+  [/^aujourdhui\.semaine\.jours$/, { s: 'full', layouts: ['pc'], path: [P.pcDetails], has: [tTodayPc('weekDone'), tTodayPc('weekNone')] }],
+  [/^aujourdhui\.records\.echec$/, { s: 'recordsFail', layouts: ['pc'], path: [P.pcDetails] }],
+  [/^aujourdhui\.etat\.jamais$/, { s: 'full', layouts: ['pc'], path: [P.pcDetails], has: [tToday('never')] }],
   [/^aujourdhui\.(semaine|records|etat)\./, { s: 'full', layouts: ['pc'], path: [P.pcDetails] }],
   // Synchro
   [/^aujourdhui\.synchro\.non-configuree$/, { s: 'nocycle', has: [tToday('syncNotConfigured')] }],
@@ -534,6 +573,20 @@ function inOrder(titles: readonly string[]): boolean {
     from = at + 1;
   }
   return true;
+}
+/** Ordre des blocs : les blocs à la demande arrivent l'un après l'autre, l'ordre est jugé une fois tous là. */
+async function inOrderEventually(titles: readonly string[]): Promise<boolean> {
+  try {
+    await waitFor(
+      () => {
+        if (!inOrder(titles)) throw new Error('ordre');
+      },
+      { timeout: 4000 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 async function progressConstancy(): Promise<boolean> {
   cleanup();
@@ -578,6 +631,18 @@ function failing(s: ScenarioId): typeof db.data {
     return db.data;
   }
   if (s === 'startFails' || s === 'ackFails') return { ...db.data, transaction: () => Promise.reject(new Error('écriture refusée')) } as typeof db.data;
+  const wrap = <K extends Exclude<keyof typeof db.data.repos, 'settings'>>(name: K, method: string): void => {
+    const real = (db.data.repos[name] as unknown as () => Promise<object>).bind(db.data.repos);
+    vi.spyOn(db.data.repos as unknown as Record<string, () => Promise<object>>, name as string).mockImplementation((async () => new Proxy(await real(), { get: (target, key, receiver) => (key === method ? () => Promise.reject(new Error('écriture refusée')) : Reflect.get(target, key, receiver) as unknown) })) as never);
+  };
+  if (s === 'injuryFails') wrap('injuries', 'save');
+  if (s === 'factorFails') wrap('recoveryFactors', 'save');
+  if (s === 'recordsFail') wrap('workouts', 'summary');
+  if (s === 'stepsFails' || s === 'stepsPending') {
+    const settings = db.data.repos.settings as unknown as { get: (key: string) => Promise<unknown> };
+    const real = settings.get.bind(settings);
+    vi.spyOn(settings, 'get').mockImplementation((key: string) => (key === 'today.prefs' ? (s === 'stepsFails' ? Promise.reject(new Error('base illisible')) : new Promise(() => undefined)) : real(key)));
+  }
   if (s === 'takeFails') {
     const real = db.data.repos.supplements.bind(db.data.repos);
     vi.spyOn(db.data.repos, 'supplements').mockImplementation(async () => {
@@ -619,12 +684,12 @@ describe('TODAY-0321 : chaque élément de l’inventaire d’Aujourd’hui rest
       const user = createUser();
       const data = failing(s);
       // Un seul rendu par scénario.
-      mount(layout, data, layout === 'mobile' && s === 'full' ? fakeSync() : undefined);
+      mount(layout, data, layout === 'mobile' && s === 'full' ? fakeSync() : undefined, layout === 'pc' && s === 'full' ? noBackups : undefined);
       earlyNoSession = screen.queryByRole('region', { name: tTraining('sessionTodayEyebrow') }) === null;
       expect(await screen.findByRole('heading', { name: tToday('title') })).toBeInTheDocument();
       const failures: string[] = [];
-      // Attente totale bornée aux éléments absents : au-delà, un élément absent est relevé sans attendre.
-      let budget = 5000;
+      // Attente bornée par chemin ouvert : au-delà, un élément absent est relevé sans attendre.
+      let budget = 0;
       const look = async (patterns: readonly (RegExp | string)[]): Promise<boolean> => {
         const started = Date.now();
         const ok = await seen(patterns, Math.max(budget, 1));
@@ -640,6 +705,8 @@ describe('TODAY-0321 : chaque élément de l’inventaire d’Aujourd’hui rest
       const opened = new Set<string>();
       const broken = new Map<string, string>();
       for (const [key, group] of groups) {
+        // Chaque chemin ouvert laisse 1,5 s aux blocs à la demande qu'il charge ; au-delà, l'élément est absent.
+        budget = 1500;
         const steps = key === '' ? [] : key.split(' | ');
         let stepError: string | null = null;
         for (const step of steps) {
@@ -735,7 +802,24 @@ describe('TODAY-0321 : chaque élément de l’inventaire d’Aujourd’hui rest
     const constancy = inventory.elements.filter((e) => e.id.startsWith('aujourdhui.constance.'));
     expect(constancy.length).toBeGreaterThan(0);
     expect(await progressConstancy()).toBe(true);
-    const missing = constancy.filter((e) => keysOf(e).flatMap(keyRegexes).length > 0 && !keysOf(e).flatMap(keyRegexes).some((re) => re.test(domText()))).map((e) => e.id);
+    // Séries et calendrier : base remplie, puis base vide (état « aucune séance close »).
+    const filled = domText();
+    cleanup();
+    let missing: string[];
+    const blank = await openBaseDb('60000000-0000-4000-8000-0000000003b2' as DeviceId, NOW);
+    try {
+      render(
+        <AppContainerProvider container={containerOf('pc', blank.data)}>
+          <TrainingProgress />
+        </AppContainerProvider>,
+      );
+      expect(await seen([/Constance/])).toBe(true);
+      const both = `${filled} ${domText()}`;
+      missing = constancy.filter((e) => keysOf(e).flatMap(keyRegexes).length > 0 && !keysOf(e).flatMap(keyRegexes).some((re) => re.test(both))).map((e) => e.id);
+    } finally {
+      cleanup();
+      await blank.close();
+    }
     expect(missing).toEqual([]);
   });
 

@@ -2,6 +2,8 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { tTracking } from '../../i18n/trackingText';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { TrackingProgress } from './TrackingProgress';
 import { TrackingTodayCard } from './TrackingTodayCard';
 import { DEVICE, mountWith, NOW, seedSteps } from './testKit';
@@ -10,6 +12,8 @@ import type { FormattedNumber } from '../../i18n/types';
 /** SUIVIS-029a : objectif de pas sur Aujourd'hui et moyenne hebdomadaire dans Progrès › Suivis. */
 let db: TestDb;
 /** Le texte du DOM est normalisé par Testing Library (espaces fines insécables → espace), pas la chaîne attendue : même normalisation ici. */
+/** TODAY-0321 (D-1013) : la raison d'un pas absent est derrière ⓘ « Objectif de pas ». */
+const openReason = (): Promise<void> => openPath(createUser(), screen, [`ⓘ ${tTracking('stepsGoalTitle')}`]);
 const fr = (n: number): FormattedNumber => n.toLocaleString('fr-FR').replace(/\s/g, ' ') as FormattedNumber;
 
 beforeEach(async () => {
@@ -41,22 +45,28 @@ describe('Aujourd’hui : objectif de pas', () => {
 
   it('pas.csv jamais lu (absent ou illisible) : « — » et la raison, aucun 0', async () => {
     mountWith(db, <TrackingTodayCard />);
-    const reason = await screen.findByText(tTracking('stepsReason_never_read'));
-    const block = reason.closest('[data-steps]');
+    await screen.findByText(tTracking('stepsGoalTitle'));
+    await openReason();
+    await screen.findByText(tTracking('stepsReason_never_read'));
+    const block = document.querySelector('[data-steps]');
     expect(block).not.toBeNull();
-    expect(block?.textContent ?? '').toContain(tTracking('missing'));
+    // TODAY-0321 (D-1013) : plus de « — » seul, la raison remplace la valeur.
     expect(block?.textContent ?? '').not.toMatch(/\b0\b/);
   });
 
   it('fichier lu sans total aujourd’hui : la raison', async () => {
     await seedSteps(db, [['2026-11-20', 9000]]);
     mountWith(db, <TrackingTodayCard />);
+    await screen.findByText(tTracking('stepsGoalTitle'));
+    await openReason();
     expect(await screen.findByText(tTracking('stepsReason_no_today'))).toBeInTheDocument();
   });
 
   it('PC : pas locaux à l’iPhone, la raison, aucune valeur', async () => {
     await seedSteps(db, [['2026-11-21', 6500]]);
     mountWith(db, <TrackingTodayCard />, 'other');
+    await screen.findByText(tTracking('stepsGoalTitle'));
+    await openReason();
     expect(await screen.findByText(tTracking('stepsReason_on_pc'))).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
