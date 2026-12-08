@@ -10,7 +10,7 @@ const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole
 
 async function expectTabsUsable(page: Page, names: readonly string[]): Promise<void> {
   // La bande elle-même (radiogroup) garde sa hauteur : un bouton de 44 px rogné par une bande écrasée reste « visible » pour Playwright.
-  const strip = await page.locator('.ct-segmented[data-scroll="true"]').first().boundingBox();
+  const strip = await page.getByRole('radio', { name: names[0] ?? '', exact: true }).locator('xpath=ancestor::*[@role="radiogroup"][1]').boundingBox();
   expect(strip?.height ?? 0, 'hauteur de la bande d’onglets').toBeGreaterThanOrEqual(52);
   for (const name of names) {
     const radio = page.getByRole('radio', { name, exact: true });

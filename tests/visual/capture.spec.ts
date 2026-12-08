@@ -141,7 +141,7 @@ const openAddSheet = async (page: Page): Promise<void> => {
   await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  await page.getByLabel('Quantité (g)').waitFor();
+  await page.getByLabel('Quantité (g)', { exact: true }).waitFor();
 };
 
 /**

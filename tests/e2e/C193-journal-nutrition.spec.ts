@@ -22,7 +22,7 @@ test('journal : recherche, quantité et heure au clavier, ajout, provenance, cor
   await expect(hit).toContainText('Ciqual');
   await hit.click();
 
-  const grams = page.getByLabel('Quantité (g)');
+  const grams = page.getByLabel('Quantité (g)', { exact: true });
   await expect(grams).toBeVisible();
   await grams.fill('0');
   await expect(page.getByRole('button', { name: 'Ajouter au journal' })).toBeDisabled();
@@ -36,7 +36,7 @@ test('journal : recherche, quantité et heure au clavier, ajout, provenance, cor
   await expect(page.getByText('08:15').first()).toBeVisible();
 
   await correct.click();
-  await page.getByLabel('Quantité (g)').fill('250');
+  await page.getByLabel('Quantité (g)', { exact: true }).fill('250');
   await page.getByRole('button', { name: 'Enregistrer la correction' }).click();
   await expect(page.getByRole('button', { name: /^Corriger .*banane/i }).first()).toBeVisible();
   await expect(page.getByText('250 g').first()).toBeVisible();

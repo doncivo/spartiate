@@ -27,6 +27,7 @@ const FIXED_DELAYS: Readonly<Record<string, string>> = {
 const CEILINGS: Readonly<Record<string, string>> = {
   'src/App.test.tsx': 'waitFor sur l’état « base prête »',
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
+  'src/features/nutrition/NutritionScreen.inventory.test.tsx': 'waitFor de présence d’un texte ou d’une sonde à l’écran (3 s, jamais allongé) ; budget d’un état entier de la garde (60 s, chaque état ouvre plusieurs écrans)',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',
   'tests/e2e/P-04.spec.ts': 'expect.poll sur le nombre de redémarrages',

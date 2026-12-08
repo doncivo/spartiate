@@ -20,7 +20,7 @@ test('Point 1 : fiche d’ajout d’un aliment, rien de plus large que sa carte,
   await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  const quantity = page.getByLabel('Quantité (g)');
+  const quantity = page.getByLabel('Quantité (g)', { exact: true });
   await expect(quantity).toBeVisible();
 
   const report = await page.evaluate(() => {
@@ -55,7 +55,7 @@ test('Point 2 : les boutons de la fiche d’ajout restent atteignables au-dessus
   await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  await page.getByLabel('Quantité (g)').focus();
+  await page.getByLabel('Quantité (g)', { exact: true }).focus();
   const cancel = page.getByRole('button', { name: 'Annuler' });
   await cancel.scrollIntoViewIfNeeded();
   const rail = await page.getByRole('navigation').boundingBox();

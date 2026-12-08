@@ -71,6 +71,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
     basis,
     measuredTerms ? tNutrition('tdeeMeasuredTerms', { kcal: orDash(tdee.meanKcal, formatInt), days: tdee.completeDaysInWindow, delta: orDash(tdee.deltaKg, formatKgDelta) }) : null,
     tdee.formula !== null && tdee.basis !== 'formula' ? tNutrition('tdeeFormula', { n: formatInt(tdee.formula) }) : null,
+    tNutrition('stepsAdjTitle') + ' :',
     ...stepsText,
     tNutrition('stepsAdjSource'),
   ]

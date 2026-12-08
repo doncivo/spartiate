@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
-    "plafond": 21,
+    "plafond": 22,
     "interdit": 0
   },
   "fichiers": {
@@ -34,6 +34,9 @@
     },
     "src/features/notifications/supplementWake.test.ts": {
       "pause": 1
+    },
+    "src/features/nutrition/NutritionScreen.inventory.test.tsx": {
+      "plafond": 1
     },
     "src/features/nutrition/search/Plate.test.tsx": {
       "pause": 1

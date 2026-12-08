@@ -78,6 +78,11 @@ nutrition#emptyHint → recipes#emptyHint et supplements#emptyHint (listes vides
 - NutritionScreen.test : `getAllByText(...).length > 0` remplacés par des comptes exacts (3 « — » ; 2 occurrences, bandeau et carte). StrategyErgo03 : la section est la région rendue par `openRow` (aria-controls), plus `section = r`.
 - Écart de méthode : le rouge de la couverture et du doublon est le commit 35c9e165e ; les renforcements de garde (revue) et F ont été ajoutés en vert, tests écrits avec le code.
 
+## CI de #321 (run 48092605092) : causes et corrections
+
+- Vitest node : (1) `stepsAdjTitle` n'avait plus d'appelant (le bloc des pas, aria-label sur main, est passé derrière ⓘ) : clé NON supprimée, son texte est rendu en tête de la section « pas » de l'explication « Dépense estimée » ; (2) waitCeilings : `NutritionScreen.inventory.test.tsx` (nouveau fichier) porte un plafond de 3 s sur signal et un budget d'état de 60 s : inscrit avec son motif dans tests/unit/waitCeilings.test.ts, rien allongé ; (3) testMarkers : `test-markers.mjs --write` (plafond 21 → 22, un fichier ajouté, celui du point 2).
+- e2e pc, iphone, iphone-webkit et Captures : (a) `getByLabel('Quantité (g)')` trouvait aussi le bouton ⓘ « Explication : Quantité (g) » (correspondance par sous-chaîne) : un seul champ, pas de double formulaire, donc spec corrigée par `exact: true` (C193, V0-7-1, capture) ; (b) « Ajout rapide » est un élément du menu « + Ajouter » : CI-0305 passe par le menu ; (c) FIX-092 Nutrition : trois onglets ne défilent plus (`data-scroll` absent, voulu), la bande est trouvée comme le radiogroup parent des onglets, hauteur ≥ 52 px inchangée. Aucun délai ni assertion affaibli.
+
 ## Passes
 
 **Product-owner.** Critères : (1) 3 onglets, rien ne disparaît (garde 87 cas verte) ; (2) explications derrière ⓘ, détails derrière › ; (3) bandeau
