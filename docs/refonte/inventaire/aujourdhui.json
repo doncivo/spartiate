@@ -877,7 +877,7 @@
       "id": "aujourdhui.seance.repos-prochaine",
       "bloc": "Séance du jour",
       "type": "explication",
-      "description": "« Aujourd’hui, prochaine séance {weekday} : {name}. »",
+      "description": "« Prochaine séance {weekday} : {name}. »",
       "cle": "fr.training#sessionRestToday",
       "selecteur": null,
       "condition": "idem",

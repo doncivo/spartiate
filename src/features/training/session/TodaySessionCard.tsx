@@ -240,6 +240,18 @@ export function TodaySessionCard() {
   if (load.status !== 'ready') return null;
   const { open, program, marker } = load;
 
+  /** TODAY-0321 : « Jeudi — Poussée » devient « Poussée » (le jour est déjà dit par la phrase) ; tout autre nom reste entier. */
+  function withoutLeadingDay(name: string, days: readonly string[]): string {
+    const lower = name.toLocaleLowerCase('fr');
+    for (const d of days) {
+      for (const dash of [' — ', ' – ', ' - ']) {
+        const prefix = `${d}${dash}`;
+        if (d !== '' && lower.startsWith(prefix) && name.length > prefix.length) return name.slice(prefix.length);
+      }
+    }
+    return name;
+  }
+
   if (open === null && program !== null && 'rest' in program) {
     const weekday = tTraining('weekdayNames').split('|')[program.nextWeekday - 1] ?? '';
     return (
@@ -247,7 +259,7 @@ export function TodaySessionCard() {
         <SessionHead onOther={() => navigate({ tab: 'training', screen: 'session' })} />
         <CycleMarker marker={marker} />
         {/* TODAY-0321 : repos ou séance faite, en une ligne (D-1013). */}
-        <EmptyLine>{`${tTraining(program.done ? 'sessionDoneTitle' : 'sessionRestTitle')}${SEP}${tTraining(program.done ? 'sessionDoneToday' : 'sessionRestToday', { weekday, name: program.nextName })}`}</EmptyLine>
+        <EmptyLine>{`${tTraining(program.done ? 'sessionDoneTitle' : 'sessionRestTitle')}${SEP}${tTraining(program.done ? 'sessionDoneToday' : 'sessionRestToday', { weekday, name: withoutLeadingDay(program.nextName, tTraining('weekdayNames').split('|')) })}`}</EmptyLine>
       </section>
     );
   }
