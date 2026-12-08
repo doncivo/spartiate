@@ -129,3 +129,30 @@ fn scan_without_loss_has_no_own_shrunk_key() {
     append(&d, &ep, 2, 1, 30, 1);
     assert_eq!(own_shrunk(&d), None);
 }
+
+#[test]
+fn scan_traces_an_unreadable_own_json_once() {
+    let (mut d, _fs) = device();
+    d.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&d, &ep, 1, 0, 10, 2);
+    // Premier scan : registre des oubliés écrit (sinon sa reconstruction relit et reconstruit `own.json` avant la relecture).
+    assert_eq!(own_shrunk(&d), None);
+    // own.json illisible et absent de la mémoire (redémarrage) : relecture impossible, trace sans contenu, une fois par session.
+    std::fs::write(d.base.path().join("sync").join("own.json"), b"{").unwrap();
+    d.restart();
+    let capture = spartiate_lib::sync::log::capture();
+    assert_eq!(own_shrunk(&d), None);
+    assert_eq!(own_shrunk(&d), None);
+    let lines = capture.lines();
+    let traces: Vec<&String> = lines
+        .iter()
+        .filter(|l| l.starts_with("sync:segment-shrunk-unchecked"))
+        .collect();
+    assert_eq!(
+        traces,
+        vec!["sync:segment-shrunk-unchecked own:unreadable"],
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|l| l.contains("own.json")), "{lines:?}");
+}
