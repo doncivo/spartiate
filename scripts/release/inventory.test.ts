@@ -13,8 +13,8 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: '
 const read = (f: string): string => readFileSync(resolve(root, f), 'utf8');
 
 const SCREENS = ['aujourdhui', 'progres', 'nutrition', 'entrainement', 'plus'] as const;
-/** Nombre de lignes de chaque inventaire au 07/12 (UI-0320) : jamais abaissé. */
-const FLOORS: Readonly<Record<(typeof SCREENS)[number], number>> = { aujourdhui: 208, progres: 363, nutrition: 536, entrainement: 543, plus: 719 };
+/** Nombre de lignes de chaque inventaire au 07/12 (UI-0320) : jamais abaissé ; nutrition 537 au 08/12 (NUTRI-0322 : « Couverture suffisante » rétablie, un élément ajouté). */
+const FLOORS: Readonly<Record<(typeof SCREENS)[number], number>> = { aujourdhui: 208, progres: 363, nutrition: 537, entrainement: 543, plus: 719 };
 const TYPES = new Set(['onglet', 'ecran', 'bloc', 'titre', 'donnee', 'action', 'etat', 'explication', 'navigation', 'reglage']);
 const PLATFORMS = new Set(['les-deux', 'iphone', 'pc']);
 

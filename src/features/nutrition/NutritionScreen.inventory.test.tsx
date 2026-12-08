@@ -623,6 +623,19 @@ describe('NUTRI-0322 : rien ne disparaît (inventaire de Nutrition, 6 onglets de
     expect(css).toMatch(/\.ct-nutrition__coverage-ok\s*\{[^}]*color:\s*var\(--/);
   });
 
+  it('C-088 : un jour de repos, le Journal affiche « 300 kcal restantes » (cible de repos 2 200 − 1 900), pas 500', async () => {
+    viewport('mobile');
+    await seeds.target(true); // entraînement 2 400, repos 2 200 (jours 1, 2, 4, 5, 6)
+    await seeds.quick(d(-5), '12:00', 1900); // mercredi 4 novembre : repos
+    mount('mobile');
+    const user = createUser();
+    for (let i = 0; i < 5; i += 1) await user.click(await screen.findByRole('button', { name: tNutrition('previousDay') }));
+    const unit = await screen.findByText(tNutrition('remainingKcalUnit'));
+    const hero = unit.closest('p') as HTMLElement;
+    expect(hero.textContent).toMatch(/300/);
+    expect(hero.textContent).not.toMatch(/500/);
+  });
+
   const groups = new Map<string, { layout: Layout; state: StateId; items: typeof ELEMENTS }>();
   for (const item of ELEMENTS) {
     const { e, plan } = item;

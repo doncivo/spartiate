@@ -102,7 +102,8 @@ describe('I4-03 : Journal : états de la journée, sans faux zéro (critère 1)'
     expect(await within(r).findByText('Café crème')).toBeInTheDocument();
     expect(within(r).getByText('Journée partielle')).toBeInTheDocument();
     expect(within(r).getByText('Saisie manuelle')).toBeInTheDocument();
-    expect(within(r).getAllByText('—').length).toBeGreaterThan(0);
+    // Café crème : kcal connues, protéines, lipides et glucides inconnus : exactement trois « — ».
+    expect(within(r).getAllByText('—')).toHaveLength(3);
   });
 
   it('trois entrées sur 8 h : journée complète déduite', async () => {
@@ -383,7 +384,8 @@ describe('I4-03 : Check-in hebdomadaire (critère 6)', () => {
     expect(await within(r).findByText('Check-in suspendu')).toBeInTheDocument();
     expect(within(r).getByText('Aucune cible proposée.')).toBeInTheDocument();
     expect(within(r).queryByRole('button', { name: /^Accepter/ })).toBeNull();
-    expect(within(r).getAllByText(/pas assez de données|Il faut/i).length).toBeGreaterThan(0);
+    // Deux occurrences exactement : le chapeau du bandeau (une fois) et la ligne de la carte du check-in (une fois).
+    expect(within(r).getAllByText(/pas assez de données|Il faut/i)).toHaveLength(2);
   });
 
   it('proposition : Accepter enregistre la cible du moteur (auto, acceptée), puis relançable', async () => {

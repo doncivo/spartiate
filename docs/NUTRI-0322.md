@@ -58,13 +58,24 @@ nutrition#emptyHint → recipes#emptyHint et supplements#emptyHint (listes vides
 - Dépense : la confiance (« Confiance : aucune ») reste affichée même sans valeur ; bandeau : « Dépense non estimée » et « couverture insuffisante »
   ne sont plus masqués par la raison du check-in équivalente.
 - `openInfo.ts` : expression régulière d'échappement réparée.
-- Clé `coverageSufficient` retirée (aucune référence ; la phrase « couverture suffisante » n'avait plus de lieu, le bandeau ne parle que des causes).
+- `coverageSufficient` RÉTABLIE (réponse d'Ali) : quand aucune cause ne manque, une ligne discrète « ✓ Couverture suffisante » (petite, token `--ct-color-text-secondary`) remplace le bandeau ; absente quand le bandeau s'affiche. Élément d'inventaire `nutrition.dashboard.couverture.suffisante` ajouté (537 éléments, plancher nutrition relevé de 536 à 537 : un élément ajouté, aucun retiré) ; `couverture.etat` couvre les deux états (insuffisante : règle bilanEmpty ; suffisante : règle bilanFull et deux tests de sonde réelle, présence et absence).
+- Doublons du bandeau : `buildCauses` (dashboard/whyCauses.ts, fonction pure) dédoublonne PAR CAUSE (clé), pas par texte rendu : `no-tdee` → `tdee`, `insufficient-coverage` → `coverage`, `no-weight` → `weigh`. Les liens des deux sources sont réunis et le texte de la raison du check-in est rangé dans `extra` (rien ne disparaît). Tests : whyCauses.test.ts (même cause deux fois = une ligne ; causes distinctes toutes présentes ; texte de chaque raison gardé).
+- `weighInStale` (« vérifier l'import Santé ») : iPhone seulement ; sur PC, texte `weighInStalePc` sans consigne iPhone (test dans whyCauses.test.ts).
 
 ## Constats pour Ali
 
 - L'inventaire citait de mauvais catalogues pour des clés d'autres modules (corrigé, voir plus haut).
 - La palette garde 6 commandes au lieu de 3 : acceptée.
-- `coverageSufficient` retirée : la mention positive « Couverture suffisante » n'est plus affichée (aucun bloc ne la porte) ; à confirmer.
+- « Couverture suffisante » rétablie en petit (réponse d'Ali).
+
+## Garde d'inventaire renforcée (revue de #321)
+
+- Nouveau champ `all` (motifs reliés en « ET », chacun doit être à l'écran) ; une sonde par clé avec les valeurs réelles : tendance (104 kg · dernière pesée, « Tendance en apprentissage · n pesées sur 14 »), confiance, `balance.couverture` (jours complets ET pesées), poids estimé, aberrante (état `bilanOutlier`), base de formule (état `bilanFormula`), termes, formule, pas-raison, `profil-ouvrir` (À renseigner ET bouton), `checkin.suspendu.*` (titre, lead, aucune-cible, raison-dépense : chacun son texte). Sonde `route-repas` sans la clause toujours vraie.
+- Raisons poids, couverture, rythme et trois lignes de pas (ligne, plafond, source) : pas d'état d'écran qui les produise dans la garde ; elles sont vérifiées par whyCauses.test.ts (poids, couverture, rythme) ou nommées `own` (pas).
+- Mutants (consignés) : (a) boucle des raisons du check-in retirée de buildCauses → la garde échoue (`checkin.suspendu.raison-depense`, 2 dispositions) ; (b) `meals: true` ignoré dans NutritionScreen.tsx (`openMeals={false}`) → la garde échoue (`shell.navigation.route-repas`, 2 dispositions). Code remis (`git checkout` des deux fichiers).
+- C-088 : le Journal d'un jour de repos affiche « 300 » (cible de repos 2 200 − 1 900), pas 500 : lu à l'écran (NutritionScreen.inventory.test.tsx), le calcul de domaine seul est retiré de Plancher.test.tsx.
+- NutritionScreen.test : `getAllByText(...).length > 0` remplacés par des comptes exacts (3 « — » ; 2 occurrences, bandeau et carte). StrategyErgo03 : la section est la région rendue par `openRow` (aria-controls), plus `section = r`.
+- Écart de méthode : le rouge de la couverture et du doublon est le commit 35c9e165e ; les renforcements de garde (revue) et F ont été ajoutés en vert, tests écrits avec le code.
 
 ## Passes
 
@@ -75,7 +86,7 @@ du Bilan : cause et lien vers l'écran qui règle ; (4) aucune valeur à 0 par d
 
 **qa-test.** Garde d'inventaire, tests migrés par lots ciblés (voir résultats de fin de ticket dans le commit) ; e2e et visual en CI seulement.
 
-**Revue.** Points relevés : préchargements `beforeAll` ajoutés à trois fichiers (chargement à la demande froid dans jsdom), `getAllByText` pour le
+**Revue.** Points relevés : préchargements `beforeAll` ajoutés à six fichiers (NutritionScreen, StrategyErgo03, Recipes, OffSearch, Search0292, SupplementsView ; relevé par `git diff` contre la base) (chargement à la demande froid dans jsdom), `getAllByText` pour le
 suspendu (deux lignes légitimes), ordre des titres du Plan modifié par la maquette du lot.
 
 ## Résultats (fin de ticket)

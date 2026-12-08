@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addDays } from '../../domain/localDate';
 import { aggregateDays } from '../../domain/nutrition/dayTotals';
-import { remainingForDay } from '../../domain/nutrition/journal';
 import { DEFAULT_NUTRITION_PREFS } from '../../domain/nutrition/prefs';
 import { estimateTdee } from '../../domain/nutrition/tdee';
 import type { MealEntryInput, Target } from '../../domain/nutrition/types';
@@ -17,7 +16,6 @@ import { tNutrition } from '../../i18n/nutritionText';
 /** FIX-PLANCHER (C-086, C-087, C-088) : valeurs synthétiques. */
 afterEach(cleanup);
 const T = (kcal: number, carbG = 100): Target => ({ kcal, proteinG: 120, fatG: 50, carbG });
-const type = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('C-086 : TargetForm avec une cible de repos', () => {
   it('1 300 avec un repos à −200 (1 100) : la case de confirmation est affichée et transmise', async () => {
@@ -72,15 +70,6 @@ describe('C-088 : tableau de bord un jour de repos', () => {
     expect(TODAY).toBeTruthy();
     expect((dashboardModel(snap()) as unknown as { todayTarget: Target | null }).todayTarget?.kcal).toBe(2300);
   });
-  it('« il reste 300 » (repos), pas 500', () => {
-    // NUTRI-0322 : la carte « Aujourd'hui » a quitté le Bilan ; le restant du jour est dans le Journal, qui lit la même cible du type de jour.
-    const snapshot = snap();
-    const model = dashboardModel(snapshot) as unknown as { todayTarget: Target | null };
-    const today = snapshot.days.find((d) => d.date === snapshot.today);
-    const remaining = today ? remainingForDay(model.todayTarget, today) : null;
-    expect(remaining?.kcal).toBe(300);
-    expect(remaining?.kcal).not.toBe(500);
-    void type;
-  });
+  // NUTRI-0322 : « il reste 300 » (repos) est lu À L'ÉCRAN, dans le Journal, par NutritionScreen.inventory.test.tsx (cas C-088).
 
 });
