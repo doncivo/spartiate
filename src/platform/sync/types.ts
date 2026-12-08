@@ -162,7 +162,8 @@ export interface ReadPage {
 }
 
 /** SYNC-0315b : cause d'une page de journal en attente (voir `ReadPage.wait`). */
-export type ReadWait = 'state' | 'epoch' | 'absent' | 'cloud' | 'short';
+/** SYNC-0321 : `utf8`, `frame`, `decrypt` : raison d'une page `truncated` (ligne illisible à `next`) ; `json` : ligne déchiffrée dont le JSON est illisible (reader.ts). */
+export type ReadWait = 'state' | 'epoch' | 'absent' | 'cloud' | 'short' | 'utf8' | 'frame' | 'decrypt' | 'json';
 
 export interface RestoreMarker {
   readonly backup: string;
@@ -221,6 +222,11 @@ export interface AppendJournalResult {
   /** Index du premier enregistrement ajouté, calculé par Rust. */
   readonly firstRecord: number;
   readonly head: RecordCursor;
+  /**
+   * SYNC-0321 (ADR 0011 avenant 42, règle 2) : rotation qui clôt un segment de tête relu plus court que son nombre annoncé (lignes perdues
+   * après coup) ; nombres seulement. La clôture reste au nombre annoncé ; le moteur force un instantané.
+   */
+  readonly shrunk?: { readonly segment: number; readonly announced: number; readonly lines: number };
 }
 
 export interface ReadJournalRequest {

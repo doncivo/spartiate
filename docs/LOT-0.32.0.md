@@ -72,6 +72,8 @@ LOT 4 — NUTRITION : 3 onglets au lieu de 6 (Journal, Bilan, Plan)
 
 LOT 5 — ENTRAÎNEMENT : 4 onglets (Programme, Journal, Cardio, Bibliothèque)
 - Programme regroupe Routines et Cycle. Matériel passe dans Plus.
+- « Changer de programme » (bilan) propose « Aujourd'hui » (défaut) ou « Lundi prochain », date passée refusée, comme « Commencer le
+  cycle » (D-1040, test rouge puis vert).
 - Écran de séance compact, maquette validée :
   - En-tête : retour, nom de la séance, chrono, compteur de séries ; Pause ; Forme (Frais / Normal / Fatigué) ; le repos par défaut
     dans un menu.
