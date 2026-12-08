@@ -9,6 +9,7 @@ const base: CauseInput = {
   tdeeReasons: [],
   coverageSufficient: true,
   lastWeighInDate: null,
+  healthImport: true,
   checkInReasons: [],
 };
 
@@ -54,5 +55,17 @@ describe('buildCauses (NUTRI-0322) : une cause n’est dite qu’une fois, rien 
     const causes = buildCauses({ ...base, checkInReasons: ['no-goal-rate'] });
     expect(causes.map((c) => c.key)).toEqual(['no-goal-rate']);
     expect(causes[0]?.text).toBe(tNutrition('reasonNoGoalRate'));
+  });
+
+  it('la raison du check-in fusionnée garde son texte dans extra (rien ne disparaît)', () => {
+    const [cause] = buildCauses({ ...base, tdeeValue: null, checkInReasons: ['no-tdee'] });
+    expect(cause?.extra).toBe(tNutrition('reasonNoTdee'));
+  });
+
+  it('PC : aucune consigne d’import Santé ; iPhone : la mention reste', () => {
+    const weigh = { ...base, tdeeReasons: ['no-recent-weigh-in-at-end'], lastWeighInDate: '2026-12-01' };
+    expect(buildCauses({ ...weigh, healthImport: false })[0]?.extra).not.toMatch(/Santé/);
+    expect(buildCauses({ ...weigh, healthImport: false })[0]?.extra).toMatch(/Aucune pesée depuis le/);
+    expect(buildCauses({ ...weigh, healthImport: true })[0]?.extra).toMatch(/Santé/);
   });
 });

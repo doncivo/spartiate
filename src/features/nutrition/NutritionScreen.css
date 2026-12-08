@@ -581,3 +581,10 @@ html.ct-scanning-food body > *:not(.ct-nutrition-scan) {
   display: flex;
   justify-content: flex-end;
 }
+
+/* NUTRI-0322 : ligne discrète « ✓ Couverture suffisante » (rien ne manque), couleur par token. */
+.ct-nutrition__coverage-ok {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ct-color-text-secondary);
+}

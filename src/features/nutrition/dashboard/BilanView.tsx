@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import type { CheckInReason } from '../../../domain/nutrition';
-import { formatDayShort, tNutrition, weekdayNames, type NutritionPlainKey } from '../../../i18n/nutritionText';
-import { Button } from '../../../ui';
+import { tNutrition, weekdayNames } from '../../../i18n/nutritionText';
+import { Button, useLayout } from '../../../ui';
 import { DisclosureRow } from '../../../ui/DisclosureRow';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useNavigationStore, type Route } from '../../app/navigation';
@@ -10,50 +9,34 @@ import { useCheckIn } from '../checkIn/useCheckIn';
 import type { NutritionSnapshot } from '../useCases';
 import { DashboardView } from './DashboardView';
 import { dashboardModel } from './model';
-
-type Fix = 'profile' | 'objective' | 'journal' | 'plan';
-interface Cause {
-  readonly key: string;
-  readonly text: string;
-  readonly extra?: string;
-  readonly fixes: readonly Fix[];
-}
-
-const REASON_KEY: Readonly<Record<CheckInReason, NutritionPlainKey | null>> = {
-  'manual-style': null,
-  'no-weight': 'reasonNoWeight',
-  'no-tdee': 'reasonNoTdee',
-  'insufficient-coverage': 'reasonCoverage',
-  'no-goal-rate': 'reasonNoGoalRate',
-};
-const REASON_FIX: Readonly<Record<CheckInReason, Fix>> = { 'manual-style': 'plan', 'no-weight': 'profile', 'no-tdee': 'objective', 'insufficient-coverage': 'journal', 'no-goal-rate': 'objective' };
+import { buildCauses, type Cause, type Fix } from './whyCauses';
 
 /**
  * NUTRI-0322 : bandeau du Bilan. Il dit POURQUOI rien ne se calcule (profil incomplet, pas de cible, dépense inconnue, pesée absente,
  * couverture insuffisante, check-in suspendu) et, pour chaque cause, mène à l'écran qui règle le problème (Plus › Profil et poids, Plan,
- * Journal). Aucune cause : aucun bandeau. Les causes viennent des mêmes calculs que les cartes (aucune règle nouvelle, § 15.2).
+ * Journal). Aucune cause : une ligne discrète « Couverture suffisante » à la place du bandeau. Les causes viennent des mêmes calculs que les cartes (aucune règle nouvelle, § 15.2).
  */
 export function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
   const navigate = useNavigationStore((s) => s.navigate);
   const model = useMemo(() => dashboardModel(snapshot), [snapshot]);
   const { result, first } = useCheckIn(snapshot);
   const { tdee, profile } = snapshot;
+  const layout = useLayout();
   // Avant le premier check-in, rien n'est suspendu : la carte du check-in le dit, le bandeau ne répète pas ses raisons.
   const suspended = result.status === 'suspended' && !(first.first && snapshot.prefs.style !== 'manual');
   const reasons = suspended ? result.reasons : [];
-  const causes: Cause[] = [];
-  if (profile === null || profile.sex === null || profile.birthYear === null || profile.heightCm === null) causes.push({ key: 'profile', text: tNutrition('profileIncomplete'), fixes: ['profile'] });
-  if (snapshot.target === null) causes.push({ key: 'target', text: tNutrition('noTarget'), fixes: ['plan'] });
-  if (tdee.value === null) causes.push({ key: 'tdee', text: tNutrition('tdeeNone'), fixes: ['profile', 'objective'] });
-  if (tdee.reasons.includes('no-recent-weigh-in-at-start') || tdee.reasons.includes('no-recent-weigh-in-at-end')) {
-    causes.push({ key: 'weigh', text: tNutrition('tdeeWeighInNeeded'), ...(model.lastWeighIn ? { extra: tNutrition('weighInStale', { date: formatDayShort(model.lastWeighIn.date) }) } : {}), fixes: ['profile'] });
-  }
-  if (!tdee.coverage.sufficient) causes.push({ key: 'coverage', text: tNutrition('coverageInsufficient'), fixes: ['journal'] });
-  for (const reason of reasons) {
-    const key = REASON_KEY[reason];
-    if (key !== null) causes.push({ key: reason, text: tNutrition(key), fixes: [REASON_FIX[reason]] });
-  }
-  if (causes.length === 0) return null;
+  const causes = buildCauses({
+    profileComplete: !(profile === null || profile.sex === null || profile.birthYear === null || profile.heightCm === null),
+    hasTarget: snapshot.target !== null,
+    tdeeValue: tdee.value,
+    tdeeReasons: tdee.reasons,
+    coverageSufficient: tdee.coverage.sufficient,
+    lastWeighInDate: model.lastWeighIn ? model.lastWeighIn.date : null,
+    healthImport: layout === 'mobile',
+    checkInReasons: reasons,
+  });
+  // Rien ne manque : une ligne discrète remplace le bandeau.
+  if (causes.length === 0) return <p className="ct-nutrition__coverage-ok">{tNutrition('coverageSufficient')}</p>;
 
   const go = (fix: Fix): void => {
     const route: Route = fix === 'profile' ? { tab: 'more', screen: 'body' } : fix === 'journal' ? { tab: 'nutrition', screen: 'journal' } : { tab: 'nutrition', screen: 'strategy' };
