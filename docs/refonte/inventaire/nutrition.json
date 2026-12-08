@@ -4950,6 +4950,22 @@
       "cle_origine": "coverageInsufficient"
     },
     {
+      "id": "nutrition.dashboard.couverture.suffisante",
+      "bloc": "couverture",
+      "onglet_actuel": "Tableau de bord",
+      "type": "etat",
+      "description": "Ligne discrète « ✓ Couverture suffisante » quand aucune cause ne manque (remplace le bandeau)",
+      "cle": "fr.nutrition#coverageSufficient",
+      "selecteur": {
+        "texte": "Couverture suffisante"
+      },
+      "condition": "aucune cause dans le bandeau",
+      "plateforme": "les-deux",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:70",
+      "cible": "Nutrition › Bilan › en tête, à la place du bandeau",
+      "cle_origine": "coverageSufficient"
+    },
+    {
       "id": "nutrition.dashboard.couverture.prochain-checkin",
       "bloc": "couverture",
       "onglet_actuel": "Tableau de bord",

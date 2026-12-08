@@ -416,6 +416,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^dashboard\.depense\.pesee-requise$/, { s: 'bilanLearning', has: [/Pèse-toi/, /Aucune pesée depuis/] }],
   [/^dashboard\.depense\.(base|termes|formule|pas-ligne|pas-plafond|pas-raison|pas-source)$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], has: [/Estimation|mesurée|Transition|Pas d’ajustement|Source : pas|formule/] }],
   [/^dashboard\.couverture\.(titre|etat)$/, { s: 'bilanEmpty' }],
+  [/^dashboard\.couverture\.suffisante$/, { s: 'bilanFull', check: () => screen.queryByText(tNutrition('coverageSufficient')) !== null && screen.queryByRole('status', { name: L.whyBanner }) === null }],
   [/^dashboard\.couverture\.(prochain-checkin|ouvrir-checkin)$/, { s: 'bilanFull' }],
   [/^dashboard\.mise-en-page\.pc-grille$/, { s: 'bilanFull', layouts: ['pc'], check: () => document.querySelector('.ct-nutrition__dashboard') !== null }],
   // Plan : style, jour, objectif, cible
@@ -573,6 +574,29 @@ describe('NUTRI-0322 : rien ne disparaît (inventaire de Nutrition, 6 onglets de
     expect(within(banner).getByText(tNutrition('tdeeNone'))).toBeInTheDocument();
     await user.click(within(banner).getByRole('button', { name: tNutrition('goalProfileOpen') }));
     expect(useNavigationStore.getState().route).toMatchObject({ tab: 'more' });
+  });
+
+  it('« ✓ Couverture suffisante » : présente quand rien ne manque, absente quand le bandeau s’affiche (sonde réelle)', async () => {
+    viewport('mobile');
+    // Bandeau affiché (rien n'est renseigné) : la ligne discrète est absente.
+    mount('mobile');
+    const user = createUser();
+    await tab(L.bilan)(user);
+    await screen.findByRole('status', { name: L.whyBanner });
+    expect(screen.queryByText(tNutrition('coverageSufficient'))).toBeNull();
+  });
+
+  it('« ✓ Couverture suffisante » est présente, sans bandeau, quand tout est couvert', async () => {
+    viewport('mobile');
+    await seeds.history();
+    mount('mobile');
+    const user = createUser();
+    await tab(L.bilan)(user);
+    const line = await screen.findByText(tNutrition('coverageSufficient'));
+    expect(line.className).toMatch(/ct-nutrition__coverage-ok/);
+    expect(screen.queryByRole('status', { name: L.whyBanner })).toBeNull();
+    const css = readFileSync(resolve(__dirname, 'NutritionScreen.css'), 'utf8');
+    expect(css).toMatch(/\.ct-nutrition__coverage-ok\s*\{[^}]*color:\s*var\(--/);
   });
 
   const groups = new Map<string, { layout: Layout; state: StateId; items: typeof ELEMENTS }>();
