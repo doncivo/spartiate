@@ -871,6 +871,8 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
     let readFailed = false;
     /** Appareils lus jusqu'à leur tête dans ce cycle (leurs segments listés dans le nuage ont été téléchargés par la lecture). */
     const readToHead = new Set<DeviceId>();
+    /** SYNC-0321 : un arrêt de lecture comblé par un instantané couvrant : second passage de lecture depuis la couverture. */
+    let rereadAfterGap = false;
     for (let pass = 0; pass < 2; pass += 1) {
       let needResume = false;
       const truncated: string[] = [];
@@ -1018,6 +1020,22 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
           // SYNC-0315b (2) : position où la lecture s'arrête (enregistrements présents dans le segment) et tête annoncée : nombres seulement.
           if (segment !== null) (seen.awaitedAt ??= new Map()).set(key, { at: `${String(segment)}:${String(outcome.wait?.record ?? 0)}`, head: `${String(target.head.segment)}:${String(target.head.record)}` });
         }
+        // SYNC-0321 (ADR 0011 avenant 42, règle 3) : `short` sur un segment clos, ou ligne illisible : comblé d'abord par l'instantané éligible qui
+        // couvre cet auteur au-delà de l'arrêt (module chargé à la demande) ; sinon règles d'avant (attente visible, reprise §5.5).
+        const stopAt = outcome.wait?.segment ?? null;
+        const shortClosed = outcome.status === 'cloud-pending' && outcome.wait?.why === 'short' && stopAt !== null && stopAt < target.head.segment;
+        if (target.id !== self && !forgetView.order.has(target.id) && stopAt !== null && (shortClosed || outcome.status === 'truncated')) {
+          const gapModule = await import('./shortGap');
+          const at = { segment: stopAt, record: outcome.wait?.record ?? 0 };
+          gapModule.noteStoppedRead(logger, shortClosed ? 'segment-short-gap' : 'segment-record-unreadable', target.id, at, shortClosed ? null : (outcome.wait?.why ?? null));
+          const gap = await gapModule.resumeStoppedRead(deps, { epoch: readEpoch, stopped: { id: target.id, at }, states: [...accepted.values(), ...(ownState ? [ownState] : [])], coverage: coverage(), knows, onRemoteChanges: (touched) => hooks.onRemoteChanges(touched), pending });
+          if (gap === 'resumed') {
+            pending.delete(`${String(target.id).slice(0, 8)}/${readEpoch}/${segmentFileName(stopAt)}`);
+            seen.awaitedAt?.delete(`${String(target.id).slice(0, 8)}/${readEpoch}/${segmentFileName(stopAt)}`);
+            rereadAfterGap = true;
+            continue;
+          }
+        }
         if (outcome.status === 'truncated') {
           truncatedThisCycle.add(target.id);
           if (resumed && !resumeWaiting) await repos.sync.saveState(target.id, { status: 'corrupt' });
@@ -1030,6 +1048,10 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
           const status = outcome.status === 'truncated' ? (resumed && !resumeWaiting ? 'corrupt' : undefined) : outcome.status === 'clock-ahead' ? 'clock-ahead' : outcome.status === 'newer-major' ? 'newer-major' : outcome.status === 'foreign' ? 'foreign' : row?.status === 'clock-ahead' ? 'active' : undefined;
           if (status) await repos.sync.saveState(target.id, { status });
         }
+      }
+      if (rereadAfterGap && pass === 0) {
+        rereadAfterGap = false;
+        continue;
       }
       if (!needResume || resumed) break;
       if (!(await doResume())) {
@@ -1187,12 +1209,19 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
 
     seen.stage = 'maintenance';
 
+    // SYNC-0321 (relecture sync-icloud, point 3) : un instantané forcé demandé dans une autre époque est effacé au passage d'époque
+    // (l'époque nouvelle repart d'un instantané complet) ; jamais gardé indéfiniment.
+    const forcedMeta = await readJson<{ epoch?: string }>(repos, META.snapshotForced);
+    if (forcedMeta !== null && forcedMeta.epoch !== currentEpoch) await writeJson(repos, META.snapshotForced, null);
+
     // 7. Entretien : instantané si dû, purges, plafonds.
     if (publishAllowed && allRead && publishError === null) {
       // Y-10 (§18 point 11) : avec des oubliés retenus, seuls les instantanés éligibles comptent (7 jours, purge) ; un instantané n'est
       // écrit que s'il couvre chaque oublié retenu et sans trou ; hors règle des 7 jours quand aucun éligible n'existe ou que la
       // condition (h) l'attend avant une suppression.
-      const due = await snapshotDue(deps, { epoch: currentEpoch, view: forgetView, coverage: coverage(), ackMap, snapshotMeta, states, gapsAfter, known: () => forgetKnownDevices(scan, forgetView, accepted, self, lastWritten ?? ownState), own: lastWritten ?? ownState });
+      // SYNC-0321 (avenant 42, règle 2) : segment de tête relu plus court à la rotation : instantané forcé (sans oublié retenu ni trou).
+      const forced = forcedMeta?.epoch === currentEpoch && forgetView.order.size === 0 && gapsAfter.length === 0;
+      const due = forced || await snapshotDue(deps, { epoch: currentEpoch, view: forgetView, coverage: coverage(), ackMap, snapshotMeta, states, gapsAfter, known: () => forgetKnownDevices(scan, forgetView, accepted, self, lastWritten ?? ownState), own: lastWritten ?? ownState });
       if (due) {
         work();
         const listedSnapshots = listed?.snapshots ?? [];
@@ -1209,6 +1238,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
         // TRI-03 : état refusé juste après l'instantané (`state-mismatch`, plus de 64 accusés) : visible comme à l'étape 6, jamais « À jour ».
         if (!(await writeState(await nextState(head), true))) await deferPublish(true);
         logger.log('snapshot-written', { epoch: currentEpoch, seq });
+        if (forced) await writeJson(repos, META.snapshotForced, null);
       }
       // Y-IOS-02-FIX-01 : retenter aussi les anciens instantanés revenus sans attendre un nouvel instantané.
       const oldSnapshots = [...new Set([...(listed?.snapshots ?? []), ...(snapshotMeta ? [snapshotMeta.seq] : [])])].sort((a, b) => b - a).slice(SNAPSHOTS_KEPT_PER_EPOCH);

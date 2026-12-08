@@ -523,6 +523,14 @@ export class MemorySyncFolder {
     line.corrupt = true;
   }
 
+  /** SYNC-0321 : ligne déchiffrable dont le texte n'est pas un enregistrement JSON lisible (même taille sur disque). */
+  garbleRecordJson(deviceId: string, file: string, index: number): void {
+    const found = this.mustFind(deviceId, file);
+    const line = found.lines[index];
+    if (!line) throw new RangeError('enregistrement absent');
+    found.lines[index] = { ...line, text: '{' };
+  }
+
   addBytes(deviceId: string, file: string, bytes: number): void {
     this.mustFind(deviceId, file).extraBytes += bytes;
   }
@@ -1576,6 +1584,8 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
       // Échec de déchiffrement sur un enregistrement que la tête annonce : corruption, rien au-delà (section 1.2).
       if (line.corrupt) {
         status = 'truncated';
+        // SYNC-0321 : raison d'une ligne illisible (comme `read_journal`, store.rs).
+        wait = 'decrypt';
         break;
       }
       if (line.sm > SYNC_FORMAT_MAJOR) fail('newer-format');
@@ -1764,13 +1774,19 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
     addSealed(lines.length, toNext);
     // Y-TECH-02 (§21 point 2) : un ajout qui ouvre un segment plus grand dans la même époque ferme le segment de la tête, avec ce que
     // l'état a pu en annoncer (`o.record`, jamais le nombre de lignes du fichier) ; une nouvelle époque repart d'une liste vide.
-    if (sameEpoch && r.segment > o.segment && o.record > 0 && o.segment >= 1) closeSegment(o, o.segment, o.record);
+    // SYNC-0321 (avenant 42, règle 2) : segment de tête relu plus court que son nombre annoncé : signalé, clôture inchangée.
+    let shrunk: AppendJournalResult['shrunk'];
+    if (sameEpoch && r.segment > o.segment && o.record > 0 && o.segment >= 1) {
+      const closing = dir.segments.get(o.segment);
+      if (closing && closing.availability === 'local' && closing.lines.length < o.record) shrunk = { segment: o.segment, announced: o.record, lines: closing.lines.length };
+      closeSegment(o, o.segment, o.record);
+    }
     if (!sameEpoch) o.closed = [];
     o.epoch = r.epoch;
     o.segment = r.segment;
     o.record = file.lines.length;
     o.maxHlc = r.maxHlc;
-    return { firstRecord, head: { segment: o.segment, record: o.record } };
+    return { firstRecord, head: { segment: o.segment, record: o.record }, ...(shrunk ? { shrunk } : {}) };
   };
 
   const writeState = async (r: { readonly sv: number; readonly state: PublishedDeviceState }): Promise<void> => {

@@ -11,7 +11,8 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::crypto::{
-    parse_line_prefix, sha256_hex, FileHeader, HeaderKind, MasterKey, Place, SYNC_FORMAT_MAJOR,
+    parse_line_prefix, sha256_hex, FileHeader, HeaderKind, MasterKey, OpenError, Place,
+    SYNC_FORMAT_MAJOR,
 };
 use super::files::{AppendMode, Availability, FsEntry, FsError, Listing, SyncFs};
 use super::folder::is_circletasks_file_name; // ancien-ok: garde de séparation ADR 0017
@@ -345,6 +346,18 @@ pub struct ReadPage {
 pub struct AppendResult {
     pub first_record: u64,
     pub head: RecordCursor,
+    /// SYNC-0321 (ADR 0011 avenant 42, règle 2) : segment de tête clos par cette rotation, relu plus court que son nombre annoncé
+    /// (lignes perdues après coup) ; nombres seulement. La clôture reste au nombre annoncé.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shrunk: Option<ShrunkSegment>,
+}
+
+/// SYNC-0321 : segment clos relu plus court que son nombre annoncé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ShrunkSegment {
+    pub segment: u64,
+    pub announced: u64,
+    pub lines: u64,
 }
 
 /// Fichier à supprimer (`sync_delete_own`).
@@ -760,7 +773,7 @@ impl<'a> Store<'a> {
             Ok(bytes) => bytes,
             Err(FsError::NotFound) => return StateRead::status(None, StateStatus::Missing),
             Err(FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError) => {
-                return StateRead::status(None, StateStatus::CloudPending)
+                return StateRead::status(None, StateStatus::CloudPending);
             }
             Err(FsError::TooLarge) => return StateRead::status(None, StateStatus::TooLarge),
             Err(_) => return StateRead::status(None, StateStatus::Corrupt),
@@ -1403,13 +1416,15 @@ impl<'a> Store<'a> {
                 };
                 let Some(line) = line_str(line) else {
                     status = "truncated";
+                    wait = Some("utf8");
                     break 'outer;
                 };
                 if parse_line_prefix(line).is_some_and(|p| p.sm > SYNC_FORMAT_MAJOR) {
                     return fail(SyncCode::NewerFormat);
                 }
-                // Échec de déchiffrement d'un enregistrement que la tête annonce : corruption, rien au-delà (section 1.2).
-                let Ok(opened) = self.key_for(epoch).open(
+                // Échec de déchiffrement d'un enregistrement que la tête annonce : corruption, rien au-delà (section 1.2). SYNC-0321 : raison
+                // (`frame` cadrage ou base64, `decrypt` étiquette ou bourrage) pour le journal du lecteur.
+                let opened = match self.key_for(epoch).open(
                     &Place::Journal {
                         dev,
                         epoch,
@@ -1417,9 +1432,17 @@ impl<'a> Store<'a> {
                         index: record,
                     },
                     line,
-                ) else {
-                    status = "truncated";
-                    break 'outer;
+                ) {
+                    Ok(opened) => opened,
+                    Err(error) => {
+                        status = "truncated";
+                        wait = Some(if error == OpenError::Malformed {
+                            "frame"
+                        } else {
+                            "decrypt"
+                        });
+                        break 'outer;
+                    }
                 };
                 if !records.is_empty() && bytes_out + opened.json.len() > limit {
                     status = "more";
@@ -1710,6 +1733,11 @@ impl<'a> Store<'a> {
             return fail(SyncCode::SegmentMismatch);
         }
         // Plus grand segment listé **authentifié** (audit S7) : un fichier déposé par un tiers (`j-99999999.spj`) ne bloque rien.
+        // SYNC-0321 (avenant 42, règle 2 bis) : disponibilité du segment de tête que cet ajout clôt, prise dans ce même listage ; seul un
+        // segment local est relu (Y-IOS-07 : ouvrir le suivant après un segment évincé ne demande ni lecture ni hydratation).
+        let closing = (same_epoch && segment > own.segment && own.segment >= 1 && own.record > 0)
+            .then_some(own.segment);
+        let mut closing_availability = None;
         let mut segments: Vec<u32> = match self
             .fs
             .list(&[DEVICES_DIR, self_id, epoch], MAX_SCAN_ENTRIES_PER_FOLDER)
@@ -1717,6 +1745,14 @@ impl<'a> Store<'a> {
             Ok(listing) => listing
                 .entries
                 .iter()
+                .inspect(|e| {
+                    let is_closing = closing.is_some_and(|c| {
+                        matches!(parse_file_name(&e.name), Some(SyncFileName::Segment(n)) if u64::from(n) == c)
+                    });
+                    if !e.is_dir && is_closing {
+                        closing_availability = Some(e.availability);
+                    }
+                })
                 .filter_map(|e| match parse_file_name(&e.name) {
                     Some(SyncFileName::Segment(n)) if !e.is_dir && u64::from(n) > segment => {
                         Some(n)
@@ -1816,8 +1852,31 @@ impl<'a> Store<'a> {
         usage.sealed += records.len() as u64;
         // Y-TECH-02 (§21 point 2) : un ajout qui ouvre un segment plus grand dans la même époque ferme celui de la tête, avec ce que l'état
         // a pu en annoncer (`own.record`, jamais le nombre de lignes du fichier) ; une nouvelle époque repart d'une liste vide.
+        // SYNC-0321 (avenant 42, règle 2) : le segment clos, s'il est listé local, est relu sans hydratation ; moins de lignes complètes que le nombre annoncé :
+        // `shrunk` (le moteur force un instantané), journalisé `segment-shrunk` ; clôture inchangée.
+        let mut shrunk = None;
         if same_epoch && segment > own.segment && own.segment >= 1 && own.record > 0 {
             let (closed_segment, closed_records) = (own.segment, own.record);
+            shrunk = match closing_availability {
+                Some(Availability::Local) => {
+                    self.shrunk_segment(self_id, epoch, closed_segment, closed_records)
+                }
+                // Pas listé local : aucune lecture ni hydratation (Y-IOS-07) ; journalisé comme une relecture impossible, raison = le
+                // code qu'aurait rendu la lecture (`cloud-pending`, `cloud-error`, `io` pour un segment absent du listage).
+                other => {
+                    let why = match other {
+                        Some(Availability::Cloud) => FsError::CloudPending,
+                        Some(_) => FsError::CloudError,
+                        None => FsError::NotFound,
+                    };
+                    let why = why.code();
+                    log::event(
+                        "segment-reread-failed",
+                        &format!("{closed_segment}:{}", why.as_str()),
+                    );
+                    None
+                }
+            };
             own.close_segment(closed_segment, closed_records);
         }
         if !same_epoch {
@@ -1833,6 +1892,48 @@ impl<'a> Store<'a> {
                 segment: own.segment,
                 record: own.record,
             },
+            shrunk,
+        })
+    }
+
+    /// SYNC-0321 : segment `segment` de soi relu (sans hydratation) ; `Some` s'il a moins de lignes complètes que `announced`. Une lecture
+    /// impossible (dans le nuage, absent, en-tête illisible) ne conclut rien et ne bloque pas la rotation, mais est journalisée
+    /// (`segment-reread-failed`, numéro et raison, sans contenu ; relecture sync-icloud, point 2).
+    fn shrunk_segment(
+        &self,
+        self_id: &str,
+        epoch: &str,
+        segment: u64,
+        announced: u64,
+    ) -> Option<ShrunkSegment> {
+        let reread_failed = |why: &str| {
+            log::event("segment-reread-failed", &format!("{segment}:{why}"));
+            None
+        };
+        let Ok(n32) = u32::try_from(segment) else {
+            return reread_failed("number");
+        };
+        let bytes = match self.fs.read(
+            &[DEVICES_DIR, self_id, epoch, &segment_name(n32)],
+            MAX_SEGMENT_BYTES,
+            false,
+        ) {
+            Ok(bytes) => bytes,
+            Err(error) => return reread_failed(error.code().as_str()),
+        };
+        let lines = match parse_file(&bytes) {
+            Ok(file) => file.lines.len() as u64,
+            Err(ParseError::Partial) => return reread_failed("header-partial"),
+            Err(ParseError::BadHeader) => return reread_failed("header"),
+        };
+        if lines >= announced {
+            return None;
+        }
+        log::event("segment-shrunk", &format!("{segment}:{announced}:{lines}"));
+        Some(ShrunkSegment {
+            segment,
+            announced,
+            lines,
         })
     }
 

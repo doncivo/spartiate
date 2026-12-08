@@ -356,8 +356,8 @@ describe('curseurs de lecture (sections 1.4, 6)', () => {
 
   it('un enregistrement corrompu arrête la page : les précédents sont rendus, le curseur désigne le fautif', async () => {
     folder.corruptRecord(A, seg(E1, 2), 1);
-    expect(await read({ segment: 0, record: 0 })).toEqual({ records: ['r0', 'r1', 'r2'], next: { segment: 2, record: 1 }, status: 'truncated' });
-    expect(await read({ segment: 2, record: 1 })).toEqual({ records: [], next: { segment: 2, record: 1 }, status: 'truncated' });
+    expect(await read({ segment: 0, record: 0 })).toEqual({ records: ['r0', 'r1', 'r2'], next: { segment: 2, record: 1 }, status: 'truncated', wait: 'decrypt' });
+    expect(await read({ segment: 2, record: 1 })).toEqual({ records: [], next: { segment: 2, record: 1 }, status: 'truncated', wait: 'decrypt' });
   });
 });
 
