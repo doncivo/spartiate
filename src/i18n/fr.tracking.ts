@@ -4,7 +4,6 @@
  */
 export const trackingFr = {
   missing: '—',
-  todayTitle: 'Suivis du jour',
   stepsGoalTitle: 'Objectif de pas',
   stepsProgress: '{steps} / {goal} pas ({percent} %)',
   stepsReached: 'Objectif atteint',

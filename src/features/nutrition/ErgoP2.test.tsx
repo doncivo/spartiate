@@ -6,6 +6,8 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { NutritionRemainingCard } from './NutritionRemainingCard';
 import { NutritionScreen } from './NutritionScreen';
 import { saveManualTarget } from './useCases';
@@ -35,7 +37,11 @@ afterEach(async () => {
 describe('ERGO-01b P2 : ajouter un repas en 3 taps', () => {
   it('Aujourd’hui : « Ajouter un repas » mène au Journal avec la recherche ouverte ; « Ouvrir le journal » reste', async () => {
     mount(<NutritionRemainingCard />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un repas' }));
+    // TODAY-0321 : « Ajouter un repas » devient la ligne › « + Repas » (D-1013) ; sa première action, « Rechercher », ouvre le Journal recherche ouverte.
+    await screen.findByText(/kcal restantes/);
+    await openPath(createUser(), screen, ['› + Repas']);
+    expect(screen.getByText('Ajouter un repas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'nutrition', screen: 'journal', search: true });
     expect(screen.getByRole('button', { name: 'Ouvrir le journal' })).toBeInTheDocument();
   });

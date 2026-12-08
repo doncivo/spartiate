@@ -3,6 +3,7 @@ import { todayLocal } from '../../../domain/clock';
 import { CHECKIN_ANSWERS, dueCheckins, recordCheckin, type CheckinAnswer, type InjuriesValue } from '../../../domain/training/injuries';
 import { tInjuries, type InjuriesTextKey } from '../../../i18n/injuriesText';
 import { Button } from '../../../ui';
+import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useSyncedData } from '../../sync/remoteChanges';
 import { loadInjuries, saveInjuries } from './injuriesStore';
@@ -19,7 +20,7 @@ const ANSWER_KEY = { better: 'answerBetter', same: 'answerSame', worse: 'answerW
  * dernière réponse. Mieux / Pareil / Pire / Guérie : la réponse est tracée ; « Guérie » clôt la gêne ; aucune réponse = rien ne change. « Pire »
  * ne propose rien d'augmenter : une phrase prudente. Bloc chargé à la demande avec ses textes ; lecture impossible : rien d'affiché.
  */
-export function InjuryCheckinCard() {
+export function InjuryCheckinCard({ onChanged }: { readonly onChanged?: () => void } = {}) {
   const container = useAppContainer();
   const repos = container.data.repos;
   const today = todayLocal(container.clock);
@@ -51,11 +52,12 @@ export function InjuryCheckinCard() {
         setFailed(false);
         setWorse(choice === 'worse');
         replanInjuryReminders(container);
+        onChanged?.();
       } catch {
         setFailed(true);
       }
     },
-    [value, today, repos, container],
+    [value, today, repos, container, onChanged],
   );
 
   const due = value === null ? [] : dueCheckins(value, today);
@@ -65,8 +67,11 @@ export function InjuryCheckinCard() {
     <section className="ct-today__card ct-injuries" aria-label={tInjuries('checkinTitle')}>
       {first !== undefined && (
         <>
-          <h2 className="ct-today__eyebrow ct-section-title">{tInjuries('checkinTitle')}</h2>
-          <p className="ct-today__muted">{tInjuries('checkinLead')}</p>
+          <div className="ct-today__title-row">
+            <h2 className="ct-today__eyebrow ct-section-title">{tInjuries('checkinTitle')}</h2>
+            {/* TODAY-0321 (D-1013) : la phrase d'introduction derrière ⓘ. */}
+            <InfoTip subject={tInjuries('checkinTitle')} text={tInjuries('checkinLead')} />
+          </div>
           <div className="ct-injuries__answers">
             {CHECKIN_ANSWERS.map((choice) => (
               <Button key={choice} variant="secondary" onClick={() => void answer(first.id, choice)}>

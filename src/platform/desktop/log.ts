@@ -43,7 +43,7 @@ export const CONSOLE_CODES = [
   'schedule-failed', 'schema-newer', 'screen-load', 'screen-preload', 'security', 'setting-unreadable', 'setting-write-failed',
   'settings-open-failed', 'settings-unavailable', 'shortcut-import-failed', 'shown', 'signing', 'signing-alert-failed', 'signing-cancel-failed',
   'signing-pass-failed', 'signing-status-unreadable', 'signing-status-write-failed', 'signing-step-failed', 'startup', 'state-unreadable', 'step',
-  'steps-read-failed', 'suivant', 'supplements', 'sync', 'sync-paired', 'timezone', 'today-records', 'today-side', 'training', 'tray-labels',
+  'steps-read-failed', 'suivant', 'supplements', 'sync', 'sync-paired', 'timezone', 'today-checkin', 'today-nutrition-details', 'today-records', 'today-side', 'training', 'tray-labels',
   'tray-sync', 'trouvée', 'une', 'unknown', 'update-restore-failed', 'update-restore-restart-failed', 'updater-check', 'updater-install',
   'updater-last-check', 'updater-restore', 'v', 'window-title', 'écritures',
 ] as const;

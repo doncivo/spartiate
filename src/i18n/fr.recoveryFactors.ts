@@ -60,4 +60,6 @@ export const recoveryFactorsFr = {
   unitMs: '{v} ms',
   unitBpm: '{v} bpm',
   trendMissing: '—',
+  /** TODAY-0321 : sujet du ⓘ de la saisie « ce qui a compté hier » dans le check-in du matin. */
+  factorsInfoSubject: 'Ce qui a compté hier',
 } as const;

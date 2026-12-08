@@ -13,6 +13,8 @@ import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
 import { TodaySessionCard } from './TodaySessionCard';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 
 /** FIX-PROGRAMME (lot 0.28.0) : C-063 (carte du jour après la séance faite), C-064 (reprise au 2e cycle), C-065 (échange de jours). Lundi 16/11/2026. */
 const DEVICE = '60000000-0000-4000-8000-0000000004f2' as DeviceId;
@@ -77,9 +79,12 @@ describe('C-063 : la séance du jour faite n’est pas reproposée', () => {
     await mondayClosed();
     mountCard();
     const card = await screen.findByRole('region', { name: tTraining('sessionTodayEyebrow') });
-    expect(await within(card).findByText(tTraining('sessionDoneToday', { weekday: 'jeudi', name: 'Jeudi — Tirage' }))).toBeInTheDocument();
+    // TODAY-0321 : la ligne « faite » est précédée du titre (une ligne, D-1013).
+    const doneLine = await within(card).findByText(/Prochaine séance jeudi/);
+    expect(doneLine.textContent).toBe('Séance faite · Prochaine séance jeudi : Tirage.');
     expect(within(card).queryByRole('button', { name: tTraining('sessionLaunch') })).toBeNull();
-    expect(within(card).getByRole('button', { name: tTraining('sessionOther') })).toBeInTheDocument();
+    await openPath(createUser(), screen, [`⋯ ${tTraining('sessionTodayEyebrow')}`]);
+    expect(screen.getByRole('menuitem', { name: tTraining('sessionOther') })).toBeInTheDocument();
   });
 
   it('revue : séance « Lundi » commencée dimanche 23:30 et close lundi 00:30 (heure locale) : comptée pour dimanche, lundi la reproposé', async () => {

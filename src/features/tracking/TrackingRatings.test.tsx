@@ -4,8 +4,8 @@ import type { LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { tTracking } from '../../i18n/trackingText';
 import { TrackingProgress } from './TrackingProgress';
-import { TrackingTodayCard } from './TrackingTodayCard';
-import { DEVICE, mountWith, NOW, TODAY } from './testKit';
+
+import { CheckinSuivis, DEVICE, mountWith, NOW, TODAY } from './testKit';
 
 /** SUIVIS-029c : notes du matin sur Aujourd'hui (un geste, facultatif, modifiable le jour même) et courbes dans Progrès › Suivis. */
 let db: TestDb;
@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe('Aujourd’hui : notes du matin', () => {
   it('dix boutons nommés par note ; un geste enregistre la note du jour ; un autre la remplace ; Effacer la retire', async () => {
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     const group = await screen.findByRole('group', { name: fatigue });
     expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(10);
     fireEvent.click(within(group).getByRole('button', { name: tTracking('ratingButton', { label: fatigue, n: 7 }) }));
@@ -36,9 +36,17 @@ describe('Aujourd’hui : notes du matin', () => {
     await waitFor(async () => expect((await stored('note_fatigue'))?.deletedAt).not.toBeNull());
   });
 
+  it('TODAY-0321 (relecture) : chaque groupe de note est décrit par son échelle (aria-describedby), même fermée derrière ⓘ', async () => {
+    mountWith(db, <CheckinSuivis />);
+    for (const kind of ['note_fatigue', 'note_sleep'] as const) {
+      const group = await screen.findByRole('group', { name: tTracking(`rating_${kind}`) });
+      expect(group).toHaveAccessibleDescription(tTracking(`rating_${kind}_scale`));
+    }
+  });
+
   it('note déjà saisie aujourd’hui : montrée pressée ; jamais bloquant (le reste de la carte est là sans note)', async () => {
     await (await db.data.repos.measurements()).save(TODAY as LocalDate, 'note_sleep', 8);
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     const group = await screen.findByRole('group', { name: sleep });
     expect(await within(group).findByRole('button', { name: tTracking('ratingButton', { label: sleep, n: 8 }), pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: fatigue })).toBeInTheDocument();
@@ -47,7 +55,7 @@ describe('Aujourd’hui : notes du matin', () => {
 
   it('une note d’hier n’est pas montrée comme celle d’aujourd’hui', async () => {
     await (await db.data.repos.measurements()).save('2026-11-20' as LocalDate, 'note_fatigue', 9);
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     const group = await screen.findByRole('group', { name: fatigue });
     await waitFor(() => expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(10));
   });

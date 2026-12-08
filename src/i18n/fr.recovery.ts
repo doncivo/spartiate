@@ -81,4 +81,13 @@ export const recoveryFr = {
   zoneHigh: 'Récupération haute (66 ou plus) : effort soutenu possible.',
   zoneMid: 'Récupération moyenne (34 à 65) : effort modéré.',
   zoneLow: 'Récupération basse (33 ou moins) : effort léger conseillé.',
+  /** TODAY-0321 (D-1013) : exertion et zone cible derrière ›, phrase courte sous le score, cases HRV et FC au repos. */
+  detailsTitle: 'Exertion et zone cible',
+  phrase_high: 'Bonne forme, séance normale',
+  phrase_mid: 'Forme moyenne, séance modérée',
+  phrase_low: 'Forme basse, séance légère conseillée',
+  hrvLabel: 'HRV',
+  restingHrLabel: 'FC au repos',
+  hrvUnit: 'ms',
+  restingHrUnit: 'bpm',
 } as const;

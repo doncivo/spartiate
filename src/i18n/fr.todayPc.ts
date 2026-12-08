@@ -26,4 +26,9 @@ export const todayPcFr = {
   healthKitMissing: 'iPhone seulement',
   lastExportMissing: 'aucun export noté',
   backupUnknown: 'non disponible ici',
+  /** TODAY-0321 (D-1031) : records, « Cette semaine » et carte État restent sur PC derrière ›, jusqu'à PROG-0322 et PLUS-0324. */
+  detailsTitle: 'Semaine, records et état',
+  macroProteinShort: 'P',
+  macroCarbShort: 'G',
+  macroFatShort: 'L',
 } as const;

@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
 import { applyRemoteChanges } from '../../sync/remoteChanges';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 import { TodaySessionCard } from './TodaySessionCard';
 
 /**
@@ -70,6 +72,8 @@ const rows = (card: HTMLElement) => within(within(card).getByRole('list', { name
 // Premier import de l'aperçu (moteur, catalogue) hors de la mesure des attentes : la carte ne fait qu'attendre la base ensuite.
 beforeAll(async () => {
   await import('./todaySessionPreview');
+  // TODAY-0321 : de même le dépôt des séances, lu en premier par la carte (premier import ~0,5 s à froid, au-delà du « findBy » de 1 s).
+  await import('../../../db/repositories/sql/workoutRepository');
 });
 beforeEach(async () => {
   // ERGO-02 : la carte a une disposition PC (tableau) ; ces vérifications portent sur l'iPhone, viewport étroit déclaré (jsdom : 1 024 px = PC).
@@ -102,7 +106,10 @@ describe('FIX-0223 : carte « Séance du jour » conforme à l’aperçu', () =>
     const launch = within(card).getByRole('button', { name: 'Lancer la séance' });
     expect(launch).toHaveClass('ct-button--primary');
     expect(card.querySelectorAll('.ct-button--primary')).toHaveLength(1);
-    expect(within(card).getByRole('button', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
+    // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte (D-1013).
+    expect(within(card).queryByRole('button', { name: 'Autre séance…' })).toBeNull();
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
   });
 
   it('charge inconnue (aucune séance close) : les exercices sans aucun chiffre de charge', async () => {

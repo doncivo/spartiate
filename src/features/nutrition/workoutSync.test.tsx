@@ -1,5 +1,5 @@
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -7,6 +7,8 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { applyRemoteChanges } from '../sync/remoteChanges';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { NutritionRemainingCard } from './NutritionRemainingCard';
 import { useNutritionData } from './useNutritionData';
 
@@ -46,6 +48,15 @@ const receiveClosedWorkout = async () => {
 };
 const notify = (tables: string[]) => act(async () => void (await applyRemoteChanges(container(), { tables: new Set(tables), ids: new Map<string, ReadonlySet<string>>() })));
 
+// TODAY-0321 : modules lus à la demande par la carte (dépôts, volet ⓘ) importés avant les attentes de 1 s, pas pendant (premier import à froid).
+beforeAll(async () => {
+  await Promise.all([
+    import('../../db/repositories/sql/workoutRepository'),
+    import('../../db/repositories/sql/mealEntryRepository'),
+    import('../../db/repositories/sql/dayCompletenessRepository'),
+    import('./NutritionTodayDetails'),
+  ]);
+});
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   db = await openBaseDb(DEVICE, '2026-11-09T11:00:00.000Z');
@@ -63,11 +74,14 @@ describe('FIX-0243 : séance reçue pendant l’affichage', () => {
         <NutritionRemainingCard />
       </AppContainerProvider>,
     );
-    expect(await screen.findByText('Jour de repos')).toBeInTheDocument();
+    // TODAY-0321 : le type de jour est derrière ⓘ Nutrition (D-1013) ; le volet reste ouvert quand la carte relit (sans remontage).
+    await screen.findByText(heroLine(`${fr(2400)} kcal restantes`));
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(await screen.findByText(/Jour de repos/)).toBeInTheDocument();
     expect(screen.getByText(heroLine(`${fr(2400)} kcal restantes`))).toBeInTheDocument();
     await receiveClosedWorkout();
     await notify(['workout', 'workout_set']);
-    expect(await screen.findByText('Jour d’entraînement')).toBeInTheDocument();
+    expect(await screen.findByText(/Jour d’entraînement/)).toBeInTheDocument();
     expect(screen.getByText(heroLine(`${fr(2600)} kcal restantes`))).toBeInTheDocument();
   });
 
@@ -78,10 +92,13 @@ describe('FIX-0243 : séance reçue pendant l’affichage', () => {
         <NutritionRemainingCard />
       </AppContainerProvider>,
     );
-    expect(await screen.findByText('Jour de repos')).toBeInTheDocument();
+    // TODAY-0321 : le type de jour est derrière ⓘ Nutrition (D-1013) ; le volet reste ouvert quand la carte relit (sans remontage).
+    await screen.findByText(heroLine(`${fr(2400)} kcal restantes`));
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(await screen.findByText(/Jour de repos/)).toBeInTheDocument();
     await receiveClosedWorkout();
     await notify(['workout_set']);
-    expect(await screen.findByText('Jour d’entraînement')).toBeInTheDocument();
+    expect(await screen.findByText(/Jour d’entraînement/)).toBeInTheDocument();
   });
 
   it('le hook du journal et du tableau de bord relit les jours de séance : la cible du jour passe à l’entraînement', async () => {

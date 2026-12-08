@@ -3,6 +3,7 @@ import { FACTOR_CODES, type FactorCode } from '../../domain/recovery';
 import type { FactorEntry } from '../../db/repositories';
 import { formatDetailDate } from '../../i18n/format';
 import { tRecoveryFactors, type RecoveryFactorsTextKey } from '../../i18n/recoveryFactorsText';
+import { InfoTip } from '../../ui/InfoTip';
 import { toggleFactor, toggleNone } from './factorJournal';
 
 const FACTOR_TEXT = {
@@ -15,6 +16,11 @@ const FACTOR_TEXT = {
   travel: 'factor_travel',
   late_training: 'factor_late_training',
 } as const satisfies Record<FactorCode, RecoveryFactorsTextKey>;
+
+/** État en toutes lettres d'une saisie (jamais la couleur seule) ; aussi la ligne repliée du check-in du matin. */
+export function factorStatus(entry: FactorEntry | null): string {
+  return entry === null ? tRecoveryFactors('statusUnset') : entry.none ? tRecoveryFactors('statusNone') : tRecoveryFactors('statusSome', { list: entry.factors.map((c) => tRecoveryFactors(FACTOR_TEXT[c])).join(', ') });
+}
 
 /**
  * Journal de facteurs de la veille (I6-01 point B, § 16.7) : huit cases et « Rien de particulier » (distinct de « non renseigné »). Cases en
@@ -34,7 +40,7 @@ export function FactorJournalCard({ day, entry: saved, version, failed, onChange
     setEntry(next);
     onChange(next);
   };
-  const status = entry === null ? tRecoveryFactors('statusUnset') : entry.none ? tRecoveryFactors('statusNone') : tRecoveryFactors('statusSome', { list: entry.factors.map((c) => tRecoveryFactors(FACTOR_TEXT[c])).join(', ') });
+  const status = factorStatus(entry);
   return (
     <fieldset className="ct-today__card ct-recovery ct-factors">
       <legend className="ct-today__eyebrow">{tRecoveryFactors('journalLegend', { date: formatDetailDate(day) })}</legend>
@@ -50,8 +56,11 @@ export function FactorJournalCard({ day, entry: saved, version, failed, onChange
           <span>{tRecoveryFactors('none')}</span>
         </label>
       </div>
-      <p className="ct-today__text">{status}</p>
-      <p className="ct-today__muted">{tRecoveryFactors('journalHint')}</p>
+      <div className="ct-today__title-row">
+        <p className="ct-today__text">{status}</p>
+        {/* TODAY-0321 (D-1013) : l'explication derrière ⓘ. */}
+        <InfoTip subject={tRecoveryFactors('factorsInfoSubject')} text={tRecoveryFactors('journalHint')} />
+      </div>
       {failed ? (
         <p role="alert" className="ct-recovery__notice">
           {tRecoveryFactors('saveFailed')}

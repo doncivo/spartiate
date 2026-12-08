@@ -12,6 +12,8 @@ export interface DisclosureRowProps {
   readonly defaultOpen?: boolean;
   /** Navigation : la ligne appelle `onOpen` (pas d'aria-expanded). */
   readonly onOpen?: () => void;
+  /** TODAY-0321 : prévient l'appelant de l'ouverture ou de la fermeture (ex. résumé replié affiché seulement quand la ligne est fermée). */
+  readonly onToggle?: (open: boolean) => void;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface DisclosureRowProps {
  * @example
  * <DisclosureRow title={t('x.reminders')} summary="3 actifs">{details}</DisclosureRow>
  */
-export function DisclosureRow({ title, summary, children, defaultOpen = false, onOpen }: DisclosureRowProps) {
+export function DisclosureRow({ title, summary, children, defaultOpen = false, onOpen, onToggle }: DisclosureRowProps) {
   const [open, setOpen] = useState(defaultOpen);
   const regionId = useId();
   const navigates = onOpen !== undefined;
@@ -32,7 +34,14 @@ export function DisclosureRow({ title, summary, children, defaultOpen = false, o
         className="ct-disclosure__row"
         aria-expanded={navigates ? undefined : open}
         aria-controls={!navigates && open ? regionId : undefined}
-        onClick={navigates ? onOpen : () => setOpen((value) => !value)}
+        onClick={
+          navigates
+            ? onOpen
+            : () => {
+                onToggle?.(!open);
+                setOpen((value) => !value);
+              }
+        }
       >
         <span className="ct-disclosure__title">{title}</span>
         {summary ? <span className="ct-disclosure__summary">{summary}</span> : null}

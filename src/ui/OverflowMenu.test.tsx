@@ -94,4 +94,22 @@ describe('OverflowMenu : Tab', () => {
     // Mutant close(false) : le focus tombe sur body, Tab va au premier focusable (le bouton ⋯) et ce test échoue.
     expect(screen.getByRole('button', { name: 'Suivant' })).toHaveFocus();
   });
+
+  it('TODAY-0321 : élément désactivé (aria-disabled) : aucune action, garde le focus, Échap ferme et rend le focus au bouton ⋯', async () => {
+    const user = createUser();
+    const onSelect = vi.fn();
+    render(<OverflowMenu subject="Squat" items={[{ id: 'edit', label: 'Modifier', onSelect, disabled: true }]} />);
+    const button = screen.getByRole('button', { name: 'Plus d’actions : Squat' });
+    await user.click(button);
+    const item = screen.getByRole('menuitem', { name: 'Modifier' });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).not.toBeDisabled();
+    expect(item).toHaveFocus();
+    await user.click(item);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
 });

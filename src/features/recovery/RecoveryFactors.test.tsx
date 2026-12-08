@@ -8,6 +8,9 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { FactorsProgress } from './RecoveryProgress';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
+import { FactorJournalSection } from './FactorJournalSection';
 import { RecoveryToday } from './RecoveryToday';
 
 /**
@@ -55,6 +58,13 @@ const mount = (os: 'ios' | 'other' = 'ios') =>
       <RecoveryToday />
     </AppContainerProvider>,
   );
+/** TODAY-0321 (D-1030) : le journal de facteurs de la veille s'ouvre dans le check-in du matin (FactorJournalSection). */
+const mountJournal = (os: 'ios' | 'other' = 'ios') =>
+  render(
+    <AppContainerProvider container={container(os)}>
+      <FactorJournalSection />
+    </AppContainerProvider>,
+  );
 const mountProgress = () =>
   render(
     <AppContainerProvider container={container('other')}>
@@ -89,7 +99,9 @@ describe('carte « valeurs inhabituelles, repos conseillé » (A)', () => {
       // FIX-0172 (D-134) : le texte dit le seuil strict.
       expect(card.textContent ?? '').toMatch(/plus de 2 σ sous ta base/);
       expect(card.textContent ?? '').not.toMatch(/au moins 2 σ/);
-      expect(card.textContent ?? '').toMatch(/pas un avis médical/i);
+      // TODAY-0321 : l'introduction et l'avertissement sont derrière ⓘ.
+      await openPath(createUser(), screen, [`ⓘ ${CARD}`]);
+      expect(document.body.textContent ?? '').toMatch(/pas un avis médical/i);
       expect(card.textContent ?? '').not.toMatch(/maladie|malade|infection|diagnostic :/i);
       view.unmount();
     }
@@ -155,7 +167,7 @@ describe('carte « valeurs inhabituelles, repos conseillé » (A)', () => {
 
 describe('journal de facteurs de la veille (B)', () => {
   it('jamais renseigné : huit cases décochées plus « Rien de particulier », libellés textuels, aucune écriture', async () => {
-    mount('other');
+    mountJournal('other');
     const group = await screen.findByRole('group', { name: /Hier/ });
     expect(within(group).getAllByRole('checkbox')).toHaveLength(9);
     for (const name of ['Alcool', 'Caféine après 16 h', 'Repas tardif', 'Stress', 'Courbatures', 'Maladie', 'Voyage', 'Entraînement tardif', 'Rien de particulier']) {
@@ -166,7 +178,7 @@ describe('journal de facteurs de la veille (B)', () => {
   });
 
   it('cocher des cases enregistre la journée de la veille (2026-11-09), modifiable ensuite ; tout décocher efface (non renseigné)', async () => {
-    mount();
+    mountJournal();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Alcool' }));
     await waitFor(async () => expect((await (await factors()).get('2026-11-09' as LocalDate))?.factors).toEqual(['alcohol']));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Stress' }));
@@ -179,7 +191,7 @@ describe('journal de facteurs de la veille (B)', () => {
   });
 
   it('« Rien de particulier » en un tap : jour renseigné sans facteur, distinct de « non renseigné » ; cocher un facteur le retire', async () => {
-    mount();
+    mountJournal();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Rien de particulier' }));
     await waitFor(async () => expect(await (await factors()).get('2026-11-09' as LocalDate)).toMatchObject({ none: true, factors: [] }));
     expect(screen.getByRole('checkbox', { name: 'Rien de particulier' })).toBeChecked();
@@ -191,13 +203,13 @@ describe('journal de facteurs de la veille (B)', () => {
 
   it('une saisie existante (autre appareil) est affichée cochée ; chaque case mesure au moins 44 pt', async () => {
     await (await factors()).save('2026-11-09' as LocalDate, { factors: ['late_meal'], none: false });
-    mount();
+    mountJournal();
     expect(await screen.findByRole('checkbox', { name: 'Repas tardif' })).toBeChecked();
     for (const box of screen.getAllByRole('checkbox')) expect(box.closest('label')?.className ?? '').toContain('ct-factors__option');
   });
 
   it('C-068, § 18.6 c : après la relecture de l’enregistré, la case cochée garde le focus (la carte n’est pas remontée)', async () => {
-    mount();
+    mountJournal();
     const box = await screen.findByRole('checkbox', { name: 'Alcool' });
     box.focus();
     fireEvent.click(box);
@@ -214,7 +226,7 @@ describe('journal de facteurs de la veille (B)', () => {
   });
 
   it('un échec d’écriture est annoncé, la case revient à son état enregistré', async () => {
-    mount();
+    mountJournal();
     const box = await screen.findByRole('checkbox', { name: 'Alcool' });
     vi.spyOn(db.data.repos, 'recoveryFactors').mockRejectedValueOnce(new Error('boom'));
     fireEvent.click(box);
@@ -223,7 +235,7 @@ describe('journal de facteurs de la veille (B)', () => {
   });
 
   it('I6-01 relecture : un échec suivi d’une saisie enchaînée, puis une saisie réussie : l’alerte disparaît (compteur jamais négatif)', async () => {
-    mount();
+    mountJournal();
     const alcohol = await screen.findByRole('checkbox', { name: 'Alcool' });
     const stress = screen.getByRole('checkbox', { name: 'Stress' });
     vi.spyOn(db.data.repos, 'recoveryFactors').mockRejectedValueOnce(new Error('boom'));

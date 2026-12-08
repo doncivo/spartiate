@@ -17,6 +17,8 @@ test('aucune donnée de récupération : texte d’absence, aucun cadran, aucun 
   const card = page.getByRole('region', { name: 'Récupération' });
   await expect(card).toBeVisible();
   await expect(card.getByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeVisible();
-  await expect(card.getByText('L’iPhone calcule la récupération depuis ses imports Raccourcis et la publie ici par la synchro.')).toBeVisible();
+  // TODAY-0321 (D-1013) : l'explication est derrière ⓘ « Récupération » (bulle sur PC, feuille sur iPhone) ; elle reste dite en entier.
+  await card.getByRole('button', { name: 'Explication : Récupération' }).click();
+  await expect(page.getByText('L’iPhone calcule la récupération depuis ses imports Raccourcis et la publie ici par la synchro.')).toBeVisible();
   await expect(card.getByRole('img')).toHaveCount(0);
 });

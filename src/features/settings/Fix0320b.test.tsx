@@ -51,7 +51,8 @@ describe('FIX-0320b (1) : poids, « tendance » ou « dernière pesée le … »
     );
     const card = (await screen.findByText('81,4')).closest('section') as HTMLElement;
     expect(within(card).getByText(/dernière pesée le .*4 nov/i)).toBeInTheDocument();
-    expect(within(card).getByText('tendance')).toBeInTheDocument();
+    // TODAY-0321 : « tendance » est dite sur la ligne du poids avec sa valeur (« tendance : en apprentissage »), D-1013.
+    expect(within(card).getByText(/dernière pesée le .*4 nov.* · tendance : /i)).toBeInTheDocument();
   });
 
   it('Plus › Profil et poids : la valeur en grand est dite « dernière pesée le … »', async () => {
