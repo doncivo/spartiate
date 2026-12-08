@@ -2,7 +2,11 @@ import { render } from '@testing-library/react';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import type { TestDb } from '../../db/repositories/sql/testSetup';
-import { AppContainerProvider } from '../app/AppContainerContext';
+import { todayLocal } from '../../domain/clock';
+import { tToday } from '../../i18n/todayText';
+import { AppContainerProvider, useAppContainer } from '../app/AppContainerContext';
+import { MorningRatings } from './MorningRatings';
+import { StepsGoalBlock } from './TrackingTodayCard';
 import { createAppContainer } from '../app/container';
 import type { ReactElement } from 'react';
 
@@ -27,4 +31,18 @@ export async function seedSteps(db: TestDb, days: readonly (readonly [string, nu
     );
   }
   if (recordState) await samples.recordImport({ type: 'pas', importedAt: '2026-11-21T08:00:00.000Z', newestSampleAt: null, added: days.length, duplicates: 0, rejected: 0 });
+}
+
+/**
+ * Les deux blocs de suivis tels que le check-in du matin d'Aujourd'hui les rend (TodayCheckinBody) : objectif de pas puis notes du matin,
+ * dans une région nommée comme la ligne « Check-in du matin ». Remplace l'ancienne carte « Suivis du jour », qui n'est plus rendue.
+ */
+export function CheckinSuivis() {
+  const container = useAppContainer();
+  return (
+    <section aria-label={tToday('checkinTitle')}>
+      <StepsGoalBlock />
+      <MorningRatings today={todayLocal(container.clock)} />
+    </section>
+  );
 }

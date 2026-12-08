@@ -1,46 +1,44 @@
-import { isSingular, tPlural } from '../../i18n/plural';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { isSingular } from '../../i18n/plural';
+import { useEffect, useState, type ReactElement } from 'react';
 import { todayLocal } from '../../domain/clock';
 import { RECOVERY_CONFIG, recoveryZoneTier, unusualValues, type RecoveryExplanationKey, type RecoveryZoneTier, type UnusualValues } from '../../domain/recovery';
 import type { LocalDate } from '../../domain/types';
-import type { FactorEntry, RecoveryDayRecord, RecoveryFactorRecord } from '../../db/repositories';
+import type { RecoveryDayRecord } from '../../db/repositories';
 import { formatDetailDate } from '../../i18n/format';
-import { tRecovery, type RecoveryTextKey, type RecoveryPlainKey } from '../../i18n/recoveryText';
+import { tRecovery, type RecoveryPlainKey } from '../../i18n/recoveryText';
 import { Button } from '../../ui';
+import { DisclosureRow } from '../../ui/DisclosureRow';
+import { allEmpty, EmptyLine } from '../../ui/EmptyLine';
+import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
 import type { AppContainer } from '../app/container';
 import { useNavigationStore } from '../app/navigation';
 import { useSyncedData } from '../sync/remoteChanges';
-import { FactorJournalCard } from './FactorJournalCard';
 import { UnusualValuesCard } from './UnusualValuesCard';
-import { contributorTone, exertionDial, formatDuration, formatScore, recoveryDial, ringFraction, sleepDial, stalenessOf, stepsSummary, type StepsSummary } from './display';
+import { contributorTone, exertionDial, formatDuration, formatScore, recoveryDial, ringFraction, sleepDial, stalenessOf } from './display';
 import './RecoveryToday.css';
-import { NONE, formatLocaleNumber } from '../../i18n/units';
+import { NONE } from '../../i18n/units';
 
 /**
- * Cadrans de récupération d'Aujourd'hui (I5-02 point 2.1, § 16.4 et § 16.5) : Recovery, Exertion, Sommeil (valeur ou raison, qualité,
- * contributeurs, « estimation, pas un avis médical ») et tuile Pas. Lecture seule des résumés `recovery_day` (iPhone : calculés ici ;
- * PC : reçus par la synchro, jamais recalculés). Les pas ne sont PAS publiés (`recovery_day` n'a pas de colonne de pas) : ils viennent de
- * `recovery_sample`, local à l'iPhone ; le PC le dit. Bloc chargé à la demande avec son catalogue de textes.
+ * Récupération d'Aujourd'hui (TODAY-0321, D-1012, D-1013, D-1030), lecture seule des résumés `recovery_day` (iPhone : calculés ici ; PC :
+ * reçus par la synchro, jamais recalculés). Le score sur 100 et sa phrase courte ; trois cases HRV, FC au repos et Sommeil (masquées quand tout
+ * est vide) ; les explications derrière ⓘ « Récupération » et ⓘ « Sommeil » ; Exertion et zone cible derrière › ; l'alerte « valeurs
+ * inhabituelles » en tête, ses textes explicatifs derrière ⓘ. Les pas et le journal de facteurs ont rejoint le check-in du matin (RecoverySteps,
+ * FactorJournalSection). Bloc chargé à la demande avec son catalogue de textes.
  */
 type Ready = {
   readonly status: 'ready';
   readonly record: RecoveryDayRecord | null;
   readonly phone: boolean;
   readonly importedAt: string | null;
-  /** Pas des 7 derniers jours (iPhone seulement) ; `null` sur le PC. */
-  readonly steps: StepsSummary | null;
   readonly hasImport: boolean;
-  /** I6-01 : deux nuits inhabituelles de suite (carte « repos conseillé »), sinon `null`. */
+  /** I6-01 : deux nuits inhabituelles de suite (alerte « repos conseillé »), sinon `null`. */
   readonly unusual: UnusualValues | null;
-  /** I6-01 : journée de la veille du journal de facteurs et sa saisie (`null` : non renseigné). */
-  readonly factorDay: LocalDate;
-  readonly factor: RecoveryFactorRecord | null;
 };
 type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | Ready;
 
 const DAY_MS = 86_400_000;
-/** Jours relus pour la carte « valeurs inhabituelles » : le jour le plus récent, sa veille et une marge. */
+/** Jours relus pour l'alerte « valeurs inhabituelles » : le jour le plus récent, sa veille et une marge. */
 const UNUSUAL_LOOKBACK_DAYS = 3;
 const shift = (day: string, delta: number): LocalDate => new Date(Date.parse(`${day}T00:00:00.000Z`) + delta * DAY_MS).toISOString().slice(0, 10) as LocalDate;
 
@@ -50,17 +48,11 @@ async function read(container: AppContainer, today: LocalDate): Promise<Ready> {
   // Dernier résumé sans borne basse : un résumé ancien reste affiché, avec son avis périmé.
   const recovery = await repos.recovery();
   const record = await recovery.latestDay();
-  // I6-01 : valeurs inhabituelles (deux derniers jours consécutifs, fonction pure du domaine) et journal de la veille.
   const unusual = unusualValues((await recovery.listDays(shift(today, -UNUSUAL_LOOKBACK_DAYS), today)).map((r) => r.summary), { today });
-  const factorDay = shift(today, -1);
-  const factor = await (await repos.recoveryFactors()).get(factorDay);
-  const extra = { unusual, factorDay, factor };
-  if (!phone) return { status: 'ready', record, phone, importedAt: null, steps: null, hasImport: false, ...extra };
-  const samples = await repos.recoverySamples();
-  const states = await samples.listImportStates();
+  if (!phone) return { status: 'ready', record, phone, importedAt: null, hasImport: false, unusual };
+  const states = await (await repos.recoverySamples()).listImportStates();
   const importedAt = states.reduce<string | null>((best, s) => (best === null || s.importedAt > best ? s.importedAt : best), null);
-  const window = await samples.listWindow('pas', `${shift(today, -6)}T00:00:00.000Z`, `${today}T23:59:59.999Z`);
-  return { status: 'ready', record, phone, importedAt, steps: stepsSummary(window, today), hasImport: states.length > 0, ...extra };
+  return { status: 'ready', record, phone, importedAt, hasImport: states.length > 0, unusual };
 }
 
 function Dial({ fraction, children, label }: { readonly fraction: number | null; readonly children: ReactElement | string; readonly label: string }) {
@@ -80,7 +72,22 @@ function Dial({ fraction, children, label }: { readonly fraction: number | null;
 }
 
 const TONE_MARK = { up: '▲', flat: '▬', down: '▼' } as const;
-const TONE_TEXT = { up: 'toneUp', flat: 'toneFlat', down: 'toneDown' } as const satisfies Record<string, RecoveryTextKey>;
+const TONE_TEXT = { up: 'toneUp', flat: 'toneFlat', down: 'toneDown' } as const;
+/** C-070 : la portée affichée suit la configuration (D-220 : le cardio saisi compte), jamais un texte figé. */
+const EXERTION_SCOPE_KEY: RecoveryPlainKey = RECOVERY_CONFIG.exertion.cardioCounted ? 'exertionScope' : 'exertionScopeStrengthOnly';
+const ZONE_TEXT: Readonly<Record<RecoveryZoneTier, RecoveryPlainKey>> = { high: 'zoneHigh', mid: 'zoneMid', low: 'zoneLow' };
+const PHRASE: Readonly<Record<RecoveryZoneTier, RecoveryPlainKey>> = { high: 'phrase_high', mid: 'phrase_mid', low: 'phrase_low' };
+
+function Header({ info }: { readonly info: string | null }) {
+  return (
+    <div className="ct-today__title-row">
+      <h2 id="ct-recovery-title" className="ct-today__eyebrow ct-section-title">
+        {tRecovery('title')}
+      </h2>
+      {info === null ? null : <InfoTip subject={tRecovery('title')} text={info} />}
+    </div>
+  );
+}
 
 function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: string; readonly nowMs: number }) {
   const { record, phone } = load;
@@ -92,11 +99,8 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     const never = phone ? !load.hasImport : true;
     return (
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
-        <h2 id="ct-recovery-title" className="ct-today__eyebrow ct-section-title">
-          {tRecovery('title')}
-        </h2>
-        <p className="ct-today__text">{tRecovery(phone ? (never ? 'neverImportedPhone' : 'noSummaryPhone') : 'neverReceivedPc')}</p>
-        <p className="ct-today__muted">{tRecovery(phone ? (never ? 'neverImportedPhoneHint' : 'noSummaryPhoneHint') : 'neverReceivedPcHint')}</p>
+        <Header info={tRecovery(phone ? (never ? 'neverImportedPhoneHint' : 'noSummaryPhoneHint') : 'neverReceivedPcHint')} />
+        <EmptyLine>{tRecovery(phone ? (never ? 'neverImportedPhone' : 'noSummaryPhone') : 'neverReceivedPc')}</EmptyLine>
         {phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
             {tRecovery('neverImportedAction')}
@@ -113,6 +117,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
   const staleKey = isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
+  const need = tRecovery('sleepNeed', { d: formatDuration(sleep.needMinutes) });
 
   const recoveryLabel =
     recovery.kind === 'value'
@@ -120,136 +125,109 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
       : recovery.kind === 'learning'
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
         : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${tRecovery(`abstain_${recovery.reason}`)} ${quality}.`;
-  const exertionLabel =
-    exertion.kind === 'value'
-      ? `${tRecovery('exertionLabel')} : ${formatScore(exertion.value)} ${tRecovery('outOf10')}. ${tRecovery(EXERTION_SCOPE_KEY)}.`
-      : `${tRecovery('exertionLabel')} : ${tRecovery('exertionNone').toLowerCase()}.`;
-  const need = tRecovery('sleepNeed', { d: formatDuration(sleep.needMinutes) });
-  const sleepLabel =
-    sleep.kind === 'value'
-      ? `${tRecovery('sleepLabel')} : ${formatDuration(sleep.minutes)}${sleep.scorePct === null ? '' : `, ${tRecovery('sleepShare', { n: sleep.scorePct })}`}. ${need}.`
-      : `${tRecovery('sleepLabel')} : ${tRecovery('sleepUnmeasured').toLowerCase()}. ${need}.`;
+
+  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement.
+  const info = [
+    s.day !== today ? tRecovery('summaryOfDay', { date: formatDetailDate(s.day) }) : null,
+    recovery.kind === 'learning' ? tRecovery('learningHint') : null,
+    recovery.kind === 'value' && s.learningNights < 14 ? tRecovery('learningCaption', { x: s.learningNights }) : null,
+    quality,
+    zoneTier === null ? null : tRecovery(ZONE_TEXT[zoneTier]),
+    ...s.explanationKeys.map((k: RecoveryExplanationKey) => tRecovery(`explain_${k}`)),
+    tRecovery('disclaimer'),
+  ]
+    .filter((x): x is string => x !== null)
+    .join(' ');
+
+  const tone = (key: 'hrv' | 'resting_hr' | 'sleep'): ReactElement | null => {
+    const c = s.contributors.find((x) => x.key === key);
+    if (c === undefined) return null;
+    const t = contributorTone(c);
+    return (
+      <p className="ct-today__muted">
+        <span aria-hidden="true" className="ct-recovery__mark">
+          {TONE_MARK[t]}{' '}
+        </span>
+        {tRecovery(`${key}_${t}` as RecoveryPlainKey)}
+        <span className="ct-recovery__sr"> ({tRecovery(TONE_TEXT[t])})</span>
+      </p>
+    );
+  };
+  const sleepValue = sleep.kind === 'value' ? formatDuration(sleep.minutes) : null;
+  // Trois cases HRV, FC au repos et Sommeil : masquées quand rien n'est mesuré (D-1013), l'état vide tient en une ligne.
+  const cellsEmpty = allEmpty([s.hrvMs, s.restingHr, sleep.kind === 'value' ? sleep.minutes : null]);
 
   return (
     <>
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
-        <h2 id="ct-recovery-title" className="ct-today__eyebrow ct-section-title">
-          {tRecovery('title')}
-        </h2>
+        <Header info={info} />
         {stale.stale ? <p className="ct-recovery__notice">{tRecovery(staleKey, { n: stale.days })}</p> : null}
-        {/* ERGO-01 : un tap gagné, l'import Santé directement depuis l'avis « périmé » (iPhone seulement : le PC reçoit, il n'importe pas). */}
         {stale.stale && phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
             {tRecovery('neverImportedAction')}
           </Button>
         ) : null}
-        {s.day !== today ? <p className="ct-today__muted">{tRecovery('summaryOfDay', { date: formatDetailDate(s.day) })}</p> : null}
-        <div className="ct-recovery__dials">
-          {/* ERGO-01 (Recuperation-apres.dc.html) : la Recovery est le chiffre héros du bloc, Effort et Sommeil restent à côté. */}
-          <section className="ct-recovery__cell ct-recovery__cell--hero" aria-label={tRecovery('recoveryLabel')}>
-            <Dial fraction={recovery.kind === 'value' ? ringFraction(recovery.value, 100) : recovery.kind === 'learning' ? ringFraction(recovery.nights, recovery.of) : null} label={recoveryLabel}>
-              {recovery.kind === 'value' ? String(recovery.value) : recovery.kind === 'learning' ? tRecovery('learningProgress', { x: recovery.nights }) : NONE}
-            </Dial>
-            <p className="ct-recovery__name">{tRecovery('recoveryLabel')}</p>
-            {recovery.kind === 'learning' ? <p className="ct-today__text">{tRecovery('learning')}</p> : null}
-            {recovery.kind === 'learning' ? <p className="ct-today__muted">{tRecovery('learningHint')}</p> : null}
-            {recovery.kind === 'abstained' ? <p className="ct-today__muted">{tRecovery(`abstain_${recovery.reason}`)}</p> : null}
-            {recovery.kind === 'value' && s.learningNights < 14 ? <p className="ct-today__muted">{tRecovery('learningCaption', { x: s.learningNights })}</p> : null}
-            <p className="ct-today__muted">{quality}</p>
-          </section>
-          <section className="ct-recovery__cell" aria-label={tRecovery('exertionLabel')}>
-            <Dial fraction={exertion.kind === 'value' ? ringFraction(exertion.value, 10) : null} label={exertionLabel}>
-              {exertion.kind === 'value' ? formatScore(exertion.value) : NONE}
-            </Dial>
-            <p className="ct-recovery__name">{tRecovery('exertionLabel')}</p>
+        <section className="ct-recovery__score" aria-label={tRecovery('recoveryLabel')}>
+          <Dial fraction={recovery.kind === 'value' ? ringFraction(recovery.value, 100) : recovery.kind === 'learning' ? ringFraction(recovery.nights, recovery.of) : null} label={recoveryLabel}>
+            {recovery.kind === 'value' ? String(recovery.value) : recovery.kind === 'learning' ? tRecovery('learningProgress', { x: recovery.nights }) : NONE}
+          </Dial>
+          <div className="ct-recovery__score-text">
+            <p className="ct-recovery__name">
+              {tRecovery('recoveryLabel')}
+              {recovery.kind === 'value' ? <span className="ct-today__muted"> {tRecovery('outOf100')}</span> : null}
+            </p>
+            <p className="ct-today__text">
+              {recovery.kind === 'value' ? (zoneTier === null ? '' : tRecovery(PHRASE[zoneTier])) : recovery.kind === 'learning' ? tRecovery('learning') : tRecovery(`abstain_${recovery.reason}`)}
+            </p>
+          </div>
+        </section>
+        {cellsEmpty ? (
+          <EmptyLine>{tRecovery('sleepUnmeasured')}</EmptyLine>
+        ) : (
+          <ul className="ct-recovery__cases" aria-label={tRecovery('contributors')}>
+            <li className="ct-recovery__case">
+              <p className="ct-recovery__name">{tRecovery('hrvLabel')}</p>
+              <p className="ct-recovery__figure">{s.hrvMs === null ? NONE : `${String(Math.round(s.hrvMs))} ${tRecovery('hrvUnit')}`}</p>
+              {tone('hrv')}
+            </li>
+            <li className="ct-recovery__case">
+              <p className="ct-recovery__name">{tRecovery('restingHrLabel')}</p>
+              <p className="ct-recovery__figure">{s.restingHr === null ? NONE : `${String(Math.round(s.restingHr))} ${tRecovery('restingHrUnit')}`}</p>
+              {tone('resting_hr')}
+            </li>
+            <li className="ct-recovery__case">
+              <p className="ct-recovery__name">
+                {tRecovery('sleepLabel')}
+                <InfoTip subject={tRecovery('sleepLabel')} text={need} />
+              </p>
+              <p className="ct-recovery__figure">{sleepValue ?? NONE}</p>
+              {sleep.kind === 'value' && sleep.scorePct !== null ? <p className="ct-today__muted">{tRecovery('sleepShare', { n: sleep.scorePct })}</p> : null}
+              {sleep.kind === 'unmeasured' ? <p className="ct-today__muted">{tRecovery('sleepUnmeasured')}</p> : null}
+              {tone('sleep')}
+            </li>
+          </ul>
+        )}
+        <DisclosureRow title={tRecovery('detailsTitle')}>
+          <div className="ct-recovery__details">
+            <p className="ct-today__text">
+              {tRecovery('exertionLabel')}
+              {exertion.kind === 'value' ? ` : ${formatScore(exertion.value)} ${tRecovery('outOf10')}` : ''}
+            </p>
             <p className="ct-today__muted">{exertion.kind === 'value' ? tRecovery(EXERTION_SCOPE_KEY) : tRecovery('exertionNone')}</p>
             {/* PROGRES-c (§ 16.3) : zone cible stockée avec le résumé, et son sens en texte (jamais la couleur seule). */}
-            {s.targetZone !== null && zoneTier !== null ? (
-              <>
-                <p className="ct-today__text">{tRecovery('targetZone', { from: s.targetZone.from, to: s.targetZone.to })}</p>
-                <p className="ct-today__muted">{tRecovery(ZONE_TEXT[zoneTier])}</p>
-              </>
-            ) : null}
-          </section>
-          <section className="ct-recovery__cell" aria-label={tRecovery('sleepLabel')}>
-            <Dial fraction={sleep.kind === 'value' && sleep.scorePct !== null ? ringFraction(sleep.scorePct, 100) : null} label={sleepLabel}>
-              {sleep.kind === 'value' ? formatDuration(sleep.minutes) : NONE}
-            </Dial>
-            <p className="ct-recovery__name">{tRecovery('sleepLabel')}</p>
-            {sleep.kind === 'value' && sleep.scorePct !== null ? <p className="ct-today__muted">{tRecovery('sleepShare', { n: sleep.scorePct })}</p> : null}
-            {sleep.kind === 'unmeasured' ? <p className="ct-today__muted">{tRecovery('sleepUnmeasured')}</p> : null}
-            <p className="ct-today__muted">{need}</p>
-          </section>
-        </div>
-        {s.contributors.length > 0 ? (
-          <>
-            <h3 className="ct-today__eyebrow ct-section-title">{tRecovery('contributors')}</h3>
-            <ul className="ct-recovery__list">
-              {s.contributors.map((c) => {
-                const tone = contributorTone(c);
-                return (
-                  <li key={c.key} className="ct-today__text">
-                    <span aria-hidden="true" className="ct-recovery__mark">
-                      {TONE_MARK[tone]}
-                    </span>
-                    {tRecovery(`${c.key}_${tone}` as RecoveryPlainKey)}
-                    <span className="ct-recovery__sr"> ({tRecovery(TONE_TEXT[tone])})</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        ) : null}
-        {s.explanationKeys.length > 0 ? (
-          <ul className="ct-recovery__list">
-            {s.explanationKeys.map((k: RecoveryExplanationKey) => (
-              <li key={k} className="ct-today__muted">
-                {tRecovery(`explain_${k}`)}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="ct-today__muted ct-recovery__disclaimer">{tRecovery('disclaimer')}</p>
-        {/* ERGO-01 : une carte de moins, les Pas sont une ligne du même bloc. */}
-        <section className="ct-recovery__steps" aria-label={tRecovery('stepsTitle')}>
-          <h3 className="ct-today__eyebrow ct-section-title">{tRecovery('stepsTitle')}</h3>
-          {!phone ? (
-            <p className="ct-today__muted">{tRecovery('stepsOnPhone')}</p>
-          ) : load.steps === null || load.steps.average === null ? (
-            <p className="ct-today__muted">{tRecovery('stepsNone')}</p>
-          ) : (
-            <dl className="ct-today__rows">
-              <div className="ct-today__row ct-today__row--kv">
-                <dt>{tRecovery('stepsToday')}</dt>
-                <dd>{load.steps.today === null ? tRecovery('stepsTodayUnknown') : `${formatLocaleNumber(load.steps.today)} ${tRecovery('stepsUnit')}`}</dd>
-              </div>
-              <div className="ct-today__row ct-today__row--kv">
-                <dt>{load.steps.knownDays < 7 ? tPlural(tRecovery, load.steps.knownDays, 'stepsAveragePartialOne', 'stepsAveragePartial') : tRecovery('stepsAverage')}</dt>
-                <dd>{`${formatLocaleNumber(load.steps.average)} ${tRecovery('stepsUnit')}`}</dd>
-              </div>
-            </dl>
-          )}
-        </section>
+            {s.targetZone !== null ? <p className="ct-today__text">{tRecovery('targetZone', { from: s.targetZone.from, to: s.targetZone.to })}</p> : null}
+          </div>
+        </DisclosureRow>
       </section>
     </>
   );
 }
 
-/** C-070 : la portée affichée suit la configuration (D-220 : le cardio saisi compte), jamais un texte figé. */
-const EXERTION_SCOPE_KEY: RecoveryPlainKey = RECOVERY_CONFIG.exertion.cardioCounted ? 'exertionScope' : 'exertionScopeStrengthOnly';
-const ZONE_TEXT: Readonly<Record<RecoveryZoneTier, RecoveryPlainKey>> = { high: 'zoneHigh', mid: 'zoneMid', low: 'zoneLow' };
-
 export function RecoveryToday() {
   const container = useAppContainer();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const synced = useSyncedData(['recovery_day', 'recovery_factor']);
-  const [factorFailed, setFactorFailed] = useState(false);
-  /** Remonte la carte du journal après un échec d'écriture : la case revient à l'état enregistré. */
-  const [resetEpoch, setResetEpoch] = useState(0);
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef(0);
-  const batchFailed = useRef(false);
+  const synced = useSyncedData(['recovery_day']);
   const today = todayLocal(container.clock);
 
   useEffect(() => {
@@ -291,34 +269,10 @@ export function RecoveryToday() {
       </section>
     );
   }
-  /** Saisies enchaînées dans l'ordre des tapes ; la relecture n'a lieu qu'une fois la file vidée (l'écran suit les tapes d'ici là). */
-  const saveFactor = (next: FactorEntry | null): void => {
-    const day = load.factorDay;
-    pending.current += 1;
-    queue.current = queue.current.then(async () => {
-      try {
-        const repo = await container.data.repos.recoveryFactors();
-        if (next === null) await repo.clear(day);
-        else await repo.save(day, next);
-      } catch {
-        // Le compteur n'est jamais remis à zéro : les saisies déjà en file se décomptent toutes (il ne devient jamais négatif).
-        batchFailed.current = true;
-      }
-      pending.current -= 1;
-      if (pending.current === 0) {
-        // File vidée : l'alerte reflète le lot qui vient de finir (un échec dans le lot), puis l'écran relit l'état enregistré.
-        setFactorFailed(batchFailed.current);
-        if (batchFailed.current) setResetEpoch((n) => n + 1);
-        batchFailed.current = false;
-        setAttempt((n) => n + 1);
-      }
-    });
-  };
   return (
     <>
       {load.unusual !== null ? <UnusualValuesCard values={load.unusual} /> : null}
       <Cards load={load} today={today} nowMs={container.clock.nowMs()} />
-      <FactorJournalCard key={resetEpoch} day={load.factorDay} entry={load.factor} version={load.factor?.hlc ?? ''} failed={factorFailed} onChange={saveFactor} />
     </>
   );
 }

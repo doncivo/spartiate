@@ -11,7 +11,12 @@ import { tRecovery } from '../../i18n/recoveryText';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { RecoveryProgress } from './RecoveryProgress';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { RecoveryToday } from './RecoveryToday';
+
+/** TODAY-0321 : la zone cible est derrière › « Exertion et zone cible », son sens derrière ⓘ « Récupération ». */
+const openZone = (): Promise<void> => openPath(createUser(), screen, [`› ${tRecovery('detailsTitle')}`, `ⓘ ${tRecovery('title')}`]);
 
 /** PROGRES-c (§ 17.1 tendances 30 j, § 16.3 zone cible) : Progrès › Récupération et cadran Exertion d'Aujourd'hui. Fixtures synthétiques. */
 
@@ -83,20 +88,22 @@ describe('Aujourd’hui › Exertion : zone cible (§ 16.3)', () => {
   it('Recovery 70 : zone 6 à 8 et son sens en texte', async () => {
     await save(summary(TODAY));
     mount(<RecoveryToday />);
+    await openZone();
     expect(await screen.findByText(tRecovery('targetZone', { from: 6, to: 8 }))).toBeInTheDocument();
-    expect(screen.getByText(tRecovery('zoneHigh'))).toBeInTheDocument();
+    expect(document.body.textContent ?? '').toContain(tRecovery('zoneHigh'));
   });
 
   it('Recovery 30 : zone 0 à 3, effort léger ; Recovery absente : aucune zone', async () => {
     await save(summary(TODAY, { recovery: 30, targetZone: { from: 0, to: 3 } }));
     mount(<RecoveryToday />);
+    await openZone();
     expect(await screen.findByText(tRecovery('targetZone', { from: 0, to: 3 }))).toBeInTheDocument();
-    expect(screen.getByText(tRecovery('zoneLow'))).toBeInTheDocument();
+    expect(document.body.textContent ?? '').toContain(tRecovery('zoneLow'));
     cleanup();
     await save(summary(TODAY, { recovery: null, abstainReason: 'baseline_incomplete', targetZone: null }));
     mount(<RecoveryToday />);
-    await screen.findByText(tRecovery('exertionLabel'));
-    expect(screen.queryByText(tRecovery('zoneHigh'))).toBeNull();
-    expect(screen.queryByText(tRecovery('zoneLow'))).toBeNull();
+    await openPath(createUser(), screen, [`› ${tRecovery('detailsTitle')}`, `ⓘ ${tRecovery('title')}`]);
+    expect(document.body.textContent ?? '').not.toContain(tRecovery('zoneHigh'));
+    expect(document.body.textContent ?? '').not.toContain(tRecovery('zoneLow'));
   });
 });

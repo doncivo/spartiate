@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
 import { TodaySessionCard } from './TodaySessionCard';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 
 /**
  * ERGO-01b P1 (D-238, maquette docs/maquettes/propositions/ergo-01-structure/P1-Aujourdhui-lancer-direct.svg) : avec un programme suivi
@@ -47,8 +49,10 @@ async function followProgram(): Promise<void> {
 const openWorkout = () => db.data.repos.workouts().then((r) => r.getOpen());
 
 // FIX-0223 : la carte attend son aperçu (module à la demande) ; premier import fait avant les attentes, pas pendant.
+// TODAY-0321 : de même le dépôt des séances, lu en premier par la carte (premier import ~0,5 s à froid, le « findBy » de 1 s ne le couvrait plus).
 beforeAll(async () => {
   await import('./todaySessionPreview');
+  await import('../../../db/repositories/sql/workoutRepository');
 });
 beforeEach(async () => {
   // ERGO-02 : la carte a une disposition PC (tableau) ; ces vérifications portent sur l'iPhone, viewport étroit déclaré (jsdom : 1 024 px = PC).
@@ -74,7 +78,19 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
     const launch = within(card).getByRole('button', { name: 'Lancer la séance' });
     expect(launch).toHaveClass('ct-button--primary');
     expect(card.querySelectorAll('.ct-button--primary')).toHaveLength(1);
-    expect(within(card).getByRole('button', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
+    // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte, plus un bouton en pied.
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
+  });
+
+  it('TODAY-0321 (relecture) : pendant le départ de la séance, « Autre séance… » est désactivé comme avant', async () => {
+    await followProgram();
+    vi.spyOn(db.data, 'transaction').mockImplementation(() => new Promise(() => undefined));
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lancer la séance' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lancer la séance' })).toBeDisabled());
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('un tap : la séance du jour est ouverte depuis la routine du programme et l’écran de séance s’affiche', async () => {
@@ -102,7 +118,8 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
   it('« Autre séance… » mène aux options actuelles (écran de départ), sans rien ouvrir', async () => {
     await followProgram();
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Autre séance…' }));
+    await screen.findByRole('region', { name: 'Séance du jour' });
+    await openPath(createUser(), screen, ['⋯ Séance du jour', '↳ Autre séance…']);
     expect(useNavigationStore.getState().route).toEqual({ tab: 'training', screen: 'session' });
     expect(await openWorkout()).toBeNull();
   });

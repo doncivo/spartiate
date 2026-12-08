@@ -71,14 +71,14 @@ describe('BL-163 : les scènes attendent l’état visé avant la capture', () =
     expect(ready).not.toContain('waitForTimeout');
   });
 
-  it('Dégradé apprentissage (BL-163) : un résumé synthétique de 3 nuits (base incomplète) est posé, la carte attend « J+3/14 » et ses cadrans, comme la maquette', () => {
+  it('Dégradé apprentissage (BL-163) : un résumé synthétique de 3 nuits (base incomplète) est posé, la carte attend « J+3/14 » dans son cadran, comme la maquette', () => {
     expect(line('Degrade-apprentissage')).toContain('prepare: showLearning');
     const learning = block('showLearning');
     expect(learning).toContain('INSERT INTO recovery_day');
     expect(learning).toContain("'baseline_incomplete'");
     expect(learning).toContain("'baseline_incomplete', 'good', 0, 0, 450, 480, NULL, NULL, NULL, NULL, 52, 55, 3, ");
     expect(learning).toContain("locator('section.ct-recovery')");
-    expect(learning).toContain('ct-recovery__dials');
+    expect(learning).toContain('ct-recovery__score');
     expect(learning).toContain('J+3/14');
     expect(learning).toContain('scrollIntoViewIfNeeded');
     expect(learning).not.toContain('waitForTimeout');

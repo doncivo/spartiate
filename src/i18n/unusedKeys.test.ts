@@ -39,7 +39,7 @@ const WHITELIST: readonly string[] = [
   'fr.programImport.ts:note_*', // ProgramImportView : tImport(`note_${note.code}`), une par ImportNote (seconds, rir-range)
   'fr.recovery.ts:muscleGroup_*', // muscleGroupLabel.ts : recoveryFr[`muscleGroup_${group}`], un libellé par groupe musculaire neutre (BL-142)
   'fr.recovery.ts:explain_*', // RecoveryToday : tRecovery(`explain_${k}`), un par code d'explication du score
-  'fr.tracking.ts:stepsReason_*', // TrackingTodayCard / TrackingProgress : tTracking(`stepsReason_${reason}`), une par StepsTodayReason
+  'fr.tracking.ts:stepsReason_*', // StepsGoal / TrackingProgress : tTracking(`stepsReason_${reason}`), une par StepsTodayReason
   'fr.tracking.ts:issue_*', // TrackingProgress : tTracking(`issue_${issue}`), une par GoalTextIssue
   'fr.visbody.ts:field_*', // VisbodySection : tVisbody(`field_${kind}`), un libellé par genre VISBODY
   'fr.visbody.ts:unit_*', // VisbodySection : tVisbody(`unit_${f.unit}`), une par VisbodyUnit

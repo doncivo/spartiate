@@ -218,3 +218,67 @@
   grid-column: 1 / -1;
   font-variant-numeric: tabular-nums;
 }
+
+/* TODAY-0321 : score et phrase sur une ligne, trois cases HRV / FC au repos / Sommeil, détail Exertion derrière ›. Jetons seulement. */
+.ct-recovery__score {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-4);
+}
+
+.ct-recovery__score .ct-recovery__dial {
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+.ct-recovery__score-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  min-width: 0;
+}
+
+.ct-recovery__score-text p {
+  margin: 0;
+}
+
+.ct-recovery__cases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ct-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-recovery__case {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  min-width: 0;
+  padding: var(--ct-space-2);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+}
+
+.ct-recovery__case p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ct-recovery__figure {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ct-font-weight-semibold);
+  color: var(--ct-color-text);
+}
+
+.ct-recovery__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+}
+
+.ct-recovery__details p {
+  margin: 0;
+}

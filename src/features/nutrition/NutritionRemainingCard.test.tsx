@@ -8,6 +8,8 @@ import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { quickAddDraft, saveManualTarget } from './useCases';
 import { NutritionRemainingCard } from './NutritionRemainingCard';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 
 /**
  * I4-03 critère 7 : « nutrition restante » sur Aujourd'hui. Seuls les restes de la cible et l'état utile ; bloc à la demande. Aucune cible :
@@ -53,7 +55,9 @@ describe('I4-03 : NutritionRemainingCard', () => {
     await (await db.data.repos.mealEntries()).create(quickAddDraft({ date: TODAY, time: '08:00' as LocalTime, name: 'Petit-déjeuner', kcal: 500, proteinG: 30, fatG: 10, carbG: 60 }));
     mount();
     expect(await screen.findByText(heroLine(`${fr(1900)} kcal restantes`))).toBeInTheDocument();
-    expect(screen.getByText('Journée partielle')).toBeInTheDocument();
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(screen.getByText(/Journée partielle/)).toBeInTheDocument();
+    await openPath(createUser(), screen, ['› + Repas']);
     act(() => fireEvent.click(screen.getByRole('button', { name: 'Ouvrir le journal' })));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'nutrition', screen: 'journal' });
   });
@@ -64,8 +68,27 @@ describe('I4-03 : NutritionRemainingCard', () => {
     for (const time of ['07:00', '11:00', '15:00']) await repo.create(quickAddDraft({ date: TODAY, time: time as LocalTime, name: 'Prise', kcal: 500, proteinG: 30, fatG: 10, carbG: 60 }));
     await (await db.data.repos.dayCompleteness()).declare(TODAY, 'incomplete');
     mount();
-    expect(await screen.findByText('Journée partielle')).toBeInTheDocument();
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(await screen.findByText(/Journée partielle/)).toBeInTheDocument();
     expect(screen.queryByText('Journée complète (déduite)')).toBeNull();
+  });
+
+  it('TODAY-0321 (relecture) : « Récents » et « Repas rapides » ne sont pas deux boutons vers le même écran : un seul, « Repas récents »', async () => {
+    await saveManualTarget(db.data, { weekStart: '2026-11-01' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false });
+    mount();
+    await screen.findByText(heroLine(`${fr(2400)} kcal restantes`));
+    await openPath(createUser(), screen, ['› + Repas']);
+    expect(screen.queryByRole('button', { name: 'Repas rapides' })).toBeNull();
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Repas récents' })));
+    expect(useNavigationStore.getState().route).toEqual({ tab: 'nutrition', screen: 'journal', meals: true });
+  });
+
+  it('TODAY-0321 (relecture) : la ligne P / G / L montre « — » pour une macro manquante, pas un blanc', async () => {
+    await saveManualTarget(db.data, { weekStart: '2026-11-01' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false });
+    await (await db.data.repos.mealEntries()).create(quickAddDraft({ date: TODAY, time: '08:00' as LocalTime, name: 'Petit-déjeuner', kcal: 500, proteinG: null, fatG: 10, carbG: 60 }));
+    mount();
+    await screen.findByText(heroLine(`${fr(1900)} kcal restantes`));
+    expect(document.querySelector('.ct-today__pgl')?.textContent?.replace(/\s+/g, ' ')).toBe('P — · G 60 / 261 g · L 10 / 75 g');
   });
 
   it('journée sans entrée avec cible : cible entière restante et « rien de saisi » (pas de zéro)', async () => {
@@ -92,7 +115,9 @@ describe('PROG-01 : type de jour sur Aujourd’hui (D-270)', () => {
   it('avec une cible de repos, lundi non coché : « Jour de repos » et la cible de repos (2 400 kcal restantes)', async () => {
     await record(true);
     mount();
-    expect(await screen.findByText('Jour de repos')).toBeInTheDocument();
+    await screen.findByText(heroLine(`${fr(2400)} kcal restantes`));
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(await screen.findByText(/Jour de repos/)).toBeInTheDocument();
     expect(screen.getByText(heroLine(`${fr(2400)} kcal restantes`))).toBeInTheDocument();
   });
 
@@ -100,7 +125,8 @@ describe('PROG-01 : type de jour sur Aujourd’hui (D-270)', () => {
     await record(false);
     mount();
     expect(await screen.findByText(heroLine(`${fr(2600)} kcal restantes`))).toBeInTheDocument();
-    expect(screen.queryByText('Jour de repos')).toBeNull();
+    await openPath(createUser(), screen, ['ⓘ Nutrition']);
+    expect(screen.queryByText(/Jour de repos/)).toBeNull();
     expect(screen.queryByText('Jour d’entraînement')).toBeNull();
   });
 });

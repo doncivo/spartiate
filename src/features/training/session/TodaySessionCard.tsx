@@ -7,6 +7,9 @@ import { formatExerciseLoad, formatWeekdayDate, tTraining } from '../../../i18n/
 import { isStaleSession, staleCloseAt } from '../../../domain/training/staleSession';
 import { Button, ConfirmDialog, useLayout } from '../../../ui';
 import { MissingValue } from '../../../ui/MissingValue';
+import { EmptyLine } from '../../../ui/EmptyLine';
+import { OverflowMenu } from '../../../ui/OverflowMenu';
+import { SEP } from '../../../i18n/units';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
@@ -150,6 +153,18 @@ function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWith
   );
 }
 
+/** TODAY-0321 (D-1013) : « Autre séance… » passe dans le menu ⋯ « Séance du jour » (mêmes options de départ). */
+function SessionHead({ onOther, disabled = false }: { readonly onOther: () => void; readonly disabled?: boolean }) {
+  return (
+    <div className="ct-today__title-row">
+      <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
+        {tTraining('sessionTodayEyebrow')}
+      </h2>
+      <OverflowMenu subject={tTraining('sessionTodayEyebrow')} items={[{ id: 'other', label: tTraining('sessionOther'), onSelect: onOther, disabled }]} />
+    </div>
+  );
+}
+
 export function TodaySessionCard() {
   const { data, clock } = useAppContainer();
   const navigate = useNavigationStore((s) => s.navigate);
@@ -225,21 +240,26 @@ export function TodaySessionCard() {
   if (load.status !== 'ready') return null;
   const { open, program, marker } = load;
 
+  /** TODAY-0321 : « Jeudi — Poussée » devient « Poussée » (le jour est déjà dit par la phrase) ; tout autre nom reste entier. */
+  function withoutLeadingDay(name: string, days: readonly string[]): string {
+    const lower = name.toLocaleLowerCase('fr');
+    for (const d of days) {
+      for (const dash of [' — ', ' – ', ' - ']) {
+        const prefix = `${d}${dash}`;
+        if (d !== '' && lower.startsWith(prefix) && name.length > prefix.length) return name.slice(prefix.length);
+      }
+    }
+    return name;
+  }
+
   if (open === null && program !== null && 'rest' in program) {
     const weekday = tTraining('weekdayNames').split('|')[program.nextWeekday - 1] ?? '';
     return (
       <section className="ct-today__card ct-session-card" aria-labelledby="ct-session-card-title">
-        <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
-          {tTraining('sessionTodayEyebrow')}
-        </h2>
+        <SessionHead onOther={() => navigate({ tab: 'training', screen: 'session' })} />
         <CycleMarker marker={marker} />
-        <div className="ct-session-card__body">
-          <p className="ct-session-card__name">{tTraining(program.done ? 'sessionDoneTitle' : 'sessionRestTitle')}</p>
-          <p className="ct-today__muted ct-session-card__meta">{tTraining(program.done ? 'sessionDoneToday' : 'sessionRestToday', { weekday, name: program.nextName })}</p>
-        </div>
-        <Button fullWidth variant="secondary" onClick={() => navigate({ tab: 'training', screen: 'session' })}>
-          {tTraining('sessionOther')}
-        </Button>
+        {/* TODAY-0321 : repos ou séance faite, en une ligne (D-1013). */}
+        <EmptyLine>{`${tTraining(program.done ? 'sessionDoneTitle' : 'sessionRestTitle')}${SEP}${tTraining(program.done ? 'sessionDoneToday' : 'sessionRestToday', { weekday, name: withoutLeadingDay(program.nextName, tTraining('weekdayNames').split('|')) })}`}</EmptyLine>
       </section>
     );
   }
@@ -268,9 +288,7 @@ export function TodaySessionCard() {
         : tPlural(tTraining, n, 'sessionTodayMetaTimedOne', 'sessionTodayMetaTimed', { min: preview.minutes });
     return (
       <section className="ct-today__card ct-session-card" aria-labelledby="ct-session-card-title">
-        <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
-          {tTraining('sessionTodayEyebrow')}
-        </h2>
+        <SessionHead disabled={busy} onOther={() => navigate({ tab: 'training', screen: 'session' })} />
         <CycleMarker marker={marker} />
         <div className="ct-session-card__body">
           <div className="ct-session-card__head">
@@ -307,6 +325,8 @@ export function TodaySessionCard() {
                 return (
                   <li key={line.id} className="ct-session-card__row">
                     <span className="ct-session-card__exercise">{line.exerciseName}</span>
+                    {/* TODAY-0321 : la cible de séries s'affiche aussi sur iPhone. */}
+                    <span className="ct-today__muted ct-session-card__target">{targetOf(line)}</span>
                     {loadKg === null ? null : <b className="ct-session-card__load">{loadOf(line.id, loadKg)}</b>}
                   </li>
                 );
@@ -322,9 +342,6 @@ export function TodaySessionCard() {
         ) : null}
         <Button fullWidth disabled={busy} onClick={() => void launch(program)}>
           {pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch')}
-        </Button>
-        <Button fullWidth variant="secondary" disabled={busy} onClick={() => navigate({ tab: 'training', screen: 'session' })}>
-          {tTraining('sessionOther')}
         </Button>
       </section>
     );

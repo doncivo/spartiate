@@ -262,7 +262,7 @@ const expireSignatureAt = (expiresAt: string) => async (page: Page): Promise<voi
 };
 /**
  * BL-163 : « en apprentissage J+3 » de la maquette : un résumé SYNTHÉTIQUE du jour (3 nuits valides, base incomplète, aucun score) est posé dans la
- * base en mémoire du navigateur de test ; la carte (sous la ligne de flottaison à 956 px) est attendue avec ses cadrans et « J+3/14 », puis amenée
+ * base en mémoire du navigateur de test ; la carte (sous la ligne de flottaison à 956 px) est attendue avec son cadran (TODAY-0321 : `.ct-recovery__score`, plus `.ct-recovery__dials`) et « J+3/14 », puis amenée
  * dans le cadre. Valeurs inventées, aucune donnée réelle.
  */
 const showLearning = async (page: Page): Promise<void> => {
@@ -278,7 +278,7 @@ const showLearning = async (page: Page): Promise<void> => {
   await goTab("Plus")(page);
   await goTab("Aujourd’hui")(page);
   const learning = page.locator('section.ct-recovery').first();
-  await learning.locator('.ct-recovery__dials').getByText('J+3/14', { exact: true }).waitFor();
+  await learning.locator('.ct-recovery__score').getByText('J+3/14', { exact: true }).waitFor();
   await learning.scrollIntoViewIfNeeded();
 };
 SCREENS.push(

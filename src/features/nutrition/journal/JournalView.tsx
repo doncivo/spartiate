@@ -37,6 +37,8 @@ export interface JournalViewProps {
   readonly openSearch?: boolean;
   /** REPAS-029a : repas rapides ouverts d'office (carte Nutrition d'Aujourd'hui). */
   readonly openMeals?: boolean;
+  /** TODAY-0321 : Ajout rapide ouvert d'office (menu « + Repas » d'Aujourd'hui). */
+  readonly openQuick?: boolean;
 }
 
 /** Couverture du jour : dit si l'état est DÉCLARÉ par Ali ou DÉDUIT (D-81) ; une journée sans entrée reste inconnue, même déclarée complète. */
@@ -73,7 +75,7 @@ function CoverageNote({ day, isToday }: { readonly day: DayTotals; readonly isTo
  * zéro (une journée sans entrée reste « rien de saisi », une journée partielle n'est pas présentée comme complète), entrées avec provenance,
  * ajout (recherche locale, Ajout rapide), correction et suppression avec confirmation. Le scan et la photo ne sont pas offerts : l'écran le dit.
  */
-export function JournalView({ snapshot, onChanged, openSearch = false, openMeals = false }: JournalViewProps) {
+export function JournalView({ snapshot, onChanged, openSearch = false, openMeals = false, openQuick = false }: JournalViewProps) {
   const container = useAppContainer();
   const { data } = container;
   const navigate = useNavigationStore((s) => s.navigate);
@@ -83,7 +85,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const [loaded, setLoaded] = useState<{ readonly date: LocalDate; readonly list: readonly MealEntryRecord[]; readonly declaration: DayDeclaration | null } | null>(null);
   const [version, setVersion] = useState(0);
   // ERGO-01b P2 : ouvert depuis « Ajouter un repas » d'Aujourd'hui, la recherche est déjà ouverte (champ actif).
-  const [mode, setMode] = useState<Mode>(openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : { kind: 'idle' });
+  const [mode, setMode] = useState<Mode>(openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
   const date = mode.kind === 'idle' ? (picked ?? snapshot.today) : mode.date;
   const formOpen = mode.kind !== 'idle';
   const entries = loaded !== null && loaded.date === date ? loaded.list : null;

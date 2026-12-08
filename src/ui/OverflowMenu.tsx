@@ -97,9 +97,11 @@ export function OverflowMenu({ subject, items }: OverflowMenuProps) {
               key={item.id}
               type="button"
               role="menuitem"
+              aria-disabled={item.disabled === true ? 'true' : undefined}
               className="ct-context-menu__item"
               data-danger={item.danger ? 'true' : undefined}
               onClick={() => {
+                if (item.disabled === true) return;
                 close(true);
                 item.onSelect();
               }}

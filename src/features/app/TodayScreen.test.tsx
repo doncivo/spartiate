@@ -4,6 +4,8 @@ import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import type { SyncEngineService } from '../../platform/sync/types';
 import { PC_MEDIA_QUERY } from '../../ui';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from './AppContainerContext';
 import { createAppContainer } from './container';
@@ -116,12 +118,16 @@ beforeEach(async () => {
 
     it('sans pesée ni profil : état vide sobre, valeurs « — », aucun faux zéro', async () => {
       open();
-      expect(await screen.findByText('Aucune pesée pour l’instant.')).toBeInTheDocument();
+      // TODAY-0321 : l'état vide du poids tient en une ligne, son explication est derrière ⓘ Poids.
+      expect(await screen.findByRole('heading', { name: 'Poids' })).toBeInTheDocument();
+      await openPath(createUser(), screen, ['ⓘ Poids']);
+      expect(screen.getByText(/Aucune pesée/)).toBeInTheDocument();
       expect(screen.queryByText('Trois réglages, puis on s’entraîne.')).toBeNull();
       expect(screen.queryByText('Arrive avec les prochaines versions')).toBeNull();
       expect(await screen.findByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeInTheDocument();
       // ERGO-01b P4 (D-238) : une seule carte « État » à droite (synchro, signature, Apple Santé, sauvegarde, dernier export) au lieu de
       // « Profil », « iPhone » et « Données » ; le profil se règle dans Plus › Profil et poids. Mêmes valeurs « — », aucun faux zéro.
+      await openPath(createUser(), screen, ['› Semaine, records et état']);
       const state = screen.getByRole('region', { name: 'État' });
       expect(within(state).getAllByText('—')).toHaveLength(4);
       expect(within(state).getByText('non configurée')).toBeInTheDocument();
@@ -129,29 +135,29 @@ beforeEach(async () => {
       expect(document.body.textContent ?? '').not.toMatch(/\b0\b/);
     });
 
-    it('ERGO-01b P4 puis ERGO-02 : Récupération en tête de la colonne principale ; la carte « État » à droite, en dernier', async () => {
+    it('TODAY-0321 : une seule colonne, séance puis Récupération ; la carte « État » est dans le détail, en dernier (D-1031)', async () => {
       const { container } = open();
       expect(await screen.findByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeInTheDocument();
-      const [main, aside] = [...container.querySelectorAll('.ct-today__col')];
-      expect(main?.firstElementChild?.querySelector('h2')).toHaveTextContent('Récupération');
+      expect(container.querySelectorAll('.ct-today__col')).toHaveLength(1);
+      await openPath(createUser(), screen, ['› Semaine, records et état']);
       const state = screen.getByRole('region', { name: 'État' });
-      expect(aside?.contains(state)).toBe(true);
-      // ERGO-02 (D-262) : la colonne de droite porte aussi nutrition, poids, dépense, semaine et records ; « État » reste, en dernier.
-      expect(aside?.querySelector('section:last-of-type')).toBe(state);
+      expect(state.parentElement?.querySelector(':scope > section:last-of-type')).toBe(state);
       expect(within(state).getAllByRole('term').map((t) => t.textContent)).toEqual(['Synchro', 'Signature', 'Apple Santé', 'Sauvegarde', 'Dernier export']);
     });
 
     it('avec profil et pesées : dernier poids en grand, apprentissage, courbe, profil réel, boutons', async () => {
       await seed([82.2, 82, 81.9, 81.4]);
       open();
-      expect(await screen.findByText('81,4')).toBeInTheDocument();
-      expect(screen.getByText('en apprentissage')).toBeInTheDocument();
-      expect(screen.getByText('4 pesées sur 14 nécessaires')).toBeInTheDocument();
+      expect(await screen.findByText(/81,4/)).toBeInTheDocument();
+      await openPath(createUser(), screen, ['ⓘ Poids']);
+      expect(screen.getByText(/en apprentissage/)).toBeInTheDocument();
+      expect(screen.getByText(/4 pesées sur 14 nécessaires/)).toBeInTheDocument();
+      await openPath(createUser(), screen, ['› Courbe et profil']);
       expect(screen.getByRole('img', { name: 'Courbe des pesées récentes' })).toBeInTheDocument();
       // ERGO-01b P4 (D-238) : le profil n'est plus une carte d'Aujourd'hui sur PC (maquette P4) ; il reste à un clic, « Profil et poids ».
       expect(screen.queryByText('178 cm')).toBeNull();
       expect(screen.queryByRole('region', { name: 'Profil' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Nouvelle pesée' }));
+      fireEvent.click(screen.getByRole('button', { name: '+ Pesée' }));
       expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'body' });
       useNavigationStore.setState(INITIAL_NAVIGATION);
       fireEvent.click(screen.getByRole('button', { name: 'Profil et poids' }));

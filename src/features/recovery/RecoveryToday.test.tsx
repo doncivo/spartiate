@@ -7,7 +7,13 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
+import { openPath } from '../../ui/testing/openPath';
+import { createUser } from '../../ui/testing/user';
 import { RecoveryToday } from './RecoveryToday';
+import { RecoverySteps } from './RecoverySteps';
+
+/** TODAY-0321 (D-1013) : explications derrière ⓘ, exertion et zone derrière ›, pas dans le check-in (RecoverySteps). */
+const open = (...steps: string[]): Promise<void> => openPath(createUser(), screen, steps);
 
 /** I5-02 point 2.1 : cadrans Recovery, Exertion, Sommeil et tuile Pas d'Aujourd'hui ; jamais de faux zéro, jamais de diagnostic. */
 const DEVICE = '60000000-0000-4000-8000-0000000000e2' as DeviceId;
@@ -60,6 +66,12 @@ const mount = (os: 'ios' | 'other' = 'ios') =>
       <RecoveryToday />
     </AppContainerProvider>,
   );
+const mountSteps = (os: 'ios' | 'other' = 'ios') =>
+  render(
+    <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'web', os } })}>
+      <RecoverySteps />
+    </AppContainerProvider>,
+  );
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -80,6 +92,7 @@ describe('états', () => {
   it('jamais importé (iPhone) : invite vers Plus, Apple Santé, Raccourcis, sans erreur ni chiffre', async () => {
     mount();
     expect(await screen.findByText('Aucune donnée de récupération importée pour l’instant.')).toBeInTheDocument();
+    await open('ⓘ Récupération');
     expect(screen.getByText(/Plus → Apple Santé → Raccourcis/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(textWithoutJournal()).not.toMatch(/\d/);
@@ -90,7 +103,7 @@ describe('états', () => {
   it('jamais reçu (PC) : le dit sans bouton ni erreur', async () => {
     mount('other');
     expect(await screen.findByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ouvrir Apple Santé' })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -108,6 +121,7 @@ describe('états', () => {
     await save(summary({ day: '2026-11-05', computedAt: '2026-11-05T07:00:00.000Z' }));
     mount('other');
     expect(await screen.findByText(/Dernier résumé reçu il y a 5 jours/)).toBeInTheDocument();
+    await open('ⓘ Récupération');
     expect(screen.getByText(/Résumé du/)).toBeInTheDocument();
   });
 
@@ -115,6 +129,7 @@ describe('états', () => {
     await save(summary({ day: '2026-10-21', computedAt: '2026-10-21T07:00:00.000Z' }));
     mount('other');
     expect(await screen.findByText(/Dernier résumé reçu il y a 20 jours/)).toBeInTheDocument();
+    await open('ⓘ Récupération');
     expect(screen.getByText(/Résumé du/)).toBeInTheDocument();
     expect(screen.queryByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeNull();
   });
@@ -138,14 +153,24 @@ describe('cadrans', () => {
     await save(summary());
     mount('other');
     expect(await screen.findByRole('img', { name: /Recovery : 72 sur 100/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Exertion : 3,5 sur 10/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Sommeil : 7 h 12/ })).toBeInTheDocument();
-    expect(screen.getByText('Données de la nuit : complètes')).toBeInTheDocument();
+    // Trois cases : HRV, FC au repos, Sommeil (valeur et effet sur le score).
+    const cases = within(screen.getByRole('list', { name: 'Ce qui compte' }));
+    expect(cases.getByText('60 ms')).toBeInTheDocument();
+    expect(cases.getByText('50 bpm')).toBeInTheDocument();
+    expect(cases.getByText('7 h 12')).toBeInTheDocument();
+    expect(screen.getByText('Bonne forme, séance normale')).toBeInTheDocument();
     expect(screen.getByText('HRV au-dessus de ta base')).toBeInTheDocument();
     expect(screen.getByText('FC de repos au-dessus de ta base')).toBeInTheDocument();
     expect(screen.getByText('Sommeil court : score ajusté')).toBeInTheDocument();
-    expect(screen.getByText('Résumé calculé avant que le cardio saisi ne soit compté : l’Exertion de ce jour ne porte que sur la musculation.')).toBeInTheDocument();
-    expect(screen.getByText('Estimation, pas un avis médical.')).toBeInTheDocument();
+    // Exertion et zone cible derrière ›.
+    await open('› Exertion et zone cible');
+    expect(screen.getByText(/Exertion : 3,5 sur 10/)).toBeInTheDocument();
+    // Qualité, explication et mention « pas un avis médical » derrière ⓘ Récupération ; le besoin derrière ⓘ Sommeil.
+    await open('ⓘ Récupération');
+    expect(screen.getByText(/Données de la nuit : complètes/)).toBeInTheDocument();
+    expect(screen.getByText(/Résumé calculé avant que le cardio saisi ne soit compté : l’Exertion de ce jour ne porte que sur la musculation\./)).toBeInTheDocument();
+    expect(screen.getByText(/Estimation, pas un avis médical\./)).toBeInTheDocument();
+    await open('ⓘ Sommeil');
     expect(screen.getByText('Besoin : 7 h 30')).toBeInTheDocument();
   });
 
@@ -154,7 +179,8 @@ describe('cadrans', () => {
     mount('other');
     expect(await screen.findByRole('img', { name: /Recovery : en apprentissage J\+5\/14/ })).toBeInTheDocument();
     expect(screen.getByText('J+5/14')).toBeInTheDocument();
-    expect(screen.getByText('Données de la nuit : insuffisantes')).toBeInTheDocument();
+    await open('ⓘ Récupération');
+    expect(screen.getByText(/Données de la nuit : insuffisantes/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Recovery' })).queryByText('0')).toBeNull();
   });
 
@@ -169,9 +195,10 @@ describe('cadrans', () => {
   it('Exertion à zéro : « aucune séance comptée », pas de zéro ; sommeil inconnu : non mesuré', async () => {
     await save(summary({ exertion: 0, sleepMinutes: null, sleepScore: null }));
     mount('other');
-    expect(await screen.findByText('Aucune séance de musculation comptée')).toBeInTheDocument();
-    expect(screen.getByText('Sommeil non mesuré')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Exertion' })).queryByText('0')).toBeNull();
+    expect(await screen.findByText('Sommeil non mesuré')).toBeInTheDocument();
+    await open('› Exertion et zone cible');
+    expect(screen.getByText('Aucune séance de musculation comptée')).toBeInTheDocument();
+    expect(screen.queryByText('0')).toBeNull();
   });
 
   it('aucun mot de diagnostic', async () => {
@@ -182,23 +209,23 @@ describe('cadrans', () => {
   });
 });
 
-describe('tuile Pas', () => {
+describe('Pas (déplacés dans le check-in du matin : RecoverySteps)', () => {
   it('iPhone : pas du jour et moyenne 7 jours, sans classement', async () => {
     await save(summary());
     const samples = await db.data.repos.recoverySamples();
     const input = (day: string, value: number) => ({ type: 'pas' as const, startAt: `${day}T12:00:00.000Z`, endAt: `${day}T12:00:00.000Z`, value, stage: null, source: 'pas.csv' });
     await samples.upsertTotals([input('2026-11-08', 6000), input('2026-11-10', 8000)], '2026-11-10T08:00:00.000Z');
     await samples.recordImport({ type: 'pas', importedAt: '2026-11-10T08:00:00.000Z', newestSampleAt: '2026-11-10T12:00:00.000Z', added: 2, duplicates: 0, rejected: 0 });
-    mount();
+    mountSteps();
     const tile = await screen.findByRole('region', { name: 'Pas' });
-    expect(within(tile).getByText(/8\s000/)).toBeInTheDocument();
+    expect(await within(tile).findByText(/8\s000/)).toBeInTheDocument();
     expect(within(tile).getByText(/7\s000/)).toBeInTheDocument();
     expect(within(tile).getByText('Moyenne sur 2 jours connus (sur 7)')).toBeInTheDocument();
   });
 
   it('PC : « sur l’iPhone », aucune valeur inventée', async () => {
     await save(summary());
-    mount('other');
+    mountSteps('other');
     const tile = await screen.findByRole('region', { name: 'Pas' });
     expect(within(tile).getByText('Les pas restent sur l’iPhone : ils ne sont pas publiés vers le PC.')).toBeInTheDocument();
     expect(tile.textContent ?? '').not.toMatch(/\d/);
@@ -207,7 +234,7 @@ describe('tuile Pas', () => {
   it('iPhone sans pas importés : le dit', async () => {
     await save(summary());
     await (await db.data.repos.recoverySamples()).recordImport({ type: 'hrv', importedAt: '2026-11-10T08:00:00.000Z', newestSampleAt: null, added: 1, duplicates: 0, rejected: 0 });
-    mount();
+    mountSteps();
     expect(await screen.findByText('Aucun pas importé ces 7 derniers jours.')).toBeInTheDocument();
   });
 });
@@ -218,10 +245,12 @@ describe('portée de l’Exertion (C-070)', () => {
     await save(summary({ explanationKeys: ['exertion_cardio_not_counted'] }));
     mount();
     await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
+    await open('› Exertion et zone cible');
+    await open('ⓘ Récupération');
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/cardio non compté/);
     expect(text).not.toMatch(/cardio n’est pas compté/);
     expect(text).toMatch(/Musculation et cardio saisi/);
-    expect(screen.getByRole('img', { name: /Exertion : 3,5 sur 10/ }).getAttribute('aria-label') ?? '').not.toMatch(/non compté/);
+    expect(text).not.toMatch(/non compté/);
   });
 });
