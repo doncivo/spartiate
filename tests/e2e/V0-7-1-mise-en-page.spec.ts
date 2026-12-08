@@ -16,7 +16,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test('Point 1 : fiche d’ajout d’un aliment, rien de plus large que sa carte, marge intérieure, Quantité et Heure côte à côte', async ({ page }) => {
   await tab(page, 'Nutrition').click();
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
   const quantity = page.getByLabel('Quantité (g)');
@@ -50,7 +51,8 @@ test('Point 1 : fiche d’ajout d’un aliment, rien de plus large que sa carte,
 
 test('Point 2 : les boutons de la fiche d’ajout restent atteignables au-dessus de la barre d’onglets', async ({ page }) => {
   await tab(page, 'Nutrition').click();
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
   await page.getByLabel('Quantité (g)').focus();
@@ -88,7 +90,7 @@ test('Point 4 : onglets d’Entraînement et de Nutrition sur une seule ligne, o
 
   await tab(page, 'Nutrition').click();
   const nutritionGroup = page.getByRole('radiogroup', { name: 'Sections de Nutrition' });
-  for (const name of ['Journal', 'Tableau de bord', 'Stratégie', 'Check-in']) await expect(nutritionGroup.getByRole('radio', { name, exact: true })).toBeVisible();
+  for (const name of ['Journal', 'Bilan', 'Plan']) await expect(nutritionGroup.getByRole('radio', { name, exact: true })).toBeVisible();
   await expect.poll(() => rowSpread(nutritionGroup), 'une seule ligne').toBeLessThan(2);
 });
 

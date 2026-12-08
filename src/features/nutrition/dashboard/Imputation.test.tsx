@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { openInfo, tipText } from '../testing/openInfo';
 import { afterEach, describe, expect, it } from 'vitest';
 import { addDays } from '../../../domain/localDate';
 import { aggregateDays } from '../../../domain/nutrition/dayTotals';
@@ -56,13 +57,15 @@ describe('NUTRI-b : modèle du dashboard', () => {
 });
 
 describe('NUTRI-b : écran', () => {
-  it('dit les jours estimés, la valeur et l’incertitude en texte', () => {
+  it('dit les jours estimés, la valeur et l’incertitude en texte', async () => {
     render(<DashboardView snapshot={snapshot([-3, -2])} />);
-    expect(screen.getByText(norm(tNutrition('imputedKcalLine', { n: 2, kcal: formatInt(2400), spread: formatInt(120) })))).toBeTruthy();
+    await openInfo('Balance 7 jours');
+    expect(tipText(norm(tNutrition('imputedKcalLine', { n: 2, kcal: formatInt(2400), spread: formatInt(120) })))).toBeTruthy();
   });
-  it('dit le poids estimé du jour sans pesée', () => {
+  it('dit le poids estimé du jour sans pesée', async () => {
     render(<DashboardView snapshot={snapshot([])} />);
-    expect(screen.getByText(norm(tNutrition('imputedWeightLine', { kg: formatTenth(80), spread: formatTenth(0.3) })))).toBeTruthy();
+    await openInfo('Tendance de poids · 28 jours');
+    expect(tipText(norm(tNutrition('imputedWeightLine', { kg: formatTenth(80), spread: formatTenth(0.3) })))).toBeTruthy();
   });
   it('la liste textuelle de la barre d’un jour estimé dit « estimé », la valeur et l’incertitude', () => {
     render(<DashboardView snapshot={snapshot([-3])} />);
@@ -72,15 +75,17 @@ describe('NUTRI-b : écran', () => {
     render(<DashboardView snapshot={snapshot([], -59, -14)} />);
     expect(screen.queryByText(/Ce n’est pas une mesure/)).toBeNull();
   });
-  it('jour partiel : reste partiel, absent de la ligne des jours estimés', () => {
+  it('jour partiel : reste partiel, absent de la ligne des jours estimés', async () => {
     const model = dashboardModel(snapshot([-3], -59, -59, [-2]));
     expect(model.imputedKcal.days.map((x) => x.date)).toEqual([d(-3)]);
     render(<DashboardView snapshot={snapshot([-3], -59, -59, [-2])} />);
-    expect(screen.getByText(norm(tNutrition('imputedKcalLine', { n: 1, kcal: formatInt(2400), spread: formatInt(120) })))).toBeTruthy();
+    await openInfo('Balance 7 jours');
+    expect(tipText(norm(tNutrition('imputedKcalLine', { n: 1, kcal: formatInt(2400), spread: formatInt(120) })))).toBeTruthy();
   });
-  it('trop peu de jours complets : pas d’estimation, la raison est dite', () => {
+  it('trop peu de jours complets : pas d’estimation, la raison est dite', async () => {
     render(<DashboardView snapshot={snapshot([], -3)} />);
-    expect(screen.getByText(tNutrition('imputedKcalNone'))).toBeTruthy();
+    await openInfo('Balance 7 jours');
+    expect(tipText(tNutrition('imputedKcalNone'))).toBeTruthy();
     expect(screen.queryByText(/estimés, non mesurés/)).toBeNull();
   });
 });

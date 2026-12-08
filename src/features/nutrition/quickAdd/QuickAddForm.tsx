@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { QUICK_ADD_KCAL_MAX, validateMealEntry } from '../../../domain/nutrition';
 import type { LocalDate, LocalTime } from '../../../domain/types';
 import { tNutrition } from '../../../i18n/nutritionText';
@@ -72,7 +73,7 @@ export function QuickAddForm({ date, defaultTime, onSaved, onClose }: QuickAddFo
       }}
     >
       <h2 className="ct-nutrition__subtitle ct-section-title">{tNutrition('quickTitle')}</h2>
-      <p className="ct-nutrition__muted">{tNutrition('quickIntro')}</p>
+      <InfoTip subject={tNutrition('quickTitle')} text={tNutrition('quickIntro')} />
       <label className="ct-nutrition__field">
         <span className="ct-nutrition__field-label">{tNutrition('quickName')}</span>
         <input className="ct-nutrition__input" type="text" maxLength={200} value={name} placeholder={tNutrition('quickNamePlaceholder')} onChange={(event) => setName(event.target.value)} />

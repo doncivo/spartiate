@@ -1,8 +1,9 @@
 import { tPlural } from '../../../i18n/plural';
+import { InfoTip } from '../../../ui/InfoTip';
 import { useCallback, useEffect, useState } from 'react';
 import { recipePerServing, type Recipe } from '../../../domain/nutrition';
 import type { LocalDate } from '../../../domain/types';
-import { formatInt } from '../../../i18n/nutritionText';
+import { formatInt, tNutrition } from '../../../i18n/nutritionText';
 import { tRecipes } from '../../../i18n/recipesText';
 import { Button, ConfirmDialog } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
@@ -140,7 +141,7 @@ export function RecipesView({ today, onChanged }: RecipesViewProps) {
       ) : state.list.length === 0 ? (
         <div className="ct-nutrition__card ct-flat" role="status">
           <p className="ct-nutrition__coverage-title">{tRecipes('empty')}</p>
-          <p className="ct-nutrition__muted">{tRecipes('emptyHint')}</p>
+          <InfoTip subject={tNutrition('sectionRecipes')} text={tRecipes('emptyHint')} />
         </div>
       ) : (
         <ul className="ct-recipe__list" aria-label={tRecipes('listLabel')}>

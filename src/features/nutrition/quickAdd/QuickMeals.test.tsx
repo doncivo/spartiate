@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { MealEntryDraft } from '../../../domain/nutrition';
@@ -42,7 +43,7 @@ afterEach(async () => {
 });
 
 async function openPanel(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: tNutrition('quickMealsOpen') }));
+  await chooseAdd(tNutrition('quickMealsOpen'));
 }
 
 describe('repas rapides (REPAS-029a)', () => {

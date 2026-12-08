@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -33,7 +34,7 @@ const mount = () => {
 const openSearch = async () => {
   mount();
   const r = await screen.findByRole('region', { name: 'Nutrition' });
-  fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+  await chooseAdd('Rechercher un aliment');
   return r;
 };
 const typeQuery = async (q: string) => fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: q } });
@@ -124,7 +125,7 @@ describe('BL-117 : assiette et go-tos', () => {
     await addToPlateFlow('Skyr maison', 'skyr', '150');
     await screen.findByRole('region', { name: 'Assiette' });
     fireEvent.click(screen.getByRole('button', { name: 'Fermer la recherche' }));
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     const plate = await screen.findByRole('region', { name: 'Assiette' });
     expect(within(plate).getByLabelText('Quantité de Skyr maison (g)')).toHaveValue('150');
   });

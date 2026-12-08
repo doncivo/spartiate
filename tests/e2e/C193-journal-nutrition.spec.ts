@@ -15,7 +15,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('journal : recherche, quantité et heure au clavier, ajout, provenance, correction', async ({ page }) => {
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByRole('searchbox', { name: 'Nom de l’aliment' }).fill('banane');
   const hit = page.locator('[data-hit]').first();
   await expect(hit).toContainText('Ciqual');
@@ -42,7 +43,8 @@ test('journal : recherche, quantité et heure au clavier, ajout, provenance, cor
 });
 
 test('aucun résultat : message clair, rien n’est inventé ni ajouté au journal', async ({ page }) => {
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByRole('searchbox', { name: 'Nom de l’aliment' }).fill('zzzqqq');
   await expect(page.getByText('Aucun aliment trouvé.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Corriger / })).toHaveCount(0);

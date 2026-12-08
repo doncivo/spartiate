@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { QUICK_ADD_KCAL_MAX, rescaleEntry, validateMealEntry } from '../../../domain/nutrition';
 import type { LocalTime } from '../../../domain/types';
 import type { MealEntryRecord } from '../../../db/repositories/mealEntryRepository';
@@ -97,7 +98,7 @@ export function EntryEditor({ entry, onSaved, onClose }: EntryEditorProps) {
             <NumberField label={tNutrition('quantityLabel')} value={grams} onChange={setGrams} invalid={preview === null} autoFocus />
             <TimeField value={time} onChange={setTime} />
           </div>
-          <p className="ct-nutrition__muted">{tNutrition('editFoodHint')}</p>
+          <InfoTip subject={tNutrition('editTitle')} text={tNutrition('editFoodHint')} />
           <p className="ct-nutrition__totals ct-nutrition__num">
             <strong>{preview === null ? tNutrition('unknown') : tNutrition('kcalValue', { n: orDash(preview.kcal, formatInt) })}</strong>
           </p>
@@ -117,7 +118,7 @@ export function EntryEditor({ entry, onSaved, onClose }: EntryEditorProps) {
             <NumberField label={tNutrition('carbLabel')} value={carb} onChange={setCarb} />
             <NumberField label={tNutrition('fatLabel')} value={fat} onChange={setFat} />
           </div>
-          <p className="ct-nutrition__muted">{tNutrition('editQuickHint')}</p>
+          <InfoTip subject={tNutrition('editTitle')} text={tNutrition('editQuickHint')} />
         </>
       )}
       {error ? (

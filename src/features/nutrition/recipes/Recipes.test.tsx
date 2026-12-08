@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RecipeDraft } from '../../../domain/nutrition';
@@ -222,7 +223,7 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
     await (await db.data.repos.recipes()).create(draft());
     open('journal');
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'bol' } });
     const hit = await screen.findByRole('button', { name: /Bol de riz/ });
     expect(within(hit).getByText('Recette')).toBeInTheDocument();
@@ -242,7 +243,7 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
     await (await db.data.repos.recipes()).create(draft({ name: 'Riz au curry' }));
     open('journal');
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'riz' } });
     await screen.findByRole('button', { name: /Riz au curry/ });
     expect(screen.getByRole('button', { name: /Riz test/ })).toBeInTheDocument();
@@ -258,7 +259,7 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
     await (await db.data.repos.mealEntries()).create({ date: TODAY, time: '08:00' as never, foodId: `recipe:${recipe.id}`, foodName: 'Bol de riz', source: 'custom', grams: 125, kcal: 155, proteinG: 10, fatG: 5, carbG: 29.5, method: 'search', confidence: null });
     open('journal');
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.click(await screen.findByRole('button', { name: /^Bol de riz/ }));
     expect(await screen.findByLabelText('Nombre de portions')).toBeInTheDocument();
   });

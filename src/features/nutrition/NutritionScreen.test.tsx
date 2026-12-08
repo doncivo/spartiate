@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { openInfo, openRow } from './testing/openInfo';
+import { chooseAdd } from './testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { MealEntryDraft } from '../../domain/nutrition';
@@ -79,7 +81,8 @@ describe('I4-03 : Journal : états de la journée, sans faux zéro (critère 1)'
     open();
     const r = await region();
     expect(await within(r).findByText('Rien de saisi aujourd’hui')).toBeInTheDocument();
-    expect(within(r).getByText('Une journée sans entrée n’est pas comptée comme zéro.')).toBeInTheDocument();
+    await openInfo('Journée complète');
+    expect(within(r).getByText(/Une journée sans entrée n’est pas comptée comme zéro./)).toBeInTheDocument();
     expect(within(r).getByText('Aucune cible définie')).toBeInTheDocument();
     expect(within(r).queryByText(/disponible plus tard/)).toBeNull();
     expect(within(r).queryByRole('button', { name: 'Scanner' })).toBeNull();
@@ -138,7 +141,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
     await seedPersonalFood();
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'skyr' } });
     const hit = await screen.findByRole('button', { name: /Skyr maison/ });
     expect(within(hit).getByText('Perso')).toBeInTheDocument();
@@ -161,7 +164,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
   it('Ciqual : la provenance est affichée sur le résultat et dans le journal', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'banane' } });
     const hits = await screen.findAllByRole('button', { name: /Banane/i });
     expect(within(hits[0] as HTMLElement).getByText('Ciqual')).toBeInTheDocument();
@@ -178,7 +181,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
     await seedPersonalFood();
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'skyr' } });
     fireEvent.click(await screen.findByRole('button', { name: /Skyr maison/ }));
     fireEvent.change(await screen.findByLabelText('Quantité (g)'), { target: { value: '0' } });
@@ -188,7 +191,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
   it('aucun résultat : message clair et recours Ajout rapide, rien d’inventé', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'zzzqqq' } });
     expect(await screen.findByText('Aucun aliment trouvé.')).toBeInTheDocument();
   });
@@ -198,7 +201,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
     await (await db.data.repos.mealEntries()).create({ date: d(-1), time: '08:00' as LocalTime, foodId: id, foodName: 'Skyr maison', source: 'custom', grams: 150, kcal: 90, proteinG: 16.5, fatG: 0.3, carbG: 6, method: 'search', confidence: null });
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     expect(await screen.findByText('Récents')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Skyr maison/ })).toBeInTheDocument();
   });
@@ -208,7 +211,7 @@ describe('I4-03 : Quick Add (critère 3)', () => {
   it('macros saisies, enregistrement seulement après « Ajouter », champs vides = inconnus (null)', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Ajout rapide' }));
+    await chooseAdd('Ajout rapide');
     fireEvent.change(await screen.findByLabelText('Calories (kcal)'), { target: { value: '450' } });
     fireEvent.change(screen.getByLabelText('Protéines (g)'), { target: { value: '30' } });
     fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '12:30' } });
@@ -222,7 +225,7 @@ describe('I4-03 : Quick Add (critère 3)', () => {
   it('calories absentes : refus dit, rien n’est écrit', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Ajout rapide' }));
+    await chooseAdd('Ajout rapide');
     await screen.findByLabelText('Calories (kcal)');
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     expect(await screen.findByText('Indique les calories (un nombre).')).toBeInTheDocument();
@@ -427,11 +430,11 @@ describe('I4-03 : Check-in hebdomadaire (critère 6)', () => {
 });
 
 describe('I4-03 : Navigation et clavier PC', () => {
-  it('les six sections (I6-05 : + Compléments) sont des boutons radio, flèches pour passer de l’une à l’autre', async () => {
+  it('NUTRI-0322 : les trois sections (Journal, Bilan, Plan) sont des boutons radio, flèches pour passer de l’une à l’autre', async () => {
     open();
     const r = await region();
     const group = await within(r).findByRole('radiogroup', { name: 'Sections de Nutrition' });
-    expect(within(group).getAllByRole('radio').map((x) => x.textContent)).toEqual(['Journal', 'Tableau de bord', 'Stratégie', 'Check-in', 'Recettes', 'Compléments']);
+    expect(within(group).getAllByRole('radio').map((x) => x.textContent)).toEqual(['Journal', 'Bilan', 'Plan']);
     fireEvent.keyDown(within(group).getByRole('radio', { name: 'Journal' }), { key: 'ArrowRight' });
     expect(await within(r).findByRole('heading', { name: 'Balance 7 jours' })).toBeInTheDocument();
   });
@@ -439,7 +442,7 @@ describe('I4-03 : Navigation et clavier PC', () => {
   it('Échap ferme la recherche sans rien enregistrer', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     const box = await screen.findByRole('searchbox', { name: 'Nom de l’aliment' });
     fireEvent.keyDown(box, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('searchbox', { name: 'Nom de l’aliment' })).toBeNull());

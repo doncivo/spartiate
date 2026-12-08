@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId, LocalDate, LocalTime } from '../../../domain/types';
@@ -43,7 +44,7 @@ describe('C-095 : virgule décimale dans les champs numériques', () => {
   it('Quick Add : « 12,5 » g de protéines est enregistré 12,5 (jamais inconnu)', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     expect(screen.getByLabelText(tNutrition('proteinLabel'))).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText(tNutrition('proteinLabel'))).toHaveAttribute('inputmode', 'decimal');
     type(tNutrition('kcalLabel'), '300');
@@ -63,7 +64,7 @@ describe('C-096 : journal ouvert après minuit', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(await within(r).findByText(formatDayLong(TOMORROW))).toBeInTheDocument();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     type(tNutrition('kcalLabel'), '200');
     fireEvent.click(screen.getByRole('button', { name: tNutrition('add') }));
     await waitFor(async () => expect((await listDay(TOMORROW)).length).toBe(1));
@@ -75,7 +76,7 @@ describe('C-097 : jour du formulaire figé', () => {
   it('Quick Add ouvert : « jour précédent » est désactivé et l’entrée va au jour affiché', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     expect(within(r).getByRole('button', { name: tNutrition('previousDay') })).toBeDisabled();
     type(tNutrition('kcalLabel'), '150');
     fireEvent.click(screen.getByRole('button', { name: tNutrition('add') }));
@@ -88,7 +89,7 @@ describe('C-098 : supprimer une autre entrée', () => {
     await (await db.data.repos.mealEntries()).create(quickAddDraft({ date: TODAY, time: '08:00' as LocalTime, name: 'Petit-déjeuner', kcal: 400, proteinG: 20, fatG: 10, carbG: 50 }));
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     type(tNutrition('kcalLabel'), '123');
     fireEvent.click(within(r).getByRole('button', { name: tNutrition('deleteEntry', { name: 'Petit-déjeuner' }) }));
     fireEvent.click(await screen.findByRole('button', { name: tNutrition('delete') }));
@@ -101,7 +102,7 @@ describe('qa-test : cas limites', () => {
   it('Quick Add : 100 kcal et 5 000 g de protéines refusés avec un message dédié, rien d’écrit', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     type(tNutrition('kcalLabel'), '100');
     type(tNutrition('proteinLabel'), '5000');
     fireEvent.click(screen.getByRole('button', { name: tNutrition('add') }));
@@ -123,7 +124,7 @@ describe('qa-test : cas limites', () => {
   it('formulaire ouvert avant minuit : l’entrée reste rattachée au jour de l’ouverture', async () => {
     open();
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: tNutrition('addQuick') }));
+    await chooseAdd(tNutrition('addQuick'));
     db.clock.advance(24 * 3_600_000);
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));

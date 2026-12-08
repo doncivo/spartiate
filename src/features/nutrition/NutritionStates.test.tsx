@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from './testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { MealEntryDraft } from '../../domain/nutrition';
@@ -122,7 +123,7 @@ describe('I4-03 : écriture en échec (rien ne change, l’échec est dit)', () 
   it('I4-03 : Ajout rapide', async () => {
     open(undefined, failing('mealEntries', 'create'));
     const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Ajout rapide' }));
+    await chooseAdd('Ajout rapide');
     fireEvent.change(await screen.findByLabelText('Calories (kcal)'), { target: { value: '300' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     expect(await screen.findByText(WRITE_ERROR)).toBeInTheDocument();

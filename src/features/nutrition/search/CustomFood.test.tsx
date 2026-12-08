@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -33,7 +34,7 @@ afterEach(async () => {
 
 async function openCreate(query: string): Promise<void> {
   const r = await screen.findByRole('region', { name: 'Nutrition' });
-  fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+  await chooseAdd('Rechercher un aliment');
   fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: query } });
   fireEvent.click(await screen.findByRole('button', { name: 'Créer une fiche perso' }));
 }

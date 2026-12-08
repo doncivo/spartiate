@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -37,7 +38,7 @@ describe('I4-06 : favoris Ciqual et catalogue en échec', () => {
       </AppContainerProvider>,
     );
     const r = await screen.findByRole('region', { name: 'Nutrition' });
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'skyr' } });
     fireEvent.click(await screen.findByRole('button', { name: /Skyr maison/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Favori' })).toBeEnabled());

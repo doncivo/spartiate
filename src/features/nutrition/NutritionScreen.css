@@ -556,3 +556,28 @@ html.ct-scanning-food body > *:not(.ct-nutrition-scan) {
   outline: 2px solid var(--ct-color-focus-ring);
   outline-offset: 2px;
 }
+
+/* NUTRI-0322 : « À renseigner » en couleur (token), jamais en dur. */
+.ct-nutrition__to-fill {
+  color: var(--ct-color-warning-text);
+  font-weight: 600;
+}
+.ct-nutrition__fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ct-nutrition__add-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ct-nutrition__add-items {
+  position: static;
+  width: 100%;
+}
+.ct-nutrition__card-tip {
+  display: flex;
+  justify-content: flex-end;
+}

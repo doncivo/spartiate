@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { openInfo, tipText } from '../testing/openInfo';
 import { afterEach, describe, expect, it } from 'vitest';
 import { addDays } from '../../../domain/localDate';
 import { aggregateDays } from '../../../domain/nutrition/dayTotals';
@@ -31,23 +32,27 @@ const norm = (t: string): string => t.replace(/\s+/g, ' ');
 afterEach(cleanup);
 
 describe('Dashboard : dépense ajustée aux pas', () => {
-  it('pas d\'hier au-dessus de la base : ajustement signé, source affichée', () => {
+  it('pas d\'hier au-dessus de la base : ajustement signé, source affichée', async () => {
     render(<DashboardView snapshot={snapshot([...base(8000), { day: d(-1), steps: 12000 }])} />);
-    expect(screen.getByText(/\+160 kcal sur la part formule \(100 %\)/)).toBeTruthy();
-    expect(screen.getByText(norm(tNutrition('stepsAdjSource')))).toBeTruthy();
+    await openInfo('Dépense estimée');
+    expect(tipText(/\+160 kcal sur la part formule \(100 %\)/)).toBeTruthy();
+    expect(tipText(norm(tNutrition('stepsAdjSource')))).toBeTruthy();
   });
-  it('aucun pas importé : la raison, jamais un ajustement à 0', () => {
+  it('aucun pas importé : la raison, jamais un ajustement à 0', async () => {
     render(<DashboardView snapshot={snapshot([])} />);
-    expect(screen.getByText(tNutrition('stepsAdjNoSteps'))).toBeTruthy();
+    await openInfo('Dépense estimée');
+    expect(tipText(tNutrition('stepsAdjNoSteps'))).toBeTruthy();
     expect(screen.queryByText(/sur la part formule/)).toBeNull();
   });
-  it('lecture impossible : la raison', () => {
+  it('lecture impossible : la raison', async () => {
     render(<DashboardView snapshot={snapshot(null)} />);
-    expect(screen.getByText(tNutrition('stepsAdjUnreadable'))).toBeTruthy();
+    await openInfo('Dépense estimée');
+    expect(tipText(tNutrition('stepsAdjUnreadable'))).toBeTruthy();
   });
-  it('dépense mesurée seule : déjà comprise, aucun ajustement', () => {
+  it('dépense mesurée seule : déjà comprise, aucun ajustement', async () => {
     render(<DashboardView snapshot={snapshot([...base(8000), { day: d(-1), steps: 12000 }], 1)} />);
-    expect(screen.getByText(tNutrition('stepsAdjMeasuredOnly'))).toBeTruthy();
+    await openInfo('Dépense estimée');
+    expect(tipText(tNutrition('stepsAdjMeasuredOnly'))).toBeTruthy();
   });
 });
 
