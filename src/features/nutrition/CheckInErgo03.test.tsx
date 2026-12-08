@@ -9,6 +9,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { NutritionScreen } from './NutritionScreen';
+import { openInfo, tipText } from './testing/openInfo';
 import { quickAddDraft, saveManualTarget, saveNutritionPrefs } from './useCases';
 
 /**
@@ -105,6 +106,8 @@ describe('C-104 : colonne « Actuel » expliquée', () => {
     open();
     const r = await region();
     await within(r).findByRole('button', { name: /^Accepter/ });
-    expect(within(r).getByText(/« Actuel » : la cible en vigueur pendant la semaine analysée/)).toBeInTheDocument();
+    // NUTRI-0322 : la phrase est derrière ⓘ « Proposition ».
+    await openInfo('Proposition');
+    expect(tipText(/« Actuel » : la cible en vigueur pendant la semaine analysée/)).toBeInTheDocument();
   });
 });

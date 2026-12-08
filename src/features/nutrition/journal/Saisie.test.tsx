@@ -43,7 +43,7 @@ const listDay = async (date: LocalDate) => (await db.data.repos.mealEntries()).l
 describe('C-095 : virgule décimale dans les champs numériques', () => {
   it('Quick Add : « 12,5 » g de protéines est enregistré 12,5 (jamais inconnu)', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd(tNutrition('addQuick'));
     expect(screen.getByLabelText(tNutrition('proteinLabel'))).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText(tNutrition('proteinLabel'))).toHaveAttribute('inputmode', 'decimal');
@@ -101,7 +101,7 @@ describe('C-098 : supprimer une autre entrée', () => {
 describe('qa-test : cas limites', () => {
   it('Quick Add : 100 kcal et 5 000 g de protéines refusés avec un message dédié, rien d’écrit', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd(tNutrition('addQuick'));
     type(tNutrition('kcalLabel'), '100');
     type(tNutrition('proteinLabel'), '5000');

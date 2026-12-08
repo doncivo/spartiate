@@ -7,6 +7,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { NutritionScreen } from '../NutritionScreen';
+import { openInfo, tipText } from '../testing/openInfo';
 import { quickAddDraft } from '../useCases';
 
 /**
@@ -86,7 +87,9 @@ describe('I4-07 : Journée complète (déclaration)', () => {
     open();
     const r = await region();
     expect(await within(r).findByText('Rien de saisi aujourd’hui')).toBeInTheDocument();
-    expect(within(r).getByText(/Déclarée complète mais sans entrée/)).toBeInTheDocument();
+    // NUTRI-0322 : la nuance est derrière ⓘ « Journée complète ».
+    await openInfo('Journée complète');
+    expect(tipText(/Déclarée complète mais sans entrée/)).toBeInTheDocument();
     expect(within(r).getByRole('radio', { name: 'Complète' })).toHaveAttribute('aria-checked', 'true');
     expect(r.textContent ?? '').not.toMatch(/(^|\D)0 kcal/);
   });
@@ -98,7 +101,7 @@ describe('I4-07 : Journée complète (déclaration)', () => {
     fireEvent.click(await within(r).findByRole('button', { name: 'Jour précédent' }));
     fireEvent.click(await within(r).findByRole('radio', { name: 'Complète' }));
     expect(await within(r).findByText('Journée complète (déclarée)')).toBeInTheDocument();
-    fireEvent.click(within(r).getByRole('radio', { name: 'Tableau de bord' }));
+    fireEvent.click(within(r).getByRole('radio', { name: 'Bilan' }));
     expect(await within(r).findByText(/dim\. 8 nov\. : complet · 1 900 kcal/)).toBeInTheDocument();
   });
 });

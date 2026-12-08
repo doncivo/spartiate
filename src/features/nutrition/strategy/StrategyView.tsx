@@ -205,7 +205,8 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
   const goalName = tNutrition(GOAL_KEY[goal.kind]);
   const goalMissing = profile?.goal == null;
   // « À renseigner » en couleur (token) quand l'objectif du profil manque ; le texte du catalogue reste celui d'avant.
-  const [goalBefore = '', goalAfter = ''] = tNutrition('goalProfileValue', { goal: '\u0000' }).split('\u0000');
+  // Sans objectif au profil, l'ancien choix est gardé et dit : « Objectif du profil : À renseigner, « Prise » gardé » (BL-173).
+  const [goalBefore = '', goalAfter = ''] = (goalMissing ? tNutrition('goalProfileMissing', { missing: '\u0000', goal: goalName }) : tNutrition('goalProfileValue', { goal: '\u0000' })).split('\u0000');
   const rateValue = goal.kind === 'maintain' ? '' : tNutrition('goalRateValue', { rate: formatKgDelta(goal.weeklyRateKg).replace(/^[+−]/, '') });
   const targetButton = tNutrition(target === null ? 'targetFormTitle' : 'editTarget');
   const fallback = (

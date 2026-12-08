@@ -33,7 +33,7 @@ const REASON_FIX: Readonly<Record<CheckInReason, Fix>> = { 'manual-style': 'plan
  * couverture insuffisante, check-in suspendu) et, pour chaque cause, mène à l'écran qui règle le problème (Plus › Profil et poids, Plan,
  * Journal). Aucune cause : aucun bandeau. Les causes viennent des mêmes calculs que les cartes (aucune règle nouvelle, § 15.2).
  */
-function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
+export function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
   const navigate = useNavigationStore((s) => s.navigate);
   const model = useMemo(() => dashboardModel(snapshot), [snapshot]);
   const { result, first } = useCheckIn(snapshot);
@@ -44,11 +44,11 @@ function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
   const causes: Cause[] = [];
   if (profile === null || profile.sex === null || profile.birthYear === null || profile.heightCm === null) causes.push({ key: 'profile', text: tNutrition('profileIncomplete'), fixes: ['profile'] });
   if (snapshot.target === null) causes.push({ key: 'target', text: tNutrition('noTarget'), fixes: ['plan'] });
-  if (tdee.value === null && !reasons.includes('no-tdee')) causes.push({ key: 'tdee', text: tNutrition('tdeeNone'), fixes: ['profile', 'objective'] });
+  if (tdee.value === null) causes.push({ key: 'tdee', text: tNutrition('tdeeNone'), fixes: ['profile', 'objective'] });
   if (tdee.reasons.includes('no-recent-weigh-in-at-start') || tdee.reasons.includes('no-recent-weigh-in-at-end')) {
     causes.push({ key: 'weigh', text: tNutrition('tdeeWeighInNeeded'), ...(model.lastWeighIn ? { extra: tNutrition('weighInStale', { date: formatDayShort(model.lastWeighIn.date) }) } : {}), fixes: ['profile'] });
   }
-  if (!tdee.coverage.sufficient && !reasons.includes('insufficient-coverage')) causes.push({ key: 'coverage', text: tNutrition('coverageInsufficient'), fixes: ['journal'] });
+  if (!tdee.coverage.sufficient) causes.push({ key: 'coverage', text: tNutrition('coverageInsufficient'), fixes: ['journal'] });
   for (const reason of reasons) {
     const key = REASON_KEY[reason];
     if (key !== null) causes.push({ key: reason, text: tNutrition(key), fixes: [REASON_FIX[reason]] });
@@ -66,7 +66,7 @@ function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
     return tNutrition(cause.key === 'tdee' ? 'goalProfileOpen' : 'profileOpen');
   };
   return (
-    <section className="ct-nutrition__card ct-nutrition__why-banner" role="status" aria-label={tNutrition('whyBannerTitle')}>
+    <section className="ct-nutrition__card ct-nutrition__why-banner ct-flat" role="status" aria-label={tNutrition('whyBannerTitle')}>
       <h2 className="ct-nutrition__eyebrow ct-section-title">
         {tNutrition('whyBannerTitle')}
         <InfoTip subject={tNutrition('whyBannerTitle')} text={tNutrition('checkInResume')} />

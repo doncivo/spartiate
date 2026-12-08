@@ -7,6 +7,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { NutritionScreen } from './NutritionScreen';
+import { openRow } from './testing/openInfo';
 
 /** C-104 : Stratégie : historique daté de la décision, préférences rendues si l'écriture échoue. */
 const DEVICE = '60000000-0000-4000-8000-0000000000e4' as DeviceId;
@@ -36,8 +37,8 @@ describe('C-104', () => {
     await (await db.data.repos.nutritionTargets()).record({ weekStart: '2026-11-16' as LocalDate, target: { kcal: 2350, proteinG: 180, fatG: 72, carbG: 240 }, source: 'manual', accepted: true, engineVersion: null, lowFloorConfirmed: false });
     open();
     const r = await region();
-    const history = await within(r).findByRole('heading', { name: 'Historique' });
-    expect(history.parentElement?.textContent).toMatch(/décidée le 9 novembre/);
+    await openRow('Historique');
+    expect(r.textContent).toMatch(/décidée le 9 novembre/);
   });
 
   it('préférence dont l’écriture échoue : l’écran revient à la valeur enregistrée et le dit', async () => {

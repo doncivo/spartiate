@@ -79,7 +79,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
 
   return (
     <>
-      <section className="ct-nutrition__card" aria-labelledby="ct-nutrition-balance">
+      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-balance">
         <h2 id="ct-nutrition-balance" className="ct-nutrition__eyebrow ct-section-title">
           {tNutrition('balanceTitle')}
           <InfoTip subject={tNutrition('balanceTitle')} text={balanceTip} />
@@ -98,7 +98,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
         <BarsChart bars={model.bars} imputed={model.imputedKcal.days} />
       </section>
 
-      <section className="ct-nutrition__card" aria-labelledby="ct-nutrition-trend">
+      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-trend">
         <h2 id="ct-nutrition-trend" className="ct-nutrition__eyebrow ct-section-title">
           {tNutrition('trendTitle')}
           {trendTip.length > 0 ? <InfoTip subject={tNutrition('trendTitle')} text={trendTip.join(' ')} /> : null}
@@ -129,16 +129,15 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
         </Button>
       </section>
 
-      {tdee.value === null ? null : (
-        <section className="ct-nutrition__card" aria-labelledby="ct-nutrition-tdee">
-          <h2 id="ct-nutrition-tdee" className="ct-nutrition__eyebrow ct-section-title">
-            {tNutrition('tdeeTitle')}
-            <InfoTip subject={tNutrition('tdeeTitle')} text={tdeeTip} />
-          </h2>
-          <p className="ct-nutrition__big ct-nutrition__num">{tNutrition('tdeeValue', { n: formatInt(tdee.value) })}</p>
-          <p className="ct-nutrition__confidence">{tNutrition(CONFIDENCE_KEY[model.confidence])}</p>
-        </section>
-      )}
+      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-tdee">
+        <h2 id="ct-nutrition-tdee" className="ct-nutrition__eyebrow ct-section-title">
+          {tNutrition('tdeeTitle')}
+          <InfoTip subject={tNutrition('tdeeTitle')} text={tdeeTip} />
+        </h2>
+        {tdee.value === null ? null : <p className="ct-nutrition__big ct-nutrition__num">{tNutrition('tdeeValue', { n: formatInt(tdee.value) })}</p>}
+        <p className="ct-nutrition__confidence">{tNutrition(CONFIDENCE_KEY[model.confidence])}</p>
+      </section>
+
 
     </>
   );

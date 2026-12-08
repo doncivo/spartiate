@@ -75,7 +75,8 @@ describe('BL-173 : objectif lu du profil', () => {
     await saveNutritionPrefs(db.data, { ...PREFS, goal: { kind: 'gain', weeklyRateKg: 0.3 } });
     open();
     const r = await region();
-    expect(await within(r).findByText('Objectif du profil : non renseigné, « Prise » gardé')).toBeInTheDocument();
+    // NUTRI-0322 : « non renseigné » devient « À renseigner » (en couleur) ; l'ancien choix gardé reste dit.
+    expect(await within(r).findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Objectif du profil : À renseigner, « Prise » gardé')).toBeInTheDocument();
     expect(within(r).getByRole('button', { name: 'Rythme : 0,30 kg / semaine' })).toBeInTheDocument();
     fireEvent.click(within(r).getByRole('button', { name: 'Modifier dans Plus › Profil et poids' }));
     expect(useNavigationStore.getState().route).toMatchObject({ tab: 'more', screen: 'body' });

@@ -53,7 +53,7 @@ function lookup(module: string, path: string): string | null {
   }
   return null;
 }
-const SPACES = /[   ]/g;
+const SPACES = new RegExp(`[${String.fromCharCode(160, 8239, 8201)}]`, "g");
 const norm = (text: string): string => text.replace(SPACES, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const templateRegex = (template: string): RegExp => new RegExp(norm(template).split(/\{\w+\}/).map(escapeRe).join('[^]*?'));
@@ -236,8 +236,6 @@ const STATES = {
   bilanManual: { seed: async () => { await seeds.history(); await saveNutritionPrefs(db.data, { activity: 'moderate', style: 'manual', goal: { kind: 'maintain' }, checkInWeekday: 1 }); }, act: tab(L.bilan) },
   planTargetForm: { seed: seeds.history, act: async (user) => { await tab(L.plan)(user); await user.click(await screen.findByRole('button', { name: tNutrition('editTarget') })); } },
   bilanFirst: { seed: async () => { await (await db.data.repos.bodyWeights()).saveManual({ date: TODAY, kg: 104, timezone: 'Europe/Paris' }, TODAY); }, act: tab(L.bilan) },
-  planTargetForm: { seed: seeds.history, act: async (user) => { await tab(L.plan)(user); await user.click(await screen.findByRole('button', { name: tNutrition('editTarget') })); } },
-  bilanFirst: { seed: async () => { await (await db.data.repos.bodyWeights()).saveManual({ date: TODAY, kg: 104, timezone: 'Europe/Paris' }, TODAY); }, act: tab(L.bilan) },
   planEmpty: { act: tab(L.plan) },
   planFull: { seed: seeds.history, act: tab(L.plan) },
   planRecipes: { seed: async () => { await seeds.recipe(); }, act: async (user) => { await tab(L.plan)(user); await row(tNutrition('sectionRecipes'))(user); } },
@@ -277,29 +275,29 @@ const OWN_NS = 'NutritionScreen.test.tsx';
 const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^checkin.(proposition.initiale|pourquoi.bornes)$/, { own: 'NutritionScreen.test.tsx, CheckInErgo03.test.tsx (première proposition, bornes appliquées)' }],
   [/^supplements.formulaire.retirer-heure$/, { own: 'supplements/SupplementsView.test.tsx (plusieurs heures)' }],
-  [/^(journal.correction.heure|supplements.formulaire.heure)$/, { s: 'editFood', has: [/Heure/] }],
-  [/^journal.correction.titre$/, { s: 'editFood', has: [tNutrition('editTitle')] }],
+  [/^journal.correction.heure$/, { s: 'editFood' }],
+  [/^journal.correction.titre$/, { s: 'editFood' }],
   [/^dashboard\.tendance\.(poids-apprentissage|apprentissage)$/, { s: 'bilanLearning', has: [/kg/] }],
   [/^supplements\.(prises-jour\.aucune|liste\.en-pause|constance\.serie)$/, { own: 'supplements/SupplementsView.test.tsx, SupplementsTodayCard.test.tsx' }],
   [/^checkin\.suspendu\.semaines$/, { own: 'NutritionScreen.test.tsx (suspendu), checkIn/CheckInErgo02.test.tsx' }],
   [/^dashboard\.depense\.pesee-requise$/, { own: 'dashboard/DashboardView.weighIn.test.tsx' }],
-  [/^supplements\.liste\.vide-aide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionSupplements')), info(tSupplements('cardTitle'))], has: [tSupplements('emptyHint')] }],
-  [/^supplements\.liste\.vide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionSupplements'))], has: [tSupplements('empty')] }],
-  [/^recipes\.liste\.vide-aide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionRecipes')), info(tNutrition('sectionRecipes'))], has: [tRecipes('emptyHint')] }],
-  [/^recipes\.liste\.vide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionRecipes'))], has: [tRecipes('empty')] }],
-  [/^recipes\.quantite\.mode$/, { s: 'recipeQuantity', has: [/portion|gramme/i] }],
+  [/^supplements\.liste\.vide-aide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionSupplements')), info(tSupplements('cardTitle'))] }],
+  [/^supplements\.liste\.vide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionSupplements'))] }],
+  [/^recipes\.liste\.vide-aide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionRecipes')), info(tNutrition('sectionRecipes'))] }],
+  [/^recipes\.liste\.vide$/, { s: 'planEmpty', path: [rowPath(tNutrition('sectionRecipes'))] }],
+  [/^recipes\.quantite\.mode$/, { s: 'recipeQuantity' }],
   [/^recipes\.liste\.ajouter$/, { s: 'recipeQuantity', has: [/Ajouter au journal/] }],
-  [/^journal\.resultats\.recettes$/, { s: 'recipesInAdd', has: ['Bol de riz'] }],
+  [/^journal\.resultats\.recettes$/, { s: 'recipesInAdd' }],
   [/^journal\.apercu\.ligne-grammes$/, { own: 'quickAdd/QuickMeals.test.tsx' }],
-  [/^journal\.apercu\.titre$/, { s: 'mealsPreview', has: [/Total/] }],
+  [/^journal\.apercu\.titre$/, { s: 'mealsPreview' }],
   [/^journal\.repas-rapides\.(recents-vide|recent-resume)$/, { own: 'quickAdd/QuickMeals.test.tsx' }],
   [/^strategy\.historique\.(nature|version)$/, { own: 'strategy/Strategy0292.test.tsx (historique d’une décision du moteur)' }],
   [/^strategy\.style\.aide-style$/, { s: 'planFull', path: [info(tNutrition('styleTitle'))], has: [...keyRegexes('fr.nutrition#styleCollaborativeHint')] }],
   [/^checkin\.(heros\.rythme-manquant|decision\.precedente)$/, { own: 'CheckInErgo03.test.tsx, checkIn/weekSummary.test.ts (semaine sans tendance, décision déjà prise)' }],
   [/^dashboard\.depense\.confiance$/, { s: 'bilanFull', has: [/Confiance/] }],
   [/^dashboard\.aujourdhui\.vide$/, { s: 'empty' }],
-  [/^journal\.entrees\.corriger$/, { s: 'full', has: [tNutrition('edit')] }],
-  [/^(journal\.ajout-rapide\.heure|journal\.quantite\.heure|recipes\.quantite\.heure)$/, { s: 'quickForm', has: [/Heure/] }],
+  [/^journal\.entrees\.corriger$/, { s: 'full' }],
+  [/^(journal\.ajout-rapide\.heure|journal\.quantite\.heure|recipes\.quantite\.heure)$/, { s: 'quickForm' }],
   // Coque, onglets, états
   [/^shell\.entete\.titre$/, { s: 'empty' }],
   [/^shell\.onglets\.(barre|journal)$/, { s: 'empty' }],

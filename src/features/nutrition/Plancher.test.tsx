@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addDays } from '../../domain/localDate';
 import { aggregateDays } from '../../domain/nutrition/dayTotals';
+import { remainingForDay } from '../../domain/nutrition/journal';
 import { DEFAULT_NUTRITION_PREFS } from '../../domain/nutrition/prefs';
 import { estimateTdee } from '../../domain/nutrition/tdee';
 import type { MealEntryInput, Target } from '../../domain/nutrition/types';
 import { computeTrend } from '../../domain/nutrition/weightTrend';
 import type { LocalDate } from '../../domain/types';
-import { DashboardView } from './dashboard/DashboardView';
 import { dashboardModel } from './dashboard/model';
 import { RestTargetForm } from './strategy/RestTargetForm';
 import { TargetForm } from './strategy/TargetForm';
@@ -73,10 +73,14 @@ describe('C-088 : tableau de bord un jour de repos', () => {
     expect((dashboardModel(snap()) as unknown as { todayTarget: Target | null }).todayTarget?.kcal).toBe(2300);
   });
   it('« il reste 300 » (repos), pas 500', () => {
-    render(<DashboardView snapshot={snap()} />);
-    const card = screen.getByRole('region', { name: /aujourd/i });
-    expect(card.textContent).toContain('300');
-    expect(card.textContent).not.toContain('500');
+    // NUTRI-0322 : la carte « Aujourd'hui » a quitté le Bilan ; le restant du jour est dans le Journal, qui lit la même cible du type de jour.
+    const snapshot = snap();
+    const model = dashboardModel(snapshot) as unknown as { todayTarget: Target | null };
+    const today = snapshot.days.find((d) => d.date === snapshot.today);
+    const remaining = today ? remainingForDay(model.todayTarget, today) : null;
+    expect(remaining?.kcal).toBe(300);
+    expect(remaining?.kcal).not.toBe(500);
     void type;
   });
+
 });

@@ -367,7 +367,7 @@
       },
       "condition": "Recettes ou Compléments en cours de chargement",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/NutritionScreen.tsx:84",
+      "fichier": "src/features/nutrition/NutritionScreen.tsx:54",
       "cible": "Nutrition › Plan › Mes recettes / Gérer les compléments (chargement)",
       "cle_origine": "loading"
     },
@@ -381,7 +381,7 @@
       "selecteur": null,
       "condition": "route nutrition.search === true",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/NutritionScreen.tsx:101",
+      "fichier": "src/features/nutrition/NutritionScreen.tsx:76",
       "cible": "Nutrition › Journal › + Ajouter › Rechercher",
       "note": "Entrée depuis src/features/nutrition/NutritionRemainingCard.tsx:291."
     },
@@ -395,7 +395,7 @@
       "selecteur": null,
       "condition": "route nutrition.meals === true",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/NutritionScreen.tsx:101",
+      "fichier": "src/features/nutrition/NutritionScreen.tsx:76",
       "cible": "Nutrition › Journal › + Ajouter › Repas rapides",
       "note": "Entrées : NutritionRemainingCard.tsx:294, src/features/palette/commands.ts:17."
     },
@@ -1236,7 +1236,7 @@
       "onglet_actuel": "Journal",
       "type": "action",
       "description": "Bouton « Corriger » de l’entrée",
-      "cle": "fr.cardio#edit",
+      "cle": "fr.nutrition#edit",
       "selecteur": {
         "role": "button",
         "nom": "Corriger {name}"
@@ -1365,7 +1365,7 @@
       "onglet_actuel": "Journal",
       "type": "titre",
       "description": "« Corriger l’entrée »",
-      "cle": "fr.cardio#editTitle",
+      "cle": "fr.nutrition#editTitle",
       "selecteur": {
         "texte": "Corriger l’entrée"
       },
@@ -1424,7 +1424,7 @@
       "onglet_actuel": "Journal",
       "type": "action",
       "description": "Champ « Heure »",
-      "cle": "fr.cardio#timeLabel",
+      "cle": "fr.nutrition#timeLabel",
       "selecteur": {
         "role": "textbox",
         "nom": "Heure"
@@ -1698,7 +1698,7 @@
       "onglet_actuel": "Journal",
       "type": "action",
       "description": "Champ « Heure »",
-      "cle": "fr.cardio#timeLabel",
+      "cle": "fr.nutrition#timeLabel",
       "selecteur": {
         "role": "textbox",
         "nom": "Heure"
@@ -2170,7 +2170,7 @@
       "onglet_actuel": "Journal",
       "type": "titre",
       "description": "« Aperçu : {title} »",
-      "cle": "fr.exportImport#previewTitle",
+      "cle": "fr.nutritionQuick#previewTitle",
       "selecteur": null,
       "condition": "aperçu ouvert",
       "plateforme": "les-deux",
@@ -3149,7 +3149,7 @@
       "onglet_actuel": "Journal",
       "type": "bloc",
       "description": "Recettes trouvées dans les résultats",
-      "cle": "fr.backup#listLabel",
+      "cle": "fr.recipes#listLabel",
       "selecteur": {
         "role": "list",
         "nom": "Recettes enregistrées"
@@ -3673,7 +3673,7 @@
       "onglet_actuel": "Journal",
       "type": "action",
       "description": "Champ « Heure »",
-      "cle": "fr.cardio#timeLabel",
+      "cle": "fr.nutrition#timeLabel",
       "selecteur": {
         "role": "textbox",
         "nom": "Heure"
@@ -4765,7 +4765,7 @@
       "selecteur": null,
       "condition": "dépense inconnue",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:148",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:47",
       "cible": "Nutrition › Bilan › Bandeau « pourquoi rien ne se calcule » (liens Plus › Profil et Plan › Objectif)",
       "cle_origine": "tdeeNone"
     },
@@ -4779,7 +4779,7 @@
       "selecteur": null,
       "condition": "dépense connue",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:151",
+      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:137",
       "cible": "Nutrition › Bilan › Dépense estimée › valeur",
       "cle_origine": "tdeeValue"
     },
@@ -4793,7 +4793,7 @@
       "selecteur": null,
       "condition": "dépense connue",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:153",
+      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:69",
       "cible": "Nutrition › Bilan › Dépense estimée › ⓘ",
       "note": "Clés tdeeBasisFormula, tdeeBasisBlend, tdeeBasisMeasured.",
       "cle_origine": "tdeeBasisFormula"
@@ -4808,7 +4808,7 @@
       "selecteur": null,
       "condition": "base mesurée ou transition",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:161",
+      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:72",
       "cible": "Nutrition › Bilan › Dépense estimée › ⓘ",
       "cle_origine": "tdeeMeasuredTerms"
     },
@@ -4822,7 +4822,7 @@
       "selecteur": null,
       "condition": "base non formule",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:164",
+      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:73",
       "cible": "Nutrition › Bilan › Dépense estimée › ⓘ",
       "cle_origine": "tdeeFormula"
     },
@@ -4836,7 +4836,7 @@
       "selecteur": null,
       "condition": "pas de pesée récente",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:167",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:49",
       "cible": "Nutrition › Bilan › Bandeau (lien Plus › Profil et poids)",
       "cle_origine": "tdeeWeighInNeeded"
     },
@@ -4913,7 +4913,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:169",
+      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:16",
       "cible": "Nutrition › Bilan › Dépense estimée › confiance",
       "note": "Clés confidenceNone, confidenceLow, confidenceMedium, confidenceHigh.",
       "cle_origine": "confidenceNone"
@@ -4930,7 +4930,7 @@
       },
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:174",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:82",
       "cible": "Nutrition › Bilan › Bandeau « pourquoi rien ne se calcule »",
       "cle_origine": "coverageTitle"
     },
@@ -4944,7 +4944,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:176",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:51",
       "cible": "Nutrition › Bilan › Bandeau (si insuffisante, lien Journal)",
       "note": "Clés coverageSufficient / coverageInsufficient.",
       "cle_origine": "coverageInsufficient"
@@ -4959,7 +4959,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:177",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:109",
       "cible": "Nutrition › Bilan › Check-in du lundi › jour",
       "cle_origine": "checkInNext"
     },
@@ -4976,7 +4976,7 @@
       },
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/DashboardView.tsx:179",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:109",
       "cible": "Nutrition › Bilan › Check-in du lundi › « › »",
       "cle_origine": "openCheckIn"
     },
@@ -6750,7 +6750,7 @@
       },
       "condition": "proposition",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:390",
+      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:338",
       "cible": "Nutrition › Bilan › Check-in du lundi › Accepter",
       "cle_origine": "accept"
     },
@@ -6767,7 +6767,7 @@
       },
       "condition": "proposition",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:394",
+      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:165",
       "cible": "Nutrition › Bilan › Check-in du lundi › Personnaliser",
       "cle_origine": "customize"
     },
@@ -6784,7 +6784,7 @@
       },
       "condition": "proposition",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:397",
+      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:345",
       "cible": "Nutrition › Bilan › Check-in du lundi › Refuser",
       "cle_origine": "refuse"
     },
@@ -6801,7 +6801,7 @@
       },
       "condition": "alternative proposée",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:403",
+      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:352",
       "cible": "Nutrition › Bilan › Check-in du lundi › Garder ma cible",
       "cle_origine": "holdOption"
     },
@@ -6815,7 +6815,7 @@
       "selecteur": null,
       "condition": "proposition",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:408",
+      "fichier": "src/features/nutrition/checkIn/CheckInView.tsx:379",
       "cible": "Nutrition › Bilan › Check-in du lundi › ⓘ",
       "note": "Texte qui nomme « Stratégie » : à renommer « Plan » avec la refonte.",
       "cle_origine": "checkInFooter"
@@ -6926,7 +6926,7 @@
       "onglet_actuel": "Recettes",
       "type": "etat",
       "description": "« Aucune recette. Crée la première. »",
-      "cle": "fr.injuries#empty",
+      "cle": "fr.recipes#empty",
       "selecteur": null,
       "condition": "0 recette",
       "plateforme": "les-deux",
@@ -6940,7 +6940,7 @@
       "onglet_actuel": "Recettes",
       "type": "explication",
       "description": "« Une recette garde ses ingrédients et te donne les valeurs par portion. »",
-      "cle": "fr.nutrition#emptyHint",
+      "cle": "fr.recipes#emptyHint",
       "selecteur": null,
       "condition": "0 recette",
       "plateforme": "les-deux",
@@ -7016,7 +7016,7 @@
       "onglet_actuel": "Recettes",
       "type": "action",
       "description": "« Modifier »",
-      "cle": "fr.cardio#edit",
+      "cle": "fr.recipes#edit",
       "selecteur": {
         "role": "button",
         "nom": "Modifier {name}"
@@ -7627,7 +7627,7 @@
       "onglet_actuel": "Recettes",
       "type": "action",
       "description": "« Quantité en » Portions / Grammes",
-      "cle": "fr.exportImport#modeLabel",
+      "cle": "fr.recipes#modeLabel",
       "selecteur": {
         "role": "radiogroup",
         "nom": "Quantité en"
@@ -7663,7 +7663,7 @@
       "onglet_actuel": "Recettes",
       "type": "action",
       "description": "Champ « Heure »",
-      "cle": "fr.cardio#timeLabel",
+      "cle": "fr.nutrition#timeLabel",
       "selecteur": {
         "role": "textbox",
         "nom": "Heure"
@@ -8072,7 +8072,7 @@
       "onglet_actuel": "Compléments",
       "type": "action",
       "description": "Champ « Heure {n} » (1 à 4)",
-      "cle": "fr.cardio#timeLabel",
+      "cle": "fr.supplements#timeLabel",
       "selecteur": {
         "role": "textbox",
         "nom": "Heure {n}"
@@ -8209,7 +8209,7 @@
       "onglet_actuel": "Compléments",
       "type": "etat",
       "description": "« Aucun complément. Ajoute le premier. »",
-      "cle": "fr.injuries#empty",
+      "cle": "fr.supplements#empty",
       "selecteur": null,
       "condition": "0 complément",
       "plateforme": "les-deux",
@@ -8223,7 +8223,7 @@
       "onglet_actuel": "Compléments",
       "type": "explication",
       "description": "« Nom, dose, heures et jours : la prise du jour se coche ensuite depuis Aujourd’hui. »",
-      "cle": "fr.nutrition#emptyHint",
+      "cle": "fr.supplements#emptyHint",
       "selecteur": null,
       "condition": "0 complément",
       "plateforme": "les-deux",
@@ -8313,7 +8313,7 @@
       "onglet_actuel": "Compléments",
       "type": "action",
       "description": "« Modifier »",
-      "cle": "fr.cardio#edit",
+      "cle": "fr.supplements#edit",
       "selecteur": {
         "role": "button",
         "nom": "Modifier"
@@ -8330,7 +8330,7 @@
       "onglet_actuel": "Compléments",
       "type": "action",
       "description": "« Supprimer »",
-      "cle": "fr.cardio#remove",
+      "cle": "fr.supplements#remove",
       "selecteur": {
         "role": "button",
         "nom": "Supprimer"

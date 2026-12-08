@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { openInfo, openRow } from './testing/openInfo';
+import { openInfo, openRow, tipText } from './testing/openInfo';
 import { chooseAdd } from './testing/chooseAdd';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { MealEntryDraft } from '../../domain/nutrition';
 import { addDays } from '../../domain/localDate';
@@ -45,6 +45,12 @@ const heroLine =
   (text: string) =>
   (_: string, el: Element | null): boolean =>
     (el?.classList.contains('ct-hero') ?? false) && (el?.textContent ?? '').replace(/[\u202f\u00a0]/g, ' ') === text;
+
+// NUTRI-0322 : modules chargés à la demande (import dynamique) lus une fois avant les cas : le premier cas ne paie pas le chargement à froid.
+beforeAll(async () => {
+  await (await import('./catalogue/ciqualCatalogue')).loadCiqual();
+  await import('./recipes/recipeSearch');
+});
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -140,7 +146,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
   it('fiche perso : choix de la portion, totaux recalculés, grammes corrigeables, ajout après confirmation', async () => {
     await seedPersonalFood();
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'skyr' } });
     const hit = await screen.findByRole('button', { name: /Skyr maison/ });
@@ -163,7 +169,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
 
   it('Ciqual : la provenance est affichée sur le résultat et dans le journal', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'banane' } });
     const hits = await screen.findAllByRole('button', { name: /Banane/i });
@@ -180,7 +186,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
   it('grammes invalides : le bouton d’ajout est inactif et rien n’est écrit', async () => {
     await seedPersonalFood();
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'skyr' } });
     fireEvent.click(await screen.findByRole('button', { name: /Skyr maison/ }));
@@ -190,7 +196,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
 
   it('aucun résultat : message clair et recours Ajout rapide, rien d’inventé', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'zzzqqq' } });
     expect(await screen.findByText('Aucun aliment trouvé.')).toBeInTheDocument();
@@ -200,7 +206,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
     const id = await seedPersonalFood();
     await (await db.data.repos.mealEntries()).create({ date: d(-1), time: '08:00' as LocalTime, foodId: id, foodName: 'Skyr maison', source: 'custom', grams: 150, kcal: 90, proteinG: 16.5, fatG: 0.3, carbG: 6, method: 'search', confidence: null });
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     expect(await screen.findByText('Récents')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Skyr maison/ })).toBeInTheDocument();
@@ -210,7 +216,7 @@ describe('I4-03 : Recherche locale (critère 2) : récents, Perso, Ciqual ; gram
 describe('I4-03 : Quick Add (critère 3)', () => {
   it('macros saisies, enregistrement seulement après « Ajouter », champs vides = inconnus (null)', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Ajout rapide');
     fireEvent.change(await screen.findByLabelText('Calories (kcal)'), { target: { value: '450' } });
     fireEvent.change(screen.getByLabelText('Protéines (g)'), { target: { value: '30' } });
@@ -224,7 +230,7 @@ describe('I4-03 : Quick Add (critère 3)', () => {
 
   it('calories absentes : refus dit, rien n’est écrit', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Ajout rapide');
     await screen.findByLabelText('Calories (kcal)');
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
@@ -290,6 +296,7 @@ describe('I4-03 : Dashboard (critère 5)', () => {
     expect(await within(r).findByText(/Dépense estimée/)).toBeInTheDocument();
     expect(within(r).getByText('7 jours complets sur 7 · 3 pesées')).toBeInTheDocument();
     expect(within(r).getByText(/Confiance : (faible|moyenne|élevée)/)).toBeInTheDocument();
+    await openRow('Tendance du poids sur 28 jours');
     expect(within(r).getByRole('img', { name: 'Tendance du poids sur 28 jours' })).toBeInTheDocument();
     expect(within(r).getByRole('img', { name: 'Calories des 7 derniers jours' })).toBeInTheDocument();
     expect(within(r).getByTestId('balance-value')).toBeInTheDocument();
@@ -312,11 +319,11 @@ describe('I4-03 : Stratégie et cibles (critère 6, D-74)', () => {
     fireEvent.click(await within(r).findByRole('button', { name: 'Style du check-in : Collaboratif' }));
     expect(within(r).getByRole('radio', { name: 'Collaboratif' })).toBeChecked();
     // NUTRI-0299 (BL-173, D-669) : objectif lu du profil (sans objectif : l'ancien choix, maintien par défaut), en lecture seule.
-    expect(within(r).getByText('Objectif du profil : non renseigné, « Maintien » gardé')).toBeInTheDocument();
+    expect(within(r).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Objectif du profil : À renseigner, « Maintien » gardé')).toBeInTheDocument();
     expect(within(r).queryByRole('radio', { name: 'Maintien' })).toBeNull();
     fireEvent.click(within(r).getByRole('button', { name: 'Jour du check-in : lundi' }));
     expect(within(r).getByLabelText('Jour du check-in')).toHaveValue('1');
-    fireEvent.click(within(r).getByRole('button', { name: 'Niveau d’activité : Non déclaré' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Niveau d’activité : À renseigner' }));
     expect(within(r).getByRole('radio', { name: 'Non déclaré' })).toBeChecked();
     expect(within(r).getByText('Aucune cible définie')).toBeInTheDocument();
   });
@@ -351,6 +358,7 @@ describe('I4-03 : Stratégie et cibles (critère 6, D-74)', () => {
     fireEvent.click(within(r).getByRole('button', { name: 'Enregistrer la cible' }));
     await waitFor(async () => expect(await (await db.data.repos.nutritionTargets()).list()).toHaveLength(1));
     expect((await (await db.data.repos.nutritionTargets()).list())[0]).toMatchObject({ source: 'manual', accepted: true });
+    await openRow('Historique');
     expect(await within(r).findByText(/Manuelle/)).toBeInTheDocument();
   });
 });
@@ -361,8 +369,9 @@ describe('I4-03 : Check-in hebdomadaire (critère 6)', () => {
     open('checkin');
     const r = await region();
     expect(await within(r).findByText('Premier check-in : lundi 16 novembre')).toBeInTheDocument();
-    expect(within(r).getByText(/Il analysera la semaine du 9 novembre au 15 novembre/)).toBeInTheDocument();
-    expect(within(r).getByText(/au moins 4 jours complets et 2 pesées/)).toBeInTheDocument();
+    await openInfo('Check-in');
+    expect(tipText(/Il analysera la semaine du 9 novembre au 15 novembre/)).toBeInTheDocument();
+    expect(tipText(/au moins 4 jours complets et 2 pesées/)).toBeInTheDocument();
     expect(within(r).getByText(/Pour l’instant : Aucun jour complet sur 7 · 1 pesée/)).toBeInTheDocument();
     expect(within(r).queryByText('Check-in suspendu')).toBeNull();
   });
@@ -374,7 +383,7 @@ describe('I4-03 : Check-in hebdomadaire (critère 6)', () => {
     expect(await within(r).findByText('Check-in suspendu')).toBeInTheDocument();
     expect(within(r).getByText('Aucune cible proposée.')).toBeInTheDocument();
     expect(within(r).queryByRole('button', { name: /^Accepter/ })).toBeNull();
-    expect(within(r).getByText(/pas assez de données|Il faut/i)).toBeInTheDocument();
+    expect(within(r).getAllByText(/pas assez de données|Il faut/i).length).toBeGreaterThan(0);
   });
 
   it('proposition : Accepter enregistre la cible du moteur (auto, acceptée), puis relançable', async () => {
@@ -441,7 +450,7 @@ describe('I4-03 : Navigation et clavier PC', () => {
 
   it('Échap ferme la recherche sans rien enregistrer', async () => {
     open();
-    const r = await region();
+    await region();
     await chooseAdd('Rechercher un aliment');
     const box = await screen.findByRole('searchbox', { name: 'Nom de l’aliment' });
     fireEvent.keyDown(box, { key: 'Escape' });
@@ -458,6 +467,7 @@ describe('PROG-01 : cible des jours de repos dans Stratégie (D-270, D-271)', ()
     await seedTarget();
     open('strategy');
     const r = await region();
+    await openRow('Jours de repos');
     const toggle = await within(r).findByRole('switch', { name: 'Cible des jours de repos' });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
@@ -466,13 +476,15 @@ describe('PROG-01 : cible des jours de repos dans Stratégie (D-270, D-271)', ()
     expect(within(days).getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked') === 'true')).toEqual([true, true, false, true, true, true, false]);
     fireEvent.click(within(r).getByRole('button', { name: 'Enregistrer la cible de repos' }));
     await waitFor(async () => expect((await (await db.data.repos.nutritionTargets()).effective(TODAY))?.restPlan).toEqual({ rest: { kcal: 2400, proteinG: 150, fatG: 80, carbG: 270 }, trainingDays: [1, 2, 4, 5, 6] }));
-    expect(await within(r).findByText(`Moyenne de la semaine : ${fr(2543)} kcal`)).toBeInTheDocument();
+    await openRow('Jours de repos');
+    expect(await within(await region()).findByText(`Moyenne de la semaine : ${fr(2543)} kcal`)).toBeInTheDocument();
   });
 
   it('FIX-0244 : l’interrupteur a un nom accessible et un libellé visible ; cliquer le libellé le bascule', async () => {
     await seedTarget();
     open('strategy');
     const r = await region();
+    await openRow('Jours de repos');
     const toggle = await within(r).findByRole('switch', { name: 'Cible des jours de repos' });
     const visible = within(r).getByText('Cible des jours de repos', { selector: 'span' });
     expect(visible).toBeVisible();
@@ -489,6 +501,7 @@ describe('PROG-01 : cible des jours de repos dans Stratégie (D-270, D-271)', ()
     await (await db.data.repos.nutritionTargets()).record({ weekStart: '2026-11-16' as LocalDate, target: { kcal: 1350, proteinG: 150, fatG: 40, carbG: 150 }, source: 'manual', accepted: true, engineVersion: null, lowFloorConfirmed: true });
     open('strategy');
     const r = await region();
+    await openRow('Jours de repos');
     fireEvent.click(await within(r).findByRole('switch', { name: 'Cible des jours de repos' }));
     fireEvent.click(within(r).getByRole('button', { name: 'Enregistrer la cible de repos' }));
     expect(await within(r).findByText('Enregistrée. Une cible prévue plus tard garde son réglage de repos.')).toBeInTheDocument();
@@ -508,6 +521,7 @@ describe('PROG-01 : cible des jours de repos dans Stratégie (D-270, D-271)', ()
     await seedTarget();
     open('strategy');
     const r = await region();
+    await openRow('Jours de repos');
     fireEvent.click(await within(r).findByRole('switch', { name: 'Cible des jours de repos' }));
     fireEvent.click(within(r).getByRole('radio', { name: 'En kcal' }));
     fireEvent.change(within(r).getByLabelText('Calories les jours de repos (kcal)'), { target: { value: '2250' } });
@@ -555,6 +569,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
     await seedTarget();
     await followRoutine(3);
     open('strategy');
+    await openRow('Jours de repos');
     fireEvent.click(await within(await region()).findByRole('switch', { name: 'Cible des jours de repos' }));
     await waitFor(async () => expect(await checked()).toEqual([true, false, true, false, true, false, false]));
   });
@@ -563,6 +578,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
     await seedTarget();
     await followRoutine(5);
     open('strategy');
+    await openRow('Jours de repos');
     fireEvent.click(await within(await region()).findByRole('switch', { name: 'Cible des jours de repos' }));
     expect(await checked()).toEqual([true, true, false, true, true, true, false]);
   });
@@ -570,6 +586,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
   it('aucun cycle actif : lundi, mardi, jeudi, vendredi, samedi', async () => {
     await seedTarget();
     open('strategy');
+    await openRow('Jours de repos');
     fireEvent.click(await within(await region()).findByRole('switch', { name: 'Cible des jours de repos' }));
     expect(await checked()).toEqual([true, true, false, true, true, true, false]);
   });
@@ -579,6 +596,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
     vi.mocked(logFailure).mockClear();
     vi.spyOn(db.data.repos, 'mesocycles').mockRejectedValue(new Error('lecture impossible'));
     open('strategy');
+    await openRow('Jours de repos');
     fireEvent.click(await within(await region()).findByRole('switch', { name: 'Cible des jours de repos' }));
     await waitFor(() => expect(logFailure).toHaveBeenCalledWith('nutrition', 'routine-days-read-failed'));
     expect(await checked()).toEqual([true, true, false, true, true, true, false]);
@@ -589,6 +607,7 @@ describe('ERGO-02b (critère 8) : jours d’entraînement par défaut, repris de
     await followRoutine(3);
     open('strategy');
     const r = await region();
+    await openRow('Jours de repos');
     await within(r).findByText(/Moyenne de la semaine/);
     expect(await checked()).toEqual([false, true, false, true, true, true, false]);
   });

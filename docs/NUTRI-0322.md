@@ -1,0 +1,89 @@
+# NUTRI-0322 — Nutrition en 3 onglets (Journal, Bilan, Plan), lot 0.32.0 « LOT 4 — NUTRITION »
+
+Sources : docs/LOT-0.32.0.md (LOT 4), D-1012, D-1013, D-1020, D-1030, inventaire docs/refonte/inventaire/nutrition.json (536 éléments).
+Chapitres : 15 (nutrition), 18 (écrans). Aucune migration, aucune table publiée, rien dans src/sync, src/domain/sync, src-tauri/src/sync.
+Hors périmètre respecté : src/features/app/TodayScreen*, src/features/progress/**.
+Budget : L, 300 k jetons ; le travail a été repris après deux compactages de l'agent précédent (dépassement consigné : la reprise a
+coûté une relecture complète des tests migrés).
+
+## Statut
+
+**Livré :** refonte en 3 onglets (Journal avec « + Ajouter », Bilan avec bandeau « Pourquoi rien ne se calcule », Plan) ; garde DOM
+d'inventaire (87 cas, iPhone et PC) verte sans exception `has` pour les clés d'autres modules ; tests existants migrés (liste ci-dessous).
+**Reste :** constats iPhone d'Ali (captures `visual` et e2e, exécutés en CI seulement).
+
+## Décisions d'Ali (08/12)
+
+1. Les quatre éléments mal associés de l'inventaire ne sont pas contournés : l'inventaire est corrigé (vrai module), les surcharges `has`
+   correspondantes sont retirées du test.
+2. Palette de commandes à 6 entrées (au lieu de 3) pour que les anciens raccourcis restent valides : acceptée par Ali le 08/12.
+
+## Inventaire corrigé (clé : ancien module → nouveau module, écran)
+
+Plancher des modules inchangé (aucun élément ajouté ni retiré : seules les clés changent) ; nutrition 536 inchangé.
+- cardio#timeLabel → nutrition#timeLabel (Journal : correction, Ajout rapide, quantité ; Recettes : quantité) ; supplements#timeLabel (Compléments, formulaire « Heure {n} »)
+- backup#listLabel → recipes#listLabel (Journal, résultats « Recettes enregistrées »)
+- injuries#empty → recipes#empty (Plan › Mes recettes) ; supplements#empty (Plan › Gérer les compléments)
+- exportImport#modeLabel → recipes#modeLabel (quantité « Quantité en »)
+Même défaut, trouvé en retirant les `has` : cardio#edit → nutrition#edit (Corriger) ; cardio#editTitle → nutrition#editTitle ;
+cardio#edit → recipes#edit et supplements#edit ; cardio#remove → supplements#remove ; exportImport#previewTitle → nutritionQuick#previewTitle ;
+nutrition#emptyHint → recipes#emptyHint et supplements#emptyHint (listes vides des recettes et compléments).
+
+## Tests existants adaptés (ouvrir ⓘ ou › avant d'asserter ; aucune assertion affaiblie, aucun skip, aucun délai allongé)
+
+- NutritionScreen.test : Journée complète ⓘ ; « + Ajouter » (chooseAdd) ; trois sections ; Jours de repos (ligne ›) avant chaque interrupteur,
+  « Moyenne de la semaine » après ouverture de la ligne ; « Historique » ouvert avant « Manuelle » ; courbe du poids derrière « Tendance du poids
+  sur 28 jours » ; « Objectif du profil : À renseigner, « Maintien » gardé » ; « Niveau d'activité : À renseigner » ; Premier check-in : phrases
+  derrière ⓘ « Check-in » ; suspendu : `getAllByText` (la raison est dans le bandeau et dans la carte).
+- StrategyErgo03 : Jours de repos (ligne › au lieu d'une région), ordre des titres Objectif, Cible, Jours de repos, Historique, Style (ordre de la
+  maquette du lot), objectif manquant, activité « À renseigner ».
+- Strategy0292 : Historique ouvert (ligne ›) avant « décidée le 9 novembre ». Strategy0299 : texte « À renseigner, « Prise » gardé ».
+- Recipes : préchargement des modules à la demande (beforeAll) ; Mes recettes est une ligne › du Plan.
+- OffSearch : « + Ajouter » puis menu ; attribution Open Food Facts et valeurs manquantes derrière ⓘ « Open Food Facts · ODbL » ; « Produits
+  ignorés » derrière ⓘ « Résultats en ligne » ; préchargement (recettes, Ciqual) avant les cas.
+- NutritionStates : dépassement lu dans le Journal (le chiffre héros n'est plus dans le Bilan).
+- Plancher (C-088) : « il reste 300 » (repos) vérifié sur le même calcul (`remainingForDay` sur la cible du type de jour du modèle) ; la
+  carte « Aujourd'hui » a quitté le Bilan, le Journal l'affiche (garde d'inventaire).
+- DayCompleteness : nuance « Déclarée complète mais sans entrée » derrière ⓘ « Journée complète » ; onglet « Bilan ».
+- CheckInErgo02 : résumé derrière › « Détail des semaines » ; borne ± 150 derrière ⓘ « Proposition » ; bandeau du Bilan pour le suspendu.
+- CheckInErgo03 : phrase « Actuel » derrière ⓘ « Proposition ».
+- Fix0320b : légende de la courbe derrière › « Tendance du poids sur 28 jours ».
+- DashboardView.weighIn : message « Pèse-toi » et « Dépense non estimée » dans le bandeau (WhyBanner exporté) ; formule derrière ⓘ « Dépense estimée ».
+- SupplementsView : préchargement du module des rappels. QuickMeals : phrase d'aperçu derrière ⓘ « Repas rapides ».
+- FavoritesCiqual : « + Ajouter » (déjà migré). ErgoNutrition : chiffre héros sur le Journal seulement (le cas « dashboard » n'a plus de héros).
+
+## Code corrigé pour que rien ne disparaisse
+
+- Objectif du profil manquant : l'ancien choix gardé reste dit (« À renseigner, « Prise » gardé ») ; clé `goalProfileMissing` conservée (utilisée).
+- Dépense : la confiance (« Confiance : aucune ») reste affichée même sans valeur ; bandeau : « Dépense non estimée » et « couverture insuffisante »
+  ne sont plus masqués par la raison du check-in équivalente.
+- `openInfo.ts` : expression régulière d'échappement réparée.
+- Clé `coverageSufficient` retirée (aucune référence ; la phrase « couverture suffisante » n'avait plus de lieu, le bandeau ne parle que des causes).
+
+## Constats pour Ali
+
+- L'inventaire citait de mauvais catalogues pour des clés d'autres modules (corrigé, voir plus haut).
+- La palette garde 6 commandes au lieu de 3 : acceptée.
+- `coverageSufficient` retirée : la mention positive « Couverture suffisante » n'est plus affichée (aucun bloc ne la porte) ; à confirmer.
+
+## Passes
+
+**Product-owner.** Critères : (1) 3 onglets, rien ne disparaît (garde 87 cas verte) ; (2) explications derrière ⓘ, détails derrière › ; (3) bandeau
+du Bilan : cause et lien vers l'écran qui règle ; (4) aucune valeur à 0 par défaut. Verdict : conforme, sous réserve des captures d'Ali.
+
+**Module (nutrition).** Code relu : formules inchangées (src/domain/nutrition non touché) ; textes dans src/i18n ; pas de couleur en dur.
+
+**qa-test.** Garde d'inventaire, tests migrés par lots ciblés (voir résultats de fin de ticket dans le commit) ; e2e et visual en CI seulement.
+
+**Revue.** Points relevés : préchargements `beforeAll` ajoutés à trois fichiers (chargement à la demande froid dans jsdom), `getAllByText` pour le
+suspendu (deux lignes légitimes), ordre des titres du Plan modifié par la maquette du lot.
+
+## Résultats (fin de ticket)
+
+- Tests nutrition par lots ciblés (`--maxWorkers=2 --testTimeout=30000`) : 56 fichiers, verts après correction ; garde DOM d'inventaire 87 cas verte ;
+  ErgoScreens vert ; scripts/release/inventory.test.ts 11/11 (planchers inchangés) ; units et stampBeforeWrite verts ; lint et typecheck propres.
+- `npm run test:bundle` : 192 cas sur 193 verts (plafond en octets et liste blanche inchangés). Seul échec : IMPORT-0303, `node_modules/pdfjs-dist`
+  absent du manifeste, `pdfjs-dist` n'étant pas installé dans ce worktree (étranger au ticket ; à relire en CI).
+- Inventaire : renvois `fichier:ligne` de 19 éléments (Dashboard, Check-in, coque) recalés sur le code actuel ; aucun élément retiré.
+- Lint : espaces insécables de l'inventaire écrits par `String.fromCharCode`. Doublons de clés retirés dans la table des états du test.
+- Bandeau et cartes du Bilan : classe `ct-flat` (règle ERGO-01b).

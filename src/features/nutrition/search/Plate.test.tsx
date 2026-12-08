@@ -42,7 +42,7 @@ describe('NUTRI-c : assiette', () => {
         <NutritionScreen />
       </AppContainerProvider>,
     );
-    const r = await screen.findByRole('region', { name: 'Nutrition' });
+    await screen.findByRole('region', { name: 'Nutrition' });
     await chooseAdd('Rechercher un aliment');
     await pick('Skyr maison', 'skyr', '150');
     await pick('Miel local', 'miel', '20');
@@ -80,7 +80,7 @@ describe('NUTRI-c : assiette', () => {
         <NutritionScreen />
       </AppContainerProvider>,
     );
-    const r = await screen.findByRole('region', { name: 'Nutrition' });
+    await screen.findByRole('region', { name: 'Nutrition' });
     await chooseAdd('Rechercher un aliment');
     await pick('Skyr maison', 'skyr', '150');
     const button = within(await screen.findByRole('region', { name: tNutrition('plateTitle') })).getByRole('button', { name: tNutrition('plateCommit') });

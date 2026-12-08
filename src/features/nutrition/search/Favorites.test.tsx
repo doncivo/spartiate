@@ -36,7 +36,7 @@ function mount(): void {
   );
 }
 async function openSearch(): Promise<void> {
-  const r = await screen.findByRole('region', { name: 'Nutrition' });
+  await screen.findByRole('region', { name: 'Nutrition' });
   await chooseAdd('Rechercher un aliment');
   await screen.findByRole('searchbox', { name: 'Nom de l’aliment' });
 }

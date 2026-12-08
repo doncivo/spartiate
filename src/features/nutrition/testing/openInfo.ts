@@ -7,7 +7,8 @@ export async function openInfo(subject: string): Promise<void> {
 
 /** Ouvre une ligne « › » (DisclosureRow) par le début de son nom (aide des tests seulement). */
 export async function openRow(title: string): Promise<void> {
-  const row = await screen.findByRole('button', { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\]/g, '\$&')}`) });
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const row = await screen.findByRole('button', { name: new RegExp(`^${escaped}`) });
   if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row);
 }
 

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { chooseAdd } from '../testing/chooseAdd';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -12,6 +12,11 @@ import { NutritionScreen } from '../NutritionScreen';
 /** Lot 0.29.2 (C-099 à C-102, BL-117) : recherche du journal, clavier, erreurs dites, méthode d'enregistrement. */
 const DEVICE = '60000000-0000-4000-8000-0000000000c2' as DeviceId;
 let db: TestDb;
+// NUTRI-0322 : le catalogue Ciqual est chargé à la demande ; il est lu une fois avant les cas.
+beforeAll(async () => {
+  await (await import('../catalogue/ciqualCatalogue')).loadCiqual();
+});
+
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   db = await openBaseDb(DEVICE, '2026-11-09T11:00:00.000Z');
@@ -121,7 +126,7 @@ describe('BL-117 : assiette et go-tos', () => {
 
   it('assiette gardée à la fermeture de la recherche', async () => {
     await addCustom('Skyr maison');
-    const r = await openSearch();
+    await openSearch();
     await addToPlateFlow('Skyr maison', 'skyr', '150');
     await screen.findByRole('region', { name: 'Assiette' });
     fireEvent.click(screen.getByRole('button', { name: 'Fermer la recherche' }));
