@@ -161,4 +161,34 @@ describe('SYNC-0321 : segment clos plus court que son nombre annoncé', () => {
     await iphone.cycle();
     expect(await conflicts(pc)).toEqual(await conflicts(iphone));
   });
+
+  it('(relecture, point 1) ligne déchiffrée mais JSON illisible : raison `json`, jamais `decrypt`', async () => {
+    const { pc, iphone } = await pairedDevices();
+    await iphone.createTask('A');
+    await iphone.cycle();
+    await iphone.createTask('B');
+    await iphone.cycle();
+    await iphone.createTask('C');
+    await iphone.cycle();
+    iphone.clock.advance(WEEK);
+    await iphone.cycle();
+    syncFolders(devices);
+    const { epoch, n, file } = headSegment(pc);
+    if (!file || !epoch) throw new Error('segment');
+    const bad = file.lines.length - 2;
+    pc.folder.garbleRecordJson(IPHONE_ID, `${epoch}/j-${String(n).padStart(8, '0')}.spj`, bad);
+    await pc.cycle();
+    await pc.cycle();
+    expect(events(pc, 'segment-record-unreadable').at(-1)?.detail).toEqual({ device: IPHONE_ID, segment: n, record: bad, why: 'json' });
+    expect(await liveTitles(pc)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('(relecture, point 3) instantané forcé d’une autre époque : effacé au passage d’époque, aucun instantané forcé', async () => {
+    const { pc } = await pairedDevices();
+    await pc.data.repos.sync.setMeta('snapshotForced', JSON.stringify({ epoch: 'e0000-00000000-0000-4000-8000-000000000000' }));
+    const written = events(pc, 'snapshot-written').length;
+    await pc.cycle();
+    expect(await pc.data.repos.sync.getMeta('snapshotForced')).toBeNull();
+    expect(events(pc, 'snapshot-written')).toHaveLength(written);
+  });
 });

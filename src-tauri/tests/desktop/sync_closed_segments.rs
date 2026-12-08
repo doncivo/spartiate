@@ -525,6 +525,11 @@ fn append_reports_shrunk_segment_and_keeps_announced_close() {
             lines: 1
         })
     );
+    // Forme remise à la WebView (`AppendResult.shrunk`, lue par publisher.ts).
+    assert_eq!(
+        serde_json::to_value(&result).unwrap()["shrunk"],
+        json!({ "segment": 1, "announced": 3, "lines": 1 })
+    );
     d.core
         .write_state(14, state(&ep, 1, 2, 1, Some(hlc(20, DEV_A))))
         .unwrap();
@@ -574,6 +579,28 @@ fn append_reports_shrunk_segment_with_a_nul_tail() {
         json["shrunk"],
         json!({ "segment": 1, "announced": 3, "lines": 1 })
     );
+}
+
+/// SYNC-0321 (relecture sync-icloud, point 2) : relecture du segment clos impossible (dans le nuage) : rien de conclu, mais jamais en
+/// silence (`segment-reread-failed`, segment et raison, sans contenu) ; la rotation n'est pas bloquée.
+#[test]
+fn append_logs_an_impossible_reread_of_the_closed_segment_and_still_rotates() {
+    let (d, fs, ep) = shrink_scenario(b"");
+    let path = segment_path(&ep, 1);
+    let parts: Vec<&str> = path.iter().map(String::as_str).collect();
+    fs.set_availability(&parts, Availability::Cloud);
+    let capture = spartiate_lib::sync::log::capture();
+    let result = append(&d, &ep, 2, 20, 1).unwrap();
+    assert_eq!(result.shrunk, None);
+    assert_eq!(result.head.segment, 2);
+    let lines = capture.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l == "sync:segment-reread-failed 1:cloud-pending"),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|l| l.contains(".spj")), "{lines:?}");
 }
 
 #[test]

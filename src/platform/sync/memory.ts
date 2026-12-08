@@ -523,6 +523,14 @@ export class MemorySyncFolder {
     line.corrupt = true;
   }
 
+  /** SYNC-0321 : ligne déchiffrable dont le texte n'est pas un enregistrement JSON lisible (même taille sur disque). */
+  garbleRecordJson(deviceId: string, file: string, index: number): void {
+    const found = this.mustFind(deviceId, file);
+    const line = found.lines[index];
+    if (!line) throw new RangeError('enregistrement absent');
+    found.lines[index] = { ...line, text: '{' };
+  }
+
   addBytes(deviceId: string, file: string, bytes: number): void {
     this.mustFind(deviceId, file).extraBytes += bytes;
   }
