@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -41,8 +42,8 @@ describe('NUTRI-c : assiette', () => {
         <NutritionScreen />
       </AppContainerProvider>,
     );
-    const r = await screen.findByRole('region', { name: 'Nutrition' });
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await screen.findByRole('region', { name: 'Nutrition' });
+    await chooseAdd('Rechercher un aliment');
     await pick('Skyr maison', 'skyr', '150');
     await pick('Miel local', 'miel', '20');
     const plate = await screen.findByRole('region', { name: tNutrition('plateTitle') });
@@ -79,8 +80,8 @@ describe('NUTRI-c : assiette', () => {
         <NutritionScreen />
       </AppContainerProvider>,
     );
-    const r = await screen.findByRole('region', { name: 'Nutrition' });
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await screen.findByRole('region', { name: 'Nutrition' });
+    await chooseAdd('Rechercher un aliment');
     await pick('Skyr maison', 'skyr', '150');
     const button = within(await screen.findByRole('region', { name: tNutrition('plateTitle') })).getByRole('button', { name: tNutrition('plateCommit') });
     fireEvent.click(button);

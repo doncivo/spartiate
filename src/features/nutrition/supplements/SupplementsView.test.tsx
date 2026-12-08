@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId, LocalDate, LocalTime } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -16,6 +16,11 @@ const mount = () =>
       <SupplementsView today={'2026-11-13' as LocalDate} />
     </AppContainerProvider>,
   );
+
+// NUTRI-0322 : le module des rappels est chargé à la demande (import dynamique) ; il est lu une fois avant les cas.
+beforeAll(async () => {
+  await import('../../notifications');
+});
 
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-11-13T06:00:00.000Z');

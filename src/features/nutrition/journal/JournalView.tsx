@@ -16,6 +16,8 @@ import { FoodSearchPanel } from '../search/FoodSearchPanel';
 import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
+import { AddMenu } from './AddMenu';
+import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
 const QuickMeals = lazy(() => import('../quickAdd/QuickMeals').then((m) => ({ default: m.QuickMeals })));
@@ -41,33 +43,22 @@ export interface JournalViewProps {
   readonly openQuick?: boolean;
 }
 
-/** Couverture du jour : dit si l'état est DÉCLARÉ par Ali ou DÉDUIT (D-81) ; une journée sans entrée reste inconnue, même déclarée complète. */
-function CoverageNote({ day, isToday }: { readonly day: DayTotals; readonly isToday: boolean }) {
+/**
+ * Couverture du jour : dit si l'état est DÉCLARÉ par Ali ou DÉDUIT (D-81) ; une journée sans entrée reste inconnue, même déclarée complète.
+ * NUTRI-0322 : une ligne d'état ; ses explications vont derrière le ⓘ du choix « Journée complète » (`tip`).
+ */
+function coverageOf(day: DayTotals, isToday: boolean): { readonly title: string; readonly tip: readonly string[] } {
   if (day.entryCount === 0) {
-    return (
-      <div className="ct-nutrition__coverage" role="status">
-        <p className="ct-nutrition__coverage-title">{tNutrition(isToday ? 'emptyToday' : 'emptyOtherDay')}</p>
-        <p className="ct-nutrition__muted">{tNutrition('emptyHint')}</p>
-        {day.reasons.includes('declared-without-entries') ? <p className="ct-nutrition__muted">{tNutrition('dayDeclaredWithoutEntries')}</p> : null}
-      </div>
-    );
+    return { title: tNutrition(isToday ? 'emptyToday' : 'emptyOtherDay'), tip: [tNutrition('emptyHint'), ...(day.reasons.includes('declared-without-entries') ? [tNutrition('dayDeclaredWithoutEntries')] : [])] };
   }
-  const unknownValues = day.reasons.includes('unknown-values');
   const declared = day.origin === 'declared';
   const title = declared ? (day.state === 'complete' ? 'dayCompleteDeclared' : 'dayIncompleteDeclared') : day.state === 'complete' ? 'dayCompleteInferred' : 'dayPartial';
-  return (
-    <div className="ct-nutrition__coverage" role="status">
-      <p className="ct-nutrition__coverage-title">{tNutrition(title)}</p>
-      <p className="ct-nutrition__muted">
-        {declared
-          ? tNutrition(day.state === 'complete' ? 'dayCompleteDeclaredDetail' : 'dayIncompleteDeclaredDetail')
-          : day.state === 'complete'
-            ? tNutrition('dayCompleteDetail')
-            : tPlural(tNutrition, day.entryCount, 'dayPartialDetailOne', 'dayPartialDetail', { hours: formatTenth(day.spanHours ?? 0) })}
-      </p>
-      {unknownValues ? <p className="ct-nutrition__muted">{tNutrition('dayUnknownValues')}</p> : null}
-    </div>
-  );
+  const detail = declared
+    ? tNutrition(day.state === 'complete' ? 'dayCompleteDeclaredDetail' : 'dayIncompleteDeclaredDetail')
+    : day.state === 'complete'
+      ? tNutrition('dayCompleteDetail')
+      : tPlural(tNutrition, day.entryCount, 'dayPartialDetailOne', 'dayPartialDetail', { hours: formatTenth(day.spanHours ?? 0) });
+  return { title: tNutrition(title), tip: [detail] };
 }
 
 /**
@@ -93,6 +84,8 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const [plate, setPlate] = useState<Plate>([]);
   const [toDelete, setToDelete] = useState<MealEntryRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes.
+  const [searchFilter, setSearchFilter] = useState<'all' | 'recipe'>('all');
   // C-099 : choix affiché tout de suite ; les écritures sont mises en file, la dernière valeur gagne (jamais une valeur intermédiaire laissée).
   const [wantedDecl, setWantedDecl] = useState<Readonly<Record<string, DeclarationChoice>>>({});
   const declWrite = useRef<{ running: boolean; wanted: Map<LocalDate, DeclarationChoice> }>({ running: false, wanted: new Map() });
@@ -178,6 +171,8 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
     }
   }
 
+  const coverage = entries === null ? null : coverageOf(day, isToday);
+  const restesTip = [...(target === null || remaining === null ? [tNutrition('noTargetHint')] : []), ...(entries !== null && day.reasons.includes('unknown-values') && day.entryCount > 0 ? [tNutrition('dayUnknownValues')] : [])];
   const macros: readonly (readonly [string, number | null, number | undefined])[] = [
     [tNutrition('protein'), remaining?.proteinG ?? null, target?.proteinG],
     [tNutrition('carbs'), remaining?.carbG ?? null, target?.carbG],
@@ -202,10 +197,15 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       </div>
 
       <section className="ct-nutrition__card" aria-label={tNutrition('currentTarget')}>
+        <h2 className="ct-visually-hidden">{tNutrition('todayCard')}</h2>
+        {restesTip.length > 0 ? (
+          <div className="ct-nutrition__card-tip">
+            <InfoTip subject={tNutrition('currentTarget')} text={restesTip.join(' ')} />
+          </div>
+        ) : null}
         {target === null || remaining === null ? (
           <>
             <p className="ct-nutrition__big">{tNutrition('noTarget')}</p>
-            <p className="ct-nutrition__muted">{tNutrition('noTargetHint')}</p>
             {entries !== null && day.entryCount > 0 && day.kcal !== null ? <p className="ct-nutrition__num">{tNutrition('loggedKcal', { n: formatInt(day.kcal) })}</p> : null}
             <Button variant="secondary" onClick={() => navigate({ tab: 'nutrition', screen: 'strategy' })}>
               {tNutrition('setTarget')}
@@ -236,7 +236,9 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         )
       ) : (
         <>
-          <CoverageNote day={day} isToday={isToday} />
+          <p className="ct-nutrition__coverage" role="status">
+            {coverage?.title}
+          </p>
           <div className="ct-nutrition__declaration">
             <SegmentedControl<DeclarationChoice>
               label={tNutrition('dayDeclLabel')}
@@ -248,7 +250,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
                 { value: 'incomplete', label: tNutrition('dayDeclIncomplete') },
               ]}
             />
-            <p className="ct-nutrition__muted">{tNutrition('dayDeclHint')}</p>
+            <InfoTip subject={tNutrition('dayDeclLabel')} text={[tNutrition('dayDeclHint'), ...(coverage?.tip ?? [])].join(' ')} />
           </div>
         </>
       )}
@@ -260,7 +262,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       ) : null}
 
       {mode.kind === 'search' ? (
-        <FoodSearchPanel date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={setPlate} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={setPlate} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (
@@ -271,15 +273,13 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         <EntryEditor entry={mode.entry} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : (
         <div className="ct-nutrition__add">
-          <div className="ct-nutrition__actions">
-            <Button onClick={() => setMode({ kind: 'search', date })}>{tNutrition('addSearch')}</Button>
-            <Button variant="secondary" onClick={() => setMode({ kind: 'quick', date })}>
-              {tNutrition('addQuick')}
-            </Button>
-            <Button variant="secondary" onClick={() => setMode({ kind: 'meals', date })}>
-              {tNutrition('quickMealsOpen')}
-            </Button>
-          </div>
+          <AddMenu
+            onChoose={(kind) => {
+              if (kind === 'recipes') setSearchFilter('recipe');
+              else setSearchFilter('all');
+              setMode({ kind: kind === 'recipes' ? 'search' : kind, date });
+            }}
+          />
         </div>
       )}
 

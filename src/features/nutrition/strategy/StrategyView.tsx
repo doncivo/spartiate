@@ -1,10 +1,13 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from 'react';
 import { ACTIVITY_LEVELS, effectiveGoal, GOAL_RATE_MAX_KG, type ActivityLevel, type CheckInStyle, type NutritionPrefs, type Target } from '../../../domain/nutrition';
 import type { NutritionTargetRecord } from '../../../db/repositories/nutritionTargetRepository';
 import { formatDayMonth, formatInt, formatKgDelta, formatWeekdayDate, tNutrition, weekdayNames, type NutritionPlainKey } from '../../../i18n/nutritionText';
 import { Button, HeroFigure, SegmentedControl } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
+import { DisclosureRow } from '../../../ui/DisclosureRow';
+import { EmptyLine } from '../../../ui/EmptyLine';
+import { InfoTip } from '../../../ui/InfoTip';
 import { NumberField, parseNumber } from '../shared';
 import type { Weekday } from '../../../domain/types';
 import { activeRoutineDayCount, activeRoutineWeekdays, saveManualTarget, saveRestPlan, saveNutritionPrefs, type NutritionSnapshot } from '../useCases';
@@ -12,6 +15,10 @@ import { RestTargetForm, type RestSaveResult } from './RestTargetForm';
 import { TargetForm, type TargetSaveResult } from './TargetForm';
 import { collapseRecopies, defaultTrainingDays, restTargetFromGap, targetDecidedOn, targetInForceSince, upcomingTargets, type RestPlan } from '../../../domain/nutrition';
 import { SEP } from '../../../i18n/units';
+
+/** Section Recettes (I4-07) et Compléments (I6-05) : blocs à la demande avec leur catalogue de textes, jamais dans le départ. */
+const RecipesView = lazy(() => import('../recipes/RecipesView').then((m) => ({ default: m.RecipesView })));
+const SupplementsView = lazy(() => import('../supplements/SupplementsView').then((m) => ({ default: m.SupplementsView })));
 
 const STYLE_HINT: Readonly<Record<CheckInStyle, NutritionPlainKey>> = { guided: 'styleGuidedHint', collaborative: 'styleCollaborativeHint', manual: 'styleManualHint' };
 const STYLE_KEY: Readonly<Record<CheckInStyle, NutritionPlainKey>> = { guided: 'styleGuided', collaborative: 'styleCollaborative', manual: 'styleManual' };
@@ -47,14 +54,15 @@ export function TargetSummary({ target }: { readonly target: Target }) {
  * ERGO-03 : ligne « étiquette · valeur » de Stratégie, comme Plus ; elle déplie son réglage (`aria-expanded`). Nom accessible
  * « étiquette : valeur ». Une seule ligne ouverte à la fois.
  */
-function StrategyRow({ label, value, open, onToggle, children }: { readonly label: string; readonly value: string; readonly open: boolean; readonly onToggle: () => void; readonly children: ReactNode }) {
+function StrategyRow({ label, value, open, onToggle, children, hint, missing = false }: { readonly label: string; readonly value: string; readonly open: boolean; readonly onToggle: () => void; readonly children: ReactNode; readonly hint?: string; readonly missing?: boolean }) {
   const id = useId();
   return (
     <div className="ct-strategy__item">
       <button type="button" className="ct-strategy__row" aria-expanded={open} aria-controls={open ? id : undefined} aria-label={`${label} : ${value}`} onClick={onToggle}>
         <span className="ct-strategy__label">{label}</span>
-        <span className="ct-strategy__value">{value}</span>
+        <span className={missing ? 'ct-strategy__value ct-nutrition__to-fill' : 'ct-strategy__value'}>{value}</span>
       </button>
+      {hint === undefined ? null : <InfoTip subject={label} text={hint} />}
       {open ? (
         <div id={id} className="ct-strategy__editor">
           {children}
@@ -67,6 +75,8 @@ function StrategyRow({ label, value, open, onToggle, children }: { readonly labe
 export interface StrategyViewProps {
   readonly snapshot: NutritionSnapshot;
   readonly onChanged: () => Promise<void>;
+  /** Route ancienne (recettes, compléments) : la ligne correspondante du Plan s'ouvre d'office. */
+  readonly open?: 'recipes' | 'supplements' | undefined;
 }
 
 /**
@@ -78,7 +88,7 @@ export interface StrategyViewProps {
  * côté, la plus proche des cibles à venir (D-295) ; formulaire de cible replié et vide ; une cible du jour ne masque plus une cible
  * prévue plus tard, aucune confirmation (FIX-0271, D-314, remplace D-296 (2) et (4)).
  */
-export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
+export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
   const { data } = useAppContainer();
   const navigate = useNavigationStore((s) => s.navigate);
   const [prefs, setPrefs] = useState<NutritionPrefs>(snapshot.prefs);
@@ -193,9 +203,17 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
   }
 
   const goalName = tNutrition(GOAL_KEY[goal.kind]);
-  const goalLine = tNutrition(profile?.goal == null ? 'goalProfileMissing' : 'goalProfileValue', { goal: goalName });
+  const goalMissing = profile?.goal == null;
+  // « À renseigner » en couleur (token) quand l'objectif du profil manque ; le texte du catalogue reste celui d'avant.
+  // Sans objectif au profil, l'ancien choix est gardé et dit : « Objectif du profil : À renseigner, « Prise » gardé » (BL-173).
+  const [goalBefore = '', goalAfter = ''] = (goalMissing ? tNutrition('goalProfileMissing', { missing: '\u0000', goal: goalName }) : tNutrition('goalProfileValue', { goal: '\u0000' })).split('\u0000');
   const rateValue = goal.kind === 'maintain' ? '' : tNutrition('goalRateValue', { rate: formatKgDelta(goal.weeklyRateKg).replace(/^[+−]/, '') });
   const targetButton = tNutrition(target === null ? 'targetFormTitle' : 'editTarget');
+  const fallback = (
+    <p className="ct-nutrition__muted" role="status">
+      {tNutrition('loading')}
+    </p>
+  );
 
   return (
     <div className="ct-nutrition__strategy">
@@ -205,50 +223,17 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
         </p>
       ) : null}
 
-      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-style">
-        <h2 id="ct-nutrition-style" className="ct-nutrition__eyebrow ct-section-title">
-          {tNutrition('groupStyle')}
-        </h2>
-        <StrategyRow label={tNutrition('styleTitle')} value={tNutrition(STYLE_KEY[prefs.style])} open={openRow === 'style'} onToggle={toggle('style')}>
-          <SegmentedControl
-            label={tNutrition('styleTitle')}
-            value={prefs.style}
-            onChange={(style) => void update({ ...prefs, style })}
-            options={[
-              { value: 'guided', label: tNutrition('styleGuided') },
-              { value: 'collaborative', label: tNutrition('styleCollaborative') },
-              { value: 'manual', label: tNutrition('styleManual') },
-            ]}
-          />
-          <p className="ct-nutrition__muted">{tNutrition(STYLE_HINT[prefs.style])}</p>
-          <p className="ct-nutrition__muted">{tNutrition('styleHelp')}</p>
-        </StrategyRow>
-        <StrategyRow label={tNutrition('weekdayLabel')} value={weekdayNames()[prefs.checkInWeekday - 1] ?? ''} open={openRow === 'weekday'} onToggle={toggle('weekday')}>
-          <label className="ct-nutrition__field">
-            <span className="ct-nutrition__field-label">{tNutrition('weekdayLabel')}</span>
-            <select
-              className="ct-nutrition__input"
-              value={String(prefs.checkInWeekday)}
-              onChange={(event) => void update({ ...prefs, checkInWeekday: Number(event.target.value) as NutritionPrefs['checkInWeekday'] })}
-            >
-              {weekdayNames().map((name, index) => (
-                <option key={name} value={String(index + 1)}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="ct-nutrition__muted">{tNutrition('weekdayHelp')}</p>
-        </StrategyRow>
-      </section>
-
       <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-goal">
         <h2 id="ct-nutrition-goal" className="ct-nutrition__eyebrow ct-section-title">
           {tNutrition('goalTitle')}
+          <InfoTip subject={tNutrition('goalTitle')} text={tNutrition('goalProfileHint')} />
         </h2>
         {/* NUTRI-0299 (BL-173, D-669) : l'objectif est celui du profil, en lecture seule ; il se change dans Plus › Profil et poids. */}
-        <p className="ct-strategy__static">{goalLine}</p>
-        <p className="ct-nutrition__muted">{tNutrition('goalProfileHint')}</p>
+        <p className="ct-strategy__static">
+          {goalBefore}
+          {goalMissing ? <span className="ct-nutrition__to-fill">{tNutrition('toFill')}</span> : goalName}
+          {goalAfter}
+        </p>
         <Button variant="secondary" onClick={() => navigate({ tab: 'more', screen: 'body' })}>
           {tNutrition('goalProfileOpen')}
         </Button>
@@ -264,7 +249,9 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
         )}
         <StrategyRow
           label={tNutrition('activityTitle')}
-          value={tNutrition(prefs.activity === null ? 'activityNone' : ACTIVITY_KEY[prefs.activity])}
+          value={prefs.activity === null ? tNutrition('toFill') : tNutrition(ACTIVITY_KEY[prefs.activity])}
+          missing={prefs.activity === null}
+          hint={tNutrition('activityHelp')}
           open={openRow === 'activity'}
           onToggle={toggle('activity')}
         >
@@ -278,7 +265,6 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
               ...ACTIVITY_LEVELS.map((level) => ({ value: level, label: tNutrition(ACTIVITY_KEY[level]) })),
             ]}
           />
-          <p className="ct-nutrition__muted">{tNutrition('activityHelp')}</p>
         </StrategyRow>
         {profileComplete ? null : (
           <>
@@ -297,7 +283,7 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
           {tNutrition('groupTarget')}
         </h2>
         {target === null ? (
-          <p>{tNutrition('noTarget')}</p>
+          <EmptyLine>{tNutrition('noTarget')}</EmptyLine>
         ) : (
           <>
             <TargetSummary target={target.target} />
@@ -311,42 +297,82 @@ export function StrategyView({ snapshot, onChanged }: StrategyViewProps) {
         </Button>
         {editing ? <TargetForm key={target?.id ?? 'none'} title={targetButton} initial={null} submitLabel={tNutrition('saveTarget')} onSave={saveTarget} restGapKcal={target?.restPlan ? target.restPlan.rest.kcal - target.target.kcal : null} onCancel={() => setEditing(false)} /> : null}
         {saved ? <p role="status">{tNutrition('targetSaved')}</p> : null}
+        <DisclosureRow title={tNutrition('groupRest')}>
+          {target === null ? (
+            <EmptyLine>{tNutrition('restNeedsTarget')}</EmptyLine>
+          ) : (
+            <RestTargetForm key={`rest-${target.id}`} target={target.target} plan={target.restPlan ?? null} defaultDays={defaultTrainingDays(routineDays, routineWeekdays)} onSave={saveRest} />
+          )}
+          {restPartial ? <p role="status">{tNutrition('restTargetPartial')}</p> : null}
+        </DisclosureRow>
+        <DisclosureRow title={tNutrition('groupHistory')}>
+          {targets.length === 0 ? (
+            <EmptyLine>{tNutrition('historyEmpty')}</EmptyLine>
+          ) : (
+            <ul className="ct-nutrition__list">
+              {collapseRecopies(targets).map((record) => (
+                <li key={record.id} className="ct-nutrition__history">
+                  <p className="ct-nutrition__num">
+                    {formatDayMonth(record.weekStart)} · {targetValues(record.target)}
+                  </p>
+                  <p className="ct-nutrition__muted">
+                    {describeDecision(record)}
+                    {targetDecidedOn(record) === null ? '' : `${SEP}${tNutrition('historyDecided', { date: formatDayMonth(targetDecidedOn(record) ?? record.weekStart) })}`}
+                    {record.engineVersion === null ? '' : `${SEP}${tNutrition('historyVersion', { n: record.engineVersion })}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DisclosureRow>
       </section>
 
-      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-rest">
-        <h2 id="ct-nutrition-rest" className="ct-nutrition__eyebrow ct-section-title">
-          {tNutrition('groupRest')}
+      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-style">
+        <h2 id="ct-nutrition-style" className="ct-nutrition__eyebrow ct-section-title">
+          {tNutrition('groupStyle')}
+          <InfoTip subject={tNutrition('styleTitle')} text={`${tNutrition(STYLE_HINT[prefs.style])} ${tNutrition('styleHelp')}`} />
         </h2>
-        {target === null ? (
-          <p className="ct-nutrition__muted">{tNutrition('restNeedsTarget')}</p>
-        ) : (
-          <RestTargetForm key={`rest-${target.id}`} target={target.target} plan={target.restPlan ?? null} defaultDays={defaultTrainingDays(routineDays, routineWeekdays)} onSave={saveRest} />
-        )}
-        {restPartial ? <p role="status">{tNutrition('restTargetPartial')}</p> : null}
+        <StrategyRow label={tNutrition('styleTitle')} value={tNutrition(STYLE_KEY[prefs.style])} open={openRow === 'style'} onToggle={toggle('style')}>
+          <SegmentedControl
+            label={tNutrition('styleTitle')}
+            value={prefs.style}
+            onChange={(style) => void update({ ...prefs, style })}
+            options={[
+              { value: 'guided', label: tNutrition('styleGuided') },
+              { value: 'collaborative', label: tNutrition('styleCollaborative') },
+              { value: 'manual', label: tNutrition('styleManual') },
+            ]}
+          />
+        </StrategyRow>
+        <StrategyRow label={tNutrition('weekdayLabel')} value={weekdayNames()[prefs.checkInWeekday - 1] ?? ''} hint={tNutrition('weekdayHelp')} open={openRow === 'weekday'} onToggle={toggle('weekday')}>
+          <label className="ct-nutrition__field">
+            <span className="ct-nutrition__field-label">{tNutrition('weekdayLabel')}</span>
+            <select
+              className="ct-nutrition__input"
+              value={String(prefs.checkInWeekday)}
+              onChange={(event) => void update({ ...prefs, checkInWeekday: Number(event.target.value) as NutritionPrefs['checkInWeekday'] })}
+            >
+              {weekdayNames().map((name, index) => (
+                <option key={name} value={String(index + 1)}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </StrategyRow>
       </section>
 
-      <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-history">
-        <h2 id="ct-nutrition-history" className="ct-nutrition__eyebrow ct-section-title">
-          {tNutrition('groupHistory')}
-        </h2>
-        {targets.length === 0 ? (
-          <p className="ct-nutrition__muted">{tNutrition('historyEmpty')}</p>
-        ) : (
-          <ul className="ct-nutrition__list">
-            {collapseRecopies(targets).map((record) => (
-              <li key={record.id} className="ct-nutrition__history">
-                <p className="ct-nutrition__num">
-                  {formatDayMonth(record.weekStart)} · {targetValues(record.target)}
-                </p>
-                <p className="ct-nutrition__muted">
-                  {describeDecision(record)}
-                  {targetDecidedOn(record) === null ? '' : `${SEP}${tNutrition('historyDecided', { date: formatDayMonth(targetDecidedOn(record) ?? record.weekStart) })}`}
-                  {record.engineVersion === null ? '' : `${SEP}${tNutrition('historyVersion', { n: record.engineVersion })}`}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+      <section className="ct-nutrition__card ct-flat" aria-label={tNutrition('sectionSupplements')}>
+        <DisclosureRow title={tNutrition('sectionSupplements')} defaultOpen={open === 'supplements'}>
+          <Suspense fallback={fallback}>
+            <SupplementsView today={snapshot.today} />
+          </Suspense>
+        </DisclosureRow>
+        <DisclosureRow title={tNutrition('sectionRecipes')} defaultOpen={open === 'recipes'}>
+          <Suspense fallback={fallback}>
+            <RecipesView today={snapshot.today} onChanged={onChanged} />
+          </Suspense>
+        </DisclosureRow>
       </section>
     </div>
   );

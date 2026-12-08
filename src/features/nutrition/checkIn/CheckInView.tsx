@@ -1,16 +1,8 @@
 import { tPlural } from '../../../i18n/plural';
 import { useMemo, useState } from 'react';
 import {
-  floorVerdict,
-  checkInPeriod,
-  firstCheckIn,
-  effectiveTarget,
-  checkInRestPlan,
-  proposeCheckIn,
   resolveCheckIn,
   type CheckInAlert,
-  type CheckInReason,
-  type CheckInResult,
   type CheckInWarning,
   type Clamp,
   type Goal,
@@ -20,21 +12,17 @@ import {
 import { addDays } from '../../../domain/localDate';
 import { formatDayLong, formatDayMonth, formatInt, formatKgDelta, formatSigned, formatTenth, tNutrition, type NutritionPlainKey } from '../../../i18n/nutritionText';
 import { Button } from '../../../ui';
+import { DisclosureRow } from '../../../ui/DisclosureRow';
+import { InfoTip } from '../../../ui/InfoTip';
 import { MissingValue } from '../../../ui/MissingValue';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { TargetForm, type TargetSaveResult } from '../strategy/TargetForm';
-import { recordCheckInDecision, tdeeAt, type NutritionSnapshot } from '../useCases';
+import { recordCheckInDecision, type NutritionSnapshot } from '../useCases';
+import { useCheckIn } from './useCheckIn';
 import { weekSummary } from './weekSummary';
 import './CheckIn.css';
 
-const REASON_KEY: Readonly<Record<CheckInReason, NutritionPlainKey | null>> = {
-  'manual-style': null,
-  'no-weight': 'reasonNoWeight',
-  'no-tdee': 'reasonNoTdee',
-  'insufficient-coverage': 'reasonCoverage',
-  'no-goal-rate': 'reasonNoGoalRate',
-};
 const CLAMP_KEY: Readonly<Record<Clamp, NutritionPlainKey>> = { 'max-weekly-delta': 'whyClampDelta', 'max-loss-rate': 'whyClampLoss', floor: 'whyClampFloor' };
 const WARNING_KEY: Readonly<Record<CheckInWarning, NutritionPlainKey>> = {
   'below-floor': 'warnBelowFloor',
@@ -122,51 +110,29 @@ export interface CheckInViewProps {
   readonly onChanged: () => Promise<void>;
 }
 
+/** Explications du check-in regroupées derrière un seul ⓘ (D-1013) : un texte par paragraphe, jamais affichées en permanence. */
+const joinTips = (parts: readonly (string | null)[]): string => parts.filter((p): p is string => p !== null).join(' ');
+
 /**
- * Check-in hebdomadaire (I4-03, § 15.2, critère 6 ; maquette iPhone-CheckIn). Le moteur d'I4-01 (`proposeCheckIn`) décide s'il peut proposer :
- * sans couverture suffisante (4 jours complets et 2 pesées par semaine, sur 2 semaines), le check-in est SUSPENDU et aucune cible n'est
- * proposée. Une proposition n'est jamais appliquée seule : Accepter, Personnaliser ou Refuser sont des gestes explicites d'Ali, chacun tracé
- * (`nutrition_target`), et le check-in reste relançable. Le plancher (1 200 kcal, 800 sur confirmation) est appliqué par `resolveCheckIn`.
+ * Check-in hebdomadaire dans le Bilan (I4-03, § 15.2, critère 6 ; NUTRI-0322). Le moteur d'I4-01 (`proposeCheckIn`) décide s'il peut proposer :
+ * sans couverture suffisante (4 jours complets et 2 pesées par semaine, sur 2 semaines), le check-in est SUSPENDU : le bandeau du Bilan en dit
+ * les raisons, la carte reste une ligne. Une proposition n'est jamais appliquée seule : Accepter, Personnaliser ou Refuser sont des gestes
+ * explicites d'Ali, chacun tracé (`nutrition_target`), et le check-in reste relançable. Le plancher (1 200 kcal, 800 sur confirmation) est
+ * appliqué par `resolveCheckIn`. Les explications sont derrière ⓘ, le détail des semaines derrière « › ».
  */
 export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
   const { data } = useAppContainer();
   const navigate = useNavigationStore((s) => s.navigate);
-  const { prefs, targets, goal } = snapshot;
-  const period = useMemo(() => checkInPeriod(snapshot.today, prefs.checkInWeekday), [snapshot.today, prefs.checkInWeekday]);
+  const { prefs, goal } = snapshot;
+  const { period, first, tdee, current, restPlan, result } = useCheckIn(snapshot);
   const [customizing, setCustomizing] = useState(false);
   const [preview, setPreview] = useState<Target | null>(null);
   const [done, setDone] = useState<Done>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const first = useMemo(() => firstCheckIn(snapshot.today, prefs.checkInWeekday, snapshot.days, snapshot.weighIns), [snapshot.today, prefs.checkInWeekday, snapshot.days, snapshot.weighIns]);
-  const tdee = useMemo(() => tdeeAt(snapshot, period.weekEnd), [snapshot, period.weekEnd]);
-  // Cible en vigueur pendant la semaine analysée : une décision prise pour la semaine suivante ne change pas la proposition relancée.
-  const effective = effectiveTarget(targets, period.weekEnd, snapshot.today);
-  const current = effective?.target ?? null;
-  // FIX-0271 (U-12) : plan de repos actuel (une cible de repos enregistrée le matin du check-in compte), rapporté à la cible analysée.
-  const restPlan = checkInRestPlan(targets, period.weekEnd, snapshot.today);
-  // FIX-PLANCHER : une cible en vigueur sous 1 200 kcal n'a pu être écrite qu'avec la confirmation d'Ali ; le moteur la reprend.
-  const confirmedInForce = current !== null && floorVerdict(current, restPlan) === 'confirm';
   const [acceptConfirmed, setAcceptConfirmed] = useState(false);
-  const result: CheckInResult = useMemo(
-    () =>
-      proposeCheckIn({
-        style: prefs.style,
-        weekEnd: period.weekEnd,
-        days: snapshot.days,
-        weighIns: snapshot.weighIns,
-        tdee: tdee.value,
-        weightKg: tdee.weightKg,
-        goal,
-        currentTarget: current,
-        lowFloorConfirmed: confirmedInForce,
-        restPlan,
-      }),
-    [prefs, goal, period.weekEnd, snapshot.days, snapshot.weighIns, tdee, current, restPlan, confirmedInForce],
-  );
   const proposal = result.proposal;
-  const existing = targets.find((t) => t.weekStart === period.checkInDate);
+  const existing = snapshot.targets.find((t) => t.weekStart === period.checkInDate);
 
   async function decide(decision: Parameters<typeof recordCheckInDecision>[1]['decision'], lowFloorConfirmed = false): Promise<TargetSaveResult> {
     if (proposal === null || tdee.weightKg === null) return 'error';
@@ -208,13 +174,26 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     </header>
   );
 
+  const tipSubject = tNutrition('sectionCheckIn');
+  const weeks = result.coverage?.weeks ?? [];
+  const weeksList =
+    weeks.length > 0 ? (
+      <ul className="ct-nutrition__list ct-nutrition__num">
+        {weeks.map((week, index) => (
+          <li key={week.endDate}>{tNutrition('weekCoverage', { n: index + 1, days: daysText(week.completeDays), weighIns: weighInsText(week.weighInDays) })}</li>
+        ))}
+      </ul>
+    ) : null;
+  const details = <DisclosureRow title={tNutrition('checkInDetails')}>{weeksList}</DisclosureRow>;
+
   if (first.first && prefs.style !== 'manual') {
     return (
       <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
-        <h2 className="ct-nutrition__subtitle ct-section-title">{tNutrition('checkInTitle')}</h2>
+        <h2 className="ct-nutrition__subtitle ct-section-title">
+          {tNutrition('checkInTitle')}
+          <InfoTip subject={tipSubject} text={joinTips([tNutrition('checkInFirstLead', { from: formatDayMonth(first.weekStart), to: formatDayMonth(first.weekEnd) }), tNutrition('checkInFirstNeed', { days: first.needDays, weighIns: first.needWeighIns })])} />
+        </h2>
         <p className="ct-nutrition__big">{tNutrition('checkInFirstTitle', { date: formatDayLong(first.date) })}</p>
-        <p>{tNutrition('checkInFirstLead', { from: formatDayMonth(first.weekStart), to: formatDayMonth(first.weekEnd) })}</p>
-        <p>{tNutrition('checkInFirstNeed', { days: first.needDays, weighIns: first.needWeighIns })}</p>
         <p className="ct-nutrition__muted ct-nutrition__num">{tNutrition('checkInFirstSoFar', { days: daysText(first.coverage.completeDays), weighIns: weighInsText(first.coverage.weighInDays) })}</p>
       </section>
     );
@@ -224,8 +203,10 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     return (
       <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
         {header}
-        <p>{tNutrition('checkInManual')}</p>
-        <p className="ct-nutrition__muted">{tNutrition('checkInManualHint')}</p>
+        <p>
+          {tNutrition('checkInManual')}
+          <InfoTip subject={tipSubject} text={tNutrition('checkInManualHint')} />
+        </p>
         <Button variant="secondary" onClick={() => navigate({ tab: 'nutrition', screen: 'strategy' })}>
           {tNutrition('openStrategy')}
         </Button>
@@ -233,29 +214,13 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     );
   }
 
+  // Suspendu : le bandeau du Bilan dit pourquoi (raisons et liens) ; la carte tient sur une ligne et garde le détail des semaines.
   if (result.status === 'suspended') {
     return (
       <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
         {header}
-        <div className="ct-checkin__banner">
-          <p className="ct-checkin__bannertitle">{tNutrition('checkInSuspended')}</p>
-          <p>{tNutrition('checkInLead')}</p>
-          <p>{tNutrition('checkInNoTarget')}</p>
-        </div>
-        <ul className="ct-nutrition__list">
-          {result.reasons.map((reason) => {
-            const key = REASON_KEY[reason];
-            return key === null ? null : <li key={reason}>{tNutrition(key)}</li>;
-          })}
-        </ul>
-        {result.coverage ? (
-          <ul className="ct-nutrition__list ct-nutrition__num">
-            {result.coverage.weeks.map((week, index) => (
-              <li key={week.endDate}>{tNutrition('weekCoverage', { n: index + 1, days: daysText(week.completeDays), weighIns: weighInsText(week.weighInDays) })}</li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="ct-nutrition__muted">{tNutrition('checkInResume')}</p>
+        <p>{tNutrition('checkInNoTarget')}</p>
+        {details}
       </section>
     );
   }
@@ -271,11 +236,19 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
         <Button variant="secondary" onClick={() => navigate({ tab: 'nutrition', screen: 'strategy' })}>
           {tNutrition('openStrategy')}
         </Button>
+        {details}
       </section>
     );
   }
 
   if (proposal === null) return null;
+  const whyItems = [
+    tNutrition('whyTdee', { n: formatInt(proposal.trace.tdee) }),
+    tNutrition('whyGoal', { goal: goalText(goal) }),
+    tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) }),
+    ...proposal.clampedBy.map((clamp) => tNutrition(CLAMP_KEY[clamp])),
+    tNutrition('whyMacros'),
+  ];
   return (
     <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
       {header}
@@ -297,24 +270,6 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
           })}
         </p>
       </div>
-      <div className="ct-checkin__stats" role="group" aria-label={tNutrition('checkInSummary')}>
-        <div className="ct-checkin__stat">
-          <p className="ct-checkin__statvalue">{summary.trendKg === null ? <MissingValue reason={tNutrition('checkInStatTrendMissing')} /> : formatTenth(summary.trendKg)}</p>
-          <p className="ct-checkin__statlabel">{tNutrition('checkInStatTrend')}</p>
-        </div>
-        <div className="ct-checkin__stat">
-          <p className="ct-checkin__statvalue">{tNutrition('checkInStatDaysValue', { n: result.coverage?.weeks.at(-1)?.completeDays ?? 0 })}</p>
-          <p className="ct-checkin__statlabel">{tNutrition('checkInStatDays')}</p>
-        </div>
-        <div className="ct-checkin__stat">
-          <p className="ct-checkin__statvalue">{summary.keptKcal === null ? <MissingValue reason={tNutrition('checkInStatKeptMissing')} /> : formatInt(summary.keptKcal)}</p>
-          <p className="ct-checkin__statlabel">{tNutrition('checkInStatKept')}</p>
-        </div>
-        <div className="ct-checkin__stat">
-          <p className="ct-checkin__statvalue">{formatInt(proposal.trace.tdee)}</p>
-          <p className="ct-checkin__statlabel">{tNutrition('checkInStatTdee')}</p>
-        </div>
-      </div>
       {existing && done === null ? (
         <p className="ct-nutrition__muted">
           {tNutrition('previousDecision', { what: tNutrition(existing.source === 'manual' ? 'previousManual' : existing.accepted ? 'previousAccepted' : 'previousRefused') })}
@@ -322,23 +277,17 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
       ) : null}
       <div className="ct-checkin__proposalhead">
         <h3 className="ct-nutrition__subtitle ct-section-title">{tNutrition('proposalTitle')}</h3>
-        <span className="ct-nutrition__muted">{tNutrition('checkInBound')}</span>
+        <InfoTip
+          subject={tNutrition('proposalTitle')}
+          text={joinTips([tNutrition('checkInBound'), proposal.initial ? tNutrition('proposalInitial') : null, tNutrition('checkInCurrentNote', { from: formatDayMonth(addDays(period.weekEnd, -6)), to: formatDayMonth(period.weekEnd) })])}
+        />
       </div>
-      {proposal.initial ? <p className="ct-nutrition__muted">{tNutrition('proposalInitial')}</p> : null}
       <ProposalTable proposal={proposal} restFrom={restPlan?.rest.kcal} />
-      <p className="ct-nutrition__muted">{tNutrition('checkInCurrentNote', { from: formatDayMonth(addDays(period.weekEnd, -6)), to: formatDayMonth(period.weekEnd) })}</p>
-
       <div className="ct-checkin__why">
-      <h3 className="ct-nutrition__subtitle ct-section-title">{tNutrition('why')}</h3>
-      <ul className="ct-nutrition__list ct-nutrition__muted">
-        <li>{tNutrition('whyTdee', { n: formatInt(proposal.trace.tdee) })}</li>
-        <li>{tNutrition('whyGoal', { goal: goalText(goal) })}</li>
-        <li>{tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) })}</li>
-        {proposal.clampedBy.map((clamp) => (
-          <li key={clamp}>{tNutrition(CLAMP_KEY[clamp])}</li>
-        ))}
-        <li>{tNutrition('whyMacros')}</li>
-      </ul>
+        <h3 className="ct-nutrition__subtitle ct-section-title">
+          <span>{tNutrition('why')}</span>
+          <InfoTip subject={tNutrition('why')} text={joinTips(whyItems)} />
+        </h3>
       </div>
 
       {done ? (
@@ -405,7 +354,30 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
           ))}
         </>
       )}
-      <p className="ct-nutrition__muted">{tNutrition('checkInFooter')}</p>
+      <DisclosureRow title={tNutrition('checkInDetails')}>
+        <div className="ct-checkin__stats" role="group" aria-label={tNutrition('checkInSummary')}>
+          <div className="ct-checkin__stat">
+            <p className="ct-checkin__statvalue">{summary.trendKg === null ? <MissingValue reason={tNutrition('checkInStatTrendMissing')} /> : formatTenth(summary.trendKg)}</p>
+            <p className="ct-checkin__statlabel">{tNutrition('checkInStatTrend')}</p>
+          </div>
+          <div className="ct-checkin__stat">
+            <p className="ct-checkin__statvalue">{tNutrition('checkInStatDaysValue', { n: result.coverage?.weeks.at(-1)?.completeDays ?? 0 })}</p>
+            <p className="ct-checkin__statlabel">{tNutrition('checkInStatDays')}</p>
+          </div>
+          <div className="ct-checkin__stat">
+            <p className="ct-checkin__statvalue">{summary.keptKcal === null ? <MissingValue reason={tNutrition('checkInStatKeptMissing')} /> : formatInt(summary.keptKcal)}</p>
+            <p className="ct-checkin__statlabel">{tNutrition('checkInStatKept')}</p>
+          </div>
+          <div className="ct-checkin__stat">
+            <p className="ct-checkin__statvalue">{formatInt(proposal.trace.tdee)}</p>
+            <p className="ct-checkin__statlabel">{tNutrition('checkInStatTdee')}</p>
+          </div>
+        </div>
+        {weeksList}
+      </DisclosureRow>
+      <p className="ct-nutrition__muted">
+        <InfoTip subject={tipSubject} text={tNutrition('checkInFooter')} />
+      </p>
     </section>
   );
 }

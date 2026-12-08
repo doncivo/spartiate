@@ -123,7 +123,7 @@ const seedErgo03 = async (page: Page): Promise<void> => {
 };
 const goStrategy = async (page: Page): Promise<void> => {
   await seedErgo03(page);
-  await goNutrition('Stratégie')(page);
+  await goNutrition('Plan')(page);
 };
 /** Aujourd'hui relu après l'ajout du cycle : on passe par un autre onglet et on revient. */
 const goTodayCycle = async (page: Page): Promise<void> => {
@@ -137,10 +137,11 @@ const goTraining = (section?: string) => async (page: Page): Promise<void> => {
 };
 const openAddSheet = async (page: Page): Promise<void> => {
   await goNutrition()(page);
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  await page.getByLabel('Quantité (g)').waitFor();
+  await page.getByLabel('Quantité (g)', { exact: true }).waitFor();
 };
 
 /**
@@ -167,13 +168,13 @@ const SCREENS: Screen[] = [
   { name: 'Entrainement-routines', viewport: PHONE, date: SUNDAY, dark: true, prepare: goTraining() },
   { name: 'Entrainement-bibliotheque', viewport: PHONE, date: SUNDAY, dark: true, prepare: goTraining('Bibliothèque') },
   { name: 'Nutrition-journal-fiche', viewport: PHONE, date: SUNDAY, dark: true, prepare: openAddSheet },
-  { name: 'Nutrition-dashboard', viewport: PHONE, date: SUNDAY, dark: true, prepare: goNutrition('Tableau de bord') },
+  { name: 'Nutrition-dashboard', viewport: PHONE, date: SUNDAY, dark: true, prepare: goNutrition('Bilan') },
   // ERGO-03 : Stratégie (cible à venir, lignes de réglage) et repère du cycle d'Aujourd'hui, iPhone et PC ; « avant » : run du commit rouge.
   { name: 'Nutrition-strategie', viewport: PHONE, date: SUNDAY, dark: true, prepare: goStrategy },
   { name: 'PC-Nutrition-strategie', viewport: PC, date: SUNDAY, dark: true, prepare: goStrategy },
   { name: 'Aujourdhui-cycle', viewport: PHONE, date: SUNDAY, dark: true, prepare: goTodayCycle },
   { name: 'PC-Aujourdhui-cycle', viewport: PC, date: SUNDAY, dark: true, prepare: goTodayCycle },
-  { name: 'Nutrition-checkin', mockup: 'propositions/esthetique-2026-11-13/CheckIn-apres.dc.html', viewport: PHONE, date: SUNDAY, dark: true, prepare: goNutrition('Check-in') },
+  { name: 'Nutrition-checkin', mockup: 'propositions/esthetique-2026-11-13/CheckIn-apres.dc.html', viewport: PHONE, date: SUNDAY, dark: true, prepare: goNutrition('Bilan') },
   { name: 'PC-Entrainement-bibliotheque', viewport: PC, date: SUNDAY, dark: true, prepare: goTraining('Bibliothèque') },
   { name: 'PC-Entrainement-bibliotheque-clair', viewport: PC, date: SUNDAY, dark: false, prepare: async (page) => { await goLight(page); await goTraining('Bibliothèque')(page); } },
   { name: 'PC-Nutrition-journal-clair', viewport: PC, date: SUNDAY, dark: false, prepare: async (page) => { await goLight(page); await goNutrition()(page); } },
@@ -238,7 +239,7 @@ SCREENS.push(
   { name: 'PC-Entrainement-routines', mockup: 'PC-Routine.html', viewport: PC, date: SUNDAY, dark: true, prepare: goTraining() },
   { name: 'PC-Entrainement-materiel', mockup: 'PC-Materiel.html', viewport: PC, date: SUNDAY, dark: true, prepare: goTraining('Matériel') },
   { name: 'PC-Nutrition-journal', mockup: 'PC-Journal.html', viewport: PC, date: SUNDAY, dark: true, prepare: goNutrition() },
-  { name: 'PC-Nutrition-dashboard', mockup: 'PC-Dashboard.html', viewport: PC, date: SUNDAY, dark: true, prepare: goNutrition('Tableau de bord') },
+  { name: 'PC-Nutrition-dashboard', mockup: 'PC-Dashboard.html', viewport: PC, date: SUNDAY, dark: true, prepare: goNutrition('Bilan') },
 );
 
 /**
@@ -396,7 +397,7 @@ const GEOMETRY_SCREENS: ReadonlyArray<readonly [string, (page: Page) => Promise<
   ['Fiche d’exercice', openFirstExercise],
   ['Entraînement matériel', goTraining('Matériel')],
   ['Nutrition journal', goNutrition()],
-  ['Nutrition dashboard', goNutrition('Tableau de bord')],
+  ['Nutrition dashboard', goNutrition('Bilan')],
   // PROG-0301a (BL-177) : Progrès en 6 onglets ; chaque onglet (et chaque sous-onglet de Corps) est contrôlé.
   ['Progrès Récup', goTab('Progrès')],
   ...(['Séances', 'Bilan', 'Force', 'Activité'] as const).map((tab) => [`Progrès ${tab}`, goProgressTab(tab)] as const),

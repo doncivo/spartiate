@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { addDays } from '../../../domain/localDate';
 import { todayLocal } from '../../../domain/clock';
 import { GO_TO_WINDOW_DAYS, addToPlate, computeTotals, goTos, plateEntries, plateToRecipeDraft, removeFromPlate, setPlateGrams, setPlateTime, type GoTo, type Plate, isFavorite, parseRecipeFoodId, resolveFavorites, toggleFavorite, validateMealEntry, type Favorite, type Recipe, type RecipeSearchable, type SearchProvenance } from '../../../domain/nutrition';
@@ -9,7 +10,7 @@ import type { RecentFood } from '../../../db/repositories/mealEntryRepository';
 import type { PortionRecord } from '../../../db/repositories/foodRepository';
 import { formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { resolveBarcodeScanner } from '../../../platform/barcode';
-import { Button, SegmentedControl } from '../../../ui';
+import { Button, SegmentedControl, useLayout } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { canOpenAppSettings, openAppSettingsAction } from '../../security/systemSettingsAction';
 import type { ScanOutcome } from '../scan/scanBarcode';
@@ -60,6 +61,8 @@ export interface FoodSearchPanelProps {
   /** BL-117 : l'assiette appartient au journal (gardée quand la recherche se ferme). */
   readonly plate: Plate;
   readonly onPlateChange: (plate: Plate) => void;
+  /** NUTRI-0322 : « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes. */
+  readonly initialFilter?: 'all' | 'recipe';
 }
 
 /**
@@ -67,11 +70,12 @@ export interface FoodSearchPanelProps {
  * est affichée sur chaque ligne. Choisir un aliment ouvre la quantité (grammes ou portions de la fiche), les totaux sont recalculés et
  * corrigeables ; rien n'est enregistré avant « Ajouter au journal ».
  */
-export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, onPlateChange }: FoodSearchPanelProps) {
+export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, onPlateChange, initialFilter = 'all' }: FoodSearchPanelProps) {
   const container = useAppContainer();
+  const layout = useLayout();
   const { data } = container;
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>(initialFilter);
   const [found, setFound] = useState<{ readonly query: string; readonly provenance: SearchProvenance | undefined; readonly failed?: boolean; readonly result: CatalogueSearchResult } | null>(null);
   const [recents, setRecents] = useState<readonly RecentFood[] | null>(null);
   // C-101 : un échec de lecture n'est jamais présenté comme une liste vide ou une absence de résultat.
@@ -517,7 +521,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
           { value: 'recipe', label: tNutrition('filterRecipe') },
         ]}
       />
-      <p className="ct-nutrition__muted">{tNutrition('searchHintKeys')}</p>
+      {layout === 'pc' ? <InfoTip subject={tNutrition('searchLabel')} text={tNutrition('searchHintKeys')} /> : null}
       <form
         className="ct-nutrition__panel-head"
         onSubmit={(event) => {
@@ -533,7 +537,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
             inputMode="numeric"
             autoComplete="off"
             value={code}
-            aria-describedby="ct-nutrition-barcode-hint"
+           
             onChange={(event) => setCode(event.target.value)}
           />
         </label>
@@ -553,9 +557,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
           </Button>
         ) : null}
       </form>
-      <p id="ct-nutrition-barcode-hint" className="ct-nutrition__muted">
-        {tNutrition('barcodeHint')}
-      </p>
+      <InfoTip subject={tNutrition('barcodeLabel')} text={tNutrition('barcodeHint')} />
       {lookup?.status === 'busy' ? (
         <p role="status" className="ct-nutrition__muted">
           {tNutrition('barcodeBusy')}
@@ -635,7 +637,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
         {goTosList !== null && goTosList.length > 0 ? (
           <section aria-label={tNutrition('goTosTitle')}>
             <h2 className="ct-nutrition__subtitle ct-section-title">{tNutrition('goTosTitle')}</h2>
-            <p className="ct-nutrition__muted">{tNutrition('goTosHint')}</p>
+            <InfoTip subject={tNutrition('goTosTitle')} text={tNutrition('goTosHint')} />
             <ul className="ct-nutrition__list">
               {goTosList.map((go) => (
                 <li key={go.foodId}>
@@ -701,7 +703,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
           {visible.length === 0 && recipeCount > 0 ? null : visible.length === 0 ? (
             <>
               <p>{tNutrition('noResult')}</p>
-              <p className="ct-nutrition__muted">{tNutrition('noResultHint')}</p>
+              <InfoTip subject={tNutrition('noResult')} text={tNutrition('noResultHint')} />
             </>
           ) : (
             <ul className="ct-nutrition__list">
@@ -738,7 +740,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
               {tNutrition('searchOnline')}
             </Button>
           </div>
-          <p className="ct-nutrition__muted">{tNutrition('searchOnlineHint')}</p>
+          <InfoTip subject={tNutrition('searchOnline')} text={tNutrition('searchOnlineHint')} />
           {onlineView?.status === 'busy' ? (
             <p role="status" className="ct-nutrition__muted">
               {tNutrition('searchOnlineBusy')}
@@ -800,7 +802,7 @@ function OnlineResults({ query, result, onPick }: OnlineResultsProps) {
           ))}
         </ul>
       )}
-      {result.refused > 0 ? <p className="ct-nutrition__muted">{tNutrition('onlineRefused', { n: result.refused })}</p> : null}
+      {result.refused > 0 ? <InfoTip subject={tNutrition('onlineResults')} text={tNutrition('onlineRefused', { n: result.refused })} /> : null}
     </section>
   );
 }
@@ -911,10 +913,10 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
       ) : null}
       {food.provenance === 'off' ? (
         <>
-          <p className="ct-nutrition__muted">{tNutrition('offAttribution')}</p>
-          {missingNutrients(food.per100g).length > 0 ? (
-            <p className="ct-nutrition__muted">{tNutrition('offMissing', { list: missingList(missingNutrients(food.per100g)) })}</p>
-          ) : null}
+          <InfoTip
+            subject={tNutrition('offAttributionShort')}
+            text={[tNutrition('offAttribution'), missingNutrients(food.per100g).length > 0 ? tNutrition('offMissing', { list: missingList(missingNutrients(food.per100g)) }) : ''].join(' ').trim()}
+          />
           {energyFromKj ? (
             <p role="status" className="ct-nutrition__warning">
               {tNutrition('offEnergyFromKj')}
@@ -945,7 +947,7 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
         <NumberField label={tNutrition('quantityLabel')} value={grams} onChange={setGrams} invalid={!valid && grams !== ''} autoFocus onFocus={reveal} />
         <TimeField value={time} onChange={setTime} onFocus={reveal} />
       </div>
-      <p className="ct-nutrition__muted">{tNutrition('quantityHint')}</p>
+      <InfoTip subject={tNutrition('quantityLabel')} text={tNutrition('quantityHint')} />
       <div className="ct-nutrition__totals" aria-label={tNutrition('totalsLabel')}>
         <strong className="ct-nutrition__num">{totals === null ? tNutrition('unknown') : tNutrition('kcalValue', { n: orDash(totals.kcal, formatInt) })}</strong>
         {totals === null ? null : <MacroLine p={orDash(totals.proteinG)} c={orDash(totals.carbG)} f={orDash(totals.fatG)} />}

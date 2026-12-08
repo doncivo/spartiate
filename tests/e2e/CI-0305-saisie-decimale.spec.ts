@@ -12,7 +12,8 @@ test('ajout rapide : « 12,5 » g de protéines est gardé et affiché avec la v
   await page.clock.setFixedTime(new Date('2026-11-09T11:00:00Z'));
   await openToday(page);
   await nav(page, 'Nutrition').click();
-  await page.getByRole('button', { name: 'Ajout rapide' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Ajout rapide' }).click();
 
   const protein = page.getByLabel('Protéines (g)');
   await expect(protein).toHaveAttribute('inputmode', 'decimal');

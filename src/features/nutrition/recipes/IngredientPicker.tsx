@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { ingredientFromFood, type DraftIngredient } from '../../../domain/nutrition';
 import type { SearchableFood } from '../../../domain/nutrition/foodSearch';
 import type { IsoDateTime } from '../../../domain/types';
@@ -99,7 +100,7 @@ export function IngredientPicker({ onAdd, onBack }: IngredientPickerProps) {
         <span className="ct-nutrition__field-label">{tRecipes('pickerSearch')}</span>
         <input className="ct-nutrition__input" type="search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
-      <p className="ct-nutrition__muted">{tRecipes('pickerHint')}</p>
+      <InfoTip subject={tRecipes('ingredientsTitle')} text={tRecipes('pickerHint')} />
       {result === null ? null : (
         <section aria-label={tNutrition('searchResults')}>
           {result.ciqual === 'unavailable' ? (

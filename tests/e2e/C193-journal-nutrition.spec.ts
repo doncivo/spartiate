@@ -15,13 +15,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('journal : recherche, quantité et heure au clavier, ajout, provenance, correction', async ({ page }) => {
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByRole('searchbox', { name: 'Nom de l’aliment' }).fill('banane');
   const hit = page.locator('[data-hit]').first();
   await expect(hit).toContainText('Ciqual');
   await hit.click();
 
-  const grams = page.getByLabel('Quantité (g)');
+  const grams = page.getByLabel('Quantité (g)', { exact: true });
   await expect(grams).toBeVisible();
   await grams.fill('0');
   await expect(page.getByRole('button', { name: 'Ajouter au journal' })).toBeDisabled();
@@ -35,14 +36,15 @@ test('journal : recherche, quantité et heure au clavier, ajout, provenance, cor
   await expect(page.getByText('08:15').first()).toBeVisible();
 
   await correct.click();
-  await page.getByLabel('Quantité (g)').fill('250');
+  await page.getByLabel('Quantité (g)', { exact: true }).fill('250');
   await page.getByRole('button', { name: 'Enregistrer la correction' }).click();
   await expect(page.getByRole('button', { name: /^Corriger .*banane/i }).first()).toBeVisible();
   await expect(page.getByText('250 g').first()).toBeVisible();
 });
 
 test('aucun résultat : message clair, rien n’est inventé ni ajouté au journal', async ({ page }) => {
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByRole('searchbox', { name: 'Nom de l’aliment' }).fill('zzzqqq');
   await expect(page.getByText('Aucun aliment trouvé.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Corriger / })).toHaveCount(0);

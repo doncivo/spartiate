@@ -56,7 +56,7 @@ describe('ERGO-01b P2 : ajouter un repas en 3 taps', () => {
   it('Journal ouvert sans `search` : inchangé (aucune recherche ouverte d’office)', async () => {
     act(() => useNavigationStore.getState().navigate({ tab: 'nutrition', screen: 'journal' } as Route));
     mount(<NutritionScreen />);
-    expect(await screen.findByRole('button', { name: 'Rechercher un aliment' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '+ Ajouter' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Nom de l’aliment')).toBeNull();
   });
 });
