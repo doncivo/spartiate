@@ -33,9 +33,9 @@ export type TrainingScreenId = 'routines' | 'library' | 'equipment' | 'history' 
 export type NutritionScreenId = 'journal' | 'dashboard' | 'strategy' | 'checkin' | 'recipes' | 'supplements';
 
 /**
- * PROG-0322 (lot 0.32, D-1039) : 4 onglets de Progrès, dans l'ordre d'Ali (Séances, Force, Corps, Récup) ; Bilan devient le bloc « Cette semaine »
+ * PROG-0322 (lot 0.32, D-1042) : 4 onglets de Progrès, dans l'ordre d'Ali (Séances, Force, Corps, Récup) ; Bilan devient le bloc « Cette semaine »
  * de Séances, Activité un bloc de Récup. Sous-onglets de Corps inchangés (Mesures, Santé, VISBODY, Photos). D-719 : retenus en mémoire
- * seulement (jamais dans `settings`) ; Q-61 (D-1039) : un redémarrage ou un nouvel appui rouvre Séances.
+ * seulement (jamais dans `settings`) ; Q-61 (D-1042) : un redémarrage ou un nouvel appui rouvre Séances.
  */
 export const PROGRESS_TAB_IDS = ['sessions', 'strength', 'body', 'recovery'] as const;
 export type ProgressTabId = (typeof PROGRESS_TAB_IDS)[number];

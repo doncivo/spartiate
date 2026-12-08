@@ -20,7 +20,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 - C : 50 : proposition dès une récupération moyenne ; risque de propositions fréquentes.
 Conséquence : sans réponse, le seuil reste 33.
 
-**Q-61 — tranchée le 08/12 : Séances (option A), D-1039.**
+**Q-61 — tranchée le 08/12 : Séances (option A), D-1042.**
 
 **Q-62 — Numéro de la publication du correctif BL-218, publié avant la fin de la refonte (D-1034).**
 - A : le correctif sort en 0.32.1 et la refonte en 0.32.2. **Recommandé.**

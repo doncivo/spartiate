@@ -141,7 +141,7 @@
       "fichier": "src/features/app/SectionNoticeProgress.tsx:23",
       "cible": "Progrès › Séances › Cette semaine (l’onglet disparaît, son contenu devient un bloc)",
       "cle_origine": "progressTabs.tab_review",
-      "retire_par": "D-1039"
+      "retire_par": "D-1042"
     },
     {
       "id": "progres.global.onglets.force",
@@ -193,7 +193,7 @@
       "fichier": "src/features/app/SectionNoticeProgress.tsx:26",
       "cible": "Progrès › Récup › Activité (l’onglet disparaît, son contenu devient un bloc de Récup)",
       "cle_origine": "progressTabs.tab_activity",
-      "retire_par": "D-1039"
+      "retire_par": "D-1042"
     },
     {
       "id": "progres.global.onglets.clavier",

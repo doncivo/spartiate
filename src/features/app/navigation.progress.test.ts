@@ -5,7 +5,7 @@ import { registerTabShortcuts } from './tabShortcuts';
 
 /**
  * PROG-0301a (BL-177, D-701, D-719) : onglet et sous-onglet de Progrès retenus en mémoire tant que l'app est ouverte ; un nouvel appui sur
- * Progrès (barre du bas, barre latérale, Ctrl+4 : tous passent par `goToTab`) quand Progrès est affiché ramène à Séances (Q-61, D-1039) et Corps à Mesures. PROG-0322 : 4 onglets.
+ * Progrès (barre du bas, barre latérale, Ctrl+4 : tous passent par `goToTab`) quand Progrès est affiché ramène à Séances (Q-61, D-1042) et Corps à Mesures. PROG-0322 : 4 onglets.
  * P-38 : Ctrl+4 ouvre Progrès.
  */
 const CTRL_4: KeyInput = { key: '4', code: 'Digit4', ctrlKey: true, altKey: false, shiftKey: false, metaKey: false, editable: false };

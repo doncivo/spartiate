@@ -36,7 +36,7 @@ const BODY_TEXT: Record<BodyTabId, ProgressTabsTextKey> = {
 };
 
 /**
- * PROG-0322 (lot 0.32, D-1012, D-1013, D-1039) : Progrès en 4 onglets (Séances, Force, Corps, Récup), sur l'iPhone et sur le PC ; l'ancien Bilan
+ * PROG-0322 (lot 0.32, D-1012, D-1013, D-1042) : Progrès en 4 onglets (Séances, Force, Corps, Récup), sur l'iPhone et sur le PC ; l'ancien Bilan
  * est le bloc « Cette semaine » en tête de Séances, l'ancienne Activité un bloc de Récup (garde DOM : SectionNoticeProgress.refonte.test.tsx).
  * Historique : PROG-0301a (BL-177, D-700, D-701, D-712, D-719), Progrès en 6 onglets. Chaque onglet ne rend (et donc n'importe)
  * que ses blocs, à son ouverture ; cet hôte est lui-même un bloc à la demande. Aucun bloc ne disparaît (liste figée P-01 à P-38,

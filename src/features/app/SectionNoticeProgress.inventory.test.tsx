@@ -21,7 +21,7 @@ import { SectionNotice } from './SectionNotice';
  */
 
 type TabLabel = 'Séances' | 'Force' | 'Corps' | 'Récup';
-/** PROG-0322 (D-1039) : Bilan et Activité ne sont plus des onglets ; leur contenu vit dans Séances et dans Récup. */
+/** PROG-0322 (D-1042) : Bilan et Activité ne sont plus des onglets ; leur contenu vit dans Séances et dans Récup. */
 const MOVED: Readonly<Record<string, TabLabel>> = { Bilan: 'Séances', Activité: 'Récup' };
 type BodyLabel = 'Mesures' | 'Santé' | 'VISBODY' | 'Photos';
 type Platform = 'both' | 'phone' | 'pc';

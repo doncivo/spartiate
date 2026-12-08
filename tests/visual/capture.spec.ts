@@ -397,7 +397,7 @@ const GEOMETRY_SCREENS: ReadonlyArray<readonly [string, (page: Page) => Promise<
   ['Entraînement matériel', goTraining('Matériel')],
   ['Nutrition journal', goNutrition()],
   ['Nutrition dashboard', goNutrition('Tableau de bord')],
-  // PROG-0322 (D-1039) : Progrès en 4 onglets, Séances par défaut ; chaque onglet (et chaque sous-onglet de Corps) est contrôlé.
+  // PROG-0322 (D-1042) : Progrès en 4 onglets, Séances par défaut ; chaque onglet (et chaque sous-onglet de Corps) est contrôlé.
   ['Progrès Séances', goTab('Progrès')],
   ...(['Force', 'Récup'] as const).map((tab) => [`Progrès ${tab}`, goProgressTab(tab)] as const),
   ...(['Mesures', 'Santé', 'VISBODY', 'Photos'] as const).map((body) => [`Progrès Corps ${body}`, goProgressTab('Corps', body)] as const),
