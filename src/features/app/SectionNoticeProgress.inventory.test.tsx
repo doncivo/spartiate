@@ -20,7 +20,9 @@ import { SectionNotice } from './SectionNotice';
  * P-36 sont prouvés par le test « lecture impossible » ci-dessous (dépôts qui échouent). Valeurs inventées uniquement.
  */
 
-type TabLabel = 'Récup' | 'Séances' | 'Bilan' | 'Force' | 'Corps' | 'Activité';
+type TabLabel = 'Séances' | 'Force' | 'Corps' | 'Récup';
+/** PROG-0322 (D-1039) : Bilan et Activité ne sont plus des onglets ; leur contenu vit dans Séances et dans Récup. */
+const MOVED: Readonly<Record<string, TabLabel>> = { Bilan: 'Séances', Activité: 'Récup' };
 type BodyLabel = 'Mesures' | 'Santé' | 'VISBODY' | 'Photos';
 type Platform = 'both' | 'phone' | 'pc';
 type Check =
@@ -43,16 +45,16 @@ interface Entry {
 
 const INVENTORY: readonly Entry[] = [
   { id: 'P-01', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Tendances sur 30 jours' }, { text: 'Aucune mesure sur les 30 derniers jours.' }] },
-  { id: 'P-02', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Récupération : ce qui change ta Recovery' }, { text: /^Aucun jour renseigné/ }] },
-  { id: 'P-03', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Constance' }, { role: 'heading', name: /^Calendrier de / }] },
+  { id: 'P-02', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Ce qui change ta Recovery' }, { text: /^Aucun jour renseigné/ }] },
+  { id: 'P-03', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Constance' }, { role: 'button', name: /^Calendrier de / }] },
   { id: 'P-04', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Adhérence' }, { text: /^Aucun programme suivi : l’adhérence/ }] },
-  { id: 'P-05', tab: 'Séances', platform: 'both', checks: [{ role: 'heading', name: 'Prescriptions respectées' }] },
-  { id: 'P-06', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Volume par muscle' }, { text: /^Plage cible de séries difficiles/ }] },
+  { id: 'P-05', tab: 'Séances', platform: 'both', checks: [{ role: 'button', name: 'Explication : Prescriptions respectées' }] },
+  { id: 'P-06', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Volume par muscle' }, { role: 'button', name: 'Explication : Volume par muscle' }] },
   { id: 'P-07', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Volume par muscle' }] },
-  { id: 'P-08', tab: 'Bilan', platform: 'both', checks: [{ role: 'region', name: 'Bilan de la semaine' }, { role: 'heading', name: /^Semaine du / }] },
-  { id: 'P-09', tab: 'Bilan', platform: 'both', checks: [{ role: 'heading', name: 'Recommandations' }] },
-  { id: 'P-10', tab: 'Bilan', platform: 'both', checks: [{ role: 'heading', name: 'Semaines précédentes' }, { role: 'button', name: /^Semaine du /, count: 6 }] },
-  { id: 'P-11', tab: 'Bilan', platform: 'both', checks: [{ role: 'button', name: 'Exporter' }] },
+  { id: 'P-08', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Cette semaine' }, { role: 'heading', name: /^Semaine du / }] },
+  { id: 'P-09', tab: 'Séances', platform: 'both', checks: [{ role: 'heading', name: 'Recommandations' }] },
+  { id: 'P-10', tab: 'Séances', platform: 'both', checks: [{ role: 'button', name: /^Semaines précédentes/ }, { elsewhere: 'src/features/app/SectionNoticeProgress.refonte.test.tsx', needle: "row('Semaines précédentes')" }] },
+  { id: 'P-11', tab: 'Séances', platform: 'both', checks: [{ elsewhere: 'src/features/app/SectionNoticeProgress.refonte.test.tsx', needle: "row('Semaines précédentes')" }] },
   { id: 'P-12', tab: 'Force', platform: 'both', checks: [{ role: 'region', name: 'Strength Score' }, { text: 'Sexe non renseigné dans le profil : les normes dépendent du sexe.' }] },
   { id: 'P-13', tab: 'Corps', body: 'Mesures', platform: 'phone', checks: [{ role: 'img', name: 'Silhouette, zone Tour de taille sélectionnée' }] },
   { id: 'P-14', tab: 'Corps', body: 'Mesures', platform: 'phone', checks: [{ text: 'Mollet D' }, { text: 'Bras G' }] },
@@ -72,17 +74,17 @@ const INVENTORY: readonly Entry[] = [
   { id: 'P-28', tab: 'Corps', body: 'Photos', platform: 'both', checks: [{ compare: true }] },
   { id: 'P-29', tab: 'Corps', body: 'Mesures', platform: 'both', checks: [{ role: 'region', name: 'Mensurations' }] },
   { id: 'P-30', tab: 'Corps', body: 'Mesures', platform: 'pc', checks: [{ selector: '.ct-bodyprogress--pc' }] },
-  { id: 'P-31', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Cardio' }, { text: 'Aucune séance de cardio sur les quatre dernières semaines.' }] },
-  { id: 'P-32', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Objectifs' }, { label: 'Pas par jour' }, { role: 'button', name: 'Enregistrer les objectifs' }] },
-  { id: 'P-33', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Pas par semaine' }] },
-  { id: 'P-34', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Cardio en zone 2' }, { text: 'Repère d’entraînement, pas un avis médical.' }] },
-  { id: 'P-35', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Notes du matin (30 jours)' }, { text: 'Fatigue : aucune note sur 30 jours' }] },
-  { id: 'P-36', tab: 'Activité', platform: 'both', checks: [{ role: 'region', name: 'Suivis' }] },
+  { id: 'P-31', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Cardio' }, { text: 'Aucune séance de cardio sur les quatre dernières semaines.' }] },
+  { id: 'P-32', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Objectifs' }, { label: 'Pas par jour' }, { role: 'button', name: 'Enregistrer les objectifs' }] },
+  { id: 'P-33', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Pas par semaine' }] },
+  { id: 'P-34', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Cardio en zone 2' }, { role: 'button', name: 'Explication : Cardio en zone 2' }] }, // PROG-0322 : avertissement derrière ⓘ.
+  { id: 'P-35', tab: 'Récup', platform: 'both', checks: [{ role: 'button', name: /^Notes du matin \(30 jours\)/ }] },
+  { id: 'P-36', tab: 'Récup', platform: 'both', checks: [{ role: 'region', name: 'Activité' }] },
   { id: 'P-37', tab: 'chaque onglet', platform: 'both', checks: [{ elsewhere: 'src/features/app/SectionNoticeProgress.failure.test.tsx', needle: 'Impossible d’afficher cet écran.' }] },
   { id: 'P-38', tab: 'Progrès', platform: 'pc', checks: [{ elsewhere: 'src/features/app/navigation.progress.test.ts', needle: 'P-38' }] },
 ];
 
-const TABS: readonly TabLabel[] = ['Récup', 'Séances', 'Bilan', 'Force', 'Corps', 'Activité'];
+const TABS: readonly TabLabel[] = ['Séances', 'Force', 'Corps', 'Récup'];
 const BODY: readonly BodyLabel[] = ['Mesures', 'Santé', 'VISBODY', 'Photos'];
 const DEVICE = '60000000-0000-4000-8000-0000000003a1' as DeviceId;
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9]);
@@ -106,7 +108,7 @@ describe('PROG-0301a : liste figée P-01 à P-38 (fermée sur docs/PROGRES-0301.
     expect(rows).toHaveLength(38);
     for (const entry of INVENTORY) {
       const row = rows.find((r) => r.id === entry.id);
-      expect(row?.tab, entry.id).toBe(entry.tab);
+      expect(MOVED[row?.tab ?? ''] ?? row?.tab, entry.id).toBe(entry.tab);
       if (entry.body && entry.id !== 'P-29') expect(row?.sub.startsWith(entry.body), entry.id).toBe(true);
     }
   });
@@ -303,7 +305,7 @@ describe.each([
     await db.close();
   });
 
-  it('6 onglets dans l’ordre, 4 sous-onglets de Corps ; chaque élément P-nn dans son tabpanel', async () => {
+  it('4 onglets dans l’ordre (PROG-0322), 4 sous-onglets de Corps ; chaque élément P-nn dans son tabpanel', async () => {
     const seen = new Set<string>();
     mount(db, recordingData(db.data, seen));
     const list = await screen.findByRole('tablist', { name: 'Progrès' });
@@ -337,7 +339,7 @@ describe.each([
       expect(await within(panel).findByText('Lecture impossible. Réessaie.')).toBeInTheDocument();
       expect(within(panel).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     }
-    const activity = await openTab('Activité');
+    const activity = await openTab('Récup');
     expect(await within(activity).findByText('Lecture impossible des suivis.')).toBeInTheDocument();
   });
 });

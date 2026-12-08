@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { todayLocal } from '../../domain/clock';
 import { parseGoalText, stepsWeeks, TRACKING_DEFAULTS, TRACKING_GOAL_BOUNDS, zone2Range, zone2Weeks, type GoalField, type GoalTextIssue, type StepsWeek, type TrackingGoals } from '../../domain/tracking';
 import { detectTimeZone } from '../../platform/timeZone';
@@ -12,10 +12,15 @@ import { RatingsCurves } from './RatingsCurves';
 import { isPhone, loadGoals, readRatings, readStepsDays, readZone2, saveGoals, type StepsRead, type Zone2Read } from './trackingData';
 import './Tracking.css';
 import { SEP } from '../../i18n/units';
+import { DisclosureRow } from '../../ui/DisclosureRow';
+import { InfoTip } from '../../ui/InfoTip';
+import '../progress/progressBlocks.css';
 
 /**
  * SUIVIS-029 : Progrès › Suivis — objectifs (réglage local), pas par semaine et cardio en zone 2 (4 semaines), notes du matin (30 jours). Bloc chargé à la demande avec son catalogue de textes
- * (jamais dans le départ). Aucune valeur inventée : semaine sans donnée « — », pas absents du PC avec leur raison.
+ * (jamais dans le départ). Aucune valeur inventée ; pas absents du PC avec leur raison. PROG-0322 (lot 0.32, D-1013) : bloc « Activité » de Progrès › Récup,
+ * dans l'ordre d'Ali (Pas, Cardio en zone 2, Cardio sur 4 semaines, Objectifs), puis le bloc des facteurs (`between`) et les Notes du matin derrière ›.
+ * Explications derrière ⓘ ; semaines sans donnée ou à 0 masquées, une ligne si toutes le sont.
  */
 
 const WEEKS = 4;
@@ -133,9 +138,11 @@ function StepsWeeks({ phone, read, goal, today }: { readonly phone: boolean; rea
         <p className="ct-today__muted">{tTracking('stepsReason_read_failed')}</p>
       ) : !read.everRead ? (
         <p className="ct-today__muted">{tTracking('stepsReason_never_read')}</p>
+      ) : weeks.every((w) => w.average === null) ? (
+        <p className="ct-today__muted">{tTracking('stepsWeeksNone')}</p>
       ) : (
         <ul className="ct-tracking__list">
-          {weeks.map((w) => (
+          {weeks.filter((w) => w.average !== null).map((w) => (
             <li key={w.weekStart} className="ct-tracking__item">
               <span>{tTracking('weekOf', { date: formatDayMonthYear(w.weekStart) })}</span>
               <span className="ct-tracking__value">{w.average === null ? tTracking('missing') : tTracking('stepsWeekLine', { avg: formatCount(w.average), n: w.knownDays, g: w.daysAtGoal })}</span>
@@ -152,47 +159,59 @@ function Zone2({ read, goal, today }: { readonly read: Zone2Read; readonly goal:
   const { hrMax, sessions } = read;
   const range = hrMax === null ? null : zone2Range(hrMax.value);
   const weeks = range === null || sessions === null ? [] : zone2Weeks(sessions, range, today, detectTimeZone() ?? 'Europe/Paris', WEEKS);
+  const title = tTracking('zone2Title');
+  // PROG-0322 : FC max, plage, règle et avertissement derrière ⓘ ; semaines à 0 min sans séance sans FC masquées.
+  const explanation = [
+    hrMax === null || range === null ? null : hrMax.source === 'entered' ? tTracking('zone2HrMaxEntered', { hr: hrMax.value }) : tTracking('zone2HrMaxAge', { hr: hrMax.value, age: hrMax.age ?? '' }),
+    range === null ? null : tTracking('zone2Range', { low: range.low, high: range.high }),
+    range === null ? null : tTracking('zone2Rule'),
+    tTracking('zone2Disclaimer'),
+  ]
+    .filter((x): x is string => x !== null)
+    .join(SEP);
+  const shown = weeks.filter((w) => w.minutes > 0 || w.sessionsWithoutHr > 0);
   return (
     <section className="ct-tracking__block" aria-labelledby={`${id}-zone2`}>
-      <h3 id={`${id}-zone2`} className="ct-tracking__title">
-        {tTracking('zone2Title')}
-      </h3>
+      <div className="ct-pblock__head">
+        <h3 id={`${id}-zone2`} className="ct-tracking__title">
+          {title}
+        </h3>
+        <InfoTip subject={title} text={explanation} />
+      </div>
       {hrMax === null || range === null ? (
-        <>
-          <p className="ct-tracking__value">{tTracking('missing')}</p>
-          <p className="ct-today__muted">{tTracking('zone2NoHrMax')}</p>
-        </>
+        <p className="ct-today__muted">{tTracking('zone2NoHrMax')}</p>
+      ) : sessions === null ? (
+        <p className="ct-today__muted">{tTracking('zone2ReadFailed')}</p>
+      ) : shown.length === 0 ? (
+        <p className="ct-today__muted">{tTracking('zone2None')}</p>
       ) : (
-        <>
-          <p className="ct-tracking__value">{hrMax.source === 'entered' ? tTracking('zone2HrMaxEntered', { hr: hrMax.value }) : tTracking('zone2HrMaxAge', { hr: hrMax.value, age: hrMax.age ?? '' })}</p>
-          <p className="ct-tracking__value">{tTracking('zone2Range', { low: range.low, high: range.high })}</p>
-          <p className="ct-today__muted">{tTracking('zone2Rule')}</p>
-          {sessions === null ? (
-            <p className="ct-today__muted">{tTracking('zone2ReadFailed')}</p>
-          ) : (
-            <ul className="ct-tracking__list">
-              {weeks.map((w) => (
-                <li key={w.weekStart} className="ct-tracking__item">
-                  <span>{tTracking('weekOf', { date: formatDayMonthYear(w.weekStart) })}</span>
-                  <span className="ct-tracking__value">
-                    {tTracking('zone2WeekLine', { min: w.minutes, goal })}
-                    {w.minutes >= goal ? `${SEP}${tTracking('zone2Reached')}` : ''}
-                  </span>
-                  {w.sessionsWithoutHr > 0 ? <span className="ct-today__muted">{tTracking('zone2WithoutHr', { n: w.sessionsWithoutHr })}</span> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="ct-tracking__list">
+          {shown.map((w) => (
+            <li key={w.weekStart} className="ct-tracking__item">
+              <span>{tTracking('weekOf', { date: formatDayMonthYear(w.weekStart) })}</span>
+              <span className="ct-tracking__value">
+                {tTracking('zone2WeekLine', { min: w.minutes, goal })}
+                {w.minutes >= goal ? `${SEP}${tTracking('zone2Reached')}` : ''}
+              </span>
+              {w.sessionsWithoutHr > 0 ? <span className="ct-today__muted">{tTracking('zone2WithoutHr', { n: w.sessionsWithoutHr })}</span> : null}
+            </li>
+          ))}
+        </ul>
       )}
-      <p className="ct-today__muted">{tTracking('zone2Disclaimer')}</p>
     </section>
   );
 }
 
 type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | { readonly status: 'ready'; readonly goals: TrackingGoals; readonly steps: StepsRead; readonly phone: boolean; readonly zone2: Zone2Read; readonly ratings: Readonly<Record<RatingKind, readonly RatingPoint[]>> | null };
 
-export function TrackingProgress() {
+export interface TrackingProgressProps {
+  /** Bloc Cardio sur 4 semaines, placé entre la zone 2 et les objectifs (ordre d'Ali). */
+  readonly cardio?: ReactNode;
+  /** Bloc placé après Activité, avant les Notes du matin (Ce qui change ta Recovery). */
+  readonly between?: ReactNode;
+}
+
+export function TrackingProgress({ cardio, between }: TrackingProgressProps = {}) {
   const container = useAppContainer();
   const today = todayLocal(container.clock);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -221,37 +240,50 @@ export function TrackingProgress() {
     };
   }, [container, today, epoch, synced]);
 
+  const title = tTracking('progressTitle');
   return (
-    <section className="ct-today__card ct-tracking ct-flat" aria-labelledby="ct-tracking-progress-title">
-      <h2 id="ct-tracking-progress-title" className="ct-today__eyebrow ct-section-title">
-        {tTracking('progressTitle')}
-      </h2>
-      <p className="ct-today__muted">{tTracking('progressHint')}</p>
-      {load.status === 'loading' ? (
-        <p className="ct-today__muted" role="status">
-          {tTracking('loading')}
-        </p>
-      ) : load.status === 'failed' ? (
-        <div role="alert">
-          <p className="ct-today__muted">{tTracking('loadFailed')}</p>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setLoad({ status: 'loading' });
-              setEpoch((n) => n + 1);
-            }}
-          >
-            {tTracking('retry')}
-          </Button>
+    <>
+      <section className="ct-today__card ct-tracking ct-flat" aria-labelledby="ct-tracking-progress-title">
+        <div className="ct-pblock__head">
+          <h2 id="ct-tracking-progress-title" className="ct-today__eyebrow ct-section-title">
+            {title}
+          </h2>
+          <InfoTip subject={title} text={tTracking('progressHint')} />
         </div>
-      ) : (
-        <>
-          <GoalsForm goals={load.goals} onSaved={() => setEpoch((n) => n + 1)} />
-          <StepsWeeks phone={load.phone} read={load.steps} goal={load.goals.stepsDaily} today={today} />
-          <Zone2 read={load.zone2} goal={load.goals.zone2WeeklyMin} today={today} />
-          <RatingsCurves ratings={load.ratings} today={today} />
-        </>
-      )}
-    </section>
+        {load.status === 'loading' ? (
+          <p className="ct-today__muted" role="status">
+            {tTracking('loading')}
+          </p>
+        ) : load.status === 'failed' ? (
+          <div role="alert">
+            <p className="ct-today__muted">{tTracking('loadFailed')}</p>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setLoad({ status: 'loading' });
+                setEpoch((n) => n + 1);
+              }}
+            >
+              {tTracking('retry')}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <StepsWeeks phone={load.phone} read={load.steps} goal={load.goals.stepsDaily} today={today} />
+            <Zone2 read={load.zone2} goal={load.goals.zone2WeeklyMin} today={today} />
+          </>
+        )}
+        {cardio}
+        {load.status === 'ready' ? <GoalsForm goals={load.goals} onSaved={() => setEpoch((n) => n + 1)} /> : null}
+      </section>
+      {between}
+      {load.status === 'ready' ? (
+        <div className="ct-today__card ct-tracking ct-flat">
+          <DisclosureRow title={tTracking('ratingsProgressTitle')}>
+            <RatingsCurves ratings={load.ratings} today={today} />
+          </DisclosureRow>
+        </div>
+      ) : null}
+    </>
   );
 }

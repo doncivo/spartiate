@@ -60,6 +60,8 @@ describe('Progrès › Suivis : courbes des notes', () => {
     await m.save('2026-11-20' as LocalDate, 'note_fatigue', 6);
     await m.save('2026-11-21' as LocalDate, 'note_fatigue', 7);
     mountWith(db, <TrackingProgress />);
+    // PROG-0322 : Notes du matin derrière « › ».
+    fireEvent.click(await screen.findByRole('button', { name: /^Notes du matin \(30 jours\)/ }));
     const region = await screen.findByRole('region', { name: tTracking('ratingsProgressTitle') });
     const summary = tTracking('ratingsSummary', { label: fatigue, avg: '5,7', n: 3 });
     expect(await within(region).findByRole('img', { name: summary })).toBeInTheDocument();

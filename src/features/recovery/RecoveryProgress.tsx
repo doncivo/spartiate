@@ -19,6 +19,12 @@ import { useAppContainer } from "../app/AppContainerContext";
 import { useSyncedData } from "../sync/remoteChanges";
 import "./RecoveryToday.css";
 import { RecoveryTrendsCard } from "./RecoveryTrends";
+import { DisclosureRow } from "../../ui/DisclosureRow";
+import { InfoTip } from "../../ui/InfoTip";
+import "../progress/progressBlocks.css";
+
+/** PROG-0322 : Progrès › Récup place les tendances et les facteurs autour d’Activité ; chacun est exporté pour l’hôte. */
+export { RecoveryTrendsCard };
 
 /**
  * Progrès › Récupération (I6-01 point B, § 16.7) : écart moyen de Recovery avec et sans chaque facteur, après `FACTOR_MIN_DAYS` jours renseignés et
@@ -65,7 +71,8 @@ export function RecoveryProgress() {
   );
 }
 
-function FactorsProgress() {
+/** PROG-0322 (D-1013) : une ligne › par facteur (écart en résumé, jours avec et sans au toucher), l’avertissement derrière ⓘ. */
+export function FactorsProgress() {
   const container = useAppContainer();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -128,9 +135,12 @@ function FactorsProgress() {
       className="ct-today__card ct-recovery ct-flat"
       aria-labelledby="ct-progress-factors-title"
     >
-      <h2 id="ct-progress-factors-title" className="ct-today__eyebrow ct-section-title">
-        {tRecoveryFactors("progressTitle")}
-      </h2>
+      <div className="ct-pblock__head">
+        <h2 id="ct-progress-factors-title" className="ct-today__eyebrow ct-section-title">
+          {tRecoveryFactors("progressTitle")}
+        </h2>
+        {analysis.enough && analysis.associations.length > 0 ? <InfoTip subject={tRecoveryFactors("progressTitle")} text={tRecoveryFactors("progressNote")} /> : null}
+      </div>
       {entered === 0 ? (
         <p className="ct-today__text">{tRecoveryFactors("progressEmpty")}</p>
       ) : !analysis.enough ? (
@@ -145,40 +155,29 @@ function FactorsProgress() {
           })}
         </p>
       ) : (
-        <>
-          <ul className="ct-progress-factors__list">
-            {analysis.associations.map((a) => {
-              const abs = Math.abs(a.difference);
-              const diff =
-                a.difference === 0
-                  ? "progressSame"
-                  : a.difference < 0
-                    ? isSingular(abs)
-                      ? "progressLowerOne"
-                      : "progressLower"
-                    : isSingular(abs)
-                      ? "progressHigherOne"
-                      : "progressHigher";
-              return (
-                <li
-                  key={a.factor}
-                  className="ct-today__text"
-                >
-                  <strong>{tRecoveryFactors(FACTOR_TEXT[a.factor])}</strong>
-                  <br />
-                  {tPlural(tRecoveryFactors, a.withDays, "progressDaysWithOne", "progressDaysWith", { mean: fr(a.withMean) })}
-                  <br />
-                  {tPlural(tRecoveryFactors, a.withoutDays, "progressDaysWithoutOne", "progressDaysWithout", { mean: fr(a.withoutMean) })}
-                  <br />
-                  {tRecoveryFactors(diff, { d: fr(abs) })}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="ct-today__muted ct-recovery__disclaimer">
-            {tRecoveryFactors("progressNote")}
-          </p>
-        </>
+        <ul className="ct-progress-factors__list">
+          {analysis.associations.map((a) => {
+            const abs = Math.abs(a.difference);
+            const diff =
+              a.difference === 0
+                ? "progressSame"
+                : a.difference < 0
+                  ? isSingular(abs)
+                    ? "progressLowerOne"
+                    : "progressLower"
+                  : isSingular(abs)
+                    ? "progressHigherOne"
+                    : "progressHigher";
+            return (
+              <li key={a.factor}>
+                <DisclosureRow title={tRecoveryFactors(FACTOR_TEXT[a.factor])} summary={tRecoveryFactors(diff, { d: fr(abs) })}>
+                  <p className="ct-today__text">{tPlural(tRecoveryFactors, a.withDays, "progressDaysWithOne", "progressDaysWith", { mean: fr(a.withMean) })}</p>
+                  <p className="ct-today__text">{tPlural(tRecoveryFactors, a.withoutDays, "progressDaysWithoutOne", "progressDaysWithout", { mean: fr(a.withoutMean) })}</p>
+                </DisclosureRow>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

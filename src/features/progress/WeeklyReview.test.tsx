@@ -43,6 +43,9 @@ afterEach(async () => {
 });
 
 const region = () => screen.findByRole('region', { name: tWeeklyReview('title') });
+/** PROG-0322 : explications derrière ⓘ, semaines précédentes et export derrière « › ». */
+const info = async (subject: string) => fireEvent.click(await screen.findByRole('button', { name: `Explication : ${subject}` }));
+const more = async () => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tWeeklyReview('previousTitle')}`) }));
 
 describe('Progrès › Bilan de la semaine', () => {
   it('base vide : semaine passée affichée, chaque thème « pas assez de données », jamais 0', async () => {
@@ -50,8 +53,11 @@ describe('Progrès › Bilan de la semaine', () => {
     mount();
     const card = await region();
     expect(await within(card).findByText(reviewWeekLabel('2026-11-09' as LocalDate, '2026-11-15' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
+    // PROG-0322 (D-1030) : une ligne « Pas assez de données : <thèmes> », le détail de chaque thème derrière ⓘ.
+    expect(within(card).getByText(/^Pas assez de données : séances, records, volume, poids, nutrition/)).toBeInTheDocument();
+    await info(tWeeklyReview('insufficientSubject'));
     for (const key of ['insufficientSessions', 'insufficientRecords', 'insufficientVolume', 'insufficientWeight', 'insufficientNutrition'] as const) {
-      expect(within(card).getByText(tWeeklyReview(key), { exact: false })).toBeInTheDocument();
+      expect(screen.getByText(tWeeklyReview(key), { exact: false })).toBeInTheDocument();
     }
     expect(within(card).queryByText(/^0 /)).toBeNull();
   });
@@ -64,18 +70,24 @@ describe('Progrès › Bilan de la semaine', () => {
     db.clock.set(NOW);
     mount();
     const card = await region();
-    expect(await within(card).findByText('2 séances closes · source : séances closes')).toBeInTheDocument();
-    expect(within(card).getByText(/^4 records : Développé couché à la barre · source : records des séances closes$/)).toBeInTheDocument();
-    expect(within(card).getByText(/source : séries de travail validées$/)).toBeInTheDocument();
+    expect(await within(card).findByText('2 séances closes')).toBeInTheDocument();
+    expect(within(card).getByText(/^4 records : Développé couché à la barre$/)).toBeInTheDocument();
+    // PROG-0322 : chaque phrase garde sa source, lisible derrière ⓘ.
+    await info(tWeeklyReview('title'));
+    expect(screen.getByText(/2 séances closes · source : séances closes/)).toBeInTheDocument();
+    expect(screen.getByText(/4 records : Développé couché à la barre · source : records des séances closes/)).toBeInTheDocument();
+    expect(screen.getByText(/source : séries de travail validées/)).toBeInTheDocument();
   });
 
   it('BL-125 : base vide, trois thèmes de recommandation sans recommandation (pas assez de données)', async () => {
     db.clock.set(NOW);
     mount();
     const card = await region();
-    const list = await within(card).findByRole('list', { name: tWeeklyReview('recommendationsTitle') });
+    // PROG-0322 (D-1013) : thème sans recommandation masqué ; aucun thème : une seule ligne.
+    expect(await within(card).findByText(tWeeklyReview('recNone'))).toBeInTheDocument();
+    expect(within(card).queryByRole('list', { name: tWeeklyReview('recommendationsTitle') })).toBeNull();
     for (const theme of ['recThemeTraining', 'recThemeNutrition', 'recThemeRecovery'] as const) {
-      expect(within(list).getByText(tWeeklyReview('recLine', { theme: tWeeklyReview(theme), text: tWeeklyReview('recNone') }))).toBeInTheDocument();
+      expect(within(card).queryByText(tWeeklyReview('recLine', { theme: tWeeklyReview(theme), text: tWeeklyReview('recNone') }))).toBeNull();
     }
   });
 
@@ -88,12 +100,16 @@ describe('Progrès › Bilan de la semaine', () => {
     const card = await region();
     const list = await within(card).findByRole('list', { name: tWeeklyReview('recommendationsTitle') });
     const line = within(list).getByText(/^Entraînement : Pectoraux : volume de 2 sur la semaine du bilan, sous la plage de 10 à 20 /);
-    expect(line.textContent).toContain(tWeeklyReview('ruleLabel', { rule: tWeeklyReview('ruleSetRange') }));
+    const rule = tWeeklyReview('ruleLabel', { rule: tWeeklyReview('ruleSetRange') });
+    // PROG-0322 : la règle est dite derrière ⓘ ; l'export garde la ligne complète.
+    await info(tWeeklyReview('recommendationsTitle'));
+    expect(screen.getAllByText((content) => content.includes(rule)).length).toBeGreaterThan(0);
+    await more();
     fireEvent.click(within(card).getByRole('button', { name: tWeeklyReview('export') }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const [text] = share.mock.calls[0] as unknown as [string, string];
     expect(text).toContain(`### ${tWeeklyReview('recommendationsTitle')}`);
-    expect(text).toContain(`- ${line.textContent ?? ''}`);
+    expect(text).toContain(`- ${line.textContent ?? ''} · ${rule}`);
   });
 
   it('semaines précédentes : 6 boutons ≥ 44 pt ; en choisir une l’affiche', async () => {
@@ -101,13 +117,14 @@ describe('Progrès › Bilan de la semaine', () => {
     db.clock.set(NOW);
     mount();
     const card = await region();
+    await more();
     const list = await within(card).findByRole('list', { name: tWeeklyReview('previousTitle') });
     const buttons = within(list).getAllByRole('button');
     expect(buttons).toHaveLength(6);
     for (const b of buttons) expect(b.className).toContain('ct-review__week');
     fireEvent.click(within(list).getByRole('button', { name: reviewWeekLabel('2026-11-02' as LocalDate, '2026-11-08' as LocalDate) }));
     expect(await within(card).findByText(reviewWeekLabel('2026-11-02' as LocalDate, '2026-11-08' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
-    expect(within(card).getByText('1 séance close · source : séances closes')).toBeInTheDocument();
+    expect(within(card).getByText('1 séance close')).toBeInTheDocument();
   });
 
   it('début de semaine au dimanche : semaine du 8 au 14', async () => {
@@ -123,7 +140,8 @@ describe('Progrès › Bilan de la semaine', () => {
     const share = vi.fn(async () => 'downloaded' as const);
     mount({ share });
     const card = await region();
-    await within(card).findByText('1 séance close · source : séances closes');
+    await within(card).findByText('1 séance close');
+    await more();
     fireEvent.click(within(card).getByRole('button', { name: tWeeklyReview('export') }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     const [text, fileName] = share.mock.calls[0] as unknown as [string, string];

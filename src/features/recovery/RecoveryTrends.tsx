@@ -7,11 +7,14 @@ import { tRecoveryFactors, type RecoveryFactorsPlainKey } from '../../i18n/recov
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 import { formatMinutes } from '../../i18n/units';
+import { InfoTip } from '../../ui/InfoTip';
+import '../progress/progressBlocks.css';
 
 /**
  * Progrès › Récupération : tendances sur 30 jours (PROGRES-c, § 17.1), lues depuis `recovery_day` (repository), calcul dans le domaine
  * (`recoveryTrends`). Une courbe SVG par mesure (Recharts non importé, C-167 : quatre courbes simples), `role="img"` et étiquette textuelle
- * (moyennes, min, max) ; jours mesurés écrits. Aucune donnée ne quitte l'appareil. Lecture impossible : rien (la carte des facteurs le dit).
+ * (moyennes, min, max) ; jours mesurés écrits. Aucune donnée ne quitte l'appareil. PROG-0322 (D-1013) : 4 cases (moyenne sur 30 jours), la courbe
+ * et le détail au toucher d'une case, l'explication derrière ⓘ ; lecture impossible : une ligne (BL-213, l'échec n'est plus silencieux).
  */
 
 /** Durée « 7 h 00 » : `formatMinutes` de src/i18n/units.ts (SHELL-0295, C-076), comme display.ts. */
@@ -81,41 +84,57 @@ export function RecoveryTrendsCard() {
     };
   }, [container, today, synced]);
 
-  if (trends === null || trends === 'failed') return null;
+  const [open, setOpen] = useState<TrendMetric | null>(null);
+  if (trends === null) return null;
+  if (trends === 'failed') {
+    return (
+      <section className="ct-today__card ct-recovery ct-flat" aria-labelledby="ct-recovery-trends-title">
+        <h2 id="ct-recovery-trends-title" className="ct-today__eyebrow ct-section-title">
+          {tRecoveryFactors('trendsTitle')}
+        </h2>
+        <p className="ct-today__text" role="alert">
+          {tRecoveryFactors('trendsLoadFailed')}
+        </p>
+      </section>
+    );
+  }
   const empty = TREND_METRICS.every((m) => trends.series[m].measured === 0);
+  const title = tRecoveryFactors('trendsTitle');
+  const lineOf = (metric: TrendMetric): string => {
+    const s = trends.series[metric];
+    const name = tRecoveryFactors(NAME[metric]);
+    return s.measured === 0 ? tRecoveryFactors('trendNone', { metric: name }) : tRecoveryFactors('trendLine', { metric: name, mean30: formatValue(metric, s.mean30), mean7: formatValue(metric, s.mean7), min: formatValue(metric, s.min), max: formatValue(metric, s.max) });
+  };
+  const shown = open === null ? null : trends.series[open];
   return (
     <section className="ct-today__card ct-recovery ct-flat" aria-labelledby="ct-recovery-trends-title">
-      <h2 id="ct-recovery-trends-title" className="ct-today__eyebrow ct-section-title">
-        {tRecoveryFactors('trendsTitle')}
-      </h2>
+      <div className="ct-pblock__head">
+        <h2 id="ct-recovery-trends-title" className="ct-today__eyebrow ct-section-title">
+          {title}
+        </h2>
+        {empty ? null : <InfoTip subject={title} text={tRecoveryFactors('trendsLead')} />}
+      </div>
       {empty ? (
         <p className="ct-today__text">{tRecoveryFactors('trendsEmpty')}</p>
       ) : (
         <>
-          <p className="ct-today__muted">{tRecoveryFactors('trendsLead')}</p>
-          <ul className="ct-recovery-trend__list">
-            {TREND_METRICS.map((metric) => {
-              const s = trends.series[metric];
-              const name = tRecoveryFactors(NAME[metric]);
-              const line = s.measured === 0 ? tRecoveryFactors('trendNone', { metric: name }) : tRecoveryFactors('trendLine', { metric: name, mean30: formatValue(metric, s.mean30), mean7: formatValue(metric, s.mean7), min: formatValue(metric, s.min), max: formatValue(metric, s.max) });
-              return (
-                <li key={metric} className="ct-recovery-trend__row">
-                  <span className="ct-recovery-trend__name">{name}</span>
-                  {s.measured === 0 ? <span className="ct-today__muted">{line}</span> : <Sparkline series={s} label={line} />}
-                  {s.measured === 0 ? null : (
-                    <span className="ct-today__muted ct-recovery-trend__value" aria-hidden="true">
-                      {line}
-                    </span>
-                  )}
-                  {s.measured === 0 ? null : (
-                    <span className="ct-today__muted ct-recovery-trend__value">
-                      {tPlural(tRecoveryFactors, s.measured, 'trendMeasuredOne', 'trendMeasured')}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
+          <ul className="ct-pblock__cases">
+            {TREND_METRICS.map((metric) => (
+              <li key={metric}>
+                <button type="button" className="ct-pblock__case" aria-expanded={open === metric} onClick={() => setOpen((m) => (m === metric ? null : metric))}>
+                  <span className="ct-pblock__case-label">{tRecoveryFactors(NAME[metric])}</span>
+                  <span className="ct-pblock__case-value">{formatValue(metric, trends.series[metric].mean30)}</span>
+                </button>
+              </li>
+            ))}
           </ul>
+          {open === null || shown === null ? null : (
+            <div className="ct-pblock__detail">
+              {shown.measured === 0 ? null : <Sparkline series={shown} label={lineOf(open)} />}
+              <span className="ct-today__muted ct-recovery-trend__value">{lineOf(open)}</span>
+              {shown.measured === 0 ? null : <span className="ct-today__muted ct-recovery-trend__value">{tPlural(tRecoveryFactors, shown.measured, 'trendMeasuredOne', 'trendMeasured')}</span>}
+            </div>
+          )}
         </>
       )}
     </section>

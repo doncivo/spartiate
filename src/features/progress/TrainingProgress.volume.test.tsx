@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
@@ -46,12 +46,16 @@ describe('Progrès › Volume par muscle', () => {
     await db.data.transaction(async (repos) => (await repos.workouts()).close(W));
     db.clock.set(NOW);
     mount();
-    const chest = await screen.findByRole('listitem', { name: 'Pectoraux' });
+    // PROG-0322 : 5 muscles en tête (« Cette semaine : n ») ; tous les muscles, barres et moyenne derrière « › ».
+    expect(within(await screen.findByRole('listitem', { name: 'Pectoraux' })).getByText(tTrainingProgress('volumeLineShort', { n: '3' }))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${tTrainingProgress('volumeMoreTitle')}`) }));
+    const detail = (name: string): HTMLElement => screen.getAllByRole('listitem', { name }).at(-1) as HTMLElement;
+    const chest = detail('Pectoraux');
     expect(within(chest).getByText(tTrainingProgress('volumeLine', { n: '3', mean: '0,4', weeks: 8 }))).toBeInTheDocument();
     // Revue à froid : la moyenne porte sur les 8 semaines de la fenêtre, et le texte le dit (pas « par semaine » d'entraînement).
     expect(within(chest).getByText('Cette semaine : 3 · moyenne des 8 dernières semaines : 0,4')).toBeInTheDocument();
-    expect(within(screen.getByRole('listitem', { name: 'Triceps' })).getByText(tTrainingProgress('volumeLine', { n: '1,5', mean: '0,2', weeks: 8 }))).toBeInTheDocument();
-    expect(within(screen.getByRole('listitem', { name: 'Deltoïdes antérieurs' })).getByText(tTrainingProgress('volumeLine', { n: '0,9', mean: '0,1', weeks: 8 }))).toBeInTheDocument();
+    expect(within(detail('Triceps')).getByText(tTrainingProgress('volumeLine', { n: '1,5', mean: '0,2', weeks: 8 }))).toBeInTheDocument();
+    expect(within(detail('Deltoïdes antérieurs')).getByText(tTrainingProgress('volumeLine', { n: '0,9', mean: '0,1', weeks: 8 }))).toBeInTheDocument();
     // Les barres disent leurs valeurs semaine par semaine (jamais la couleur seule).
     const chart = within(chest).getByRole('img');
     expect(chart.getAttribute('aria-label')).toContain(tTrainingProgress('volumeWeek', { date: '16/11', n: '3' }));
@@ -70,7 +74,8 @@ describe('Progrès › Volume par muscle', () => {
     const chest = await screen.findByRole('listitem', { name: 'Pectoraux' });
     expect(within(chest).getByText('Semaine dernière : 12, dans la plage cible')).toBeInTheDocument();
     expect(within(screen.getByRole('listitem', { name: 'Triceps' })).getByText('Semaine dernière : 6, sous la plage cible')).toBeInTheDocument();
-    expect(screen.getByText(tTrainingProgress('volumeRangeRule', { min: 10, max: 20 }))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Explication : ${tTrainingProgress('volumeTitle')}` }));
+    expect(screen.getByText(tTrainingProgress('volumeRangeRule', { min: 10, max: 20 }), { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/séries difficiles par muscle et par semaine : de 10 à 20 /)).toBeInTheDocument();
   });
 });

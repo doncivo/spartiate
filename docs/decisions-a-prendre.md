@@ -20,10 +20,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 - C : 50 : proposition dès une récupération moyenne ; risque de propositions fréquentes.
 Conséquence : sans réponse, le seuil reste 33.
 
-**Q-61 — Onglet ouvert par défaut dans Progrès (D-1020, BL-199).** Aujourd’hui Progrès s’ouvre sur Récup, qui devient le 4e onglet :
-- A : Séances, le premier onglet de la nouvelle barre. **Recommandé** (ordre choisi par Ali).
-- B : Récup, comme aujourd’hui.
-Conséquence : sans réponse, Progrès s’ouvre sur Récup (comportement actuel).
+**Q-61 — tranchée le 08/12 : Séances (option A), D-1039.**
 
 **Q-62 — Numéro de la publication du correctif BL-218, publié avant la fin de la refonte (D-1034).**
 - A : le correctif sort en 0.32.1 et la refonte en 0.32.2. **Recommandé.**

@@ -27,7 +27,7 @@ export const recoveryFactorsFr = {
   factor_travel: 'Voyage',
   factor_late_training: 'Entraînement tardif',
 
-  progressTitle: 'Récupération : ce qui change ta Recovery',
+  progressTitle: 'Ce qui change ta Recovery',
   loading: 'Chargement du journal de facteurs…',
   loadFailed: 'Lecture impossible du journal de facteurs.',
   retry: 'Réessayer',
@@ -47,6 +47,7 @@ export const recoveryFactorsFr = {
   progressNote: 'Association observée, pas une cause : d’autres éléments ont pu jouer. Le facteur d’un jour est rapproché de la Recovery du lendemain.',
   trendsTitle: 'Tendances sur 30 jours',
   trendsLead: 'Résumés quotidiens des 30 derniers jours ; un jour sans mesure reste vide (jamais compté comme 0).',
+  trendsLoadFailed: 'Tendances illisibles pour l’instant.',
   trendsEmpty: 'Aucune mesure sur les 30 derniers jours.',
   trend_recovery: 'Recovery',
   trend_hrv: 'HRV',

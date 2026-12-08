@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within, fireEvent } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
@@ -57,14 +57,21 @@ afterEach(async () => {
 });
 
 describe('Constance', () => {
+/** PROG-0322 : explications derrière ⓘ, détails derrière « › ». */
+const press = async (name: string | RegExp): Promise<void> => {
+  fireEvent.click(await screen.findByRole('button', { name }));
+};
+
   it('sans programme : 1 séance par semaine ; 3 semaines de suite + cette semaine → série de 3 (la règle est dite) ; calendrier du mois en texte', async () => {
     for (const at of ['2026-10-28T08:00:00.000Z', '2026-11-03T08:00:00.000Z', '2026-11-10T08:00:00.000Z', '2026-11-11T08:00:00.000Z']) await sessionAt(at);
     db.clock.set(NOW);
     mount(<TrainingProgress />);
     const card = await screen.findByRole('region', { name: tTrainingProgress('constancyTitle') });
     expect(within(card).getByText(tTrainingProgress('streak', { n: 3 }))).toBeInTheDocument();
-    expect(within(card).getByText(tTrainingProgress('streakRuleDefault'))).toBeInTheDocument();
     expect(within(card).getByText(tTrainingProgress('weekDoneOne', { n: 0, target: 1 }))).toBeInTheDocument();
+    await press(`Explication : ${tTrainingProgress('constancyTitle')}`);
+    expect(screen.getByText(tTrainingProgress('streakRuleDefault'))).toBeInTheDocument();
+    await press(/^Calendrier de /);
     expect(within(card).getByRole('listitem', { name: tTrainingProgress('calendarDayOne', { date: '10 novembre', n: 1 }) })).toBeInTheDocument();
     expect(within(card).getByRole('listitem', { name: tTrainingProgress('calendarDayNone', { date: '12 novembre' }) })).toBeInTheDocument();
   });

@@ -36,7 +36,7 @@ const u = (n: number): string => `7d3c2b00-0000-4000-8000-${String(n).padStart(1
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9]);
 
 type Layout = 'mobile' | 'pc';
-type ScenarioId = 'full' | 'empty' | 'failed' | 'loading' | 'noWeight';
+type ScenarioId = 'full' | 'empty' | 'failed' | 'loading' | 'noWeight' | 'partial' | 'readFails';
 type Tab = 'Séances' | 'Force' | 'Corps' | 'Récup';
 type Body = 'Mesures' | 'Santé' | 'VISBODY' | 'Photos';
 
@@ -62,7 +62,7 @@ function lookup(module: string, path: string): string | null {
   }
   return null;
 }
-const SPACES = /[   ]/g;
+const SPACES = /[\u00A0\u202F\u2009]/g;
 const norm = (text: string): string => text.replace(SPACES, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const templateRegex = (template: string): RegExp => new RegExp(norm(template).split(/\{\w+\}/).map(escapeRe).join('[^]*?'));
@@ -126,7 +126,7 @@ const program: RoutineInput = {
   mode: 'programme',
   days: [
     { id: u(10), name: 'Lundi — Poussée', dayOrder: 1, weekday: 1, exercises: [line(20, 'bench-press-barbell', 'Développé couché à la barre')] },
-    { id: u(11), name: 'Mardi — Tirage', dayOrder: 2, weekday: 2, exercises: [line(21, 'row-barbell', 'Rowing à la barre')] },
+    { id: u(11), name: 'Mardi — Tirage', dayOrder: 2, weekday: 2, exercises: [line(21, 'row-barbell', 'Rowing à la barre'), line(22, 'exercice-inconnu-test', 'Exercice inconnu')] },
   ] as RoutineInput['days'],
 };
 
@@ -145,10 +145,36 @@ const seeds = {
       if (i >= 1) await factors.save(dayBefore(i) as LocalDate, i % 4 === 0 ? { factors: ['alcohol'], none: false } : { factors: [], none: true });
     }
   },
+  /** Recovery seule mesurée (HRV, FC repos, sommeil jamais) ; journal sans facteur : assez de jours, rien à comparer. */
+  partialRecovery: async () => {
+    const repo = await db.data.repos.recovery();
+    const factors = await db.data.repos.recoveryFactors();
+    for (let i = 40; i >= 0; i -= 1) {
+      await repo.saveDay({ summary: { ...summary(dayBefore(i), i), hrvMs: null, restingHr: null, sleepMinutes: null }, muscles: [] });
+      if (i >= 1) await factors.save(dayBefore(i) as LocalDate, { factors: [], none: true });
+    }
+  },
+  /** Recovery jamais calculée, HRV mesurée ; journal de 5 jours (apprentissage). */
+  noRecoveryScore: async () => {
+    const repo = await db.data.repos.recovery();
+    const factors = await db.data.repos.recoveryFactors();
+    for (let i = 10; i >= 0; i -= 1) await repo.saveDay({ summary: { ...summary(dayBefore(i), i), recovery: null, abstainReason: 'baseline_incomplete' }, muscles: [] });
+    for (let i = 5; i >= 1; i -= 1) await factors.save(dayBefore(i) as LocalDate, { factors: ['alcohol'], none: false });
+  },
+  /** Programme commencé aujourd'hui : aucune semaine complète à compter. */
+  programToday: async () => {
+    await db.data.transaction(async (r) => (await r.trainingRoutines()).create(program));
+    const spec = createMesocycleSpec({ routineId: u(1), startDate: TODAY, weeks: 5 }, DEFAULT_GENERATION_CONFIG);
+    if (spec === null) throw new Error('spec');
+    await db.data.transaction(async (r) => (await r.mesocycles()).start(spec, { today: spec.startDate }));
+  },
   cardio: async () => {
     const repo = await db.data.repos.cardio();
     await repo.add({ kind: 'run', startedAt: '2026-11-04T07:00:00.000Z', durationSec: 1800, distanceM: 5000, avgHr: 120, rpe: 6, notes: '', source: 'manual' });
     await repo.add({ kind: 'run', startedAt: '2026-11-05T07:00:00.000Z', durationSec: 1200, distanceM: null, avgHr: null, rpe: 5, notes: '', source: 'manual' });
+    await repo.add({ kind: 'run', startedAt: '2026-11-06T07:00:00.000Z', durationSec: 9000, distanceM: 20000, avgHr: 120, rpe: 5, notes: '', source: 'manual' });
+    // Semaine précédente : séance sans distance seulement (« distance non saisie »).
+    await repo.add({ kind: 'run', startedAt: '2026-10-28T07:00:00.000Z', durationSec: 1200, distanceM: null, avgHr: 120, rpe: 5, notes: '', source: 'manual' });
   },
   notes: async () => {
     const repo = await db.data.repos.measurements();
@@ -210,6 +236,14 @@ const SCENARIOS: Record<ScenarioId, (phone: boolean) => Promise<void>> = {
   loading: async () => undefined,
   noWeight: async () => {
     await seeds.profile();
+    await seeds.noRecoveryScore();
+    await seeds.programToday();
+  },
+  partial: async () => {
+    await seeds.partialRecovery();
+  },
+  readFails: async () => {
+    await seeds.profile();
   },
 };
 
@@ -221,6 +255,11 @@ function dataFor(s: ScenarioId): TestDb['data'] {
   if (s === 'loading') {
     const pending: unknown = new Proxy(() => undefined, { get: () => pending, apply: () => new Promise(() => undefined) });
     return { ...db.data, repos: pending as TestDb['data']['repos'] };
+  }
+  if (s === 'readFails') {
+    // Pas, séances cardio et notes illisibles ; enregistrement des objectifs refusé.
+    for (const name of ['recoverySamples', 'cardio', 'measurements'] as const) vi.spyOn(db.data.repos, name).mockRejectedValue(new Error('lecture impossible (test)'));
+    vi.spyOn(db.data.repos.settings, 'set').mockRejectedValue(new Error('écriture refusée (test)'));
   }
   return db.data;
 }
@@ -280,18 +319,40 @@ interface Plan {
   readonly layouts?: readonly Layout[];
   /** Vérification propre (absence d'une valeur masquée, rôle, comportement). */
   readonly check?: () => Promise<boolean> | boolean;
+  /** Geste avant la vérification (saisie, export). */
+  readonly act?: () => Promise<void>;
   /** Prouvé par le test de son bloc : fichiers qui citent la clé (ou son texte). */
   readonly own?: readonly string[];
 }
 
 const BODY_TESTS = ['src/features/bodyProgress/BodyProgress.test.tsx', 'src/features/bodyProgress/BodyProgress0292.test.tsx', 'src/features/bodyProgress/BodyProgressErgo02.test.tsx', 'src/features/bodyProgress/BodyProgressMeasures0301c.test.tsx', 'src/features/bodyProgress/ZoneList.test.tsx', 'src/features/bodyProgress/VisbodySection.test.tsx'];
 const RHYTHM_TESTS = ['src/features/settings/measurementRhythm/MeasurementRhythmSettings.test.tsx'];
+/**
+ * Corps est inchangé par PROG-0322 : ses états à geste ou à panne (saisie refusée, saisie guidée, rappel, photo, comparaison) restent prouvés
+ * comme avant par la garde statique (clé citée par le code du bloc) ; aucune sonde DOM neuve ici.
+ */
+const CORPS_SOURCES = ['src/features/bodyProgress/BodyProgress.tsx', 'src/features/bodyProgress/MeasureInsights.tsx', 'src/features/bodyProgress/GuidedEntry.tsx', 'src/features/bodyProgress/VisbodySection.tsx', 'src/features/bodyProgress/BodyZones.tsx', 'src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx'];
 const absent = (needle: RegExp, root = (): ParentNode => document.body) => async (): Promise<boolean> => {
   await act(async () => undefined);
   return !needle.test(domText(root()));
 };
 const region = (name: string) => (): ParentNode => screen.queryByRole('region', { name }) ?? document.body;
 const roleCheck = (role: string, name: string | RegExp) => async (): Promise<boolean> => (await screen.findAllByRole(role as 'region', { name }).catch(() => [])).length > 0;
+
+/** Objectif de pas saisi puis enregistré. */
+const fillSteps = (value: string) => async (): Promise<void> => {
+  fireEvent.change(await screen.findByLabelText(text('fr.tracking#goalSteps')), { target: { value } });
+  fireEvent.click(screen.getByRole('button', { name: text('fr.tracking#goalsSave') }));
+};
+/** Export par la feuille de partage du système (acceptée ou fermée). */
+const exportWith = (share: () => Promise<void>) => async (): Promise<void> => {
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+  fireEvent.click(await screen.findByRole('button', { name: text('fr.weeklyReview#export') }));
+};
+const caseValue = (value: string) => (): boolean => Array.from(document.querySelectorAll('.ct-pblock__case-value')).some((n) => n.textContent === value);
+/** Corps est inchangé : éléments visibles sans geste, relevés dans le DOM (les états à geste sont prouvés par les tests du bloc). */
+const corpsDom = (ids: readonly string[]): RegExp => new RegExp(`^progres\\.corps\\.(${ids.map(escapeRe).join('|')})$`);
 
 const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Écran, onglets, navigation
@@ -337,15 +398,20 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.recup\.tendances\.hrv\.(courbe|moyennes|jours)$/, { s: 'full', tab: 'Récup', path: [P.trendCase('HRV')] }],
   [/^progres\.recup\.tendances\.fc-repos\.(courbe|moyennes|jours)$/, { s: 'full', tab: 'Récup', path: [P.trendCase('FC repos')] }],
   [/^progres\.recup\.tendances\.sommeil\.(courbe|moyennes|jours)$/, { s: 'full', tab: 'Récup', path: [P.trendCase('Sommeil')] }],
-  [/^progres\.recup\.tendances\.[a-z-]+\.aucune$/, { s: 'full', tab: 'Récup', own: ['src/features/recovery/RecoveryTrends.test.tsx'], has: ['trendNone', 'aucune mesure'] }],
-  [/^progres\.recup\.tendances\.valeur-absente$/, { s: 'full', tab: 'Récup', own: ['src/features/recovery/RecoveryTrends.test.tsx'], has: ['trendMissing', '—'] }],
+  // Mesure jamais relevée sur 30 jours : sa case affiche « — », la ligne « aucune mesure » au toucher.
+  [/^progres\.recup\.tendances\.recovery\.aucune$/, { s: 'noWeight', tab: 'Récup', path: [P.trendCase('Recovery')] }],
+  [/^progres\.recup\.tendances\.hrv\.aucune$/, { s: 'partial', tab: 'Récup', path: [P.trendCase('HRV')] }],
+  [/^progres\.recup\.tendances\.fc-repos\.aucune$/, { s: 'partial', tab: 'Récup', path: [P.trendCase('FC repos')] }],
+  [/^progres\.recup\.tendances\.sommeil\.aucune$/, { s: 'partial', tab: 'Récup', path: [P.trendCase('Sommeil')] }],
+  [/^progres\.recup\.tendances\.valeur-absente$/, { s: 'partial', tab: 'Récup', check: caseValue('—') }],
   [/^progres\.recup\.tendances\./, { s: 'full', tab: 'Récup' }],
   // Récup › Ce qui change ta Recovery
   [/^progres\.recup\.facteurs\.bloc$/, { s: 'full', tab: 'Récup', check: roleCheck('region', 'Ce qui change ta Recovery') }],
   [/^progres\.recup\.facteurs\.chargement$/, { s: 'loading', tab: 'Récup' }],
   [/^progres\.recup\.facteurs\.(echec|reessayer)$/, { s: 'failed', tab: 'Récup' }],
   [/^progres\.recup\.facteurs\.vide$/, { s: 'empty', tab: 'Récup' }],
-  [/^progres\.recup\.facteurs\.(apprentissage|aucune-paire)$/, { s: 'full', tab: 'Récup', own: ['src/features/recovery/RecoveryFactors.test.tsx'] }],
+  [/^progres\.recup\.facteurs\.apprentissage$/, { s: 'noWeight', tab: 'Récup' }],
+  [/^progres\.recup\.facteurs\.aucune-paire$/, { s: 'partial', tab: 'Récup' }],
   [/^progres\.recup\.facteurs\.facteur\.nom$/, { s: 'full', tab: 'Récup', has: ['Alcool'] }],
   [/^progres\.recup\.facteurs\.facteur\.(avec|sans)$/, { s: 'full', tab: 'Récup', path: [P.factor] }],
   [/^progres\.recup\.facteurs\.avertissement$/, { s: 'full', tab: 'Récup', path: [P.factors] }],
@@ -366,11 +432,15 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.activite\.suivis\.(echec|reessayer)$/, { s: 'failed', tab: 'Récup' }],
   [/^progres\.activite\.suivis\./, { s: 'full', tab: 'Récup' }],
   [/^progres\.activite\.objectifs\.bloc$/, { s: 'full', tab: 'Récup', check: roleCheck('region', 'Objectifs') }],
-  [/^progres\.activite\.objectifs\.(erreur-vide|erreur-format|erreur-plage|enregistres|echec)$/, { s: 'full', tab: 'Récup', own: ['src/features/tracking/TrackingSteps.test.tsx', 'src/features/tracking/TrackingFailure.test.tsx', 'src/features/tracking/TrackingZone2.test.tsx'] }],
+  [/^progres\.activite\.objectifs\.erreur-vide$/, { s: 'full', tab: 'Récup', act: fillSteps('') }],
+  [/^progres\.activite\.objectifs\.erreur-format$/, { s: 'full', tab: 'Récup', act: fillSteps('abc') }],
+  [/^progres\.activite\.objectifs\.erreur-plage$/, { s: 'full', tab: 'Récup', act: fillSteps('1') }],
+  [/^progres\.activite\.objectifs\.enregistres$/, { s: 'full', tab: 'Récup', act: fillSteps('8000') }],
+  [/^progres\.activite\.objectifs\.echec$/, { s: 'readFails', tab: 'Récup', act: fillSteps('8000') }],
   [/^progres\.activite\.objectifs\./, { s: 'full', tab: 'Récup' }],
   [/^progres\.activite\.pas\.bloc$/, { s: 'full', tab: 'Récup', check: roleCheck('region', 'Pas par semaine') }],
   [/^progres\.activite\.pas\.raison-pc$/, { s: 'full', tab: 'Récup', layouts: ['pc'] }],
-  [/^progres\.activite\.pas\.echec$/, { s: 'full', tab: 'Récup', layouts: ['mobile'], own: ['src/features/tracking/TrackingSteps.test.tsx', 'src/features/tracking/TrackingFailure.test.tsx'] }],
+  [/^progres\.activite\.pas\.echec$/, { s: 'readFails', tab: 'Récup', layouts: ['mobile'] }],
   [/^progres\.activite\.pas\.jamais-lu$/, { s: 'empty', tab: 'Récup', layouts: ['mobile'] }],
   // Semaine sans pas : masquée (D-1013).
   [/^progres\.activite\.pas\.semaine\.absente$/, { s: 'full', tab: 'Récup', layouts: ['mobile'], check: absent(/—/, region('Pas par semaine')) }],
@@ -381,14 +451,13 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.activite\.zone2\.sans-fcmax\.consigne$/, { s: 'empty', tab: 'Récup' }],
   [/^progres\.activite\.zone2\.(fcmax-saisie)$/, { s: 'full', tab: 'Récup', own: ['src/features/tracking/TrackingZone2.test.tsx'] }],
   [/^progres\.activite\.zone2\.(fcmax-age|plage|regle|avertissement)$/, { s: 'full', tab: 'Récup', path: [P.zone2] }],
-  [/^progres\.activite\.zone2\.echec$/, { s: 'full', tab: 'Récup', own: ['src/features/tracking/TrackingZone2.test.tsx', 'src/features/tracking/TrackingFailure.test.tsx'] }],
-  [/^progres\.activite\.zone2\.semaine\.atteint$/, { s: 'full', tab: 'Récup', own: ['src/features/tracking/TrackingZone2.test.tsx'] }],
+  [/^progres\.activite\.zone2\.echec$/, { s: 'readFails', tab: 'Récup' }],
   [/^progres\.activite\.zone2\.semaine\.sans-fc$/, { s: 'full', tab: 'Récup' }],
   [/^progres\.activite\.zone2\./, { s: 'full', tab: 'Récup' }],
   // Récup › › Notes du matin
   [/^progres\.activite\.notes\.bloc$/, { s: 'full', tab: 'Récup', path: [P.notes], check: roleCheck('region', 'Notes du matin (30 jours)') }],
   [/^progres\.activite\.notes\.titre$/, { s: 'full', tab: 'Récup' }],
-  [/^progres\.activite\.notes\.echec$/, { s: 'full', tab: 'Récup', own: ['src/features/tracking/TrackingRatings.test.tsx'] }],
+  [/^progres\.activite\.notes\.echec$/, { s: 'readFails', tab: 'Récup', path: [P.notes] }],
   [/^progres\.activite\.notes\./, { s: 'full', tab: 'Récup', path: [P.notes] }],
 
   // Séances › états
@@ -405,15 +474,15 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.seances\.constance\./, { s: 'full', tab: 'Séances' }],
   // Séances › Adhérence et Prescriptions respectées (4 cases)
   [/^progres\.seances\.adherence\.bloc$/, { s: 'full', tab: 'Séances', check: async () => (await roleCheck('region', 'Adhérence')()) && document.querySelectorAll('.ct-tprogress__case').length === 4 }],
-  [/^progres\.seances\.adherence\.detail$/, { s: 'full', tab: 'Séances', path: [P.adherenceDetail] }],
+  [/^progres\.seances\.adherence\.(detail|valeur)$/, { s: 'full', tab: 'Séances', path: [P.adherenceDetail] }],
   [/^progres\.seances\.adherence\.regle$/, { s: 'full', tab: 'Séances', path: [P.adherence] }],
   [/^progres\.seances\.adherence\.sans-programme$/, { s: 'empty', tab: 'Séances' }],
-  [/^progres\.seances\.adherence\.attente$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/TrainingProgress.adherence.test.tsx'] }],
+  [/^progres\.seances\.adherence\.attente$/, { s: 'noWeight', tab: 'Séances' }],
   [/^progres\.seances\.adherence\./, { s: 'full', tab: 'Séances' }],
   [/^progres\.seances\.prescriptions\.titre$/, { s: 'full', tab: 'Séances' }],
   [/^progres\.seances\.prescriptions\.vide$/, { s: 'empty', tab: 'Séances', path: [P.prescriptions] }],
-  [/^progres\.seances\.prescriptions\.(series|ajoutees-retirees|charges)$/, { s: 'full', tab: 'Séances', path: [P.adherenceDetail] }],
-  [/^progres\.seances\.prescriptions\.sans-charge$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/TrainingProgress.adherence.test.tsx', 'src/features/progress/TrainingProgress.data0293.test.tsx'] }],
+  [/^progres\.seances\.prescriptions\.charges$/, { s: 'full', tab: 'Séances', path: [P.adherenceDetail], has: ['Charges tenues :'] }],
+  [/^progres\.seances\.prescriptions\.(series|ajoutees-retirees|sans-charge)$/, { s: 'full', tab: 'Séances', path: [P.adherenceDetail] }],
   [/^progres\.seances\.prescriptions\.regle$/, { s: 'full', tab: 'Séances', path: [P.prescriptions] }],
   // Séances › Volume par muscle (5 lignes ; les autres muscles et la moyenne derrière ›)
   [/^progres\.seances\.volume\.bloc$/, { s: 'full', tab: 'Séances', check: roleCheck('region', 'Volume par muscle') }],
@@ -423,7 +492,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.seances\.volume\.muscle\.semaine$/, { s: 'full', tab: 'Séances', has: ['Cette semaine'] }],
   [/^progres\.seances\.volume\.muscle\.(barres|moyenne)$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
   [/^progres\.seances\.volume\.muscle\.plage$/, { s: 'full', tab: 'Séances' }],
-  [/^progres\.seances\.volume\.inconnus$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/TrainingProgress.volume.test.tsx'] }],
+  [/^progres\.seances\.volume\.inconnus$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
   [/^progres\.seances\.volume\./, { s: 'full', tab: 'Séances' }],
   // Séances › Cette semaine (ancien Bilan)
   [/^progres\.bilan\.bloc$/, { s: 'full', tab: 'Séances', check: roleCheck('region', 'Cette semaine') }],
@@ -432,6 +501,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.bilan\.explication$/, { s: 'full', tab: 'Séances', path: [P.review] }],
   [/^progres\.bilan\.faits\.[a-z]+\.source$/, { s: 'full', tab: 'Séances', path: [P.review] }],
   // Thème sans données : une ligne « Pas assez de données : <thèmes> », le détail derrière ⓘ.
+  // La règle ne produit jamais « Cycle : pas assez de données » (aucune donnée de cycle donne « aucun cycle ») : texte rendu par reviewText.
+  [/^progres\.bilan\.faits\.cycle\.insuffisant$/, { s: 'empty', tab: 'Séances', own: ['src/i18n/weeklyReviewText.ts'] }],
   [/^progres\.bilan\.faits\.[a-z]+\.insuffisant$/, { s: 'empty', tab: 'Séances', path: [P.insufficient] }],
   [/^progres\.bilan\.faits\.(seances|records|volume|poids|cycle)$/, { s: 'full', tab: 'Séances' }],
   [/^progres\.bilan\.faits\.(nutrition|sommeil)$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.test.tsx', 'src/i18n/weeklyReviewText.test.ts', 'src/domain/review/weeklyReview.test.ts'] }],
@@ -441,7 +512,9 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Thème sans conseil : masqué ; tous sans conseil : une ligne.
   [/^progres\.bilan\.conseil\.aucune$/, { s: 'empty', tab: 'Séances', check: async () => (await seen([text('fr.weeklyReview#recNone')], 1500)) && !/Nutrition : aucune recommandation/.test(domText()) }],
   [/^progres\.bilan\.conseil\./, { s: 'full', tab: 'Séances' }],
-  [/^progres\.bilan\.exporter\.(contenu|partage|annule|telecharge|echec)$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.test.tsx', 'src/features/progress/WeeklyReview.qa.test.tsx', 'src/i18n/weeklyReviewText.test.ts'] }],
+  [/^progres\.bilan\.exporter\.partage$/, { s: 'full', tab: 'Séances', path: [P.previous], act: exportWith(() => Promise.resolve()) }],
+  [/^progres\.bilan\.exporter\.annule$/, { s: 'full', tab: 'Séances', path: [P.previous], act: exportWith(() => Promise.reject(new DOMException('fermée', 'AbortError'))) }],
+  [/^progres\.bilan\.exporter\.(contenu|telecharge|echec)$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.test.tsx', 'src/features/progress/WeeklyReview.qa.test.tsx', 'src/i18n/weeklyReviewText.test.ts'] }],
   [/^progres\.bilan\.exporter$/, { s: 'full', tab: 'Séances', path: [P.previous] }],
   [/^progres\.bilan\.precedentes\.retour$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.qa.test.tsx'] }],
   [/^progres\.bilan\.precedentes\.titre$/, { s: 'full', tab: 'Séances' }],
@@ -474,6 +547,22 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.corps\.titre$/, { s: 'full', tab: 'Corps', body: 'Mesures' }],
   [/^progres\.corps\.chargement$/, { s: 'loading', tab: 'Corps', body: 'Mesures' }],
   [/^progres\.corps\.(echec|reessayer)$/, { s: 'failed', tab: 'Corps', body: 'Mesures' }],
+  [corpsDom(['mesures.zones.bloc', 'mesures.zones.zone', 'mesures.zones.tendance', 'mesures.zones.clavier', 'mesures.saisie.clavier']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], has: ['Zones · dernière · 4 sem.'] }],
+  [corpsDom(['mesures.pastilles']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['mobile'], has: ['Mollet D'] }],
+  [corpsDom(['mesures.zone-nom']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Tour de taille'] }],
+  [corpsDom(['mesures.ratios.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Ratios'] }],
+  [corpsDom(['mesures.symetrie.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Symétrie gauche / droite'] }],
+  [corpsDom(['mesures.courbe', 'mesures.releves.explication', 'mesures.releves.liste', 'mesures.releves.supprimer', 'mesures.ratios.explication', 'mesures.symetrie.explication']), { s: 'full', tab: 'Corps', body: 'Mesures' }],
+  [corpsDom(['mesures.ratios.repere']), { s: 'full', tab: 'Corps', body: 'Mesures', own: CORPS_SOURCES, has: ['referenceText'] }],
+  [corpsDom(['mesures.guidee.intro', 'mesures.guidee.valeur', 'mesures.saisie.echec', 'mesures.rythme.rappel-aide', 'mesures.rythme.rappel-refuse', 'mesures.rythme.enregistrement-echec']), { s: 'full', tab: 'Corps', body: 'Mesures', own: CORPS_SOURCES }],
+  [corpsDom(['sante.vide']), { s: 'empty', tab: 'Corps', body: 'Santé' }],
+  [corpsDom(['sante.explication']), { s: 'full', tab: 'Corps', body: 'Santé' }],
+  [corpsDom(['visbody.echec-lecture']), { s: 'failed', tab: 'Corps', body: 'VISBODY' }],
+  [corpsDom(['visbody.echec-enregistrement']), { s: 'full', tab: 'Corps', body: 'VISBODY', own: CORPS_SOURCES }],
+  [corpsDom(['visbody.explication', 'visbody.champs', 'visbody.segmentaires', 'visbody.mesure.derniere']), { s: 'full', tab: 'Corps', body: 'VISBODY' }],
+  [corpsDom(['photos.photo.date']), { s: 'full', tab: 'Corps', body: 'Photos', has: [/10 oct|3 nov/] }],
+  [corpsDom(['photos.message', 'photos.comparaison.fermer']), { s: 'full', tab: 'Corps', body: 'Photos', own: CORPS_SOURCES }],
+  [corpsDom(['photos.photo.supprimer']), { s: 'full', tab: 'Corps', body: 'Photos' }],
   [/^progres\.corps\.mesures\.zones\./, { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], own: BODY_TESTS }],
   [/^progres\.corps\.mesures\.rythme\./, { s: 'full', tab: 'Corps', body: 'Mesures', own: RHYTHM_TESTS }],
   [/^progres\.corps\.mesures\.(bloc|titre|valeur|date|periode|saisie\.date|saisie\.valeur|saisie\.enregistrer|guidee\.ouvrir)$/, { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Mensurations'] }],
@@ -528,6 +617,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
+  for (const key of ['share', 'canShare']) Reflect.deleteProperty(navigator, key);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await db.close();
@@ -591,6 +681,7 @@ describe('PROG-0322 : chaque élément de l’inventaire de Progrès reste acces
           }
           const started = Date.now();
           try {
+            if (plan.act) await plan.act();
             const patterns = plan.has ?? keysOf(e).flatMap(keyRegexes);
             const ok = plan.check ? (await seen(plan.has ?? [/./], Math.max(budget, 1))) && (await plan.check()) : await seen(patterns, Math.max(budget, 1));
             if (!ok) failures.push(`${e.id} : introuvable (${key})`);

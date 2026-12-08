@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
@@ -36,8 +36,11 @@ describe('Progrès › Prescriptions respectées : ajoutées et retirées', () =
         <TrainingProgress />
       </AppContainerProvider>,
     );
+    // PROG-0322 : phrases derrière « › Détail de l’adhérence », règle derrière ⓘ.
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tTrainingProgress('adherenceDetailsTitle')}`) }));
     expect(await screen.findByText(/Séries faites : 50 % \(1 sur 2 proposées\)/)).toBeInTheDocument();
     expect(screen.getByText(/Séries ajoutées en séance : 1 · retirées : 1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Explication : ${tTrainingProgress('prescriptionTitle')}` }));
     expect(screen.getByText(tTrainingProgress('prescriptionRule'))).toBeInTheDocument();
     expect(tTrainingProgress('prescriptionRule')).not.toMatch(/reprend la cible/);
   });

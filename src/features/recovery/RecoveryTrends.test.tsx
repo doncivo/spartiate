@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
@@ -71,10 +71,14 @@ describe('Progrès › Récupération : tendances sur 30 jours', () => {
     await save(summary(TODAY, { recovery: 80, hrvMs: 70, restingHr: 48, sleepMinutes: null }));
     mount(<RecoveryProgress />);
     const card = await screen.findByRole('region', { name: tRecoveryFactors('trendsTitle') });
+    // PROG-0322 : 4 cases (moyenne sur 30 jours) ; la courbe et le détail au toucher d'une case.
+    fireEvent.click(within(card).getByRole('button', { name: /^Recovery/ }));
     const recovery = within(card).getByRole('img', { name: tRecoveryFactors('trendLine', { metric: tRecoveryFactors('trend_recovery'), mean30: '70', mean7: '70', min: '60', max: '80' }) });
     expect(recovery).toBeInTheDocument();
+    expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 3 }))).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: /^HRV/ }));
     expect(within(card).getByRole('img', { name: tRecoveryFactors('trendLine', { metric: tRecoveryFactors('trend_hrv'), mean30: tRecoveryFactors('unitMs', { v: 60 }), mean7: tRecoveryFactors('unitMs', { v: 60 }), min: tRecoveryFactors('unitMs', { v: 50 }), max: tRecoveryFactors('unitMs', { v: 70 }) }) })).toBeInTheDocument();
-    expect(within(card).getAllByText(tRecoveryFactors('trendMeasured', { n: 3 }))).toHaveLength(3);
+    fireEvent.click(within(card).getByRole('button', { name: /^Sommeil/ }));
     expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 2 }))).toBeInTheDocument();
   });
 });

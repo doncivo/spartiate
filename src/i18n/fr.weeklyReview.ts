@@ -1,6 +1,15 @@
 /** BILAN-029 : textes de Progrès › Bilan de la semaine (§ 17.3, modèle de secours), catalogue chargé à la demande avec le bloc, jamais dans le départ. */
 export const weeklyReviewFr = {
-  title: 'Bilan de la semaine',
+  title: 'Cette semaine',
+  insufficientSubject: 'Pas assez de données',
+  insufficientGroup: 'Pas assez de données : {themes}',
+  theme_sessions: 'séances',
+  theme_records: 'records',
+  theme_volume: 'volume',
+  theme_weight: 'poids',
+  theme_nutrition: 'nutrition',
+  theme_sleep: 'sommeil',
+  theme_cycle: 'cycle',
   lead: 'Faits de la semaine, calculés sur cet appareil. Chaque phrase dit sa source.',
   loading: 'Calcul du bilan…',
   loadFailed: 'Le bilan n’a pas pu être lu.',
