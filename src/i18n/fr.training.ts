@@ -297,7 +297,7 @@ export const trainingFr = {
   sessionOther: 'Autre séance…',
   /** PROG-04 (D-316) : jour sans séance prévue dans un programme rattaché aux jours de la semaine. */
   sessionRestTitle: 'Repos',
-  sessionRestToday: 'Repos aujourd’hui. Prochaine séance {weekday} : {name}.',
+  sessionRestToday: 'Aujourd’hui, prochaine séance {weekday} : {name}.',
   sessionDoneTitle: 'Séance faite',
   sessionDoneToday: 'Séance du jour faite. Prochaine séance {weekday} : {name}.',
   weekdayNames: 'lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche',
