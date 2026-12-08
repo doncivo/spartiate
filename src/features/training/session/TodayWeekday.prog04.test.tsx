@@ -80,7 +80,10 @@ describe('PROG-04 : séance du jour selon le jour de la semaine', () => {
     db.clock.advance(2 * 86_400_000);
     mountCard();
     const card = await screen.findByRole('region', { name: 'Séance du jour' });
-    expect(await within(card).findByText('Repos · Repos aujourd’hui. Prochaine séance jeudi : Jeudi — Poussée.')).toBeInTheDocument();
+    const line = await within(card).findByText(/Prochaine séance jeudi/i);
+    // TODAY-0321 : « Repos » n'apparaît qu'une fois dans la ligne.
+    expect(line.textContent?.match(/Repos/g)).toHaveLength(1);
+    expect(line).toHaveTextContent('Repos · Aujourd’hui, prochaine séance jeudi : Jeudi — Poussée.');
     expect(within(card).queryByRole('button', { name: 'Lancer la séance' })).toBeNull();
     // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte (D-1013) ; le repos tient en une ligne « Repos · … ».
     await openPath(createUser(), screen, ['⋯ Séance du jour']);
