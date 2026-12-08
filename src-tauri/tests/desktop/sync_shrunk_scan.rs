@@ -99,15 +99,12 @@ fn scan_concludes_nothing_for_a_segment_in_the_cloud() {
     // Y-IOS-07 : aucune hydratation ; trace sans conclusion, une seule fois pour la session, sans nom de fichier.
     assert_eq!(fs.hydrations.load(Ordering::SeqCst), hydrations);
     let lines = capture.lines();
-    let traces: Vec<&String> = lines
+    // log::capture() reçoit les lignes de tous les fils (tests parallèles) : seule la trace propre à ce test est comptée, une fois.
+    let own_traces = lines
         .iter()
-        .filter(|l| l.starts_with("sync:segment-shrunk-unchecked"))
-        .collect();
-    assert_eq!(
-        traces,
-        vec!["sync:segment-shrunk-unchecked 1:cloud"],
-        "{lines:?}"
-    );
+        .filter(|l| l.as_str() == "sync:segment-shrunk-unchecked 1:cloud")
+        .count();
+    assert_eq!(own_traces, 1, "{lines:?}");
     assert!(!lines.iter().any(|l| l.contains(".spj")), "{lines:?}");
     // Le relevé des fichiers attendus (`cloud-pending-block`) ne compte pas cette relecture.
     assert!(
@@ -145,14 +142,11 @@ fn scan_traces_an_unreadable_own_json_once() {
     assert_eq!(own_shrunk(&d), None);
     assert_eq!(own_shrunk(&d), None);
     let lines = capture.lines();
-    let traces: Vec<&String> = lines
+    // Même raison : seule la trace propre à ce test est comptée, une fois par session.
+    let own_traces = lines
         .iter()
-        .filter(|l| l.starts_with("sync:segment-shrunk-unchecked"))
-        .collect();
-    assert_eq!(
-        traces,
-        vec!["sync:segment-shrunk-unchecked own:unreadable"],
-        "{lines:?}"
-    );
+        .filter(|l| l.as_str() == "sync:segment-shrunk-unchecked own:unreadable")
+        .count();
+    assert_eq!(own_traces, 1, "{lines:?}");
     assert!(!lines.iter().any(|l| l.contains("own.json")), "{lines:?}");
 }
