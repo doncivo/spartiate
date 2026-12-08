@@ -85,6 +85,7 @@ jobs:
       - name: Fichiers Vitest non terminés
         if: always()
         run: |
+          set -o pipefail
           node scripts/ci/unfinished-files.mjs vitest-diag/progress.jsonl | tee vitest-diag/unfinished.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

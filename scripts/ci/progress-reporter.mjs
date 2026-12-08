@@ -7,7 +7,7 @@
 //   npx vitest run ... --reporter=./scripts/ci/progress-reporter.mjs   (journal : VITEST_PROGRESS_FILE, défaut vitest-progress.jsonl)
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { console } from 'node:console';
+import console from 'node:console';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
 

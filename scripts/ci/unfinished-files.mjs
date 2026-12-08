@@ -2,7 +2,7 @@
 //   node scripts/ci/unfinished-files.mjs <vitest-progress.jsonl> [--slow=<secondes>]   (Markdown sur la sortie standard)
 // Aucune dépendance : s'exécute même si la tranche a été tuée.
 import { readFileSync } from 'node:fs';
-import { console } from 'node:console';
+import console from 'node:console';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 

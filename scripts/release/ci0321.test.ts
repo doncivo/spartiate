@@ -76,7 +76,7 @@ describe('CI-0321 (BL-219) : diagnostic d’une tranche Vitest bloquée', () => 
     expect(nodeJob).toContain('--reporter=./scripts/ci/progress-reporter.mjs');
     expect(nodeJob).toContain('tee vitest-diag/console.log');
     expect(nodeJob).toContain('set -o pipefail');
-    expect(nodeJob).toMatch(/if: always\(\)\n\s+run: \|\n\s+node scripts\/ci\/unfinished-files\.mjs/);
+    expect(nodeJob).toMatch(/if: always\(\)\n\s+run: \|\n\s+set -o pipefail\n\s+node scripts\/ci\/unfinished-files\.mjs/);
     expect(nodeJob).toMatch(/if: always\(\)\n\s+with:\n\s+name: vitest-diag-node-/);
   });
 });
