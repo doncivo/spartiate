@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { tToday } from '../../i18n/todayText';
 import { tTracking } from '../../i18n/trackingText';
 import { openPath } from '../../ui/testing/openPath';
 import { createUser } from '../../ui/testing/user';
 import { TrackingProgress } from './TrackingProgress';
-import { TrackingTodayCard } from './TrackingTodayCard';
-import { DEVICE, mountWith, NOW, seedSteps } from './testKit';
+
+import { CheckinSuivis, DEVICE, mountWith, NOW, seedSteps } from './testKit';
 import type { FormattedNumber } from '../../i18n/types';
 
 /** SUIVIS-029a : objectif de pas sur Aujourd'hui et moyenne hebdomadaire dans Progrès › Suivis. */
@@ -27,8 +28,8 @@ afterEach(async () => {
 describe('Aujourd’hui : objectif de pas', () => {
   it('iPhone, total du jour : « 6 500 / 8 000 pas (81 %) » et une barre doublée du texte', async () => {
     await seedSteps(db, [['2026-11-20', 9000], ['2026-11-21', 6500]]);
-    mountWith(db, <TrackingTodayCard />);
-    const card = await screen.findByRole('region', { name: tTracking('todayTitle') });
+    mountWith(db, <CheckinSuivis />);
+    const card = await screen.findByRole('region', { name: tToday('checkinTitle') });
     expect(await within(card).findByText(tTracking('stepsProgress', { steps: fr(6500), goal: fr(8000), percent: 81 }))).toBeInTheDocument();
     const bar = within(card).getByRole('progressbar', { name: tTracking('stepsGoalTitle') });
     expect(bar).toHaveAttribute('aria-valuenow', '81');
@@ -38,13 +39,13 @@ describe('Aujourd’hui : objectif de pas', () => {
   it('objectif réglé et atteint : le dit', async () => {
     await db.data.repos.settings.set('today.prefs', { v: 1, stepsDaily: 6000, zone2WeeklyMin: 150, hrMax: null });
     await seedSteps(db, [['2026-11-21', 6500]]);
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     expect(await screen.findByText(tTracking('stepsReached'))).toBeInTheDocument();
     expect(screen.getByText(tTracking('stepsProgress', { steps: fr(6500), goal: fr(6000), percent: 108 }))).toBeInTheDocument();
   });
 
   it('pas.csv jamais lu (absent ou illisible) : « — » et la raison, aucun 0', async () => {
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     await screen.findByText(tTracking('stepsGoalTitle'));
     await openReason();
     await screen.findByText(tTracking('stepsReason_never_read'));
@@ -52,11 +53,12 @@ describe('Aujourd’hui : objectif de pas', () => {
     expect(block).not.toBeNull();
     // TODAY-0321 (D-1013) : plus de « — » seul, la raison remplace la valeur.
     expect(block?.textContent ?? '').not.toMatch(/\b0\b/);
+    expect(block?.textContent ?? '').not.toContain('—');
   });
 
   it('fichier lu sans total aujourd’hui : la raison', async () => {
     await seedSteps(db, [['2026-11-20', 9000]]);
-    mountWith(db, <TrackingTodayCard />);
+    mountWith(db, <CheckinSuivis />);
     await screen.findByText(tTracking('stepsGoalTitle'));
     await openReason();
     expect(await screen.findByText(tTracking('stepsReason_no_today'))).toBeInTheDocument();
@@ -64,7 +66,7 @@ describe('Aujourd’hui : objectif de pas', () => {
 
   it('PC : pas locaux à l’iPhone, la raison, aucune valeur', async () => {
     await seedSteps(db, [['2026-11-21', 6500]]);
-    mountWith(db, <TrackingTodayCard />, 'other');
+    mountWith(db, <CheckinSuivis />, 'other');
     await screen.findByText(tTracking('stepsGoalTitle'));
     await openReason();
     expect(await screen.findByText(tTracking('stepsReason_on_pc'))).toBeInTheDocument();

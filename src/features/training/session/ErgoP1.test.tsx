@@ -81,6 +81,16 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
     expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
   });
 
+  it('TODAY-0321 (relecture) : pendant le départ de la séance, « Autre séance… » est désactivé comme avant', async () => {
+    await followProgram();
+    vi.spyOn(db.data, 'transaction').mockImplementation(() => new Promise(() => undefined));
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lancer la séance' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lancer la séance' })).toBeDisabled());
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toBeDisabled();
+  });
+
   it('un tap : la séance du jour est ouverte depuis la routine du programme et l’écran de séance s’affiche', async () => {
     await followProgram();
     mount();

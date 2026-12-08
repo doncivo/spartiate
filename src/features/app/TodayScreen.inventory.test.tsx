@@ -56,7 +56,7 @@ const TODAY = '2026-11-10' as LocalDate;
 const u = (n: number): string => `7d3c2b00-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 type Layout = 'mobile' | 'pc';
-type ScenarioId = 'full' | 'deload' | 'empty' | 'learning' | 'abstain' | 'rest' | 'done' | 'nocycle' | 'open' | 'stale' | 'oldSummary' | 'phoneNoSummary' | 'overtarget' | 'failedProfile' | 'failedCards' | 'startFails' | 'trouble' | 'ackFails' | 'takeFails' | 'targetOnly' | 'injuryFails' | 'injuryWorse' | 'factorFails' | 'stepsPending' | 'stepsFails' | 'recordsFail';
+type ScenarioId = 'full' | 'deload' | 'empty' | 'learning' | 'abstain' | 'rest' | 'done' | 'nocycle' | 'open' | 'stale' | 'oldSummary' | 'phoneNoSummary' | 'overtarget' | 'failedProfile' | 'failedCards' | 'startFails' | 'trouble' | 'ackFails' | 'takeFails' | 'targetOnly' | 'injuryFails' | 'injuryWorse' | 'factorFails' | 'stepsPending' | 'recoveryPending' | 'stepsFails' | 'recordsFail';
 
 interface InventoryElement {
   readonly id: string;
@@ -337,6 +337,9 @@ const SCENARIOS: Record<ScenarioId, Seed> = {
   stepsPending: async () => {
     await seeds.profile();
   },
+  recoveryPending: async () => {
+    await seeds.profile();
+  },
   stepsFails: async () => {
     await seeds.profile();
   },
@@ -426,7 +429,9 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.reglages\.action$/, { s: 'nocycle', layouts: ['mobile'], has: [tToday('actionProfile'), tToday('actionWeight'), tToday('actionPc')] }],
   [/^aujourdhui\.reglages\./, { s: 'nocycle', layouts: ['mobile'] }],
   // Séance du jour
-  [/^aujourdhui\.seance\.(carte|titre-jour|nom|semaine-cycle|meta|exercices-iphone|cible-series|lancer|saisir-ici)$/, { s: 'full', has: [tTraining('sessionTodayEyebrow')] }],
+  [/^aujourdhui\.seance\.carte$/, { s: 'full', has: [tTraining('sessionTodayEyebrow')] }],
+  // Chaque autre élément de la carte est cherché par son propre texte (clé de l'inventaire).
+  [/^aujourdhui\.seance\.(semaine-cycle|meta|exercices-iphone|cible-series|lancer|saisir-ici)$/, { s: 'full' }],
   [/^aujourdhui\.seance\.titre-jour$/, { s: 'full' }],
   [/^aujourdhui\.seance\.nom$/, { s: 'full', has: ['Mardi — Tirage'] }],
   [/^aujourdhui\.seance\.exercices-plus$/, { s: 'full', layouts: ['mobile'], has: [/\+ ?1 exercice|1 autre exercice|et 1/] }],
@@ -489,7 +494,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.inhabituel\.(intro|avertissement)$/, { s: 'full', path: [P.unusualInfo] }],
   [/^aujourdhui\.inhabituel\./, { s: 'full' }],
   // Récupération
-  [/^aujourdhui\.recup\.(chargement)$/, { s: 'full', check: () => true }],
+  // État de chargement : la lecture de la récupération ne se termine jamais, le texte du chargement est affiché.
+  [/^aujourdhui\.recup\.chargement$/, { s: 'recoveryPending' }],
   [/^aujourdhui\.recup\.(echec|reessayer)$/, { s: 'failedCards' }],
   [/^aujourdhui\.recup\.(vide-iphone|ouvrir-sante)$/, { s: 'empty', layouts: ['mobile'] }],
   [/^aujourdhui\.recup\.vide-iphone-aide$/, { s: 'empty', layouts: ['mobile'], path: [P.recoInfo] }],
@@ -638,6 +644,10 @@ function failing(s: ScenarioId): typeof db.data {
   if (s === 'injuryFails') wrap('injuries', 'save');
   if (s === 'factorFails') wrap('recoveryFactors', 'save');
   if (s === 'recordsFail') wrap('workouts', 'summary');
+  if (s === 'recoveryPending') {
+    vi.spyOn(db.data.repos, 'recovery').mockImplementation(() => new Promise(() => undefined));
+    return db.data;
+  }
   if (s === 'stepsFails' || s === 'stepsPending') {
     const settings = db.data.repos.settings as unknown as { get: (key: string) => Promise<unknown> };
     const real = settings.get.bind(settings);

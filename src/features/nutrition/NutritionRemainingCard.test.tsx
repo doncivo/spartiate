@@ -73,6 +73,24 @@ describe('I4-03 : NutritionRemainingCard', () => {
     expect(screen.queryByText('Journée complète (déduite)')).toBeNull();
   });
 
+  it('TODAY-0321 (relecture) : « Récents » et « Repas rapides » ne sont pas deux boutons vers le même écran : un seul, « Repas récents »', async () => {
+    await saveManualTarget(db.data, { weekStart: '2026-11-01' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false });
+    mount();
+    await screen.findByText(heroLine(`${fr(2400)} kcal restantes`));
+    await openPath(createUser(), screen, ['› + Repas']);
+    expect(screen.queryByRole('button', { name: 'Repas rapides' })).toBeNull();
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Repas récents' })));
+    expect(useNavigationStore.getState().route).toEqual({ tab: 'nutrition', screen: 'journal', meals: true });
+  });
+
+  it('TODAY-0321 (relecture) : la ligne P / G / L montre « — » pour une macro manquante, pas un blanc', async () => {
+    await saveManualTarget(db.data, { weekStart: '2026-11-01' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false });
+    await (await db.data.repos.mealEntries()).create(quickAddDraft({ date: TODAY, time: '08:00' as LocalTime, name: 'Petit-déjeuner', kcal: 500, proteinG: null, fatG: 10, carbG: 60 }));
+    mount();
+    await screen.findByText(heroLine(`${fr(1900)} kcal restantes`));
+    expect(document.querySelector('.ct-today__pgl')?.textContent?.replace(/\s+/g, ' ')).toBe('P — · G 60 / 261 g · L 10 / 75 g');
+  });
+
   it('journée sans entrée avec cible : cible entière restante et « rien de saisi » (pas de zéro)', async () => {
     await saveManualTarget(db.data, { weekStart: '2026-11-01' as LocalDate, target: { kcal: 2400, proteinG: 170, fatG: 75, carbG: 261 }, lowFloorConfirmed: false });
     mount();
