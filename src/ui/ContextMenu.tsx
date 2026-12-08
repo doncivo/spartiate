@@ -9,7 +9,7 @@ export interface ContextMenuItem {
   /** Même fonction que le bouton de l'élément : le menu n'ajoute jamais d'action. */
   readonly onSelect: () => void;
   readonly danger?: boolean;
-  /** Action momentanément indisponible (ex. départ en cours) : l'élément reste, grisé. */
+  /** Action momentanément indisponible (ex. départ en cours) : l'élément reste, grisé (aria-disabled : il garde le focus, aucune action). */
   readonly disabled?: boolean;
 }
 
@@ -135,10 +135,11 @@ export function ContextMenuZone({ items, menuLabel, onActivate, children }: Cont
                   key={item.id}
                   type="button"
                   role="menuitem"
-                  disabled={item.disabled}
+                  aria-disabled={item.disabled === true ? 'true' : undefined}
                   className="ct-context-menu__item"
                   data-danger={item.danger ? 'true' : undefined}
                   onClick={() => {
+                    if (item.disabled === true) return;
                     close(false);
                     item.onSelect();
                   }}

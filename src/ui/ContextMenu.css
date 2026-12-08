@@ -31,6 +31,12 @@
   color: var(--ct-color-danger);
 }
 
+.ct-context-menu__item[aria-disabled='true'] {
+  color: var(--ct-color-text-secondary);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .ct-context-menu__item:hover,
 .ct-context-menu__item:focus-visible {
   background: var(--ct-color-row-selected);

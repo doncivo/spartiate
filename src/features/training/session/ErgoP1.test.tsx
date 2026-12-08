@@ -49,8 +49,10 @@ async function followProgram(): Promise<void> {
 const openWorkout = () => db.data.repos.workouts().then((r) => r.getOpen());
 
 // FIX-0223 : la carte attend son aperçu (module à la demande) ; premier import fait avant les attentes, pas pendant.
+// TODAY-0321 : de même le dépôt des séances, lu en premier par la carte (premier import ~0,5 s à froid, le « findBy » de 1 s ne le couvrait plus).
 beforeAll(async () => {
   await import('./todaySessionPreview');
+  await import('../../../db/repositories/sql/workoutRepository');
 });
 beforeEach(async () => {
   // ERGO-02 : la carte a une disposition PC (tableau) ; ces vérifications portent sur l'iPhone, viewport étroit déclaré (jsdom : 1 024 px = PC).
@@ -88,7 +90,7 @@ describe('ERGO-01b P1 : séance du jour en un tap', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Lancer la séance' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lancer la séance' })).toBeDisabled());
     await openPath(createUser(), screen, ['⋯ Séance du jour']);
-    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('un tap : la séance du jour est ouverte depuis la routine du programme et l’écran de séance s’affiche', async () => {

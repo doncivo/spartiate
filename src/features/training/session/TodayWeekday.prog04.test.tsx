@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 import { TodaySessionCard } from './TodaySessionCard';
 
 /** PROG-04 (D-316) : Aujourd'hui propose la séance du jour de la semaine ; jour sans séance : « Repos ». Lundi 16/11/2026 → jeudi 19/11. */
@@ -78,9 +80,11 @@ describe('PROG-04 : séance du jour selon le jour de la semaine', () => {
     db.clock.advance(2 * 86_400_000);
     mountCard();
     const card = await screen.findByRole('region', { name: 'Séance du jour' });
-    expect(await within(card).findByText('Repos aujourd’hui. Prochaine séance jeudi : Jeudi — Poussée.')).toBeInTheDocument();
+    expect(await within(card).findByText('Repos · Repos aujourd’hui. Prochaine séance jeudi : Jeudi — Poussée.')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Lancer la séance' })).toBeNull();
-    expect(within(card).getByRole('button', { name: 'Autre séance…' })).toBeInTheDocument();
+    // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte (D-1013) ; le repos tient en une ligne « Repos · … ».
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toBeInTheDocument();
   });
 
   it('sans jour rattaché : rotation inchangée (« Mardi — Bas du corps » le jeudi)', async () => {

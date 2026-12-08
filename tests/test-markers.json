@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
-    "plafond": 21,
+    "plafond": 22,
     "interdit": 0
   },
   "fichiers": {
@@ -19,6 +19,9 @@
     },
     "src/db/serializedDriver.test.ts": {
       "pause": 1
+    },
+    "src/features/app/TodayScreen.inventory.test.tsx": {
+      "plafond": 1
     },
     "src/features/app/coquille.test.tsx": {
       "pause": 1

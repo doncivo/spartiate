@@ -10,6 +10,8 @@ import { PC_MEDIA_QUERY } from '../../../ui';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
+import { openPath } from '../../../ui/testing/openPath';
+import { createUser } from '../../../ui/testing/user';
 import { TodaySessionCard } from './TodaySessionCard';
 
 /**
@@ -107,7 +109,7 @@ describe('ERGO-02 : séance du jour en tableau sur PC', () => {
     expect(within(card).queryByText(/^\+ \d+ exercices?$/)).toBeNull();
   });
 
-  it('« Saisir la séance ici » ouvre la séance depuis le jour (comme « Lancer la séance »), seule action rouge ; « Autre séance… » en contour', async () => {
+  it('« Saisir la séance ici » ouvre la séance depuis le jour (comme « Lancer la séance »), seule action rouge ; « Autre séance… » dans le menu ⋯', async () => {
     await followAndCloseOnce();
     mount();
     const card = await screen.findByRole('region', { name: 'Séance du jour' });
@@ -115,7 +117,10 @@ describe('ERGO-02 : séance du jour en tableau sur PC', () => {
     const enter = await within(card).findByRole('button', { name: 'Saisir la séance ici' });
     expect(enter).toHaveClass('ct-button--primary');
     expect(card.querySelectorAll('.ct-button--primary')).toHaveLength(1);
-    expect(within(card).getByRole('button', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
+    // TODAY-0321 : « Autre séance… » est dans le menu ⋯ de la carte (D-1013), pas en pied.
+    expect(within(card).queryByRole('button', { name: 'Autre séance…' })).toBeNull();
+    await openPath(createUser(), screen, ['⋯ Séance du jour']);
+    expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).not.toHaveClass('ct-button--primary');
     fireEvent.click(enter);
     await vi.waitFor(() => expect(useNavigationStore.getState().route).toEqual({ tab: 'training', screen: 'session' }));
     const open = await (await db.data.repos.workouts()).getOpen();

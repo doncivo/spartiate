@@ -26,6 +26,7 @@ const FIXED_DELAYS: Readonly<Record<string, string>> = {
 /** Plafonds sur signal : chaque fichier dit ce que son plafond borne (jamais allongé). */
 const CEILINGS: Readonly<Record<string, string>> = {
   'src/App.test.tsx': 'waitFor sur l’état « base prête »',
+  'src/features/app/TodayScreen.inventory.test.tsx': 'waitFor sur l’ordre des blocs à la demande d’Aujourd’hui (TODAY-0321, inOrderEventually) : borne l’attente de l’arrivée du dernier bloc, 4 s, jamais allongé',
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',

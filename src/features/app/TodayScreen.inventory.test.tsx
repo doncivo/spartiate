@@ -431,7 +431,9 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Séance du jour
   [/^aujourdhui\.seance\.carte$/, { s: 'full', has: [tTraining('sessionTodayEyebrow')] }],
   // Chaque autre élément de la carte est cherché par son propre texte (clé de l'inventaire).
-  [/^aujourdhui\.seance\.(semaine-cycle|meta|exercices-iphone|cible-series|lancer|saisir-ici)$/, { s: 'full' }],
+  // « Semaine {week} sur {total} » : les paramètres deviennent des chiffres (pas `[^]*?`, que « Semaine, records et état » du PC suffirait à satisfaire).
+  [/^aujourdhui\.seance\.semaine-cycle$/, { s: 'full', has: [/Semaine \d+ sur \d+/] }],
+  [/^aujourdhui\.seance\.(meta|exercices-iphone|cible-series|lancer|saisir-ici)$/, { s: 'full' }],
   [/^aujourdhui\.seance\.titre-jour$/, { s: 'full' }],
   [/^aujourdhui\.seance\.nom$/, { s: 'full', has: ['Mardi — Tirage'] }],
   [/^aujourdhui\.seance\.exercices-plus$/, { s: 'full', layouts: ['mobile'], has: [/\+ ?1 exercice|1 autre exercice|et 1/] }],
