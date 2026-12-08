@@ -13,7 +13,7 @@ import { TodaySessionCard } from '../training/session/TodaySessionCard';
 import { AppContainerProvider } from './AppContainerContext';
 import { createAppContainer } from './container';
 import { INITIAL_NAVIGATION, useNavigationStore } from './navigation';
-import { BodyProgress, RecoveryProgress } from './lazyScreens';
+import { BodyProgress } from './lazyScreens';
 import { SectionNotice } from './SectionNotice';
 
 /**
@@ -137,7 +137,7 @@ describe('ERGO-01 : Récupération sur Aujourd’hui', () => {
 
 describe('ERGO-01 : message vrai sous Progrès', () => {
   it('Progrès montre Récupération et Corps : plus de « arrive avec une prochaine version »', async () => {
-    await Promise.all([RecoveryProgress.preload(), BodyProgress.preload()]);
+    await Promise.all([import('../recovery/RecoveryProgress'), BodyProgress.preload()]);
     act(() => useNavigationStore.getState().navigate({ tab: 'progress' }));
     mount(<SectionNotice tab="progress" />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Progrès' })).toBeInTheDocument();

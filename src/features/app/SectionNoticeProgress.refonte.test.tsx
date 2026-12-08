@@ -338,6 +338,36 @@ const absent = (needle: RegExp, root = (): ParentNode => document.body) => async
 };
 const region = (name: string) => (): ParentNode => screen.queryByRole('region', { name }) ?? document.body;
 const roleCheck = (role: string, name: string | RegExp) => async (): Promise<boolean> => (await screen.findAllByRole(role as 'region', { name }).catch(() => [])).length > 0;
+/** Texte attendu dans la région nommée (jamais un simple titre de bloc, relecture PROG-0322). */
+const inRegion = (name: string, needle: RegExp) => async (): Promise<boolean> => {
+  const root = await screen.findByRole('region', { name }).catch(() => null);
+  return root !== null && needle.test(domText(root));
+};
+/** Contrôle nommé dans la région (bouton, champ, groupe radio). */
+const controlIn = (name: string, role: string, control: string | RegExp) => async (): Promise<boolean> => {
+  const root = await screen.findByRole('region', { name }).catch(() => null);
+  return root !== null && within(root as HTMLElement).queryAllByRole(role as 'button', { name: control }).length > 0;
+};
+/** Texte présent n'importe où (contenu d'un bloc, en plus de son titre). */
+const textCheck = (needle: RegExp) => async (): Promise<boolean> => {
+  await act(async () => undefined);
+  return needle.test(domText());
+};
+const all = (...checks: readonly (() => Promise<boolean> | boolean)[]) => async (): Promise<boolean> => {
+  for (const c of checks) if (!(await c())) return false;
+  return true;
+};
+/** PC : ↓ sur la liste des zones change la zone choisie, ↑ la remet. */
+const zoneArrows = async (): Promise<boolean> => {
+  const group = document.querySelector<HTMLElement>('.ct-bodyprogress__zones [role="radiogroup"]');
+  if (group === null) return false;
+  const checked = (): string | null => group.querySelector('[aria-checked="true"]')?.getAttribute('aria-label') ?? null;
+  const before = checked();
+  fireEvent.keyDown(group, { key: 'ArrowDown' });
+  const after = checked();
+  fireEvent.keyDown(group, { key: 'ArrowUp' });
+  return before !== null && after !== null && after !== before && checked() === before;
+};
 
 /** Objectif de pas saisi puis enregistré. */
 const fillSteps = (value: string) => async (): Promise<void> => {
@@ -489,7 +519,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.seances\.volume\.(sous-titre|regle)$/, { s: 'full', tab: 'Séances', path: [P.volume] }],
   [/^progres\.seances\.volume\.vide$/, { s: 'empty', tab: 'Séances' }],
   [/^progres\.seances\.volume\.muscle\.nom$/, { s: 'full', tab: 'Séances', has: ['Pectoraux', 'Grand pectoral', 'Dorsaux', 'Grand dorsal'], check: () => document.querySelectorAll('.ct-tprogress__top .ct-tprogress__row').length <= 5 }],
-  [/^progres\.seances\.volume\.muscle\.semaine$/, { s: 'full', tab: 'Séances', has: ['Cette semaine'] }],
+  // Valeur réelle dans la région du bloc : « Cette semaine » seul est aussi le titre du bloc voisin (relecture PROG-0322).
+  [/^progres\.seances\.volume\.muscle\.semaine$/, { s: 'full', tab: 'Séances', check: inRegion('Volume par muscle', /Cette semaine : \d/) }],
   [/^progres\.seances\.volume\.muscle\.(barres|moyenne)$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
   [/^progres\.seances\.volume\.muscle\.plage$/, { s: 'full', tab: 'Séances' }],
   [/^progres\.seances\.volume\.inconnus$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
@@ -533,7 +564,10 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.force\.global\.valeur$/, { s: 'full', tab: 'Force', check: () => document.querySelector('.ct-strength__global-value') !== null }],
   [/^progres\.force\.contexte$/, { s: 'full', tab: 'Force', path: [P.strength] }],
   [/^progres\.force\.(fige|fige-sans-pesee)$/, { s: 'full', tab: 'Force', own: ['src/features/strength/StrengthScore.test.tsx'] }],
-  [/^progres\.force\.groupe\.(nom|barre|score)$/, { s: 'full', tab: 'Force', has: ['Pectoraux'], check: () => document.querySelector('.ct-strength__fill') !== null }],
+  // Relecture PROG-0322 : nom, barre et score ont chacun leur sonde (le nom du groupe ne prouve ni la barre ni le score).
+  [/^progres\.force\.groupe\.nom$/, { s: 'full', tab: 'Force', check: () => Array.from(document.querySelectorAll('.ct-strength__name')).some((n) => n.textContent === 'Pectoraux') }],
+  [/^progres\.force\.groupe\.barre$/, { s: 'full', tab: 'Force', check: () => document.querySelector('.ct-strength__fill') !== null }],
+  [/^progres\.force\.groupe\.score$/, { s: 'full', tab: 'Force', check: () => Array.from(document.querySelectorAll('.ct-strength__value')).some((n) => /^\d+$/.test(n.textContent ?? '')) }],
   [/^progres\.force\.groupe\.inconnu$/, { s: 'full', tab: 'Force', path: [P.unknownGroups] }],
   [/^progres\.force\.groupe\.raison-(seance|catalogue|reference)$/, { s: 'full', tab: 'Force', path: [P.unknownGroups], has: [/Aucune séance de|Aucun mouvement de référence/] }],
   [/^progres\.force\.groupe\.raison-sexe$/, { s: 'empty', tab: 'Force', path: [P.unknownGroups] }],
@@ -547,11 +581,16 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.corps\.titre$/, { s: 'full', tab: 'Corps', body: 'Mesures' }],
   [/^progres\.corps\.chargement$/, { s: 'loading', tab: 'Corps', body: 'Mesures' }],
   [/^progres\.corps\.(echec|reessayer)$/, { s: 'failed', tab: 'Corps', body: 'Mesures' }],
-  [corpsDom(['mesures.zones.bloc', 'mesures.zones.zone', 'mesures.zones.tendance', 'mesures.zones.clavier', 'mesures.saisie.clavier']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], has: ['Zones · dernière · 4 sem.'] }],
+  // Relecture PROG-0322 : le titre « Zones · dernière · 4 sem. » ne prouve que le bloc ; zones, tendance et clavier ont leur propre sonde.
+  [corpsDom(['mesures.zones.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], has: ['Zones · dernière · 4 sem.'], check: () => document.querySelectorAll('.ct-bodyprogress__zones [role="radio"]').length === 11 }],
+  [corpsDom(['mesures.zones.zone']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], check: () => document.querySelectorAll('.ct-bodyprogress__zones [role="radio"]').length === 11 }],
+  [corpsDom(['mesures.zones.tendance']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], check: () => Array.from(document.querySelectorAll('.ct-bodyprogress__zones .ct-bodyprogress__zonetrend')).some((n) => /\p{L}/u.test(n.textContent ?? '')) }],
+  [corpsDom(['mesures.zones.clavier']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], check: zoneArrows }],
+  [corpsDom(['mesures.saisie.clavier']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'] }],
   [corpsDom(['mesures.pastilles']), { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['mobile'], has: ['Mollet D'] }],
   [corpsDom(['mesures.zone-nom']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Tour de taille'] }],
-  [corpsDom(['mesures.ratios.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Ratios'] }],
-  [corpsDom(['mesures.symetrie.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Symétrie gauche / droite'] }],
+  [corpsDom(['mesures.ratios.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Ratios'], check: textCheck(/Taille \/ hauteur[^]*Poitrine \/ taille/) }],
+  [corpsDom(['mesures.symetrie.bloc']), { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Symétrie gauche / droite'], check: textCheck(/Bras[^]*Cuisses[^]*Mollets/) }],
   [corpsDom(['mesures.courbe', 'mesures.releves.explication', 'mesures.releves.liste', 'mesures.releves.supprimer', 'mesures.ratios.explication', 'mesures.symetrie.explication']), { s: 'full', tab: 'Corps', body: 'Mesures' }],
   [corpsDom(['mesures.ratios.repere']), { s: 'full', tab: 'Corps', body: 'Mesures', own: CORPS_SOURCES, has: ['referenceText'] }],
   [corpsDom(['mesures.guidee.intro', 'mesures.guidee.valeur', 'mesures.saisie.echec', 'mesures.rythme.rappel-aide', 'mesures.rythme.rappel-refuse', 'mesures.rythme.enregistrement-echec']), { s: 'full', tab: 'Corps', body: 'Mesures', own: CORPS_SOURCES }],
@@ -565,13 +604,26 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [corpsDom(['photos.photo.supprimer']), { s: 'full', tab: 'Corps', body: 'Photos' }],
   [/^progres\.corps\.mesures\.zones\./, { s: 'full', tab: 'Corps', body: 'Mesures', layouts: ['pc'], own: BODY_TESTS }],
   [/^progres\.corps\.mesures\.rythme\./, { s: 'full', tab: 'Corps', body: 'Mesures', own: RHYTHM_TESTS }],
-  [/^progres\.corps\.mesures\.(bloc|titre|valeur|date|periode|saisie\.date|saisie\.valeur|saisie\.enregistrer|guidee\.ouvrir)$/, { s: 'full', tab: 'Corps', body: 'Mesures', has: ['Mensurations'] }],
+  // Relecture PROG-0322 : chaque élément de Mensurations est cherché dans la section (valeur, date, période, saisie), plus par son seul titre.
+  [/^progres\.corps\.mesures\.bloc$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: roleCheck('region', 'Mensurations') }],
+  [/^progres\.corps\.mesures\.titre$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: roleCheck('heading', 'Mensurations') }],
+  [/^progres\.corps\.mesures\.valeur$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: all(inRegion('Mensurations', /cm/), () => /^\d+(,\d)?$/.test(norm(document.querySelector('.ct-bodyprogress__hero .ct-hero__num')?.textContent ?? ''))) }],
+  [/^progres\.corps\.mesures\.date$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: inRegion('Mensurations', /dernière mesure le \d/) }],
+  [/^progres\.corps\.mesures\.periode$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: async () => (await controlIn('Mensurations', 'radiogroup', 'Période de la courbe')()) && (await inRegion('Mensurations', /4 sem\.[^]*3 mois[^]*6 mois[^]*Tout/)()) }],
+  [/^progres\.corps\.mesures\.saisie\.date$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: async () => (await inRegion('Mensurations', /Date/)()) && document.querySelector('.ct-bodyprogress__entry input[type="date"]') !== null }],
+  [/^progres\.corps\.mesures\.saisie\.valeur$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: controlIn('Mensurations', 'textbox', 'Mesure (cm)') }],
+  [/^progres\.corps\.mesures\.saisie\.enregistrer$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: controlIn('Mensurations', 'button', 'Enregistrer') }],
+  [/^progres\.corps\.mesures\.guidee\.ouvrir$/, { s: 'full', tab: 'Corps', body: 'Mesures', check: controlIn('Mensurations', 'button', 'Saisie guidée des 11 zones') }],
   [/^progres\.corps\.mesures\./, { s: 'full', tab: 'Corps', body: 'Mesures', own: BODY_TESTS }],
-  [/^progres\.corps\.sante\.(bloc|titre)$/, { s: 'full', tab: 'Corps', body: 'Santé', has: ['Importé de Santé (Renpho)'] }],
+  // Relecture PROG-0322 : le titre seul prouve `titre` ; `bloc` exige aussi un contenu (valeur importée, saisie, photo datée).
+  [/^progres\.corps\.sante\.titre$/, { s: 'full', tab: 'Corps', body: 'Santé', has: ['Importé de Santé (Renpho)'] }],
+  [/^progres\.corps\.sante\.bloc$/, { s: 'full', tab: 'Corps', body: 'Santé', has: ['Importé de Santé (Renpho)'], check: textCheck(/18,5/) }],
   [/^progres\.corps\.sante\./, { s: 'full', tab: 'Corps', body: 'Santé', own: BODY_TESTS }],
-  [/^progres\.corps\.visbody\.(bloc|titre)$/, { s: 'full', tab: 'Corps', body: 'VISBODY', has: ['Bilans VISBODY'] }],
+  [/^progres\.corps\.visbody\.titre$/, { s: 'full', tab: 'Corps', body: 'VISBODY', has: ['Bilans VISBODY'] }],
+  [/^progres\.corps\.visbody\.bloc$/, { s: 'full', tab: 'Corps', body: 'VISBODY', has: ['Bilans VISBODY'], check: () => screen.queryAllByRole('button', { name: 'Enregistrer le bilan' }).length > 0 }],
   [/^progres\.corps\.visbody\./, { s: 'full', tab: 'Corps', body: 'VISBODY', own: BODY_TESTS }],
-  [/^progres\.corps\.photos\.(bloc|titre)$/, { s: 'full', tab: 'Corps', body: 'Photos', has: ['Photos de progression'] }],
+  [/^progres\.corps\.photos\.titre$/, { s: 'full', tab: 'Corps', body: 'Photos', has: ['Photos de progression'] }],
+  [/^progres\.corps\.photos\.bloc$/, { s: 'full', tab: 'Corps', body: 'Photos', has: ['Photos de progression'], check: textCheck(/10 oct[^]*3 nov|3 nov[^]*10 oct/) }],
   [/^progres\.corps\.photos\./, { s: 'full', tab: 'Corps', body: 'Photos', own: BODY_TESTS }],
 ];
 

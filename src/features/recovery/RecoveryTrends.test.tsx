@@ -10,7 +10,7 @@ import { tRecoveryFactors } from '../../i18n/recoveryFactorsText';
 import { tRecovery } from '../../i18n/recoveryText';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
-import { RecoveryProgress } from './RecoveryProgress';
+import { RecoveryTrendsCard } from './RecoveryProgress';
 import { RecoveryToday } from './RecoveryToday';
 
 /** PROGRES-c (§ 17.1 tendances 30 j, § 16.3 zone cible) : Progrès › Récupération et cadran Exertion d'Aujourd'hui. Fixtures synthétiques. */
@@ -59,7 +59,7 @@ afterEach(async () => {
 
 describe('Progrès › Récupération : tendances sur 30 jours', () => {
   it('aucun résumé : « aucune mesure » dit, aucun graphique', async () => {
-    mount(<RecoveryProgress />);
+    mount(<RecoveryTrendsCard />);
     const card = await screen.findByRole('region', { name: tRecoveryFactors('trendsTitle') });
     expect(within(card).getByText(tRecoveryFactors('trendsEmpty'))).toBeInTheDocument();
     expect(within(card).queryByRole('img')).toBeNull();
@@ -69,7 +69,7 @@ describe('Progrès › Récupération : tendances sur 30 jours', () => {
     await save(summary(addDays(TODAY, -2), { recovery: 60, hrvMs: 50, restingHr: 52, sleepMinutes: 400 }));
     await save(summary(addDays(TODAY, -1), { recovery: 70, hrvMs: 60, restingHr: 50, sleepMinutes: 420 }));
     await save(summary(TODAY, { recovery: 80, hrvMs: 70, restingHr: 48, sleepMinutes: null }));
-    mount(<RecoveryProgress />);
+    mount(<RecoveryTrendsCard />);
     const card = await screen.findByRole('region', { name: tRecoveryFactors('trendsTitle') });
     // PROG-0322 : 4 cases (moyenne sur 30 jours) ; la courbe et le détail au toucher d'une case.
     fireEvent.click(within(card).getByRole('button', { name: /^Recovery/ }));
@@ -78,6 +78,11 @@ describe('Progrès › Récupération : tendances sur 30 jours', () => {
     expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 3 }))).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: /^HRV/ }));
     expect(within(card).getByRole('img', { name: tRecoveryFactors('trendLine', { metric: tRecoveryFactors('trend_hrv'), mean30: tRecoveryFactors('unitMs', { v: 60 }), mean7: tRecoveryFactors('unitMs', { v: 60 }), min: tRecoveryFactors('unitMs', { v: 50 }), max: tRecoveryFactors('unitMs', { v: 70 }) }) })).toBeInTheDocument();
+    // Relecture PROG-0322 : jours mesurés vérifiés pour HRV et FC repos aussi (3 jours chacun), plus seulement pour Recovery.
+    expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 3 }))).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: /^FC repos/ }));
+    expect(within(card).getByRole('img', { name: tRecoveryFactors('trendLine', { metric: tRecoveryFactors('trend_restingHr'), mean30: tRecoveryFactors('unitBpm', { v: 50 }), mean7: tRecoveryFactors('unitBpm', { v: 50 }), min: tRecoveryFactors('unitBpm', { v: 48 }), max: tRecoveryFactors('unitBpm', { v: 52 }) }) })).toBeInTheDocument();
+    expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 3 }))).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: /^Sommeil/ }));
     expect(within(card).getByText(tRecoveryFactors('trendMeasured', { n: 2 }))).toBeInTheDocument();
   });

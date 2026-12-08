@@ -7,7 +7,7 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
-import { RecoveryProgress } from './RecoveryProgress';
+import { FactorsProgress } from './RecoveryProgress';
 import { RecoveryToday } from './RecoveryToday';
 
 /**
@@ -58,7 +58,7 @@ const mount = (os: 'ios' | 'other' = 'ios') =>
 const mountProgress = () =>
   render(
     <AppContainerProvider container={container('other')}>
-      <RecoveryProgress />
+      <FactorsProgress />
     </AppContainerProvider>,
   );
 const factors = async () => db.data.repos.recoveryFactors();
