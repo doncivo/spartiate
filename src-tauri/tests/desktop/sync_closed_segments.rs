@@ -473,3 +473,194 @@ fn data0295_c155_a_state_written_then_io_is_followed_by_n_plus_1_without_replay_
     assert_eq!(mine.state_status, "ok");
     assert_eq!(mine.state.as_ref().unwrap().state_seq, 2);
 }
+
+/// SYNC-0321 (ADR 0011 avenant 42, règle 2) : segment de tête relu plus court que son nombre annoncé (lignes perdues après coup).
+fn shrink_scenario(tail: &[u8]) -> (Device, std::sync::Arc<MemFs>, String) {
+    let (d, fs) = device();
+    d.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&d, &ep, 1, 10, 3).unwrap();
+    let path = segment_path(&ep, 1);
+    let parts: Vec<&str> = path.iter().map(String::as_str).collect();
+    let bytes = fs.get(&parts).unwrap();
+    // En-tête et premier enregistrement gardés ; les deux suivants perdus (version plus courte livrée par iCloud).
+    let header_end = bytes.iter().position(|&b| b == b'\n').unwrap() + 1;
+    let first_end = header_end
+        + bytes[header_end..]
+            .iter()
+            .position(|&b| b == b'\n')
+            .unwrap()
+        + 1;
+    let mut shorter = bytes[..first_end].to_vec();
+    shorter.extend_from_slice(tail);
+    fs.put(&parts, &shorter);
+    (d, fs, ep)
+}
+
+fn rotate_after_shrink(d: &Device, ep: &str) -> spartiate_lib::sync::store::AppendResult {
+    let request = AppendRequest {
+        epoch: ep.to_owned(),
+        segment: 1,
+        expect_records: 3,
+        sv: 14,
+        max_hlc: hlc(20, DEV_A),
+        records: vec!["{}".to_owned()],
+    };
+    assert_eq!(
+        code(d.core.append_journal(&request)),
+        SyncCode::SegmentMismatch
+    );
+    append(d, ep, 2, 20, 1).unwrap()
+}
+
+#[test]
+fn append_reports_shrunk_segment_and_keeps_announced_close() {
+    let (d, _fs, ep) = shrink_scenario(b"");
+    let result = rotate_after_shrink(&d, &ep);
+    assert_eq!(
+        result.shrunk,
+        Some(spartiate_lib::sync::store::ShrunkSegment {
+            segment: 1,
+            announced: 3,
+            lines: 1
+        })
+    );
+    // Forme remise à la WebView (`AppendResult.shrunk`, lue par publisher.ts).
+    assert_eq!(
+        serde_json::to_value(&result).unwrap()["shrunk"],
+        json!({ "segment": 1, "announced": 3, "lines": 1 })
+    );
+    d.core
+        .write_state(14, state(&ep, 1, 2, 1, Some(hlc(20, DEV_A))))
+        .unwrap();
+    let closed: Vec<(u64, u64)> = published(&d)
+        .closed
+        .iter()
+        .map(|c| (c.segment, c.records))
+        .collect();
+    // Le nombre annoncé reste la clôture : un lecteur resté sous la perte attend (puis se comble par l'instantané), jamais un saut muet.
+    assert_eq!(closed, vec![(1, 3)]);
+    let page = d
+        .core
+        .read_journal(
+            DEV_A,
+            &ep,
+            RecordCursor {
+                segment: 0,
+                record: 0,
+            },
+            None,
+        )
+        .unwrap();
+    assert_eq!(
+        (page.status, page.wait, page.records.len(), page.next),
+        (
+            "cloud-pending",
+            Some("short"),
+            1,
+            RecordCursor {
+                segment: 1,
+                record: 1
+            }
+        )
+    );
+}
+
+#[test]
+fn append_reports_shrunk_segment_with_a_nul_tail() {
+    let (d, _fs, ep) = shrink_scenario(&[0u8; 4096]);
+    let result = rotate_after_shrink(&d, &ep);
+    assert_eq!(
+        result.shrunk.map(|s| (s.segment, s.announced, s.lines)),
+        Some((1, 3, 1))
+    );
+    let json = serde_json::to_value(&result).unwrap();
+    assert_eq!(
+        json["shrunk"],
+        json!({ "segment": 1, "announced": 3, "lines": 1 })
+    );
+}
+
+/// SYNC-0321 (relecture sync-icloud, point 2) : relecture du segment clos impossible (dans le nuage) : rien de conclu, mais jamais en
+/// silence (`segment-reread-failed`, segment et raison, sans contenu) ; la rotation n'est pas bloquée.
+#[test]
+fn append_logs_an_impossible_reread_of_the_closed_segment_and_still_rotates() {
+    let (d, fs, ep) = shrink_scenario(b"");
+    let path = segment_path(&ep, 1);
+    let parts: Vec<&str> = path.iter().map(String::as_str).collect();
+    fs.set_availability(&parts, Availability::Cloud);
+    let capture = spartiate_lib::sync::log::capture();
+    let result = append(&d, &ep, 2, 20, 1).unwrap();
+    assert_eq!(result.shrunk, None);
+    assert_eq!(result.head.segment, 2);
+    let lines = capture.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l == "sync:segment-reread-failed 1:cloud-pending"),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|l| l.contains(".spj")), "{lines:?}");
+}
+
+#[test]
+fn append_without_loss_reports_nothing_shrunk() {
+    let (d, _fs) = device();
+    d.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&d, &ep, 1, 10, 2).unwrap();
+    let result = append(&d, &ep, 2, 20, 1).unwrap();
+    assert_eq!(result.shrunk, None);
+    assert!(serde_json::to_value(&result)
+        .unwrap()
+        .get("shrunk")
+        .is_none());
+}
+
+#[test]
+fn read_journal_names_the_reason_of_an_unreadable_line() {
+    let (d, fs) = device();
+    d.setup(DEV_A);
+    let ep = epoch(1, DEV_A);
+    append(&d, &ep, 1, 10, 3).unwrap();
+    let path = segment_path(&ep, 1);
+    let parts: Vec<&str> = path.iter().map(String::as_str).collect();
+    let mut bytes = fs.get(&parts).unwrap();
+    let header_end = bytes.iter().position(|&b| b == b'\n').unwrap() + 1;
+    let second = header_end
+        + bytes[header_end..]
+            .iter()
+            .position(|&b| b == b'\n')
+            .unwrap()
+        + 1;
+    // Un caractère hors de l'alphabet base64url au milieu du deuxième enregistrement : cadrage refusé.
+    bytes[second + 40] = b'!';
+    fs.put(&parts, &bytes);
+    d.core
+        .write_state(14, state(&ep, 1, 1, 3, Some(hlc(10, DEV_A))))
+        .unwrap();
+    let page = d
+        .core
+        .read_journal(
+            DEV_A,
+            &ep,
+            RecordCursor {
+                segment: 0,
+                record: 0,
+            },
+            None,
+        )
+        .unwrap();
+    assert_eq!(
+        (page.status, page.wait, page.records.len(), page.next),
+        (
+            "truncated",
+            Some("frame"),
+            1,
+            RecordCursor {
+                segment: 1,
+                record: 1
+            }
+        )
+    );
+}

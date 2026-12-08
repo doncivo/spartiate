@@ -549,10 +549,13 @@ export async function publishOutbox(deps: SyncDeps, epoch: EpochId, head: Device
           }
           await writeJson(repos, META.head, current);
           await writeJson(repos, META.inflight, null);
+          // SYNC-0321 (avenant 42, règle 2) : lignes perdues dans le segment clos : instantané forcé (couverture au-delà de la perte).
+          if (result.shrunk) await writeJson(repos, META.snapshotForced, { epoch });
           if (rotation !== null || hadRotation) await writeJson(repos, META.publishRotation, null);
           const times = (await readJson<Record<string, number>>(repos, META.segments)) ?? {};
           await writeJson(repos, META.segments, { ...times, [`${epoch}/${String(current.segment)}`]: deps.clock.nowMs() });
         });
+        if (result.shrunk) logger.log('segment-shrunk', { segment: result.shrunk.segment, announced: result.shrunk.announced, lines: result.shrunk.lines });
         published += batch.length;
         rotation = null;
         hadRotation = false;

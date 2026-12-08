@@ -41,6 +41,8 @@ export const META = {
   orphanDeleteFailure: 'orphanDeleteFailure',
   ownDeleteFailure: 'ownDeleteFailure',
   publishRotation: 'publishRotation',
+  /** SYNC-0321 (ADR 0011 avenant 42, règle 2) : instantané dû au cycle même (segment de tête relu plus court) : `{ epoch }`. */
+  snapshotForced: 'snapshotForced',
   /** Dernier choix refusé ou en échec après une restauration (`restoreChoice.ts`, chargé à la demande). */
   restoreFailure: 'restoreFailure',
   /** Y-IOS-02 : traces purgées (`table|id`) de l'orpheline abandonnée, auteur cet appareil (garde `orphan-trace-hit`, §24 point 4 (a)). */

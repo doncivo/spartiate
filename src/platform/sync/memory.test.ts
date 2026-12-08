@@ -567,7 +567,7 @@ describe('lecture des journaux (sections 1.2, 1.4, 6)', () => {
 
   it('corruption au milieu : truncated, rien au-delà', async () => {
     folder.corruptRecord(A, seg(E1, 1), 1);
-    expect(await b.readJournal(fromStart)).toEqual({ records: ['a0'], next: { segment: 1, record: 1 }, status: 'truncated' });
+    expect(await b.readJournal(fromStart)).toEqual({ records: ['a0'], next: { segment: 1, record: 1 }, status: 'truncated', wait: 'decrypt' });
   });
 
   it('autre époque que la tête : rien à lire, en attente ; paramètres invalides : bad-name', async () => {
