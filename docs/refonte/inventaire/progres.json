@@ -972,7 +972,7 @@
       },
       "condition": "au moins un facteur comparable",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/RecoveryProgress.tsx:179",
+      "fichier": "src/features/recovery/RecoveryProgress.tsx:132",
       "cible": "Progrès › Récup › Ce qui change ta Recovery › ⓘ",
       "cle_origine": "recoveryFactors.progressNote"
     },

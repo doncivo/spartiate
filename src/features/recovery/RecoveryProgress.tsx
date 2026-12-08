@@ -61,16 +61,6 @@ const shift = (day: string, delta: number): LocalDate =>
     .slice(0, 10) as LocalDate;
 const fr = (n: number): string => String(n).replace(".", ",");
 
-/** Progrès › Récupération : tendances sur 30 jours (PROGRES-c) puis écart avec / sans facteur (I6-01). */
-export function RecoveryProgress() {
-  return (
-    <>
-      <RecoveryTrendsCard />
-      <FactorsProgress />
-    </>
-  );
-}
-
 /** PROG-0322 (D-1013) : une ligne › par facteur (écart en résumé, jours avec et sans au toucher), l’avertissement derrière ⓘ. */
 export function FactorsProgress() {
   const container = useAppContainer();
