@@ -69,11 +69,30 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # CI-0321 (BL-219, D-1033) : l'étape a son propre délai, plus court que celui de la job (20 min), pour que les étapes suivantes
+      # (journal, fichiers non terminés, artefact) s'exécutent encore quand une tranche se bloque (run 47864410018 : annulée à 20 min, journal perdu).
       - name: Vitest projet node, tranche ${{ matrix.shard }}/5
-        run: >
-          npx vitest run --project node --shard=${{ matrix.shard }}/5
-          --reporter=default --reporter=blob --outputFile.blob=.vitest/blob/blob-node-${{ matrix.shard }}.json
-          --reporter=json --outputFile.json=vitest-report.json
+        timeout-minutes: 14
+        env:
+          VITEST_PROGRESS_FILE: vitest-diag/progress.jsonl
+        run: |
+          mkdir -p vitest-diag
+          set -o pipefail
+          npx vitest run --project node --shard=${{ matrix.shard }}/5 \
+            --reporter=default --reporter=blob --outputFile.blob=.vitest/blob/blob-node-${{ matrix.shard }}.json \
+            --reporter=json --outputFile.json=vitest-report.json \
+            --reporter=./scripts/ci/progress-reporter.mjs 2>&1 | tee vitest-diag/console.log
+      - name: Fichiers Vitest non terminés
+        if: always()
+        run: |
+          node scripts/ci/unfinished-files.mjs vitest-diag/progress.jsonl | tee vitest-diag/unfinished.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: vitest-diag-node-${{ matrix.shard }}
+          path: vitest-diag/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Comptage
         if: ${{ !cancelled() && hashFiles('vitest-report.json') != '' }}
         run: |
