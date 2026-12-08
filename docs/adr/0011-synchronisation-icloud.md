@@ -2016,6 +2016,11 @@ Règles ajoutées :
    complètes que `own.record`, l'ajout rend `shrunk {segment, announced, lines}` (nombres seulement) et journalise `segment-shrunk`. Le moteur
    pose `sync_meta.snapshotForced` (époque) : un instantané est écrit à l'entretien du même cycle, hors règle des 7 jours ; sa couverture de
    l'auteur est sa tête, au-delà de la perte. La marque est effacée par l'écriture de l'instantané.
+   **2 bis (Y-IOS-07 conservée)** : seul un segment clos que le listage de l'ajout donne **local** est relu. Un segment évincé (dans le
+   nuage), en erreur ou absent du listage n'est ni lu ni hydraté : ouvrir le segment suivant après un `cloud-pending` avant écriture ne
+   demande aucune lecture du segment évincé. L'ajout rend alors sans `shrunk` et journalise `segment-reread-failed <segment>:<code>`
+   (`cloud-pending`, `cloud-error` ou `io`). Une perte sur un segment évincé à la rotation n'est donc pas détectée ici ; le contrôle au
+   démarrage (SYNC-0321b) couvre ce cas, et la règle 3 côté lecteur reste la défense.
 3. **Lecteur** (amende § 33) : un `short` sur un segment **clos** (sous la tête) et une ligne illisible (`truncated`) se comblent d'abord par
    l'instantané éligible (§ 14.2) le plus récent **dont la couverture de cet auteur dépasse la position d'arrêt**, appliqué par la fusion
    ordinaire ; seul le curseur de cet auteur est avancé à cette couverture (jamais reculé). Journal : `segment-short-gap {device, segment,
