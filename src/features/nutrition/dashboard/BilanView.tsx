@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { tNutrition, weekdayNames } from '../../../i18n/nutritionText';
-import { Button, useLayout } from '../../../ui';
+import { Button } from '../../../ui';
 import { DisclosureRow } from '../../../ui/DisclosureRow';
 import { InfoTip } from '../../../ui/InfoTip';
+import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore, type Route } from '../../app/navigation';
 import { CheckInView } from '../checkIn/CheckInView';
 import { useCheckIn } from '../checkIn/useCheckIn';
@@ -16,12 +17,11 @@ import { buildCauses, type Cause, type Fix } from './whyCauses';
  * couverture insuffisante, check-in suspendu) et, pour chaque cause, mène à l'écran qui règle le problème (Plus › Profil et poids, Plan,
  * Journal). Aucune cause : une ligne discrète « Couverture suffisante » à la place du bandeau. Les causes viennent des mêmes calculs que les cartes (aucune règle nouvelle, § 15.2).
  */
-export function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }) {
+export function WhyBanner({ snapshot, healthImport = false }: { readonly snapshot: NutritionSnapshot; /** Plateforme iPhone (import Santé offert) ; jamais déduit de la mise en page. */ readonly healthImport?: boolean }) {
   const navigate = useNavigationStore((s) => s.navigate);
   const model = useMemo(() => dashboardModel(snapshot), [snapshot]);
   const { result, first } = useCheckIn(snapshot);
   const { tdee, profile } = snapshot;
-  const layout = useLayout();
   // Avant le premier check-in, rien n'est suspendu : la carte du check-in le dit, le bandeau ne répète pas ses raisons.
   const suspended = result.status === 'suspended' && !(first.first && snapshot.prefs.style !== 'manual');
   const reasons = suspended ? result.reasons : [];
@@ -32,7 +32,7 @@ export function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }
     tdeeReasons: tdee.reasons,
     coverageSufficient: tdee.coverage.sufficient,
     lastWeighInDate: model.lastWeighIn ? model.lastWeighIn.date : null,
-    healthImport: layout === 'mobile',
+    healthImport,
     checkInReasons: reasons,
   });
   // Rien ne manque : une ligne discrète remplace le bandeau.
@@ -85,9 +85,10 @@ export function WhyBanner({ snapshot }: { readonly snapshot: NutritionSnapshot }
  * semaines et la courbe derrière « › ».
  */
 export function BilanView({ snapshot, onChanged }: { readonly snapshot: NutritionSnapshot; readonly onChanged: () => Promise<void> }) {
+  const healthImport = useAppContainer().platform.os === 'ios';
   return (
     <div className="ct-nutrition__dashboard">
-      <WhyBanner snapshot={snapshot} />
+      <WhyBanner snapshot={snapshot} healthImport={healthImport} />
       <DashboardView snapshot={snapshot} />
       <DisclosureRow title={tNutrition('openCheckIn')} summary={tNutrition('checkInNext', { day: weekdayNames()[snapshot.prefs.checkInWeekday - 1] ?? '' })} defaultOpen>
         <CheckInView snapshot={snapshot} onChanged={onChanged} />

@@ -432,7 +432,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^dashboard\.depense\.termes$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [/Apports [\d\s]+ kcal \/ j sur \d+ jours complets, variation de poids/] }],
   [/^dashboard\.depense\.formule$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [/Formule : [\d\s]+ kcal \/ j/] }],
   [/^dashboard\.depense\.pas-raison$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [tNutrition('stepsAdjNoSteps')] }],
-  [/^dashboard\.depense\.(pas-ligne|pas-plafond|pas-source)$/, { own: 'dashboard/DashboardView tests (pas importés : état propre aux pas)' }],
+  [/^dashboard\.depense\.(pas-ligne|pas-plafond|pas-source)$/, { own: 'dashboard/StepsAdjustment.test.tsx (ligne, plafond, source)' }],
   [/^dashboard\.couverture\.titre$/, { s: 'bilanEmpty', all: [tNutrition('coverageTitle') + ' :'] }],
   // « etat » couvre les deux états : insuffisante ici (bandeau), suffisante dans la règle suivante et dans les deux tests de sonde.
   [/^dashboard\.couverture\.etat$/, { s: 'bilanEmpty', all: [tNutrition('coverageInsufficient')] }],
