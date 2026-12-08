@@ -1220,7 +1220,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
       // écrit que s'il couvre chaque oublié retenu et sans trou ; hors règle des 7 jours quand aucun éligible n'existe ou que la
       // condition (h) l'attend avant une suppression.
       // SYNC-0321 (avenant 42, règle 2) : segment de tête relu plus court à la rotation : instantané forcé (sans oublié retenu ni trou).
-      const forced = forcedMeta?.epoch === currentEpoch &&forgetView.order.size === 0 && gapsAfter.length === 0;
+      const forced = forcedMeta?.epoch === currentEpoch && forgetView.order.size === 0 && gapsAfter.length === 0;
       const due = forced || await snapshotDue(deps, { epoch: currentEpoch, view: forgetView, coverage: coverage(), ackMap, snapshotMeta, states, gapsAfter, known: () => forgetKnownDevices(scan, forgetView, accepted, self, lastWritten ?? ownState), own: lastWritten ?? ownState });
       if (due) {
         work();
