@@ -522,9 +522,9 @@ function planOf(id: string): Plan | null {
 function viewport(layout: Layout): void {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_MEDIA_QUERY && layout === 'pc', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 }
-function mount(layout: Layout, route: Route = { tab: 'nutrition' }) {
+function mount(layout: Layout, route: Route = { tab: 'nutrition' }, os: 'ios' | 'other' = layout === 'mobile' ? 'ios' : 'other') {
   useNavigationStore.getState().navigate(route);
-  const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'web', os: layout === 'mobile' ? 'ios' : 'other' } });
+  const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'web', os } });
   return render(
     <AppContainerProvider container={container}>
       <NutritionScreen />
@@ -621,6 +621,27 @@ describe('NUTRI-0322 : rien ne disparaît (inventaire de Nutrition, 6 onglets de
     expect(screen.queryByRole('status', { name: L.whyBanner })).toBeNull();
     const css = readFileSync(resolve(__dirname, 'NutritionScreen.css'), 'utf8');
     expect(css).toMatch(/\.ct-nutrition__coverage-ok\s*\{[^}]*color:\s*var\(--/);
+  });
+
+  it('F : la consigne « import Santé » suit la PLATEFORME, pas la mise en page : un PC en fenêtre étroite ne montre pas cette consigne', async () => {
+    viewport('mobile'); // mise en page étroite
+    await (await db.data.repos.bodyWeights()).saveManual({ date: d(-25), kg: 104, timezone: 'Europe/Paris' }, TODAY);
+    mount('mobile', { tab: 'nutrition' }, 'other'); // plateforme PC
+    const user = createUser();
+    await tab(L.bilan)(user);
+    const banner = await screen.findByRole('status', { name: L.whyBanner });
+    expect(within(banner).getByText(/Aucune pesée depuis le/)).toBeInTheDocument();
+    expect(banner.textContent).not.toMatch(/import Santé/);
+  });
+
+  it('F : sur iPhone, la consigne « import Santé » reste', async () => {
+    viewport('mobile');
+    await (await db.data.repos.bodyWeights()).saveManual({ date: d(-25), kg: 104, timezone: 'Europe/Paris' }, TODAY);
+    mount('mobile');
+    const user = createUser();
+    await tab(L.bilan)(user);
+    const banner = await screen.findByRole('status', { name: L.whyBanner });
+    expect(banner.textContent).toMatch(/import Santé/);
   });
 
   it('C-088 : un jour de repos, le Journal affiche « 300 kcal restantes » (cible de repos 2 200 − 1 900), pas 500', async () => {

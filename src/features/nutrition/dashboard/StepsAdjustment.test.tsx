@@ -38,6 +38,17 @@ describe('Dashboard : dépense ajustée aux pas', () => {
     expect(tipText(/\+160 kcal sur la part formule \(100 %\)/)).toBeTruthy();
     expect(tipText(norm(tNutrition('stepsAdjSource')))).toBeTruthy();
   });
+  it('les pas de la veille très au-dessus de la base : écart plafonné, la mention de plafond est dite', async () => {
+    render(<DashboardView snapshot={snapshot([...base(2000), { day: d(-1), steps: 40000 }])} />);
+    await openInfo('Dépense estimée');
+    expect(tipText(/[+]300 kcal sur la part formule/)).toBeTruthy();
+    expect(tipText(tNutrition('stepsAdjCapped'))).toBeTruthy();
+  });
+  it('les pas de la veille proches de la base : aucune mention de plafond', async () => {
+    render(<DashboardView snapshot={snapshot([...base(8000), { day: d(-1), steps: 9000 }])} />);
+    await openInfo('Dépense estimée');
+    expect(screen.queryByText(tNutrition('stepsAdjCapped'), { exact: false })).toBeNull();
+  });
   it('aucun pas importé : la raison, jamais un ajustement à 0', async () => {
     render(<DashboardView snapshot={snapshot([])} />);
     await openInfo('Dépense estimée');
