@@ -37,7 +37,7 @@ interface Report {
 }
 
 const header = (vectors.headers.find((h) => h.header.f === 'sp-j' && h.header.n === 1) as { line: string }).line;
-const lines = vectors.records.filter((r) => r.place.kind === 'j').map((r) => r.line);
+const lines: string[] = vectors.records.flatMap((r) => (r.place.kind === 'j' && typeof r.line === 'string' ? [r.line] : []));
 
 function segment(name: string, body: Buffer | string): string {
   const path = join(dir, name);
