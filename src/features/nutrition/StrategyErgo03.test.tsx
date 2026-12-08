@@ -154,7 +154,7 @@ describe('ERGO-03 critère 4 : jours de repos', () => {
   it('section titrée « Jours de repos » ; jours de repos en toutes lettres', async () => {
     await seed(TODAY, CURRENT, { rest: { kcal: 2400, proteinG: 150, fatG: 80, carbG: 270 }, trainingDays: [1, 2, 4, 5, 6] });
     open();
-    const r = await region();
+    await region();
     // NUTRI-0322 : « Jours de repos » est une ligne › du bloc Cible : on l'ouvre avant d'asserter.
     const section = await openRow('Jours de repos');
     expect(within(section).getByRole('switch', { name: 'Cible des jours de repos' })).toBeChecked();
@@ -225,7 +225,7 @@ describe('ERGO-03 qa-test : cas limites', () => {
 
   it('sans cible : la section Jours de repos le dit, sans interrupteur', async () => {
     open();
-    const r = await region();
+    await region();
     const section = await openRow('Jours de repos');
     expect(within(section).getByText('Fixe d’abord ta cible : la cible des jours de repos part d’elle.')).toBeInTheDocument();
     expect(within(section).queryByRole('switch')).not.toBeInTheDocument();

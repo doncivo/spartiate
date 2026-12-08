@@ -4765,7 +4765,7 @@
       "selecteur": null,
       "condition": "dépense inconnue",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:47",
+      "fichier": "src/features/nutrition/dashboard/whyCauses.ts:56",
       "cible": "Nutrition › Bilan › Bandeau « pourquoi rien ne se calcule » (liens Plus › Profil et Plan › Objectif)",
       "cle_origine": "tdeeNone"
     },
@@ -4836,7 +4836,7 @@
       "selecteur": null,
       "condition": "pas de pesée récente",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:49",
+      "fichier": "src/features/nutrition/dashboard/whyCauses.ts:58",
       "cible": "Nutrition › Bilan › Bandeau (lien Plus › Profil et poids)",
       "cle_origine": "tdeeWeighInNeeded"
     },
@@ -4930,7 +4930,7 @@
       },
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:82",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:65",
       "cible": "Nutrition › Bilan › Bandeau « pourquoi rien ne se calcule »",
       "cle_origine": "coverageTitle"
     },
@@ -4944,7 +4944,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:51",
+      "fichier": "src/features/nutrition/dashboard/whyCauses.ts:60",
       "cible": "Nutrition › Bilan › Bandeau (si insuffisante, lien Journal)",
       "note": "Deux états : insuffisante (bandeau, état bilanEmpty) et suffisante (ligne discrète coverageSufficient, état bilanFull, élément couverture.suffisante).",
       "cle_origine": "coverageInsufficient"
@@ -4961,7 +4961,7 @@
       },
       "condition": "aucune cause dans le bandeau",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:70",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:39",
       "cible": "Nutrition › Bilan › en tête, à la place du bandeau",
       "cle_origine": "coverageSufficient"
     },
@@ -4975,7 +4975,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:109",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:92",
       "cible": "Nutrition › Bilan › Check-in du lundi › jour",
       "cle_origine": "checkInNext"
     },
@@ -4992,7 +4992,7 @@
       },
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:109",
+      "fichier": "src/features/nutrition/dashboard/BilanView.tsx:92",
       "cible": "Nutrition › Bilan › Check-in du lundi › « › »",
       "cle_origine": "openCheckIn"
     },
