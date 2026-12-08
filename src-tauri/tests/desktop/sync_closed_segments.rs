@@ -475,7 +475,7 @@ fn data0295_c155_a_state_written_then_io_is_followed_by_n_plus_1_without_replay_
 }
 
 /// SYNC-0321 (ADR 0011 avenant 42, règle 2) : segment de tête relu plus court que son nombre annoncé (lignes perdues après coup).
-fn shrink_scenario(tail: &[u8]) -> (Device, MemFs, String) {
+fn shrink_scenario(tail: &[u8]) -> (Device, std::sync::Arc<MemFs>, String) {
     let (d, fs) = device();
     d.setup(DEV_A);
     let ep = epoch(1, DEV_A);
@@ -485,7 +485,12 @@ fn shrink_scenario(tail: &[u8]) -> (Device, MemFs, String) {
     let bytes = fs.get(&parts).unwrap();
     // En-tête et premier enregistrement gardés ; les deux suivants perdus (version plus courte livrée par iCloud).
     let header_end = bytes.iter().position(|&b| b == b'\n').unwrap() + 1;
-    let first_end = header_end + bytes[header_end..].iter().position(|&b| b == b'\n').unwrap() + 1;
+    let first_end = header_end
+        + bytes[header_end..]
+            .iter()
+            .position(|&b| b == b'\n')
+            .unwrap()
+        + 1;
     let mut shorter = bytes[..first_end].to_vec();
     shorter.extend_from_slice(tail);
     fs.put(&parts, &shorter);
@@ -565,7 +570,10 @@ fn append_reports_shrunk_segment_with_a_nul_tail() {
         Some((1, 3, 1))
     );
     let json = serde_json::to_value(&result).unwrap();
-    assert_eq!(json["shrunk"], json!({ "segment": 1, "announced": 3, "lines": 1 }));
+    assert_eq!(
+        json["shrunk"],
+        json!({ "segment": 1, "announced": 3, "lines": 1 })
+    );
 }
 
 #[test]
@@ -576,7 +584,10 @@ fn append_without_loss_reports_nothing_shrunk() {
     append(&d, &ep, 1, 10, 2).unwrap();
     let result = append(&d, &ep, 2, 20, 1).unwrap();
     assert_eq!(result.shrunk, None);
-    assert!(serde_json::to_value(&result).unwrap().get("shrunk").is_none());
+    assert!(serde_json::to_value(&result)
+        .unwrap()
+        .get("shrunk")
+        .is_none());
 }
 
 #[test]
@@ -589,7 +600,12 @@ fn read_journal_names_the_reason_of_an_unreadable_line() {
     let parts: Vec<&str> = path.iter().map(String::as_str).collect();
     let mut bytes = fs.get(&parts).unwrap();
     let header_end = bytes.iter().position(|&b| b == b'\n').unwrap() + 1;
-    let second = header_end + bytes[header_end..].iter().position(|&b| b == b'\n').unwrap() + 1;
+    let second = header_end
+        + bytes[header_end..]
+            .iter()
+            .position(|&b| b == b'\n')
+            .unwrap()
+        + 1;
     // Un caractère hors de l'alphabet base64url au milieu du deuxième enregistrement : cadrage refusé.
     bytes[second + 40] = b'!';
     fs.put(&parts, &bytes);

@@ -2001,6 +2001,35 @@ appareil passé au 25 avec la 0.30.2 à 0.30.4 sans republication faite (jamais 
 Tests : `tests/unit/sync/sync0312/` (deux bases, lecture d'un `sv` qui baisse, reprise entre deux appels, marque, migrations), vecteur
 `journal-ops-older-inventory` de `tests/fixtures/sync/vectors.json` ; `tests/unit/sync/sync0305/olderUpgradePending.test.ts` réécrit (liste gardée).
 
+### 42. Avenant SYNC-0321 : segment clos plus court que son nombre annoncé (2026-12-08, D-1039 ; BL-218 ; amende § 21 point 2 et § 33)
+
+**Constat** (Ali, 07/12) : le PC attend `short` à 1:68 depuis le 27/11 ; l'iPhone a clos son segment 1 à c > 68 alors que le fichier, identique
+sur les deux appareils, n'a pas plus de 68 lignes complètes. Le code n'avance `own.record` qu'après un ajout réussi qui a relu exactement
+`own.record` lignes : le fichier a **perdu** des lignes après coup, hors du code (remplacement par une autre version d'iCloud, hypothèse
+H-SYNC0321-1, UNVERIFIED). Le § 21 point 2 (clore « au nombre annoncé ») et le § 33 (segment clos avec entrée : attente, jamais le suivant)
+font alors attendre le lecteur pour toujours.
+
+Règles ajoutées :
+1. **Le nombre annoncé reste la clôture** (§ 21 point 2 inchangé). Clore au nombre de lignes réelles ferait sauter en silence, chez un lecteur
+   resté sous la perte, les enregistrements perdus : perte de données. Les index annoncés ne sont jamais réutilisés.
+2. **Détection à la source** : à la rotation qui clôt le segment de tête, Rust relit ce segment sans hydratation ; s'il a moins de lignes
+   complètes que `own.record`, l'ajout rend `shrunk {segment, announced, lines}` (nombres seulement) et journalise `segment-shrunk`. Le moteur
+   pose `sync_meta.snapshotForced` (époque) : un instantané est écrit à l'entretien du même cycle, hors règle des 7 jours ; sa couverture de
+   l'auteur est sa tête, au-delà de la perte. La marque est effacée par l'écriture de l'instantané.
+3. **Lecteur** (amende § 33) : un `short` sur un segment **clos** (sous la tête) et une ligne illisible (`truncated`) se comblent d'abord par
+   l'instantané éligible (§ 14.2) le plus récent **dont la couverture de cet auteur dépasse la position d'arrêt**, appliqué par la fusion
+   ordinaire ; seul le curseur de cet auteur est avancé à cette couverture (jamais reculé). Journal : `segment-short-gap {device, segment,
+   record}` ou `segment-record-unreadable {device, segment, record, why}` (`why` : `utf8`, `frame`, `decrypt`), puis `segment-gap-resumed
+   {device, author, seq}` ou `segment-gap-uncovered {device, segment, record}`. Les enregistrements lisibles avant l'arrêt sont appliqués ;
+   ceux d'après le sont par l'instantané (§ 1.2 inchangé : rien n'est déchiffré au-delà d'une ligne illisible). Sans instantané couvrant :
+   `short` garde l'attente d'avant (`cloud-pending`), `truncated` garde la reprise d'avant (§ 5.5).
+4. Ni format sur disque, ni borne, ni `sm` ne changent ; `shrunk` est un champ facultatif du retour de l'ajout. Aucune réinitialisation ni
+   oubli d'appareil.
+
+Tests : `append_reports_shrunk_segment_and_keeps_announced_close` (Rust) ; `tests/unit/sync/shortClosedSegment.test.ts` (deux appareils :
+fichier remplacé par une version plus courte puis ajout suivant, fin en octets nuls, ligne illisible au milieu, état d'Ali clos à c > 68 avec un
+instantané couvrant déjà présent ; PC à jour, aucune perte, même `conflict_log` des deux côtés).
+
 ## Conséquences
 
 - **Dépendances** (validées par l'architecte) :

@@ -157,12 +157,14 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
     carry = [];
     let batchOps = batch.reduce((n, item) => n + item.record.ops.length, 0);
     let stop: ReadStatus | null = null;
+    let stopAt: RecordCursor | null = null;
 
     for (let i = 0; i < page.records.length; i += 1) {
       const record = parseJournalRecord(page.records[i] as string);
       if (!record) {
         // Enregistrement annoncé illisible : corruption, rien au-delà (reprise depuis l'instantané, section 5.5).
         stop = 'truncated';
+        stopAt = positions[i] ?? null;
         break;
       }
       if (recordIsAhead(record, deps.clock.nowMs())) {
@@ -193,6 +195,8 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
       if (stop === null && page.status === 'more') carry = batch.slice(cut);
       else await flush(batch.slice(cut), false);
     }
+    // SYNC-0321 (avenant 42) : position et raison d'une ligne illisible (lisibles d'avant appliquées, curseur sur la ligne illisible).
+    if (stop === 'truncated') return finish(stop, null, stopAt ? { why: 'decrypt', segment: stopAt.segment, record: stopAt.record } : undefined);
     if (stop) return finish(stop);
     if (page.status === 'complete') return finish('complete');
     if (page.status === 'cloud-pending') {
@@ -200,7 +204,7 @@ export async function readDevice(deps: SyncDeps, request: ReadRequest): Promise<
       const named = why !== 'state' && why !== 'epoch';
       return finish('cloud-pending', null, { why, segment: named ? Math.max(1, page.next.segment) : null, record: named ? page.next.record : null });
     }
-    if (page.status === 'truncated') return finish('truncated');
+    if (page.status === 'truncated') return finish('truncated', null, { why: page.wait ?? 'decrypt', segment: Math.max(1, page.next.segment), record: page.next.record });
     if (page.records.length === 0) return finish('complete');
     from = page.next;
   }
