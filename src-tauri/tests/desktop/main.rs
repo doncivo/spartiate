@@ -59,6 +59,7 @@ mod sync_qa_crypto;
 mod sync_qa_folder;
 mod sync_reset;
 mod sync_separation;
+mod sync_shrunk_scan;
 mod sync_store;
 mod sync_support;
 mod sync_tz;
