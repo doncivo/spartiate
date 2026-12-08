@@ -26,7 +26,6 @@ export const todayFr = {
   weightEmptyHint: 'Ta première pesée apparaîtra ici avec sa courbe.',
   weightSourceManual: 'saisie',
   weightSourceHealth: 'Apple Santé',
-  trendLabel: 'tendance',
   /** D-1015 : la valeur en grand est la dernière pesée, jamais la tendance. */
   weightLast: 'dernière pesée {when}',
   weightLastOnDate: 'le {date}',
@@ -59,6 +58,5 @@ export const todayFr = {
   checkinInjuryDue: 'à préciser',
   weightCurveTitle: 'Courbe et profil',
   weightInfoSubject: 'Poids',
-  weightAdd: '+ Pesée',
   trendValue: 'tendance : {value}',
 } as const;

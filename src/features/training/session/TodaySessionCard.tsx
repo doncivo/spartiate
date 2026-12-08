@@ -154,13 +154,13 @@ function StaleSessionBanner({ workout, onDone }: { readonly workout: WorkoutWith
 }
 
 /** TODAY-0321 (D-1013) : « Autre séance… » passe dans le menu ⋯ « Séance du jour » (mêmes options de départ). */
-function SessionHead({ onOther }: { readonly onOther: () => void }) {
+function SessionHead({ onOther, disabled = false }: { readonly onOther: () => void; readonly disabled?: boolean }) {
   return (
     <div className="ct-today__title-row">
       <h2 id="ct-session-card-title" className="ct-today__eyebrow ct-section-title">
         {tTraining('sessionTodayEyebrow')}
       </h2>
-      <OverflowMenu subject={tTraining('sessionTodayEyebrow')} items={[{ id: 'other', label: tTraining('sessionOther'), onSelect: onOther }]} />
+      <OverflowMenu subject={tTraining('sessionTodayEyebrow')} items={[{ id: 'other', label: tTraining('sessionOther'), onSelect: onOther, disabled }]} />
     </div>
   );
 }
@@ -276,7 +276,7 @@ export function TodaySessionCard() {
         : tPlural(tTraining, n, 'sessionTodayMetaTimedOne', 'sessionTodayMetaTimed', { min: preview.minutes });
     return (
       <section className="ct-today__card ct-session-card" aria-labelledby="ct-session-card-title">
-        <SessionHead onOther={() => navigate({ tab: 'training', screen: 'session' })} />
+        <SessionHead disabled={busy} onOther={() => navigate({ tab: 'training', screen: 'session' })} />
         <CycleMarker marker={marker} />
         <div className="ct-session-card__body">
           <div className="ct-session-card__head">

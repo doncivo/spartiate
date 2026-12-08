@@ -85,7 +85,11 @@ export function MorningRatings({ today, onSaved }: { readonly today: LocalDate; 
         const current = values[kind];
         return (
           <div key={kind} className="ct-tracking__block">
-            <div role="group" aria-labelledby={`${id}-${kind}`} className="ct-tracking__block">
+            <div role="group" aria-labelledby={`${id}-${kind}`} aria-describedby={`${id}-${kind}-scale`} className="ct-tracking__block">
+              {/* L'échelle est dite aux lecteurs d'écran même fermée derrière ⓘ (D-1013). */}
+              <span id={`${id}-${kind}-scale`} className="ct-visually-hidden">
+                {tTracking(`rating_${kind}_scale`)}
+              </span>
               <p id={`${id}-${kind}`} className="ct-tracking__value">
                 {label}
               </p>

@@ -57,3 +57,14 @@ Annoncé L (400k) ; premier agent 330k ; cette session environ 450k de plus, soi
 - Bundle : départ 184 207 octets gzip bruts (184 220 normalisés), plafond 358 400, marge 174 180 ; `npm run test:bundle` : 212 verts, 1 échec local connu IMPORT-0303 (pdfjs absent du manifeste), non masqué.
 - Rouge : 0ba3b8a36
 - Vert : de0750d8e
+
+## Corrections de relecture (PR #317)
+Rouge : « TODAY-0321 : tests rouges (relecture) » ; vert : commit suivant.
+1. Inventaire DOM : la règle `seance.(carte|…)` ne gardait que `carte` (texte « Séance du jour ») ; semaine-cycle, meta, exercices-iphone, cible-series, lancer et saisir-ici sont cherchés par leur propre clé de texte. `recup.chargement` n'avait qu'un `check: () => true` : nouveau scénario `recoveryPending` (la lecture de la récupération ne se termine jamais), la sonde cherche le texte de chargement.
+   Preuve du mutant : retrait de `<CycleMarker>` et du bouton Lancer/Saisir ici dans `TodaySessionCard.tsx` → 2 tests rouges (`seance.semaine-cycle`, `seance.lancer` sur iPhone ; `seance.semaine-cycle`, `seance.saisir-ici` sur PC) ; code remis.
+2. TrackingSteps : `not.toContain('—')` ajouté (la raison remplace la valeur, aucun « — »).
+3. `TrackingTodayCard` (la carte) n'était plus rendue : supprimée, avec la clé `todayTitle`. Pas, notes du matin et échec sont atteignables dans le check-in (`StepsGoalBlock` et `MorningRatings`, rendus par `TodayCheckinBody`). Les tests TrackingSteps, TrackingRatings et TrackingFailure portent maintenant sur `CheckinSuivis` (testKit), les deux mêmes composants dans une région « Check-in du matin ». L'élément d'inventaire `suivis.carte` pointe la ligne « Check-in du matin » (`fr.today#checkinTitle`).
+4. `TodayBlocks` : `' · '` remplacé par `SEP` (même valeur : pas de test rouge possible, vérifié par lecture).
+5. `MorningRatings` : `aria-describedby` rétabli vers l'échelle (texte masqué `ct-visually-hidden`, car le texte visible est derrière ⓘ).
+6. Clés mortes `weightAdd` et `trendLabel` retirées ; « Autre séance… » désactivé pendant `busy` (`disabled` ajouté à `ContextMenuItem` et à `OverflowMenu`) ; « Repas rapides » (même écran que « Repas récents », seul présent à l'inventaire) retiré du menu « + Repas » ; la ligne P / G / L montre « — » pour une macro manquante.
+7. Pas de fusion de main (le coordinateur la fera après #316 : docs/reprise.md, docs/decisions-a-prendre.md).

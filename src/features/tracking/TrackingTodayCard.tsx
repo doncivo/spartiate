@@ -5,12 +5,11 @@ import { formatCount, tTracking } from '../../i18n/trackingText';
 import { Button } from '../../ui';
 import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
-import { MorningRatings } from './MorningRatings';
 import { isPhone, loadGoals, readStepsDays } from './trackingData';
 import './Tracking.css';
 
 /**
- * SUIVIS-029 : carte « Suivis du jour » d'Aujourd'hui (objectif de pas, notes du matin). Bloc chargé à la demande avec son catalogue de textes (jamais dans le
+ * SUIVIS-029 : objectif de pas d'Aujourd'hui (rendu dans le check-in du matin, TodayCheckinBody, avec MorningRatings). Bloc chargé à la demande avec son catalogue de textes (jamais dans le
  * départ). Pas inconnus : « — » et la raison (H-25 UNVERIFIED), jamais 0 ; la barre est doublée du texte.
  */
 /** `failed` : lecture impossible (objectifs ou pas), dite avec « Réessayer », jamais un chargement sans fin (relecture SUIVIS-029). */
@@ -87,20 +86,5 @@ export function StepsGoalBlock() {
         <StepsGoal steps={load.steps} />
       )}
     </>
-  );
-}
-
-/** Carte « Suivis du jour » d'avant (objectif de pas, notes du matin) : gardée pour Progrès et les essais ; Aujourd'hui ouvre ces deux blocs dans le check-in. */
-export function TrackingTodayCard() {
-  const container = useAppContainer();
-  const today = todayLocal(container.clock);
-  return (
-    <section className="ct-today__card ct-tracking" aria-labelledby="ct-tracking-today-title">
-      <h2 id="ct-tracking-today-title" className="ct-today__eyebrow ct-section-title">
-        {tTracking('todayTitle')}
-      </h2>
-      <StepsGoalBlock />
-      <MorningRatings today={today} />
-    </section>
   );
 }

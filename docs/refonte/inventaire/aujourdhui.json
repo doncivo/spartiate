@@ -2533,16 +2533,16 @@
       "bloc": "Suivis du jour",
       "type": "bloc",
       "description": "Carte « Suivis du jour » (objectif de pas, notes du matin)",
-      "cle": "fr.tracking#todayTitle",
+      "cle": "fr.today#checkinTitle",
       "selecteur": {
         "role": "heading",
-        "nom": "Suivis du jour"
+        "nom": "Check-in du matin"
       },
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:100",
+      "fichier": "src/features/app/TodayCheckin.tsx:71",
       "cible": "Aujourd’hui › Check-in du matin (ligne repliée, s’ouvre au toucher)",
-      "cle_origine": "tracking.todayTitle"
+      "cle_origine": "today.checkinTitle"
     },
     {
       "id": "aujourdhui.suivis.chargement",
@@ -2555,7 +2555,7 @@
       },
       "condition": "lecture en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:17",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:16",
       "cible": "Aujourd’hui › Check-in du matin › chargement",
       "cle_origine": "tracking.loading"
     },
@@ -2570,7 +2570,7 @@
       },
       "condition": "lecture en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:75",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:74",
       "cible": "Aujourd’hui › Check-in du matin › état d’échec",
       "cle_origine": "tracking.loadFailed"
     },
@@ -2586,7 +2586,7 @@
       },
       "condition": "lecture en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:83",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:82",
       "cible": "Aujourd’hui › Check-in du matin › état d’échec › Réessayer",
       "cle_origine": "tracking.retry"
     },
@@ -2601,7 +2601,7 @@
       },
       "condition": "lecture réussie",
       "plateforme": "les-deux",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:23",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:22",
       "cible": "Aujourd’hui › Check-in du matin › pas",
       "cle_origine": "tracking.stepsGoalTitle"
     },
@@ -2614,7 +2614,7 @@
       "selecteur": null,
       "condition": "pas du jour connus",
       "plateforme": "iphone",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:29",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:28",
       "cible": "Aujourd’hui › Check-in du matin › pas",
       "cle_origine": "tracking.stepsProgress"
     },
@@ -2630,7 +2630,7 @@
       },
       "condition": "pas du jour connus",
       "plateforme": "iphone",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:25",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:24",
       "cible": "Aujourd’hui › Check-in du matin › pas (et Progrès › Activité)"
     },
     {
@@ -2644,7 +2644,7 @@
       },
       "condition": "objectif atteint",
       "plateforme": "iphone",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:33",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:32",
       "cible": "Aujourd’hui › Check-in du matin › pas",
       "cle_origine": "tracking.stepsReached"
     },
@@ -2657,7 +2657,7 @@
       "selecteur": null,
       "condition": "pas inconnus",
       "plateforme": "iphone",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:32",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:31",
       "cible": "Aujourd’hui › Check-in du matin › pas (« — » masqué ; raison derrière ⓘ)",
       "cle_origine": "tracking.stepsReason_never_read"
     },
@@ -2670,7 +2670,7 @@
       "selecteur": null,
       "condition": "toujours sur PC",
       "plateforme": "pc",
-      "fichier": "src/features/tracking/TrackingTodayCard.tsx:33",
+      "fichier": "src/features/tracking/TrackingTodayCard.tsx:32",
       "cible": "Aujourd’hui › Check-in du matin › pas (masqué sur PC)",
       "a_trancher": true,
       "note": "Consigne propre à l’iPhone affichée sur PC : la règle « aucune consigne PC sur iPhone et inversement » demande de la masquer ou de la garder derrière ⓘ.",

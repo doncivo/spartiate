@@ -58,7 +58,7 @@ export function TodayWeight({ weights, nowMs }: { readonly weights: readonly Bod
   const count = weights.length;
   const learning = isTrendLearning(count);
   const info = last
-    ? [tToday(last.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual'), learning ? tPlural(tToday, count, 'weightsCountOne', 'weightsCount') : null].filter((x): x is string => x !== null).join(' · ')
+    ? [tToday(last.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual'), learning ? tPlural(tToday, count, 'weightsCountOne', 'weightsCount') : null].filter((x): x is string => x !== null).join(SEP)
     : tToday('weightEmptyHint');
   return (
     <section className="ct-today__card ct-today__weight" aria-labelledby="ct-today-weight">

@@ -97,6 +97,7 @@ export function OverflowMenu({ subject, items }: OverflowMenuProps) {
               key={item.id}
               type="button"
               role="menuitem"
+              disabled={item.disabled}
               className="ct-context-menu__item"
               data-danger={item.danger ? 'true' : undefined}
               onClick={() => {

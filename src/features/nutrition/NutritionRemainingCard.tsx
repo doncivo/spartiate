@@ -22,7 +22,7 @@ const NutritionTodayDetails = lazyScreen<object>(() => import('./NutritionTodayD
 
 /**
  * Carte « Nutrition » d'Aujourd'hui (TODAY-0321, D-1012, D-1013) : kcal restantes, une barre, une ligne P / G / L (masquée quand les trois sont
- * vides) ; « + Repas » ouvre Rechercher, Ajout rapide, Repas rapides, Recettes (et Récents, Ouvrir le journal) ; le type de jour et l'état de la
+ * vides) ; « + Repas » ouvre Rechercher, Ajout rapide, Recettes (et Repas récents, Ouvrir le journal) ; le type de jour et l'état de la
  * journée derrière ⓘ ; macros et dépense derrière ›. Sans cible, elle le dit et mène à Stratégie ; journée sans entrée : « rien de saisi »,
  * jamais un zéro. Bloc chargé à la demande (jamais dans le départ) ; lecture impossible : une ligne le dit.
  */
@@ -100,7 +100,7 @@ export function NutritionRemainingCard() {
               {macros.map(([key, done, goal], index) => (
                 <span key={key}>
                   {index === 0 ? '' : SEP}
-                  {tTodayPc(key)} {done === null ? '' : tTodayPc('macroOf', { done: formatInt(done), target: formatInt(goal) })}
+                  {tTodayPc(key)} {done === null ? tNutrition('unknown') : tTodayPc('macroOf', { done: formatInt(done), target: formatInt(goal) })}
                 </span>
               ))}
             </p>
@@ -112,7 +112,7 @@ export function NutritionRemainingCard() {
           {tNutrition('setTarget')}
         </Button>
       ) : null}
-      {/* « + Repas » : Rechercher, Ajout rapide, Repas rapides, Recettes ; puis Récents et le Journal (ERGO-01b P2, REPAS-029a). */}
+      {/* « + Repas » : Rechercher, Ajout rapide, Recettes ; puis Repas récents (les repas rapides, même écran) et le Journal (ERGO-01b P2, REPAS-029a). */}
       <DisclosureRow title={tNutrition('cardPlusMeal')}>
         <div className="ct-today__menu">
           <p className="ct-today__muted">{tNutrition('cardAddMeal')}</p>
@@ -121,9 +121,6 @@ export function NutritionRemainingCard() {
           </Button>
           <Button variant="secondary" fullWidth onClick={() => navigate({ tab: 'nutrition', screen: 'journal', quick: true })}>
             {tNutrition('addQuick')}
-          </Button>
-          <Button variant="secondary" fullWidth onClick={() => navigate({ tab: 'nutrition', screen: 'journal', meals: true })}>
-            {tNutrition('quickMealsOpen')}
           </Button>
           <Button variant="secondary" fullWidth onClick={() => navigate({ tab: 'nutrition', screen: 'recipes' })}>
             {tNutrition('sectionRecipes')}
