@@ -128,6 +128,18 @@ describe('TODAY-0321 : ligne de repos sans doublon', () => {
     expectNoRepeat(line.textContent ?? '');
   });
 
+  it('séance du jour faite : une ligne, ni « séance » ni jour répétés', async () => {
+    await follow([1, 4], ['Lundi — Poussée', 'Jeudi — Tirage']);
+    await mondayClosed();
+    mountCard();
+    const card = await screen.findByRole('region', { name: 'Séance du jour' });
+    const line = await within(card).findByText(/Prochaine séance/i);
+    expect(line.textContent).toBe('Séance faite · Prochaine séance jeudi : Tirage.');
+    expect(line.textContent?.match(/faite/gi) ?? []).toHaveLength(1);
+    expect(line.textContent?.match(/jeudi/gi) ?? []).toHaveLength(1);
+    expect(line.textContent?.match(/séance/gi) ?? []).toHaveLength(2);
+  });
+
   it('semaine sans prochaine séance : pas de ligne de repos', async () => {
     await follow([null, null, null, null, null]);
     db.clock.advance(2 * 86_400_000);

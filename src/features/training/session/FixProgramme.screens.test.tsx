@@ -80,7 +80,8 @@ describe('C-063 : la séance du jour faite n’est pas reproposée', () => {
     mountCard();
     const card = await screen.findByRole('region', { name: tTraining('sessionTodayEyebrow') });
     // TODAY-0321 : la ligne « faite » est précédée du titre (une ligne, D-1013).
-    expect(await within(card).findByText(new RegExp(tTraining('sessionDoneToday', { weekday: 'jeudi', name: 'Jeudi — Tirage' })))).toBeInTheDocument();
+    const doneLine = await within(card).findByText(/Prochaine séance jeudi/);
+    expect(doneLine.textContent).toBe('Séance faite · Prochaine séance jeudi : Tirage.');
     expect(within(card).queryByRole('button', { name: tTraining('sessionLaunch') })).toBeNull();
     await openPath(createUser(), screen, [`⋯ ${tTraining('sessionTodayEyebrow')}`]);
     expect(screen.getByRole('menuitem', { name: tTraining('sessionOther') })).toBeInTheDocument();

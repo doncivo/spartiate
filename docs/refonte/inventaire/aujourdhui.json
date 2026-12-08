@@ -905,7 +905,7 @@
       "id": "aujourdhui.seance.faite-prochaine",
       "bloc": "Séance du jour",
       "type": "explication",
-      "description": "« Séance du jour faite. Prochaine séance {weekday} : {name}. »",
+      "description": "« Séance faite · Prochaine séance {weekday} : {name}. » (titre + ligne, sans mot répété)",
       "cle": "fr.training#sessionDoneToday",
       "selecteur": null,
       "condition": "idem",
