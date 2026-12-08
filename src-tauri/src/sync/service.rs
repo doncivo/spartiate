@@ -303,6 +303,8 @@ struct Inner {
     key: Option<Arc<MasterKey>>,
     own: Option<OwnState>,
     usage: Option<Usage>,
+    /// SYNC-0321b : relectures impossibles de ses segments déjà tracées dans la session (`segment-shrunk-unchecked`).
+    own_shrunk_traced: BTreeSet<String>,
     accepted: HashMap<String, Accepted>,
     snapshots: HashMap<u32, SnapshotWriter>,
     next_handle: u32,
@@ -1195,7 +1197,46 @@ impl SyncCore {
         scan.reset = reset;
         // Y-TECH-02 : alerte du budget de nonces rendue au moteur (avertissement de `SyncStatus`), plus seulement journalisée.
         scan.nonce_warning = self.nonce_warning_for(&mut inner, &key, &next);
+        // SYNC-0321b (BL-218) : perte de lignes de ses propres segments vue à chaque cycle, pas seulement à la rotation.
+        if let Some(id) = self_id.as_deref() {
+            scan.own_shrunk = self.own_shrunk(&mut inner, &key, &next, id);
+        }
         Ok(scan)
+    }
+
+    /// SYNC-0321b : `own.json` valide (mémoire, sinon disque ; jamais reconstruit ici : une reconstruction reprend la tête publiée et
+    /// n'apprend rien de plus), puis relecture sans hydratation de la tête et du dernier segment clos (`SyncStore::own_shrunk`).
+    fn own_shrunk(
+        &self,
+        inner: &mut Inner,
+        key: &MasterKey,
+        next: &Option<(Arc<MasterKey>, String)>,
+        self_id: &str,
+    ) -> Option<super::store::OwnShrunk> {
+        let bound = inner.folder.as_ref()?;
+        let matches = |own: &OwnState| own.folder_id == bound.folder_id && own.kid == key.kid();
+        let own = match inner.own.as_ref().filter(|o| matches(o)) {
+            Some(own) => own.clone(),
+            None => read_config_file::<OwnState>(&self.path(OWN_FILE))
+                .ok()
+                .flatten()
+                .filter(matches)?,
+        };
+        let check = store_for(bound, key, next, false).own_shrunk(&own, self_id);
+        // Relecture impossible : trace sans conclusion, une fois par session et par segment et raison (sinon une ligne à chaque cycle).
+        for (segment, reason) in &check.unchecked {
+            let mark = format!("{}/{segment}:{reason}", check.epoch);
+            if inner.own_shrunk_traced.insert(mark) {
+                log::event("segment-shrunk-unchecked", &format!("{segment}:{reason}"));
+            }
+        }
+        if check.shrunk.is_empty() {
+            return None;
+        }
+        Some(super::store::OwnShrunk {
+            epoch: check.epoch,
+            segments: check.shrunk,
+        })
     }
 
     /// Identifiants des dossiers d'appareil listés dans `devices/` (noms UUID), sans lire ni hydrater aucun fichier : référence

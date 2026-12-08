@@ -302,6 +302,26 @@ pub struct FolderScan {
     /// SYNC-0315 : iCloud arrêté (fournisseur arrêté) pendant ce cycle ; posé par le service, absent du JSON sinon.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub cloud_stopped: bool,
+    /// SYNC-0321b : segments de soi (tête, dernier clos) relus sans hydratation avec moins de lignes complètes que le nombre annoncé ;
+    /// posé par le service, absent du JSON sinon.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own_shrunk: Option<OwnShrunk>,
+}
+
+/// SYNC-0321b : relecture au scan de ses propres segments (`SyncStore::own_shrunk`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OwnShrunkCheck {
+    pub epoch: String,
+    pub shrunk: Vec<ShrunkSegment>,
+    /// Segment et raison fixe d'une relecture impossible (`cloud`, `error`, `absent`, `list`, `read`, `header`).
+    pub unchecked: Vec<(u64, &'static str)>,
+}
+
+/// SYNC-0321b : pertes de lignes de ses propres segments vues au scan (époque courante de `own.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OwnShrunk {
+    pub epoch: String,
+    pub segments: Vec<ShrunkSegment>,
 }
 
 /// Clé du cache des fins d'instantané : (kid, appareil, époque, numéro).
@@ -1093,6 +1113,7 @@ impl<'a> Store<'a> {
             forgotten: Default::default(),
             reset: None,
             cloud_stopped: false,
+            own_shrunk: None,
         })
     }
 
@@ -1892,6 +1913,91 @@ impl<'a> Store<'a> {
             announced,
             lines,
         })
+    }
+
+    /// SYNC-0321b (BL-218, durcissement 3b) : segment de tête (`own.record`) et dernier segment clos (`closed`) de soi relus au scan, sans
+    /// hydratation (Y-IOS-07) : disponibilité prise du listage, seul un fichier local est lu. `shrunk` : moins de lignes complètes que le
+    /// nombre annoncé (le moteur journalise `segment-shrunk` une fois par perte non couverte). `unchecked` : relecture impossible (dans le
+    /// nuage, erreur, absent, illisible), aucune conclusion ; le service en laisse une trace. Lecture seule : aucun octet écrit.
+    pub fn own_shrunk(&self, own: &OwnState, self_id: &str) -> OwnShrunkCheck {
+        let mut out = OwnShrunkCheck::default();
+        let Some(epoch) = own.epoch.as_deref() else {
+            return out;
+        };
+        let mut checks: Vec<(u64, u64)> = Vec::new();
+        if own.segment >= 1 && own.record > 0 {
+            checks.push((own.segment, own.record));
+        }
+        if let Some(last) = own
+            .closed
+            .iter()
+            .filter(|c| c.segment < own.segment)
+            .max_by_key(|c| c.segment)
+        {
+            checks.push((last.segment, last.records));
+        }
+        if checks.is_empty() {
+            return out;
+        }
+        out.epoch = epoch.to_owned();
+        let listing = match self
+            .fs
+            .list(&[DEVICES_DIR, self_id, epoch], MAX_SCAN_ENTRIES_PER_FOLDER)
+        {
+            Ok(listing) => listing,
+            Err(_) => {
+                out.unchecked = checks.iter().map(|&(n, _)| (n, "list")).collect();
+                return out;
+            }
+        };
+        for (segment, announced) in checks {
+            let Ok(n32) = u32::try_from(segment) else {
+                continue;
+            };
+            let name = segment_name(n32);
+            let reason = match listing
+                .entries
+                .iter()
+                .find(|e| !e.is_dir && e.name == name)
+                .map(|e| e.availability)
+            {
+                None => Some("absent"),
+                Some(Availability::Cloud) => Some("cloud"),
+                Some(Availability::Error) => Some("error"),
+                Some(Availability::Local) => None,
+            };
+            if let Some(reason) = reason {
+                out.unchecked.push((segment, reason));
+                continue;
+            }
+            let lines = match self
+                .fs
+                .read(
+                    &[DEVICES_DIR, self_id, epoch, &name],
+                    MAX_SEGMENT_BYTES,
+                    false,
+                )
+                .map(|bytes| parse_file(&bytes).map(|f| f.lines.len() as u64))
+            {
+                Ok(Ok(lines)) => lines,
+                Ok(Err(_)) => {
+                    out.unchecked.push((segment, "header"));
+                    continue;
+                }
+                Err(_) => {
+                    out.unchecked.push((segment, "read"));
+                    continue;
+                }
+            };
+            if lines < announced {
+                out.shrunk.push(ShrunkSegment {
+                    segment,
+                    announced,
+                    lines,
+                });
+            }
+        }
+        out
     }
 
     /// `sync_write_state` : contrôles de la section 1.4 (Rust maître de `head`, `pairedBy` et `forgotten`), puis écriture atomique.

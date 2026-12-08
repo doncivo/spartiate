@@ -1480,6 +1480,19 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
       registry = withSelfForgotten({ ...reg, entries: learned.entries });
       forgotten = { entries: learned.entries, done: [...reg.done], overflow: learned.overflow, accepted: ([...accepted.keys()] as DeviceId[]).sort(), selfForgotten: registry.selfForgotten };
     }
+    // SYNC-0321b : miroir de `own_shrunk` (store.rs) : segment de tête et dernier segment clos relus sans hydratation (fichier local seul).
+    let ownShrunk: FolderScan['ownShrunk'];
+    if (bound !== null && own !== null && own.folderId === f.id && own.kid === kid && own.epoch !== null) {
+      const ownDir = f.devices.get(bound)?.epochs.get(own.epoch);
+      const head = own.segment;
+      const lastClosed = [...own.closed].filter((c) => c.segment < head).sort((a, b) => b.segment - a.segment)[0];
+      const checks = [...(own.segment >= 1 && own.record > 0 ? [{ segment: own.segment, records: own.record }] : []), ...(lastClosed ? [lastClosed] : [])];
+      const segments = checks.flatMap((c) => {
+        const file = ownDir?.segments.get(c.segment);
+        return file && file.availability === 'local' && file.lines.length < c.records ? [{ segment: c.segment, announced: c.records, lines: file.lines.length }] : [];
+      });
+      if (segments.length > 0) ownShrunk = { epoch: own.epoch, segments };
+    }
     return {
       devices: kept.sort((a, b) => (a.deviceId < b.deviceId ? -1 : 1)),
       ignored: ignored + dropped,
@@ -1491,6 +1504,7 @@ export function createMemorySyncPlatform(options: MemorySyncOptions = {}): Memor
       nonceWarning: Math.max(sealed, sealedNext) > NONCE_WARN_RECORDS,
       forgotten,
       reset,
+      ...(ownShrunk ? { ownShrunk } : {}),
     };
   };
 

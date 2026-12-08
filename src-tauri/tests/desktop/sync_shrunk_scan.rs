@@ -2,6 +2,8 @@
 //! lignes complètes que le nombre annoncé (`own.record`, `closed`) : `ownShrunk` rendu au moteur (qui journalise `segment-shrunk` et force
 //! un instantané). Rien de conclu pour un fichier dans le nuage ; aucune clé `ownShrunk` sans perte.
 
+use std::sync::atomic::Ordering;
+
 use serde_json::{json, Value};
 
 use spartiate_lib::sync::files::Availability;
@@ -90,7 +92,30 @@ fn scan_concludes_nothing_for_a_segment_in_the_cloud() {
     let path = segment_parts(&ep, 1);
     let parts: Vec<&str> = path.iter().map(String::as_str).collect();
     fs.set_availability(&parts, Availability::Cloud);
+    let hydrations = fs.hydrations.load(Ordering::SeqCst);
+    let capture = spartiate_lib::sync::log::capture();
     assert_eq!(own_shrunk(&d), None);
+    assert_eq!(own_shrunk(&d), None);
+    // Y-IOS-07 : aucune hydratation ; trace sans conclusion, une seule fois pour la session, sans nom de fichier.
+    assert_eq!(fs.hydrations.load(Ordering::SeqCst), hydrations);
+    let lines = capture.lines();
+    let traces: Vec<&String> = lines
+        .iter()
+        .filter(|l| l.starts_with("sync:segment-shrunk-unchecked"))
+        .collect();
+    assert_eq!(
+        traces,
+        vec!["sync:segment-shrunk-unchecked 1:cloud"],
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|l| l.contains(".spj")), "{lines:?}");
+    // Le relevé des fichiers attendus (`cloud-pending-block`) ne compte pas cette relecture.
+    assert!(
+        !lines
+            .iter()
+            .any(|l| l.starts_with("sync:cloud-pending-block")),
+        "{lines:?}"
+    );
 }
 
 #[test]
