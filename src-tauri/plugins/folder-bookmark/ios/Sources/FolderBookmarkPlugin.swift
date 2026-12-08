@@ -563,7 +563,7 @@ class FolderBookmarkPlugin: Plugin {
         }
       }
     }
-    // SYNC-0321b (BL-218, H-SYNC0321b-1) : sur iOS, `fsync` confie les octets au disque sans vider son cache ; un arrêt brutal peut
+    // SYNC-0321b (BL-218, H-51) : sur iOS, `fsync` confie les octets au disque sans vider son cache ; un arrêt brutal peut
     // alors perdre la fin d'un segment alors que `state.spx`, écrit après, a survécu. `F_FULLFSYNC` vide le cache ; refusé par le système
     // de fichiers (ENOTSUP, EINVAL) : repli sur `fsync` ; toute autre erreur est levée (l'appelant n'avance pas `own.record`).
     if fcntl(fd, F_FULLFSYNC) != 0 {

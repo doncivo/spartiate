@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * SYNC-0321b (BL-218, H-SYNC0321b-1) : sur iOS, `fsync` ne vide pas le cache du disque ; seul `fcntl(fd, F_FULLFSYNC)` rend les octets
+ * SYNC-0321b (BL-218, H-51) : sur iOS, `fsync` ne vide pas le cache du disque ; seul `fcntl(fd, F_FULLFSYNC)` rend les octets
  * durables face à un arrêt brutal. Contrôles statiques du Swift de folder-bookmark (pas de Mac : le Swift ne compile qu'en CI,
  * `build-ios.yml`) ; ils ne valent pas preuve (D-36) : la compilation et le comportement sur l'iPhone restent à constater.
  */
@@ -34,9 +34,8 @@ describe('SYNC-0321b : F_FULLFSYNC pour les fichiers écrits (ajout de segment, 
     const fallback = w.indexOf('fsync(fd)');
     expect(fallback).toBeGreaterThan(full);
     const between = w.slice(full, fallback);
-    expect(between).toMatch(/ENOTSUP/);
-    expect(between).toMatch(/EINVAL/);
-    expect(between).toMatch(/throw Failure\(code: \.io\)/);
+    // Condition exacte (revue SYNC-0321b) : `&&` entre les deux refus tolérés ; `||` lèverait toujours, mutant détecté ici.
+    expect(between).toMatch(/let\s+error\s*=\s*errno\s+if\s+error\s*!=\s*ENOTSUP\s*&&\s*error\s*!=\s*EINVAL\s*\{\s*throw\s+Failure\(code:\s*\.io\)\s*\}/);
     expect(w.slice(fallback - 'if '.length)).toMatch(/^if fsync\(fd\) != 0 \{\s*throw Failure\(code: \.io\)/);
   });
 

@@ -136,10 +136,13 @@ describe('SYNC-0321b : perte de lignes vue au début du cycle, pas seulement à 
   });
 
   it('aucune perte : rien de journalisé', async () => {
-    const { iphone } = await pairedDevices();
+    const { pc, iphone } = await pairedDevices();
     await iphone.createTask('A');
     await iphone.cycle();
     await iphone.cycle();
+    syncFolders(devices);
+    await pc.cycle();
     expect(events(iphone, 'segment-shrunk')).toHaveLength(0);
+    expect(events(pc, 'segment-shrunk')).toHaveLength(0);
   });
 });
