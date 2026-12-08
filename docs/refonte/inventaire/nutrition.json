@@ -4946,7 +4946,7 @@
       "plateforme": "les-deux",
       "fichier": "src/features/nutrition/dashboard/BilanView.tsx:51",
       "cible": "Nutrition › Bilan › Bandeau (si insuffisante, lien Journal)",
-      "note": "Clés coverageSufficient / coverageInsufficient.",
+      "note": "Deux états : insuffisante (bandeau, état bilanEmpty) et suffisante (ligne discrète coverageSufficient, état bilanFull, élément couverture.suffisante).",
       "cle_origine": "coverageInsufficient"
     },
     {

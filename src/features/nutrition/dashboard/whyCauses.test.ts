@@ -68,4 +68,12 @@ describe('buildCauses (NUTRI-0322) : une cause n’est dite qu’une fois, rien 
     expect(buildCauses({ ...weigh, healthImport: false })[0]?.extra).toMatch(/Aucune pesée depuis le/);
     expect(buildCauses({ ...weigh, healthImport: true })[0]?.extra).toMatch(/Santé/);
   });
+
+  it('chaque raison du check-in garde son texte, seule ou fusionnée (poids, couverture, rythme)', () => {
+    expect(buildCauses({ ...base, checkInReasons: ['no-weight'] })[0]?.text).toBe(tNutrition('reasonNoWeight'));
+    expect(buildCauses({ ...base, checkInReasons: ['insufficient-coverage'] })[0]?.text).toBe(tNutrition('reasonCoverage'));
+    expect(buildCauses({ ...base, checkInReasons: ['no-goal-rate'] })[0]?.text).toBe(tNutrition('reasonNoGoalRate'));
+    const merged = buildCauses({ ...base, coverageSufficient: false, checkInReasons: ['insufficient-coverage'] })[0];
+    expect(merged?.extra).toBe(tNutrition('reasonCoverage'));
+  });
 });

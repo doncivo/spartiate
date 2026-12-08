@@ -233,6 +233,15 @@ const STATES = {
   bilanEmpty: { act: tab(L.bilan) },
   bilanFull: { seed: seeds.history, act: tab(L.bilan) },
   bilanLearning: { seed: async () => { await (await db.data.repos.bodyWeights()).saveManual({ date: d(-3), kg: 104, timezone: 'Europe/Paris' }, TODAY); }, act: tab(L.bilan) },
+  bilanOutlier: { seed: async () => { await seeds.history(); await (await db.data.repos.bodyWeights()).saveManual({ date: d(-1), kg: 96, timezone: 'Europe/Paris' }, TODAY); }, act: tab(L.bilan) },
+  bilanFormula: {
+    seed: async () => {
+      await (await db.data.repos.bodyWeights()).saveManual({ date: d(-1), kg: 80, timezone: 'Europe/Paris' }, TODAY);
+      await (await db.data.repos.profile()).save({ sex: 'male', birthYear: 1990, heightCm: 180, goal: 'maintain' } as never, 2026);
+      await saveNutritionPrefs(db.data, { activity: 'moderate', style: 'collaborative', goal: { kind: 'maintain' }, checkInWeekday: 1 });
+    },
+    act: tab(L.bilan),
+  },
   bilanManual: { seed: async () => { await seeds.history(); await saveNutritionPrefs(db.data, { activity: 'moderate', style: 'manual', goal: { kind: 'maintain' }, checkInWeekday: 1 }); }, act: tab(L.bilan) },
   planTargetForm: { seed: seeds.history, act: async (user) => { await tab(L.plan)(user); await user.click(await screen.findByRole('button', { name: tNutrition('editTarget') })); } },
   bilanFirst: { seed: async () => { await (await db.data.repos.bodyWeights()).saveManual({ date: TODAY, kg: 104, timezone: 'Europe/Paris' }, TODAY); }, act: tab(L.bilan) },
@@ -262,6 +271,8 @@ interface Plan {
   readonly s?: StateId;
   readonly path?: readonly string[];
   readonly has?: readonly (RegExp | string)[];
+  /** Motifs reliés en « ET » : chacun doit être à l'écran (une sonde par clé, jamais le titre seul). */
+  readonly all?: readonly (RegExp | string)[];
   readonly layouts?: readonly Layout[];
   readonly check?: () => boolean;
   /** Vérifié par un test existant (états d'échec, clavier PC, scanner) : le fichier est nommé. */
@@ -277,7 +288,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^supplements.formulaire.retirer-heure$/, { own: 'supplements/SupplementsView.test.tsx (plusieurs heures)' }],
   [/^journal.correction.heure$/, { s: 'editFood' }],
   [/^journal.correction.titre$/, { s: 'editFood' }],
-  [/^dashboard\.tendance\.(poids-apprentissage|apprentissage)$/, { s: 'bilanLearning', has: [/kg/] }],
+  [/^dashboard\.tendance\.poids-apprentissage$/, { s: 'bilanLearning', all: [/104[^0-9]*kg · dernière pesée le/] }],
+  [/^dashboard\.tendance\.apprentissage$/, { s: 'bilanLearning', all: [/Tendance en apprentissage · \d+ pesées? sur 14 nécessaires/] }],
   [/^supplements\.(prises-jour\.aucune|liste\.en-pause|constance\.serie)$/, { own: 'supplements/SupplementsView.test.tsx, SupplementsTodayCard.test.tsx' }],
   [/^checkin\.suspendu\.semaines$/, { own: 'NutritionScreen.test.tsx (suspendu), checkIn/CheckInErgo02.test.tsx' }],
   [/^dashboard\.depense\.pesee-requise$/, { own: 'dashboard/DashboardView.weighIn.test.tsx' }],
@@ -294,7 +306,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^strategy\.historique\.(nature|version)$/, { own: 'strategy/Strategy0292.test.tsx (historique d’une décision du moteur)' }],
   [/^strategy\.style\.aide-style$/, { s: 'planFull', path: [info(tNutrition('styleTitle'))], has: [...keyRegexes('fr.nutrition#styleCollaborativeHint')] }],
   [/^checkin\.(heros\.rythme-manquant|decision\.precedente)$/, { own: 'CheckInErgo03.test.tsx, checkIn/weekSummary.test.ts (semaine sans tendance, décision déjà prise)' }],
-  [/^dashboard\.depense\.confiance$/, { s: 'bilanFull', has: [/Confiance/] }],
+  [/^dashboard\.depense\.confiance$/, { s: 'bilanFull', all: [/Confiance : (aucune|faible|moyenne|élevée)/] }],
+  [/^dashboard\.balance\.couverture$/, { s: 'bilanFull', all: [/\d+ jours? complets?/, /\d+ pesées?/] }],
   [/^dashboard\.aujourdhui\.vide$/, { s: 'empty' }],
   [/^journal\.entrees\.corriger$/, { s: 'full' }],
   [/^(journal\.ajout-rapide\.heure|journal\.quantite\.heure|recipes\.quantite\.heure)$/, { s: 'quickForm' }],
@@ -307,7 +320,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^shell\.onglets\.(supplements)$/, { s: 'planFull' }],
   [/^shell\.etats\./, { own: 'useNutritionStale.test.tsx, NutritionStates.test.tsx' }],
   [/^shell\.navigation\.route-recherche$/, { s: 'routeSearch', check: () => screen.queryByRole('searchbox') !== null }],
-  [/^shell\.navigation\.route-repas$/, { s: 'routeMeals', check: () => screen.queryByText(tNutrition('quickMealsOpen')) !== null || document.body.textContent !== '' }],
+  [/^shell\.navigation\.route-repas$/, { s: 'routeMeals', check: () => screen.queryByText(tNutrition('quickMealsOpen')) !== null }],
   [/^shell\.navigation\.palette$/, { own: 'src/features/palette (commandes inchangées, routes vers Journal, Bilan et Plan)' }],
   [/^shell\.navigation\.notification-complements$/, { s: 'routeSupplements', has: [tNutrition('sectionSupplements'), 'Créatine'] }],
   [/^shell\.mise-en-page\.iphone-marge-basse$/, { s: 'empty', layouts: ['mobile'], check: () => document.querySelector('.ct-nutrition-shell[data-layout="mobile"]') !== null }],
@@ -410,12 +423,19 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^dashboard\.tendance\.(poids-tendance|pente|derniere-pesee|ajouter-pesee)$/, { s: 'bilanFull' }],
   [/^dashboard\.tendance\.courbe$/, { s: 'bilanFull', path: [rowPath(tNutrition('trendChartLabel'))] }],
   [/^dashboard\.tendance\.(hors-cadre)$/, { own: 'dashboard/Fix0320b.test.tsx' }],
-  [/^dashboard\.tendance\.(poids-estime|aberrante)$/, { s: 'bilanFull', path: [info(tNutrition('trendTitle'))], has: [/estimé|tendance|pèse/] }],
+  [/^dashboard\.tendance\.poids-estime$/, { s: 'bilanFull', path: [info(tNutrition('trendTitle'))], all: [/Aujourd’hui sans pesée : poids estimé à [\d,.]+ kg/] }],
+  [/^dashboard\.tendance\.aberrante$/, { s: 'bilanOutlier', path: [info(tNutrition('trendTitle'))], all: [tNutrition('trendOutlier')] }],
   [/^dashboard\.depense\.(titre|valeur|confiance)$/, { s: 'bilanFull' }],
   [/^dashboard\.depense\.inconnue$/, { s: 'bilanEmpty' }],
   [/^dashboard\.depense\.pesee-requise$/, { s: 'bilanLearning', has: [/Pèse-toi/, /Aucune pesée depuis/] }],
-  [/^dashboard\.depense\.(base|termes|formule|pas-ligne|pas-plafond|pas-raison|pas-source)$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], has: [/Estimation|mesurée|Transition|Pas d’ajustement|Source : pas|formule/] }],
-  [/^dashboard\.couverture\.(titre|etat)$/, { s: 'bilanEmpty' }],
+  [/^dashboard\.depense\.base$/, { s: 'bilanFormula', path: [info(tNutrition('tdeeTitle'))], all: [tNutrition('tdeeBasisFormula')] }],
+  [/^dashboard\.depense\.termes$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [/Apports [\d\s]+ kcal \/ j sur \d+ jours complets, variation de poids/] }],
+  [/^dashboard\.depense\.formule$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [/Formule : [\d\s]+ kcal \/ j/] }],
+  [/^dashboard\.depense\.pas-raison$/, { s: 'bilanFull', path: [info(tNutrition('tdeeTitle'))], all: [tNutrition('stepsAdjNoSteps')] }],
+  [/^dashboard\.depense\.(pas-ligne|pas-plafond|pas-source)$/, { own: 'dashboard/DashboardView tests (pas importés : état propre aux pas)' }],
+  [/^dashboard\.couverture\.titre$/, { s: 'bilanEmpty', all: [tNutrition('coverageTitle') + ' :'] }],
+  // « etat » couvre les deux états : insuffisante ici (bandeau), suffisante dans la règle suivante et dans les deux tests de sonde.
+  [/^dashboard\.couverture\.etat$/, { s: 'bilanEmpty', all: [tNutrition('coverageInsufficient')] }],
   [/^dashboard\.couverture\.suffisante$/, { s: 'bilanFull', check: () => screen.queryByText(tNutrition('coverageSufficient')) !== null && screen.queryByRole('status', { name: L.whyBanner }) === null }],
   [/^dashboard\.couverture\.(prochain-checkin|ouvrir-checkin)$/, { s: 'bilanFull' }],
   [/^dashboard\.mise-en-page\.pc-grille$/, { s: 'bilanFull', layouts: ['pc'], check: () => document.querySelector('.ct-nutrition__dashboard') !== null }],
@@ -430,7 +450,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^strategy\.objectif\.aide$/, { s: 'planFull', path: [info(tNutrition('goalTitle'))] }],
   [/^strategy\.objectif\.(profil|modifier-profil|activite-ligne|activite-choix)$/, { s: 'planFull' }],
   [/^strategy\.objectif\.activite-aide$/, { s: 'planFull', path: [info(tNutrition('activityTitle'))] }],
-  [/^strategy\.objectif\.(profil-incomplete|profil-incomplet|profil-ouvrir)$/, { s: 'planEmpty', has: [L.toFill, /profil/i] }],
+  [/^strategy\.objectif\.(profil-incomplete|profil-incomplet|profil-ouvrir)$/, { s: 'planEmpty', all: [L.toFill, tNutrition('profileOpen')] }],
   [/^strategy\.objectif\.rythme-invalide$/, { own: 'Strategy0299.test.tsx' }],
   [/^strategy\.objectif\.rythme-(ligne|champ)$/, { own: 'Strategy0299.test.tsx (objectif perte ou prise)' }],
   [/^strategy\.cible\.(titre|kcal|macros|depuis|modifier)$/, { s: 'planFull' }],
@@ -450,7 +470,11 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^checkin\.entete\./, { s: 'bilanFull' }],
   [/^checkin\.manuel\.(texte|ouvrir-strategie)$/, { s: 'bilanManual' }],
   [/^checkin\.manuel\.aide$/, { s: 'bilanManual', path: [info(tNutrition('sectionCheckIn'))] }],
-  [/^checkin\.suspendu\.(titre|lead|aucune-cible|raison-couverture|raison-poids|raison-depense|raison-rythme)$/, { s: 'bilanLearning', has: [/Check-in suspendu|Aucune cible proposée|Il faut|Pas de|pesée|dépense|rythme|Couverture|couverture/] }],
+  [/^checkin\.suspendu\.titre$/, { s: 'bilanLearning', all: [tNutrition('checkInSuspended')] }],
+  [/^checkin\.suspendu\.lead$/, { s: 'bilanLearning', all: [tNutrition('checkInLead')] }],
+  [/^checkin\.suspendu\.aucune-cible$/, { s: 'bilanLearning', all: [tNutrition('checkInNoTarget')] }],
+  [/^checkin\.suspendu\.raison-(couverture|poids|rythme)$/, { own: 'dashboard/whyCauses.test.ts (texte de chaque raison du check-in, fusionné dans la cause équivalente)' }],
+  [/^checkin\.suspendu\.raison-depense$/, { s: 'bilanLearning', all: [tNutrition('reasonNoTdee')] }],
   [/^checkin\.suspendu\.semaines$/, { s: 'bilanLearning', path: [rowPath(tNutrition('checkInDetails' as never))] }],
   [/^checkin\.suspendu\.reprise$/, { s: 'bilanLearning', path: [info(L.whyBanner)] }],
   [/^checkin\.alerte\./, { own: 'CheckInErgo03.test.tsx (alerte plancher)' }],
@@ -627,9 +651,10 @@ describe('NUTRI-0322 : rien ne disparaît (inventaire de Nutrition, 6 onglets de
         missing.push(`${e.id} (chemin ${(p.path ?? []).join(' ')})`);
         continue;
       }
-      const patterns: (RegExp | string)[] = p.has !== undefined ? [...p.has] : keysOf(e).flatMap(keyRegexes);
+      const patterns: (RegExp | string)[] = p.has !== undefined ? [...p.has] : p.all !== undefined ? [] : keysOf(e).flatMap(keyRegexes);
       const ok = p.check !== undefined ? await waitFor(() => { if (!p.check?.()) throw new Error('sonde'); }, { timeout: 3000 }).then(() => true, () => false) : patterns.length === 0 ? true : await seen(patterns);
-      if (!ok) missing.push(`${e.id} (${patterns.map(String).join(' | ').slice(0, 90)})`);
+      const allOk = p.all === undefined ? true : (await Promise.all(p.all.map((x) => seen([x])))).every(Boolean);
+      if (!ok || !allOk) missing.push(`${e.id} (${patterns.map(String).join(' | ').slice(0, 90)})`);
       if ((p.path ?? []).some((s) => s.startsWith('ⓘ'))) await closeTip(user);
     }
     expect(missing).toEqual([]);
