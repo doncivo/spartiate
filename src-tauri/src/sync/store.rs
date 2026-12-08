@@ -1865,7 +1865,8 @@ impl<'a> Store<'a> {
     }
 
     /// SYNC-0321 : segment `segment` de soi relu (sans hydratation) ; `Some` s'il a moins de lignes complètes que `announced`. Une lecture
-    /// impossible (dans le nuage, absent, en-tête illisible) ne conclut rien.
+    /// impossible (dans le nuage, absent, en-tête illisible) ne conclut rien et ne bloque pas la rotation, mais est journalisée
+    /// (`segment-reread-failed`, numéro et raison, sans contenu ; relecture sync-icloud, point 2).
     fn shrunk_segment(
         &self,
         self_id: &str,
@@ -1873,16 +1874,26 @@ impl<'a> Store<'a> {
         segment: u64,
         announced: u64,
     ) -> Option<ShrunkSegment> {
-        let n32 = u32::try_from(segment).ok()?;
-        let bytes = self
-            .fs
-            .read(
-                &[DEVICES_DIR, self_id, epoch, &segment_name(n32)],
-                MAX_SEGMENT_BYTES,
-                false,
-            )
-            .ok()?;
-        let lines = parse_file(&bytes).ok()?.lines.len() as u64;
+        let reread_failed = |why: &str| {
+            log::event("segment-reread-failed", &format!("{segment}:{why}"));
+            None
+        };
+        let Ok(n32) = u32::try_from(segment) else {
+            return reread_failed("number");
+        };
+        let bytes = match self.fs.read(
+            &[DEVICES_DIR, self_id, epoch, &segment_name(n32)],
+            MAX_SEGMENT_BYTES,
+            false,
+        ) {
+            Ok(bytes) => bytes,
+            Err(error) => return reread_failed(error.code().as_str()),
+        };
+        let lines = match parse_file(&bytes) {
+            Ok(file) => file.lines.len() as u64,
+            Err(ParseError::Partial) => return reread_failed("header-partial"),
+            Err(ParseError::BadHeader) => return reread_failed("header"),
+        };
         if lines >= announced {
             return None;
         }

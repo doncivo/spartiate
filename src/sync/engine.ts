@@ -1209,13 +1209,18 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
 
     seen.stage = 'maintenance';
 
+    // SYNC-0321 (relecture sync-icloud, point 3) : un instantané forcé demandé dans une autre époque est effacé au passage d'époque
+    // (l'époque nouvelle repart d'un instantané complet) ; jamais gardé indéfiniment.
+    const forcedMeta = await readJson<{ epoch?: string }>(repos, META.snapshotForced);
+    if (forcedMeta !== null && forcedMeta.epoch !== currentEpoch) await writeJson(repos, META.snapshotForced, null);
+
     // 7. Entretien : instantané si dû, purges, plafonds.
     if (publishAllowed && allRead && publishError === null) {
       // Y-10 (§18 point 11) : avec des oubliés retenus, seuls les instantanés éligibles comptent (7 jours, purge) ; un instantané n'est
       // écrit que s'il couvre chaque oublié retenu et sans trou ; hors règle des 7 jours quand aucun éligible n'existe ou que la
       // condition (h) l'attend avant une suppression.
       // SYNC-0321 (avenant 42, règle 2) : segment de tête relu plus court à la rotation : instantané forcé (sans oublié retenu ni trou).
-      const forced = (await readJson<{ epoch?: string }>(repos, META.snapshotForced))?.epoch === currentEpoch && forgetView.order.size === 0 && gapsAfter.length === 0;
+      const forced = forcedMeta?.epoch === currentEpoch &&forgetView.order.size === 0 && gapsAfter.length === 0;
       const due = forced || await snapshotDue(deps, { epoch: currentEpoch, view: forgetView, coverage: coverage(), ackMap, snapshotMeta, states, gapsAfter, known: () => forgetKnownDevices(scan, forgetView, accepted, self, lastWritten ?? ownState), own: lastWritten ?? ownState });
       if (due) {
         work();

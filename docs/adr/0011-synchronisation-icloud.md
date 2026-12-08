@@ -2019,7 +2019,7 @@ Règles ajoutées :
 3. **Lecteur** (amende § 33) : un `short` sur un segment **clos** (sous la tête) et une ligne illisible (`truncated`) se comblent d'abord par
    l'instantané éligible (§ 14.2) le plus récent **dont la couverture de cet auteur dépasse la position d'arrêt**, appliqué par la fusion
    ordinaire ; seul le curseur de cet auteur est avancé à cette couverture (jamais reculé). Journal : `segment-short-gap {device, segment,
-   record}` ou `segment-record-unreadable {device, segment, record, why}` (`why` : `utf8`, `frame`, `decrypt`), puis `segment-gap-resumed
+   record}` ou `segment-record-unreadable {device, segment, record, why}` (`why` : `utf8`, `frame`, `decrypt`, ou `json` pour une ligne déchiffrée dont le JSON est illisible), puis `segment-gap-resumed
    {device, author, seq}` ou `segment-gap-uncovered {device, segment, record}`. Les enregistrements lisibles avant l'arrêt sont appliqués ;
    ceux d'après le sont par l'instantané (§ 1.2 inchangé : rien n'est déchiffré au-delà d'une ligne illisible). Sans instantané couvrant :
    `short` garde l'attente d'avant (`cloud-pending`), `truncated` garde la reprise d'avant (§ 5.5).

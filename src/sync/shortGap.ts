@@ -22,7 +22,7 @@ export type ShortGapOutcome = 'resumed' | 'uncovered' | 'cloud-pending';
 /** Arrêts déjà journalisés, par journal (le cycle tourne toutes les 25 s : une ligne par arrêt, jamais une par cycle). */
 const noted = new WeakMap<object, Set<string>>();
 
-/** Journal de l'arrêt : appareil, segment, numéro et, pour une ligne illisible, la raison (`utf8`, `frame`, `decrypt`). Nombres seulement. */
+/** Journal de l'arrêt : appareil, segment, numéro et, pour une ligne illisible, la raison (`utf8`, `frame`, `decrypt`, `json`). Nombres seulement. */
 export function noteStoppedRead(logger: SyncDeps['logger'], event: 'segment-short-gap' | 'segment-record-unreadable', id: DeviceId, at: RecordCursor, why: string | null): void {
   const seen = noted.get(logger) ?? new Set<string>();
   noted.set(logger, seen);
