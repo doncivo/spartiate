@@ -793,7 +793,7 @@ impl<'a> Store<'a> {
             Ok(bytes) => bytes,
             Err(FsError::NotFound) => return StateRead::status(None, StateStatus::Missing),
             Err(FsError::CloudPending | FsError::ProviderStopped | FsError::CloudError) => {
-                return StateRead::status(None, StateStatus::CloudPending)
+                return StateRead::status(None, StateStatus::CloudPending);
             }
             Err(FsError::TooLarge) => return StateRead::status(None, StateStatus::TooLarge),
             Err(_) => return StateRead::status(None, StateStatus::Corrupt),
@@ -1754,6 +1754,11 @@ impl<'a> Store<'a> {
             return fail(SyncCode::SegmentMismatch);
         }
         // Plus grand segment listé **authentifié** (audit S7) : un fichier déposé par un tiers (`j-99999999.spj`) ne bloque rien.
+        // SYNC-0321 (avenant 42, règle 2 bis) : disponibilité du segment de tête que cet ajout clôt, prise dans ce même listage ; seul un
+        // segment local est relu (Y-IOS-07 : ouvrir le suivant après un segment évincé ne demande ni lecture ni hydratation).
+        let closing = (same_epoch && segment > own.segment && own.segment >= 1 && own.record > 0)
+            .then_some(own.segment);
+        let mut closing_availability = None;
         let mut segments: Vec<u32> = match self
             .fs
             .list(&[DEVICES_DIR, self_id, epoch], MAX_SCAN_ENTRIES_PER_FOLDER)
@@ -1761,6 +1766,14 @@ impl<'a> Store<'a> {
             Ok(listing) => listing
                 .entries
                 .iter()
+                .inspect(|e| {
+                    let is_closing = closing.is_some_and(|c| {
+                        matches!(parse_file_name(&e.name), Some(SyncFileName::Segment(n)) if u64::from(n) == c)
+                    });
+                    if !e.is_dir && is_closing {
+                        closing_availability = Some(e.availability);
+                    }
+                })
                 .filter_map(|e| match parse_file_name(&e.name) {
                     Some(SyncFileName::Segment(n)) if !e.is_dir && u64::from(n) > segment => {
                         Some(n)
@@ -1860,12 +1873,31 @@ impl<'a> Store<'a> {
         usage.sealed += records.len() as u64;
         // Y-TECH-02 (§21 point 2) : un ajout qui ouvre un segment plus grand dans la même époque ferme celui de la tête, avec ce que l'état
         // a pu en annoncer (`own.record`, jamais le nombre de lignes du fichier) ; une nouvelle époque repart d'une liste vide.
-        // SYNC-0321 (avenant 42, règle 2) : le segment clos est relu sans hydratation ; moins de lignes complètes que le nombre annoncé :
+        // SYNC-0321 (avenant 42, règle 2) : le segment clos, s'il est listé local, est relu sans hydratation ; moins de lignes complètes que le nombre annoncé :
         // `shrunk` (le moteur force un instantané), journalisé `segment-shrunk` ; clôture inchangée.
         let mut shrunk = None;
         if same_epoch && segment > own.segment && own.segment >= 1 && own.record > 0 {
             let (closed_segment, closed_records) = (own.segment, own.record);
-            shrunk = self.shrunk_segment(self_id, epoch, closed_segment, closed_records);
+            shrunk = match closing_availability {
+                Some(Availability::Local) => {
+                    self.shrunk_segment(self_id, epoch, closed_segment, closed_records)
+                }
+                // Pas listé local : aucune lecture ni hydratation (Y-IOS-07) ; journalisé comme une relecture impossible, raison = le
+                // code qu'aurait rendu la lecture (`cloud-pending`, `cloud-error`, `io` pour un segment absent du listage).
+                other => {
+                    let why = match other {
+                        Some(Availability::Cloud) => FsError::CloudPending,
+                        Some(_) => FsError::CloudError,
+                        None => FsError::NotFound,
+                    };
+                    let why = why.code();
+                    log::event(
+                        "segment-reread-failed",
+                        &format!("{closed_segment}:{}", why.as_str()),
+                    );
+                    None
+                }
+            };
             own.close_segment(closed_segment, closed_records);
         }
         if !same_epoch {
@@ -1886,7 +1918,8 @@ impl<'a> Store<'a> {
     }
 
     /// SYNC-0321 : segment `segment` de soi relu (sans hydratation) ; `Some` s'il a moins de lignes complètes que `announced`. Une lecture
-    /// impossible (dans le nuage, absent, en-tête illisible) ne conclut rien.
+    /// impossible (dans le nuage, absent, en-tête illisible) ne conclut rien et ne bloque pas la rotation, mais est journalisée
+    /// (`segment-reread-failed`, numéro et raison, sans contenu ; relecture sync-icloud, point 2).
     fn shrunk_segment(
         &self,
         self_id: &str,
@@ -1894,16 +1927,26 @@ impl<'a> Store<'a> {
         segment: u64,
         announced: u64,
     ) -> Option<ShrunkSegment> {
-        let n32 = u32::try_from(segment).ok()?;
-        let bytes = self
-            .fs
-            .read(
-                &[DEVICES_DIR, self_id, epoch, &segment_name(n32)],
-                MAX_SEGMENT_BYTES,
-                false,
-            )
-            .ok()?;
-        let lines = parse_file(&bytes).ok()?.lines.len() as u64;
+        let reread_failed = |why: &str| {
+            log::event("segment-reread-failed", &format!("{segment}:{why}"));
+            None
+        };
+        let Ok(n32) = u32::try_from(segment) else {
+            return reread_failed("number");
+        };
+        let bytes = match self.fs.read(
+            &[DEVICES_DIR, self_id, epoch, &segment_name(n32)],
+            MAX_SEGMENT_BYTES,
+            false,
+        ) {
+            Ok(bytes) => bytes,
+            Err(error) => return reread_failed(error.code().as_str()),
+        };
+        let lines = match parse_file(&bytes) {
+            Ok(file) => file.lines.len() as u64,
+            Err(ParseError::Partial) => return reread_failed("header-partial"),
+            Err(ParseError::BadHeader) => return reread_failed("header"),
+        };
         if lines >= announced {
             return None;
         }

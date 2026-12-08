@@ -4,10 +4,13 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
-    "plafond": 19,
+    "plafond": 21,
     "interdit": 0
   },
   "fichiers": {
+    "scripts/release/ci0321.test.ts": {
+      "plafond": 2
+    },
     "src/App.test.tsx": {
       "plafond": 1
     },

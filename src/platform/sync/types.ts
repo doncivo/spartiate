@@ -167,8 +167,8 @@ export interface ReadPage {
 }
 
 /** SYNC-0315b : cause d'une page de journal en attente (voir `ReadPage.wait`). */
-/** SYNC-0321 : `utf8`, `frame`, `decrypt` : raison d'une page `truncated` (ligne illisible à `next`). */
-export type ReadWait = 'state' | 'epoch' | 'absent' | 'cloud' | 'short' | 'utf8' | 'frame' | 'decrypt';
+/** SYNC-0321 : `utf8`, `frame`, `decrypt` : raison d'une page `truncated` (ligne illisible à `next`) ; `json` : ligne déchiffrée dont le JSON est illisible (reader.ts). */
+export type ReadWait = 'state' | 'epoch' | 'absent' | 'cloud' | 'short' | 'utf8' | 'frame' | 'decrypt' | 'json';
 
 export interface RestoreMarker {
   readonly backup: string;
