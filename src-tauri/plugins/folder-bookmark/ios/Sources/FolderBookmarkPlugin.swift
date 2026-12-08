@@ -542,7 +542,7 @@ class FolderBookmarkPlugin: Plugin {
     return try coordinationGuard.settle(outcome, coordinationError)
   }
 
-  /// Écrit tous les octets sur `fd`, puis `fsync`.
+  /// Écrit tous les octets sur `fd`, puis `F_FULLFSYNC` (repli `fsync`).
   private func writeAll(_ fd: Int32, _ data: Data) throws {
     var written = 0
     let total = data.count
@@ -563,8 +563,17 @@ class FolderBookmarkPlugin: Plugin {
         }
       }
     }
-    if fsync(fd) != 0 {
-      throw Failure(code: .io)
+    // SYNC-0321b (BL-218, H-51) : sur iOS, `fsync` confie les octets au disque sans vider son cache ; un arrêt brutal peut
+    // alors perdre la fin d'un segment alors que `state.spx`, écrit après, a survécu. `F_FULLFSYNC` vide le cache ; refusé par le système
+    // de fichiers (ENOTSUP, EINVAL) : repli sur `fsync` ; toute autre erreur est levée (l'appelant n'avance pas `own.record`).
+    if fcntl(fd, F_FULLFSYNC) != 0 {
+      let error = errno
+      if error != ENOTSUP && error != EINVAL {
+        throw Failure(code: .io)
+      }
+      if fsync(fd) != 0 {
+        throw Failure(code: .io)
+      }
     }
   }
 
@@ -1177,7 +1186,10 @@ class FolderBookmarkPlugin: Plugin {
 
   /// C-155 (DATA-0295), REL-0.29.5 (D-642, H-43) : `fsync` du dossier après un renommage. EINVAL ou ENOTSUP (système de fichiers
   /// sans synchro de dossier) : sans effet, pas d'erreur, sinon chaque écriture de l'état échouerait ; toute autre erreur est levée.
+  /// SYNC-0321b : `F_FULLFSYNC` d'abord (vide le cache du disque). Refusé sur le dossier, quelle que soit l'erreur : repli sur `fsync` et sa
+  /// règle d'avant (H-43 : une synchro de dossier refusée ne doit jamais bloquer l'écriture de l'état).
   private func syncDirectory(_ dirFd: Int32) throws {
+    if fcntl(dirFd, F_FULLFSYNC) == 0 { return }
     if fsync(dirFd) != 0 {
       let error = errno
       if error == EINVAL || error == ENOTSUP { return }

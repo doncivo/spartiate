@@ -631,3 +631,28 @@ export function withoutStaleAcks<T extends Pick<PublishedDeviceState, 'deviceId'
     return kept.length === a.acks.size ? a : { ...a, acks: new Map(kept) };
   });
 }
+
+/** SYNC-0321b : segment de soi relu plus court que son nombre annoncé (`ownShrunk` du scan, `shrunk` d'un ajout). */
+export interface ShrunkOwnSegment {
+  readonly segment: number;
+  readonly announced: number;
+  readonly lines: number;
+}
+
+/**
+ * SYNC-0321b (avenant 42, règle 2) : pertes de soi qu'aucun instantané de soi ne couvre encore. Un lecteur arrêté dans `segment` sous
+ * `announced` se comble par un instantané dont la couverture de l'auteur atteint (segment, announced) (`shortGap.ts`) ; une perte déjà
+ * couverte n'appelle donc aucun nouvel instantané (sinon un instantané à chaque cycle, le segment restant court pour toujours).
+ * `snapshot` : `sync_meta.snapshot` (couverture `covers` par appareil) ; d'une autre époque ou sans entrée de soi : rien n'est couvert.
+ */
+export function uncoveredOwnLosses(
+  losses: readonly ShrunkOwnSegment[],
+  snapshot: { readonly epoch?: unknown; readonly covers?: Readonly<Record<string, unknown>> } | null,
+  epoch: EpochId,
+  self: DeviceId,
+): ShrunkOwnSegment[] {
+  const raw = snapshot?.epoch === epoch ? snapshot.covers?.[self] : undefined;
+  const cover = raw !== null && typeof raw === 'object' ? (raw as { epoch?: unknown; segment?: unknown; record?: unknown }) : null;
+  const ok = cover !== null && (cover.epoch === undefined || cover.epoch === epoch) && typeof cover.segment === 'number' && typeof cover.record === 'number';
+  return losses.filter((l) => !(ok && ((cover.segment as number) > l.segment || ((cover.segment as number) === l.segment && (cover.record as number) >= l.announced))));
+}
