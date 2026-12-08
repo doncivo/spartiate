@@ -1217,10 +1217,16 @@ impl SyncCore {
         let matches = |own: &OwnState| own.folder_id == bound.folder_id && own.kid == key.kid();
         let own = match inner.own.as_ref().filter(|o| matches(o)) {
             Some(own) => own.clone(),
-            None => read_config_file::<OwnState>(&self.path(OWN_FILE))
-                .ok()
-                .flatten()
-                .filter(matches)?,
+            None => match read_config_file::<OwnState>(&self.path(OWN_FILE)) {
+                Ok(own) => own.filter(matches)?,
+                // `own.json` illisible : relecture impossible, trace sans contenu ni chemin, une fois par session.
+                Err(()) => {
+                    if inner.own_shrunk_traced.insert("own:unreadable".to_owned()) {
+                        log::event("segment-shrunk-unchecked", "own:unreadable");
+                    }
+                    return None;
+                }
+            },
         };
         let check = store_for(bound, key, next, false).own_shrunk(&own, self_id);
         // Relecture impossible : trace sans conclusion, une fois par session et par segment et raison (sinon une ligne à chaque cycle).
