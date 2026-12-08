@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import process from 'node:process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error module .mjs sans déclaration de types
 import { analyse, toMarkdown } from '../ci/unfinished-files.mjs';
@@ -35,6 +38,28 @@ describe('CI-0321 (BL-219) : diagnostic d’une tranche Vitest bloquée', () => 
     expect(md).toContain('`tests/unit/sync/b.test.ts`');
     expect(md).toContain('« B > boucle »');
     expect(md).toContain('aucun test en cours (chargement ou hook)');
+  });
+
+  it('relecture : les deux scripts se chargent sous Node pur (comme dans la CI) et le diagnostic sort vraiment', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ci0321-'));
+    try {
+      const log = join(dir, 'progress.jsonl');
+      writeFileSync(log, [line({ ms: 0, ev: 'init' }), line({ ms: 10, ev: 'file-start', file: 'tests/unit/x.test.ts' })].join('\n'));
+      const out = execFileSync(process.execPath, [join(root, 'scripts', 'ci', 'unfinished-files.mjs'), log], { encoding: 'utf8', timeout: 30_000 });
+      expect(out).toContain('`tests/unit/x.test.ts`');
+      // Le reporter est chargé par Vitest en CI ; importé par Node seul, il doit au moins se charger sans erreur.
+      execFileSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(root, 'scripts', 'ci', 'progress-reporter.mjs')).href)})`], {
+        encoding: 'utf8',
+        timeout: 30_000,
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('relecture : l’étape des fichiers non terminés échoue si le script échoue (pipefail avant le tee)', () => {
+    const step = nodeJob.slice(nodeJob.indexOf('unfinished-files.mjs') - 200, nodeJob.indexOf('unfinished-files.mjs') + 20);
+    expect(step).toMatch(/set -o pipefail[\s\S]*unfinished-files\.mjs/);
   });
 
   it('une tranche terminée sans reste ne liste rien', () => {
