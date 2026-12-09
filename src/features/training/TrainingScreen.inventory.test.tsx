@@ -206,9 +206,10 @@ const seeds = {
 };
 
 // --- Pannes injectées (repository ou transaction), jamais de données réelles. ---
-type Fault = { readonly repo: string; readonly method?: string; readonly returns?: null } | 'transaction';
+/** `hang` : lecture qui ne répond jamais (état « Chargement » observé tel quel, sans course contre le délai). */
+type Fault = { readonly repo: string; readonly method?: string; readonly returns?: null; readonly hang?: true } | 'transaction';
 function faulty(data: DataAccess, fault: Fault): DataAccess {
-  const boom = () => Promise.reject(new Error('panne simulée'));
+  const boom = fault !== 'transaction' && fault.hang ? () => new Promise<never>(() => undefined) : () => Promise.reject(new Error('panne simulée'));
   if (fault === 'transaction') return { ...data, transaction: boom } as unknown as DataAccess;
   const repos = new Proxy(data.repos, {
     get(target, key, receiver) {
@@ -298,6 +299,9 @@ const SC = {
   nocycle: { seed: async () => seeds.routine([null, null]) },
   open: { seed: async () => (await seeds.routine([null, null]), await seeds.openWorkout('2026-11-10T08:00:00.000Z')) },
   trainingFails: { fault: { repo: 'exercises' } },
+  trainingLoading: { fault: { repo: 'exercises', hang: true } },
+  cycleLoading: { seed: full, fault: { repo: 'mesocycles', hang: true } },
+  historyLoading: { seed: full, fault: { repo: 'workouts', method: 'closedPage', hang: true } },
   cardFails: { seed: full, fault: { repo: 'workouts', method: 'getOpen' } },
   // Départ écrit dans une transaction (TodaySessionCard.launch) : la panne porte sur la transaction.
   startFails: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-09')), fault: 'transaction' },
@@ -387,6 +391,14 @@ const SHEET_HISTORY: Step = async (user) => {
   const tabs = screen.queryByRole('radiogroup', { name: tTraining('sheetSections') });
   if (tabs !== null) await user.click(within(tabs).getByRole('radio', { name: tTraining('sheetTabHistory') }));
 };
+/** iPhone : section Instructions de la fiche (faits, matériel, alternatives, illustration) ; PC : colonne déjà visible. */
+const SHEET_INSTRUCTIONS: Step = async (user) => {
+  const tabs = screen.queryByRole('radiogroup', { name: tTraining('sheetSections') });
+  if (tabs !== null) await user.click(within(tabs).getByRole('radio', { name: tTraining('sheetTabInstructions') }));
+};
+const BENCH_SHEET: Step[] = [...LIB, press(/^Développé couché à la barre/)];
+/** Réglages du moteur : sous l'historique de la fiche (iPhone), bouton exact (un ⓘ porte le même sujet une fois déplié). */
+const TUNING: Step[] = [...SHEET, SHEET_HISTORY, async (user) => user.click(await screen.findByRole('button', { name: lookup('fr.trainingTuning', 'title') ?? '' }))];
 /** Détail de la séance « Lundi — Poussée » la plus récente (en tête du journal). */
 const DETAIL: Step[] = [...JOURNAL, async (user) => user.click((await screen.findAllByRole('button', { name: /^Lundi — Poussée/ }))[0] as HTMLElement)];
 const CARDIO: Step[] = [tab(L.cardio)];
@@ -414,7 +426,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^accueil\.sections\.cycle$/, { s: 'full', noKey: true, all: [/Semaine 1 sur 5/], check: radioChecked(tTraining('sectionProgram')) }],
   [/^accueil\.sections\.materiel$/, { s: 'full', steps: MATERIEL, noKey: true, all: ['Garage perso'] }],
   [/^accueil\.sections\.(journal|cardio|bibliotheque)$/, { s: 'empty' }],
-  [/^accueil\.etats\.chargement$/, { s: 'empty', noKey: true, check: () => screen.queryByRole('heading', { name: tTraining('title') }) !== null }],
+  [/^accueil\.etats\.chargement$/, { s: 'trainingLoading', check: () => screen.queryAllByRole('status').some((n) => n.textContent === tTraining('loading')) }],
   [/^accueil\.etats\.(erreur|reessayer)$/, { s: 'trainingFails' }],
   // Carte Séance au-dessus des onglets
   [/^carte\.erreur\.(titre|message|reessayer)$/, { s: 'cardFails' }],
@@ -497,7 +509,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Programme › Cycle
   [/^cycle\.entete\.titre$/, { s: 'full', steps: [PROG] }],
   [/^cycle\.entete\.doublons$/, { s: 'duplicates', steps: [PROG] }],
-  [/^cycle\.etats\.chargement$/, { s: 'full', steps: [PROG], noKey: true, check: () => headingNamed(C('fr.trainingCycle#title')) }],
+  [/^cycle\.etats\.chargement$/, { s: 'cycleLoading', steps: [PROG], check: () => screen.queryAllByRole('status').some((n) => C('fr.trainingCycle#loading').test(n.textContent ?? '')) }],
   [/^cycle\.etats\.erreur$/, { s: 'cycleFails', steps: [PROG] }],
   [/^cycle\.etats\.ecriture$/, { s: 'writeFails', steps: [PROG, press(C('fr.trainingCycle#pause'))] }],
   [/^cycle\.aucun\.statut$/, { s: 'nocycle', steps: [PROG] }],
@@ -530,7 +542,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^cycle\.actif\./, { s: 'full', steps: [PROG] }],
   // Journal (inchangé)
   [/^journal\.liste\.notice$/, { s: 'full', steps: [...DETAIL, press(tTraining('historyDelete')), async (user) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: tTraining('delete') }))] }],
-  [/^journal\.liste\.chargement$/, { s: 'full', steps: JOURNAL, noKey: true, check: () => headingNamed(T('historyTitle')) }],
+  [/^journal\.liste\.chargement$/, { s: 'historyLoading', steps: JOURNAL, check: () => screen.queryAllByRole('status').some((n) => n.textContent === tTraining('loading')) }],
   [/^journal\.liste\.erreur$/, { s: 'historyFails', steps: JOURNAL }],
   [/^journal\.liste\.vide$/, { s: 'empty', steps: JOURNAL }],
   [/^journal\.liste\.ligne$/, { s: 'full', steps: JOURNAL, all: ['Lundi — Poussée', /\d+ kg/] }],
@@ -556,7 +568,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^cardio\.gps\.(titre|demarrer)$/, { s: 'gpsIdle', layouts: ['mobile'], steps: CARDIO }],
   [/^cardio\.gps\.bloque$/, { s: 'gpsDenied', layouts: ['mobile'], steps: [...CARDIO, press(tCardio('gpsStart'))] }],
   [/^cardio\.gps\.(signal|distance|stats|trace|annonce|abandonner|arreter)$/, { s: 'gpsIdle', layouts: ['mobile'], steps: [...CARDIO, press(tCardio('gpsStart')), async () => { for (const i of [0, 1, 2]) { gps?.emit(fix(i)); db.clock.advance(30_000); } }], all: [/km/] }],
-  [/^cardio\.gps\.interrompu$/, { s: 'gpsIdle', layouts: ['mobile'], steps: [...CARDIO, press(tCardio('gpsStart')), async () => gps?.emit(fix(0)), async () => gps?.emit({ kind: 'error', code: 'unavailable' }), async () => void db.clock.advance(120_000), async () => gps?.emit({ kind: 'error', code: 'unavailable' })], noKey: true, all: [/Signal perdu|interrompu/] }],
+  [/^cardio\.gps\.interrompu$/, { s: 'gpsIdle', layouts: ['mobile'], steps: [...CARDIO, press(tCardio('gpsStart')), async () => gps?.emit(fix(0)), async () => gps?.emit({ kind: 'error', code: 'unavailable' }), async () => void db.clock.advance(120_000), async () => gps?.emit({ kind: 'error', code: 'unavailable' })], noKey: true, all: [C('fr.cardio#gpsLost')] }],
   [/^cardio\.gps\.brouillon$/, { s: 'gpsIdle', layouts: ['mobile'], steps: [...CARDIO, async () => void vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('plein'); }), press(tCardio('gpsStart')), async () => gps?.emit(fix(0))] }],
   [/^cardio\.gps\.(repris|reprendre)$/, { s: 'gpsRecovered', layouts: ['mobile'], steps: CARDIO }],
   [/^cardio\.gps\.en-attente$/, { s: 'gpsStopped', layouts: ['mobile'], steps: [...CARDIO, type(tCardio('notesLabel'), 'note en cours'), press(tCardio('gpsStop'))] }],
@@ -579,7 +591,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^bibliotheque\.liste\.message$/, { s: 'full', steps: [...SHEET, press(tTraining('delete')), async (user) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: tTraining('delete') }))], noKey: true, all: [/supprimé/] }],
   [/^bibliotheque\.liste\.vide$/, { s: 'full', steps: [...LIB, type(tTraining('search'), 'zzzzzz')] }],
   [/^bibliotheque\.liste\.compte$/, { s: 'full', steps: LIB, noKey: true, all: [/\d+ exercices/] }],
-  [/^bibliotheque\.liste\.ligne$/, { s: 'full', steps: LIB, all: ['Tirage à la sangle'] }],
+  // Ligne : bouton nommé par l'exercice, « Personnalisé » dans sa description (aria-describedby).
+  [/^bibliotheque\.liste\.ligne$/, { s: 'full', steps: LIB, noKey: true, all: [T('custom')], check: () => screen.queryByRole('button', { name: 'Tirage à la sangle', description: /Personnalisé/ }) !== null }],
   [/^bibliotheque\.liste\.menu$/, { s: 'full', layouts: ['pc'], steps: [...LIB, async () => void fireEvent.contextMenu(await screen.findByRole('button', { name: /^Tirage à la sangle/ }))], noKey: true, check: () => screen.queryAllByRole('menuitem', { name: tTraining('openItem') }).length > 0 }],
   [/^bibliotheque\.liste\.fiche-vide$/, { s: 'full', layouts: ['pc'], steps: LIB }],
   // Silhouettes décoratives pour les lecteurs d'écran (aria-hidden, le filtre « Groupe musculaire » les double) : libellés et zones réels.
@@ -589,18 +602,22 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^bibliotheque\.fiche\.(onglets|onglet-infos|onglet-instructions|onglet-historique)$/, { s: 'full', layouts: ['mobile'], steps: SHEET }],
   [/^bibliotheque\.fiche\.colonnes$/, { s: 'full', layouts: ['pc'], steps: SHEET }],
   [/^bibliotheque\.fiche\.instructions$/, { s: 'full', steps: [...SHEET, async (user) => { const t = screen.queryByRole('radio', { name: tTraining('sheetTabInstructions') }) ?? screen.queryByRole('tab', { name: tTraining('sheetTabInstructions') }); if (t) await user.click(t); }], all: ['Fixer la sangle'] }],
-  [/^bibliotheque\.fiche\.media$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)] }],
-  [/^bibliotheque\.fiche\.alternatives$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)] }],
+  [/^bibliotheque\.fiche\.(media|alternatives)$/, { s: 'full', steps: [...BENCH_SHEET, SHEET_INSTRUCTIONS] }],
+  [/^bibliotheque\.fiche\.(faits|materiel)$/, { s: 'full', steps: [...SHEET, SHEET_INSTRUCTIONS] }],
+  // Muscles : « Muscles sollicités » sur iPhone, « Muscles » sur PC (même bloc) ; liste réelle nommée.
+  [/^bibliotheque\.fiche\.muscles$/, { s: 'full', steps: SHEET, noKey: true, check: () => screen.queryAllByRole('list', { name: /^Muscles( sollicités)?$/ }).some((l) => within(l).queryAllByRole('listitem').length > 0) }],
   [/^bibliotheque\.fiche\.(modifier|supprimer)$/, { s: 'full', steps: SHEET }],
   [/^bibliotheque\.chiffres\.erreur$/, { s: 'sheetFails', steps: SHEET }],
   [/^bibliotheque\.chiffres\.un-rm$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)] }],
   [/^bibliotheque\.chiffres\.(record|tendance|seances)$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)], noKey: true, all: [/60/] }],
   [/^bibliotheque\.retour-arriere\.bloc$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/), SHEET_HISTORY], noKey: true, all: [T('revertTitle'), T('revertNone')] }],
   [/^bibliotheque\.retour-arriere\.bouton$/, { s: 'revert', steps: [...LIB, press(/^Développé couché à la barre/), SHEET_HISTORY] }],
-  [/^bibliotheque\.moteur\.titre$/, { s: 'full', steps: SHEET }],
-  [/^bibliotheque\.moteur\.aide$/, { s: 'full', steps: [...SHEET, press(C('fr.trainingTuning#title')), path(info(C('fr.trainingTuning#title').source))] }],
-  [/^bibliotheque\.moteur\.message$/, { s: 'full', steps: [...SHEET, press(C('fr.trainingTuning#title')), press(C('fr.trainingTuning#save'))], noKey: true, all: [/Réglages enregistrés|rien à enregistrer|Aucun réglage/] }],
-  [/^bibliotheque\.moteur\./, { s: 'full', steps: [...SHEET, press(C('fr.trainingTuning#title'))] }],
+  [/^bibliotheque\.moteur\.titre$/, { s: 'full', steps: [...SHEET, SHEET_HISTORY] }],
+  [/^bibliotheque\.moteur\.aide$/, { s: 'full', steps: [...TUNING, path(info(C('fr.trainingTuning#title').source))] }],
+  [/^bibliotheque\.moteur\.message$/, { s: 'full', steps: [...TUNING, press(C('fr.trainingTuning#save'))], noKey: true, all: [C('fr.trainingTuning#saved')] }],
+  // Champs : la plage par défaut est un texte d'aide du champ (pas un contrôle) ; champs réels présents.
+  [/^bibliotheque\.moteur\.champs$/, { s: 'full', steps: TUNING, noKey: true, all: [C('fr.trainingTuning#defaultRange')], check: () => screen.queryAllByLabelText(lookup('fr.trainingTuning', 'deloadLoad') ?? '').length > 0 }],
+  [/^bibliotheque\.moteur\./, { s: 'full', steps: TUNING }],
   [/^bibliotheque\.fiche\./, { s: 'full', steps: SHEET }],
   [/^bibliotheque\.formulaire\.erreur$/, { s: 'full', steps: [...LIB, press(tTraining('newExercise')), press(tTraining('saveExercise'))] }],
   [/^bibliotheque\.formulaire\./, { s: 'full', steps: [...LIB, press(tTraining('newExercise'))] }],
@@ -608,7 +625,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^materiel\.profils\.aide$/, { s: 'full', steps: MATERIEL }],
   [/^materiel\.profils\.ligne$/, { s: 'full', steps: MATERIEL, all: ['Garage perso'] }],
   [/^materiel\.profils\.titre$/, { s: 'full', steps: MATERIEL }],
-  [/^materiel\.profil\.message$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('activate'))], noKey: true, all: [/activé|Actif sur cet appareil/] }],
+  [/^materiel\.profil\.message$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('activate'))], noKey: true, all: [T('activated')] }],
   [/^materiel\.profil\.titre$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/)], noKey: true, check: () => headingNamed(/Garage perso/) }],
   [/^materiel\.profil\.(activer|modifier|supprimer)$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/)] }],
   [/^materiel\.profil\.illisible$/, { s: 'unreadable', steps: [...MATERIEL, press(/^Garage perso/)] }],

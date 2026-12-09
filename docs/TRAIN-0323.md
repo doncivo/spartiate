@@ -24,3 +24,16 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
    (les éléments « Séance (écran plein) » relèvent de SEANCE-0323, écran inchangé ici), iPhone et PC.
 9. Plateforme lue sur `container.platform.os`, jamais sur la largeur ; textes dans src/i18n ; couleurs par token ; nouveaux blocs à la
    demande, liste blanche du bundle de départ inchangée.
+
+## Passe agent du module (training) : réalisation
+
+- `TrainingScreen` : barre de 4 onglets (`program`, `history`, `cardio`, `library`) sans défilement ; les routes `routines`, `cycle`,
+  `equipment` ouvrent Programme (palette inchangée) ; Programme = région « Cycle » (bloc à la demande) + région « Routines » + ligne
+  « › Matériel » (`DisclosureRow`, ouverte par la route `equipment`).
+- `CycleView` : un seul ⓘ près du titre pour intro, montée en cours, RIR d'isolation, prochaines semaines, priorité, portée ; ⓘ pour
+  illimité, montée, répéter, régénérer, pause. D-1040 : le choix « Début du cycle » est rendu aussi en mode « change », remis sur
+  « Aujourd'hui » à l'ouverture ; date relue au geste (`acceptCycleStart`), ancien cycle clos au jour du geste (même lecture du jour).
+  Lectures du chargement lancées ensemble (plus de refus orphelin « Base fermée » au démontage, révélé par Programme).
+- Cardio : ressenti en 10 boutons `aria-pressed` (2e toucher = effacé), aides en ⓘ (en-tête, GPS, durée, ressenti), écarts réduits.
+- Routines (programmes de départ), import (intro + guide + confidentialité, aperçu), PDF (confidentialité), réglages du moteur : ⓘ.
+- Aucune clé i18n retirée (`sectionProgram` ajoutée) ; aucune migration ; rien dans src/sync ; PdfReader reste à la demande.
