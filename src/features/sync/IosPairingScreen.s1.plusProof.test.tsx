@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // PLUS-0324 (lot s1) : écran « Associer au PC » de l'iPhone : titre, aide, dossier d'abord, scanner, réception, clé de secours.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { t } from '../../i18n';
@@ -27,8 +27,8 @@ afterEach(async () => {
   await db.close();
 });
 
-function open(platform: SyncPlatform): void {
-  const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data: db.data, sync: createFakeSyncService(), syncPlatform: platform, platform: { runtime: 'tauri', os: 'ios' } });
+function open(platform: SyncPlatform, sync = createFakeSyncService()): void {
+  const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data: db.data, sync, syncPlatform: platform, platform: { runtime: 'tauri', os: 'ios' } });
   render(
     <AppContainerProvider container={container}>
       <IosPairingScreen platform={platform} onClose={() => undefined} />
@@ -55,18 +55,19 @@ describe('Associer au PC (iPhone sans clé), lot s1', () => {
     expect(screen.getByText(t('sync.pairing.ios.recovery'))).toBeInTheDocument();
   });
 
-  it('plus.association-iphone.ecran.reception : le texte de réception a été rendu avant la fin', async () => {
+  it('plus.association-iphone.ecran.reception : après un scan réussi, « Réception de la clé de chiffrement… » reste affichée jusqu’à la fin de l’association, puis l’écran passe à « Cet iPhone est associé au PC »', async () => {
     const p = await phone(true);
     const imported: SyncPlatform = { ...p, key: { ...p.key, scanAndImport: () => Promise.resolve({ kind: 'imported', result: { kid: '0123456789abcdef', pairedBy: null, epoch: null } }) } };
-    const seen: string[] = [];
-    const observer = new MutationObserver(() => {
-      for (const paragraph of document.querySelectorAll('.ct-ios-pair__text')) seen.push(paragraph.textContent ?? '');
-    });
-    open(imported);
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const sync = createFakeSyncService();
+    sync.hold = true; // le cycle lancé par l'association dure : la réception n'est pas finie
+    open(imported, sync);
     fireEvent.click(await screen.findByRole('button', { name: SCAN }));
-    await screen.findByText(t('sync.pairing.ios.done'));
-    observer.disconnect();
-    expect(seen).toContain(t('sync.pairing.ios.receiving'));
+    expect(await screen.findByText(t('sync.pairing.ios.receiving'))).toBeInTheDocument();
+    await waitFor(() => expect(sync.calls).toEqual(['manual']));
+    expect(screen.queryByText(t('sync.pairing.ios.done'))).toBeNull();
+    expect(screen.getByText(t('sync.pairing.ios.receiving'))).toBeInTheDocument();
+    sync.release();
+    expect(await screen.findByText(t('sync.pairing.ios.done'))).toBeInTheDocument();
+    expect(screen.queryByText(t('sync.pairing.ios.receiving'))).toBeNull();
   });
 });
