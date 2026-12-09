@@ -218,7 +218,9 @@ describe('section Cycle : 4 / 6 semaines, semaine de reprise, durée du prochain
     fireEvent.click(within(r).getByRole('radio', { name: '4 semaines' }));
     fireEvent.click(within(r).getByRole('switch', { name: 'Semaine de reprise' }));
     fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
-    expect(await within(r).findByText('Semaine de reprise : une série de moins sur les exercices à 4 séries ou plus.')).toBeInTheDocument();
+    // TRAIN-0323 (D-1013) : les notes du cycle sont derrière le ⓘ du titre.
+    fireEvent.click(await within(r).findByRole('button', { name: 'Explication : Cycle d’entraînement' }));
+    expect(await screen.findByText(/Semaine de reprise : une série de moins sur les exercices à 4 séries ou plus./)).toBeInTheDocument();
     expect(await rampUp()).toEqual([{ weeks: 4, ramp_up: 1, next_weeks: null }]);
   });
 
@@ -229,7 +231,9 @@ describe('section Cycle : 4 / 6 semaines, semaine de reprise, durée du prochain
     const next = within(r).getByRole('radiogroup', { name: 'Durée du prochain cycle' });
     expect(within(next).getAllByRole('radio').map((b) => b.textContent)).toEqual(['4 semaines', '5 semaines', '6 semaines']);
     fireEvent.click(within(next).getByRole('radio', { name: '4 semaines' }));
-    expect(await within(r).findByText('Appliquée au prochain cycle ; celui-ci garde 5 semaines.')).toBeInTheDocument();
+    // TRAIN-0323 (D-1013) : note derrière le ⓘ du titre.
+    fireEvent.click(await within(r).findByRole('button', { name: 'Explication : Cycle d’entraînement' }));
+    expect(await screen.findByText(/Appliquée au prochain cycle ; celui-ci garde 5 semaines./)).toBeInTheDocument();
     expect(within(r).getByText(/^Semaine 2 sur 5/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await rampUp()).toEqual([{ weeks: 5, ramp_up: 0, next_weeks: 4 }]);

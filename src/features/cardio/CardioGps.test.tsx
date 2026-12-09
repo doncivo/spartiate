@@ -101,7 +101,7 @@ describe('suivi GPS (iPhone, premier plan)', () => {
     expect(field('Durée (min ou h:mm:ss)').value).toBe('1:00');
     expect(field('Distance (km, facultative)').value).toBe('0,222');
     expect(field('Heure de début').value).toBe('18:00');
-    fireEvent.change(field('Ressenti (1 à 10)'), { target: { value: '6' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Ressenti (1 à 10)' })).getByRole('button', { name: '6' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Séance enregistrée.')).toBeInTheDocument();
     const repo = await db.data.repos.cardio();

@@ -573,3 +573,10 @@
 .ct-training__zone[data-state='selected'] {
   fill: var(--ct-color-bronze);
 }
+
+/* TRAIN-0323 : Programme réunit le cycle, les routines et la ligne Matériel, les uns sous les autres. */
+.ct-training__program {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-4);
+}

@@ -5,6 +5,7 @@
 export const trainingFr = {
   title: 'Entraînement',
   sectionsLabel: 'Sections de l’entraînement',
+  sectionProgram: 'Programme',
   sectionRoutines: 'Routines',
   sectionLibrary: 'Bibliothèque',
   sectionEquipment: 'Matériel',

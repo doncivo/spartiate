@@ -4,6 +4,7 @@ import type { Clock } from '../../domain/clock';
 import { formatChrono, formatDuration, formatKm, formatPace, kmValue, tCardio, type CardioTextKey, type CardioPlainKey } from '../../i18n/cardioText';
 import type { GeoEvent, GeolocationLoader } from '../../platform/geolocation';
 import { Button, ConfirmDialog, HeroFigure } from '../../ui';
+import { InfoTip } from '../../ui/InfoTip';
 import type { GpsReport } from './CardioView';
 import { trackPath } from './gpsFigures';
 import { clearGpsDraft, readGpsDraft, writeGpsDraft, type GpsDraft } from './gpsDraft';
@@ -314,7 +315,7 @@ export function CardioGps({
         </>
       ) : (
         <>
-          <p className="ct-today__muted">{tCardio('gpsHint')}</p>
+          <InfoTip subject={tCardio('gpsTitle')} text={tCardio('gpsHint')} />
           {state.kind === 'blocked' ? (
             <p className="ct-cardio__message" role="alert">
               {line(state.reason)}

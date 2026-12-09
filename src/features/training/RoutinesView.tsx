@@ -23,6 +23,7 @@ import type { DataAccess } from '../../db/repositories/dataAccess';
 import { parseNumber, tTraining } from '../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon, useLayout } from '../../ui';
 import { ContextMenuZone } from '../../ui/ContextMenu';
+import { InfoTip } from '../../ui/InfoTip';
 import { programToRoutine, type StarterProgram } from './content';
 import { ExerciseList } from './LibraryView';
 import type { TrainingData } from './trainingState';
@@ -878,7 +879,7 @@ export function RoutinesView({ data, access, ids, reload }: RoutinesViewProps) {
           <h2 id="ct-programs-title" className="ct-training__eyebrow ct-section-title">
             {tTraining('programsTitle')}
           </h2>
-          <p className="ct-training__muted">{tTraining('programsHint')}</p>
+          <InfoTip subject={tTraining('programsTitle')} text={tTraining('programsHint')} />
           <ul className="ct-training__cards">
             {data.content.programs.map((program) => (
               <ProgramCard key={program.id} data={data} program={program} busy={busy} onAdd={() => void create(program)} />

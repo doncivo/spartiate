@@ -6,6 +6,7 @@ import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { logFailure } from '../../../platform/desktop/log';
 import { formatNumber, parseNumber } from '../../../i18n/trainingText';
 import { tTuning } from '../../../i18n/trainingTuningText';
+import { InfoTip } from '../../../ui/InfoTip';
 import { Button, SectionTitle } from '../../../ui';
 
 /**
@@ -101,7 +102,7 @@ export function ProgressionTuning({ access, exercise }: { readonly access: DataA
       </SectionTitle>
       {open ? (
         <div id={panelId}>
-          <p className="ct-training__muted">{tTuning('hint')}</p>
+          <InfoTip subject={tTuning('title')} text={tTuning('hint')} />
           {TUNABLE_FIELDS.map((f) => {
             const hintId = `${panelId}-${f.key}`;
             return (

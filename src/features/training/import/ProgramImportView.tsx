@@ -12,6 +12,7 @@ import type { TrainingData } from '../trainingState';
 import type { ExtractPdfText } from '../../../platform/pdf/types';
 import { PhotoReader, type PhotoReaderProps } from './PhotoReader';
 import type { PdfReaderProps } from './PdfReader';
+import { InfoTip } from '../../../ui/InfoTip';
 import './ProgramImport.css';
 
 /**
@@ -233,6 +234,7 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
       <h2 ref={heading} tabIndex={-1} className="ct-training__eyebrow ct-section-title">
         {tImport('title')}
       </h2>
+      {!parsed && <InfoTip subject={tImport('title')} text={[tImport('intro'), tImport('guideHint'), tImport('privacy')].join(' ')} />}
       {message && (
         <p className="ct-training__message" role="status">
           {message}
@@ -245,8 +247,7 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
       )}
       {!parsed ? (
         <div className="ct-training__form">
-          <p className="ct-training__muted">{tImport('intro')}</p>
-          <p className="ct-training__muted">{tImport('guideHint')}</p>
+
           <label className="ct-training__field">
             <span className="ct-training__label">{tImport('textLabel')}</span>
             <textarea className="ct-training__input ct-import__text" rows={12} value={text} placeholder={tImport('textPlaceholder')} spellCheck={false} maxLength={TEXT_MAX} onChange={(e) => setText(e.target.value)} />
@@ -263,7 +264,7 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
           ) : pdfReader === 'loading' ? null : (
             <pdfReader.Reader onLines={appendLines} onStatus={setMessage} {...(pdf ? { read: pdf } : {})} />
           )}
-          <p className="ct-training__muted">{tImport('privacy')}</p>
+
           <div className="ct-training__actions">
             <Button onClick={analyze}>{tImport('analyze')}</Button>
           </div>
@@ -273,7 +274,7 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
           <h2 ref={previewHeading} tabIndex={-1} className="ct-training__eyebrow ct-section-title">
             {tImport('previewTitle')}
           </h2>
-          <p className="ct-training__muted">{tImport('previewHint')}</p>
+          <InfoTip subject={tImport('previewTitle')} text={tImport('previewHint')} />
           {exerciseCount > 0 && (
             <label className="ct-training__field">
               <span className="ct-training__label">{tImport('routineName')}</span>

@@ -38,12 +38,18 @@ describe('Entraînement : bibliothèque, matériel et routines', () => {
     await db.close();
   });
 
-  it('accueil : sections Routines, Bibliothèque, Matériel et Journal (I1-03)', async () => {
+  it('accueil : quatre onglets Programme, Journal, Cardio, Bibliothèque (TRAIN-0323) ; Routines, Cycle et Matériel dans Programme', async () => {
     open();
     const nav = await screen.findByRole('radiogroup', { name: 'Sections de l’entraînement' });
-    expect(within(nav).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Routines', 'Bibliothèque', 'Matériel', 'Journal', 'Cycle', 'Cardio']);
+    expect(within(nav).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Programme', 'Journal', 'Cardio', 'Bibliothèque']);
+    expect(within(nav).getByRole('radio', { name: 'Programme' })).toHaveAttribute('aria-checked', 'true');
+    expect(await screen.findByRole('region', { name: 'Routines' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Cycle' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Matériel/ })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(nav).getByRole('radio', { name: 'Bibliothèque' }));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'training', screen: 'library' });
+    fireEvent.click(within(nav).getByRole('radio', { name: 'Programme' }));
+    expect(useNavigationStore.getState().route).toEqual({ tab: 'training', screen: 'routines' });
   });
 
   it('I6-06 : section Cardio (bloc à la demande) : saisie et historique, sur PC sans bouton GPS', async () => {

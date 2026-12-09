@@ -21,6 +21,7 @@ import { formatDayMonthYear, formatTime } from '../../i18n/format';
 import { geolocationExpected, resolveGeolocation } from '../../platform/geolocation';
 import { detectTimeZone } from '../../platform/timeZone';
 import { Button, ConfirmDialog } from '../../ui';
+import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 import { CardioGps } from './CardioGps';
@@ -298,7 +299,6 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
 
   return (
     <div className="ct-cardio">
-      <p className="ct-today__muted">{tCardio('hint')}</p>
       {gpsBlock ? gpsBlock(onReport) : null}
       {pendingReport !== null ? (
         <div className="ct-today__card ct-cardio__card ct-flat" role="group" aria-labelledby="ct-cardio-pending">
@@ -315,9 +315,13 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
       ) : null}
 
       <section className="ct-today__card ct-cardio__card ct-flat" aria-labelledby="ct-cardio-form">
-        <h2 id="ct-cardio-form" className="ct-cardio__heading ct-section-title">
-          {tCardio(editing === null ? 'formTitle' : 'editTitle')}
-        </h2>
+        <div className="ct-cardio__head">
+          <h2 id="ct-cardio-form" className="ct-cardio__heading ct-section-title">
+            {tCardio(editing === null ? 'formTitle' : 'editTitle')}
+          </h2>
+          {/* TRAIN-0323 (D-1013) : l'aide de l'en-tête passe derrière ⓘ. */}
+          <InfoTip subject={tCardio(editing === null ? 'formTitle' : 'editTitle')} text={tCardio('hint')} />
+        </div>
         <form className="ct-cardio__form" onSubmit={(event) => void submit(event)} noValidate>
           <label className="ct-cardio__field">
             <span className="ct-cardio__label">{tCardio('kindLabel')}</span>
@@ -339,13 +343,13 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
             <input className="ct-cardio__input" type="time" autoComplete="off" value={form.time} onChange={(e) => set('time', e.target.value)} />
           </label>
           <div className="ct-cardio__field">
-            <label className="ct-cardio__field">
-              <span className="ct-cardio__label">{tCardio('durationLabel')}</span>
-              <input className="ct-cardio__input" inputMode="decimal" autoComplete="off" aria-describedby="ct-cardio-duration-hint" value={form.duration} onChange={(e) => set('duration', e.target.value)} />
-            </label>
-            <span id="ct-cardio-duration-hint" className="ct-today__muted">
-              {tCardio('durationHint')}
+            <span className="ct-cardio__label-row">
+              <label className="ct-cardio__label" htmlFor="ct-cardio-duration">
+                {tCardio('durationLabel')}
+              </label>
+              <InfoTip subject={tCardio('durationLabel')} text={tCardio('durationHint')} />
             </span>
+            <input id="ct-cardio-duration" className="ct-cardio__input" inputMode="decimal" autoComplete="off" value={form.duration} onChange={(e) => set('duration', e.target.value)} />
           </div>
           <label className="ct-cardio__field">
             <span className="ct-cardio__label">{tCardio('distanceLabel')}</span>
@@ -355,26 +359,21 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
             <span className="ct-cardio__label">{tCardio('avgHrLabel')}</span>
             <input className="ct-cardio__input" inputMode="numeric" autoComplete="off" value={form.avgHr} onChange={(e) => set('avgHr', e.target.value)} />
           </label>
-          <div className="ct-cardio__field">
-            <label className="ct-cardio__field">
-              <span className="ct-cardio__label">{tCardio('rpeLabel')}</span>
-              <select
-                className="ct-cardio__input"
-                value={form.rpe === null ? '' : String(form.rpe)}
-                aria-describedby="ct-cardio-rpe-hint"
-                onChange={(e) => set('rpe', e.target.value === '' ? null : Number(e.target.value))}
-              >
-                <option value="">—</option>
-                {RPE_VALUES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span id="ct-cardio-rpe-hint" className="ct-today__muted">
-              {tCardio('rpeHint')}
+          {/* TRAIN-0323 : ressenti en 10 boutons sur une ligne ; toucher le choix coché l'efface (« — », non renseigné). */}
+          <div className="ct-cardio__field ct-cardio__field--wide">
+            <span className="ct-cardio__label-row">
+              <span id="ct-cardio-rpe" className="ct-cardio__label">
+                {tCardio('rpeLabel')}
+              </span>
+              <InfoTip subject={tCardio('rpeLabel')} text={tCardio('rpeHint')} />
             </span>
+            <div className="ct-cardio__rpe" role="group" aria-labelledby="ct-cardio-rpe">
+              {RPE_VALUES.map((r) => (
+                <button key={r} type="button" className="ct-cardio__rpe-button" aria-pressed={form.rpe === r} onClick={() => set('rpe', form.rpe === r ? null : r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
           </div>
           <label className="ct-cardio__field ct-cardio__field--wide">
             <span className="ct-cardio__label">{tCardio('notesLabel')}</span>
