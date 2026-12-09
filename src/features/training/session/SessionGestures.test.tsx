@@ -18,6 +18,7 @@ import { UndoToast } from '../../app/UndoToast';
 import { TrainingScreen } from '../TrainingScreen';
 import { warmTraining } from '../warmTraining';
 import { tDisclosure } from '../../../i18n/uiDisclosureText';
+import { openExercise } from './sessionTestUtils';
 
 /** SEANCE-0323 : « Monter » / « Descendre » sont dans le menu ⋯ de l'exercice ; l'élément du menu ouvert est renvoyé. */
 async function moveItem(exercise: string, dir: 'moveUp' | 'moveDown'): Promise<HTMLElement> {
@@ -345,6 +346,8 @@ describe('GEST-0303 relecture : annulation après d’autres changements', () =>
     fireEvent.click(await moveItem(BENCH, 'moveDown'));
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 2, total: 3 }));
     fireEvent.click(undoButton());
+    // SEANCE-0323 : « Rowing » passe en tête et s'ouvre ; le développé couché, replié, se rouvre au toucher pour compter ses séries.
+    await openExercise(BENCH);
     await waitFor(() => expect(benchSets()).toHaveLength(3));
     expect(await liveSetIds()).toEqual([r0, r1, b0, b1, b2, c0]);
   });
