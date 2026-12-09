@@ -13,6 +13,10 @@ import { writeMarkerFailed } from '../settings/restoreMemo';
 import { clearMarkerFailedMemo } from '../settings/restoreMemoPeek';
 import { RestoreMarkerResume } from './RestoreMarkerResume';
 import { startSyncIntegration, type SyncIntegration } from './startSync';
+import { t } from '../../i18n';
+import { JoinProgress } from './JoinProgress';
+import { JOIN_META } from './pairingStatus';
+import { SyncDetailsPairing } from './SyncDetailsPairing';
 import { SyncSettingsSection } from './SyncSettingsSection';
 import { createFakeSyncService, type FakeSyncService } from './testKit';
 import { selectSimSchema } from '../../../tests/sim/syncDevice';
@@ -182,5 +186,32 @@ describe('Marqueur de restauration en échec', () => {
     renderIn(container, <RestoreMarkerResume />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reprendre la synchronisation' }));
     expect(screen.getByRole('alertdialog', { name: 'Reprendre la synchronisation ?' })).toBeInTheDocument();
+  });
+
+});
+
+describe('Erreurs du dossier, arrivée et clé illisible', () => {
+  it.each([
+    ['plus.dossier-synchro.ligne.erreur-trop-de-tentatives', 'rate-limited', 'sync.folder.errorRateLimited'],
+    ['plus.dossier-synchro.ligne.erreur-trop-gros', 'folder-too-large', 'sync.folder.errorTooLarge'],
+  ] as const)('%s : le choix du dossier échoue (%s), la cause est dite', async (_id, code, key) => {
+    const platform = createMemorySyncPlatform();
+    const failing: SyncPlatform = { ...platform, folder: { ...platform.folder, choose: () => Promise.reject(new SyncPlatformError(code)) } };
+    renderIn(containerFor(failing, 'windows'), <SyncSettingsSection />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir le dossier de synchronisation' }));
+    expect(await screen.findByText(t(key))).toBeInTheDocument();
+  });
+
+  it('plus.jonction.progression.echec-horloge : arrivée bloquée par une horloge en retard', async () => {
+    await db.data.repos.sync.setMeta(JOIN_META, JSON.stringify({ epoch: 'e0001-x', from: SELF, seq: 1, done: 0, total: 20, failure: 'clock-ahead' }));
+    renderIn(containerFor(await boundWithKey('ios'), 'ios'), <JoinProgress />);
+    expect(await screen.findByText(t('sync.pairing.joinFailedClock'))).toBeInTheDocument();
+  });
+
+  it('plus.association.ligne.cle-illisible : coffre illisible alors que la synchro est à jour', async () => {
+    const platform = await boundWithKey('windows');
+    const unreadable: SyncPlatform = { ...platform, key: { ...platform.key, status: () => Promise.reject(new SyncPlatformError('vault-unavailable')) } };
+    renderIn(containerFor(unreadable, 'windows'), <SyncDetailsPairing />);
+    expect(await screen.findByText(t('sync.pairing.keyUnreadable'))).toBeInTheDocument();
   });
 });

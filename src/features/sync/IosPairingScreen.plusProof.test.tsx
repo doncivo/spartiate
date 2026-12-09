@@ -52,6 +52,12 @@ describe('Associer au PC (iPhone sans clé)', () => {
     expect(screen.getByText(t('sync.pairing.ios.stepKey'))).toBeInTheDocument();
   });
 
+  it('plus.association-iphone.ecran.etape-dossier, camera-explication : étape 1 de la liste et explication de la caméra', async () => {
+    open(await phoneWithFolder());
+    expect(await screen.findByText(t('sync.pairing.ios.cameraExplain'))).toBeInTheDocument();
+    expect(screen.getByText(t('sync.pairing.ios.stepFolder'))).toBeInTheDocument();
+  });
+
   it('plus.association-iphone.ecran.viser : consigne pendant le scan', async () => {
     const phone = await phoneWithFolder();
     const scanning: SyncPlatform = { ...phone, key: { ...phone.key, scanAndImport: () => new Promise<never>(() => undefined) } };
