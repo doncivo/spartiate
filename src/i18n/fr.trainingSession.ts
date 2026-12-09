@@ -125,8 +125,6 @@ export const trainingSessionFr = {
   swipeWarmupTitle: '{name}, échauffement',
   moveUp: 'Monter',
   moveDown: 'Descendre',
-  moveUpLabel: 'Monter « {name} »',
-  moveDownLabel: 'Descendre « {name} »',
   reorderLifted: '« {name} » soulevé : glisse vers le haut ou le bas, puis relâche.',
   reorderDone: '« {name} » en position {n} sur {total}.',
   // Relecture GEST-0303 (accessibility-i18n) : annulation impossible d'une série glissée, cause dite.

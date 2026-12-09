@@ -10,6 +10,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /**
  * SEANCE-0323 (LOT 5, demande d'Ali) : séance compacte. Dès que la dernière série d'un exercice est validée, l'exercice se replie en un
@@ -80,13 +81,18 @@ async function validateNext(name: string, load: string, reps: string): Promise<v
 async function start(): Promise<void> {
   openSession();
   // Premier montage : lecture de la base et du contenu embarqué (même plafond que la garde d'inventaire).
-  fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }, { timeout: 8000 }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }));
   await screen.findByRole('heading', { level: 2, name: 'Haut A' });
 }
 
 beforeAll(async () => {
-  // Blocs à la demande préchargés : un import froid dans jsdom dépasse le délai d'une requête.
-  await Promise.all([import('./ExerciseProgression'), import('./RecoverySession'), import('../media/ExerciseMedia'), import('./ExerciseExtras'), import('./outlierCheck'), import('./redDayState')]);
+  // Blocs à la demande préchargés (écran, proposition, médias…) : aucun import froid dans un test, aucun délai allongé.
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
   // jsdom n'implémente pas le défilement : méthode posée pour être observée.
   if (typeof Element.prototype.scrollIntoView !== 'function') Element.prototype.scrollIntoView = () => undefined;
 }, 60_000);
