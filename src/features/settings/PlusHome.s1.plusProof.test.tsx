@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
-import type { DeviceId, LocalDate } from '../../domain/types';
+import type { DeviceId, IsoDateTime, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { t } from '../../i18n';
 import { tPlus } from '../../i18n/plusText';
@@ -71,7 +71,7 @@ describe('Plus : accueil iPhone (lot s1)', () => {
     expect(await screen.findByText(tPlus('profileSummaryEmpty'))).toBeInTheDocument();
   });
 
-  const iso = (agoMs: number): string => new Date(db.clock.nowMs() - agoMs).toISOString();
+  const iso = (agoMs: number): IsoDateTime => new Date(db.clock.nowMs() - agoMs).toISOString() as IsoDateTime;
   const withSync = (status: Parameters<typeof createFakeSyncService>[0]) => {
     mount({ sync: createFakeSyncService(status), syncPlatform: createMemorySyncPlatform() });
     return screen.findByRole('button', { name: /^Sources et synchro/ });
