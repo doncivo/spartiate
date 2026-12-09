@@ -7,6 +7,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { createFakeSyncService } from '../sync/testKit';
+import { tBody } from '../../i18n/bodyText';
 import { BodyScreen } from './BodyScreen';
 
 /** PLUS-0324 (lot C) : états de « Profil et poids » (dernier poids, courbe, date illisible, attente de la première synchro). */
@@ -66,5 +67,33 @@ describe('Plus › Profil et poids : états (lot C)', () => {
     const sync = createFakeSyncService({ phase: 'idle', lastSyncAt: null });
     open({ sync });
     expect(await screen.findByRole('note')).toHaveTextContent('Ce profil peut déjà exister sur un autre appareil : il s’affichera ici dès que la synchronisation aura eu lieu.');
+  });
+
+  it('plus.profil.poids.erreur-kg-format : un poids qui n’est pas un nombre est refusé', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Poids (kg)'), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la pesée' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tBody('errorKgFormat'));
+  });
+
+  it('plus.profil.poids.erreur-kg-plage : un poids hors de 0 à 500 kg est refusé', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Poids (kg)'), { target: { value: '600' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la pesée' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tBody('errorKgRange'));
+  });
+
+  it('plus.profil.profil.erreur-annee : une année de naissance hors plage est refusée', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText(tBody('birthYear')), { target: { value: '1800' } });
+    fireEvent.click(screen.getByRole('button', { name: tBody('saveProfile') }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/L’année de naissance doit être comprise entre/);
+  });
+
+  it('plus.profil.poids.dernier-poids (unité) : l’unité du dernier poids est dite par le catalogue', async () => {
+    await weigh(1);
+    open();
+    const section = await screen.findByRole('region', { name: 'POIDS' });
+    expect(await within(section).findByText(tBody('weightUnit'), { selector: '.ct-body__unit' })).toBeInTheDocument();
   });
 });
