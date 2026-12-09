@@ -5,7 +5,7 @@ import { syncErrorCodeOf } from '../../platform/sync/types';
 import { Button } from '../../ui';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
 import { syncStore } from './syncStore';
-import { asksForFolder, chooseFolderAndBind, syncErrorMessageKey } from './SyncSettingsSection';
+import { asksForFolder, chooseFolderAndBind, FOLDER_BOUND_EVENT, syncErrorMessageKey } from './SyncSettingsSection';
 
 /**
  * QA du parcours d'association (D2) : dossier à choisir de nouveau (erreur de la famille `folder` : non lié, inutilisable, trop volumineux)
@@ -28,7 +28,9 @@ export function SyncDetailsFolder() {
     setBusy(true);
     setFailure(null);
     try {
-      await chooseFolderAndBind(container, platform, ios);
+      const chosen = await chooseFolderAndBind(container, platform, ios);
+      // Comme le choix depuis Sources : la zone Avancé de Plus sait qu'un dossier est de nouveau lié.
+      if (chosen) window.dispatchEvent(new Event(FOLDER_BOUND_EVENT));
     } catch (error) {
       setFailure(syncErrorMessageKey(syncErrorCodeOf(error), ios));
     } finally {

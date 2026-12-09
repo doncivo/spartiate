@@ -140,6 +140,15 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
     await handleSyncPaired(container);
   };
 
+  // Clé importée : « Réception… » est à l'écran (rendu commité), puis la suite d'association (`paired()` : cycle de synchro, écrans prévenus).
+  useEffect(() => {
+    if (stage !== 'receiving') return;
+    // Après le rendu commité de « Réception… » (jamais regroupé avec « terminé »).
+    void Promise.resolve().then(paired);
+    // `paired` ne dépend que de `container` : l'effet suit la seule entrée dans l'étape.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
   const scan = async (): Promise<void> => {
     if (!platform.key.scanAndImport) return;
     setMessage(null);
@@ -151,10 +160,8 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
     switch (outcome.kind) {
       case 'imported':
         setCamera('granted');
+        // L'étape « réception » est rendue d'abord ; `paired()` est appelé par l'effet ci-dessus, après ce rendu.
         setStage('receiving');
-        // Présentation seulement : laisse rendre l'étape « réception » avant « terminé » (React regroupait les deux, le texte n'apparaissait jamais).
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        await paired();
         return;
       case 'cancelled':
         setStage('camera');
