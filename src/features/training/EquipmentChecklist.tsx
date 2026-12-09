@@ -13,6 +13,14 @@ const GROUP_OF: Readonly<Record<string, 'bars' | 'weights' | 'machines' | 'cable
   rack: 'benches',
 };
 const ORDER = ['bars', 'weights', 'machines', 'cables', 'benches', 'accessories'] as const;
+const LABEL: Readonly<Record<(typeof ORDER)[number], () => string>> = {
+  bars: () => tTraining('equipmentGroup_bars'),
+  weights: () => tTraining('equipmentGroup_weights'),
+  machines: () => tTraining('equipmentGroup_machines'),
+  cables: () => tTraining('equipmentGroup_cables'),
+  benches: () => tTraining('equipmentGroup_benches'),
+  accessories: () => tTraining('equipmentGroup_accessories'),
+};
 
 /**
  * Cases à cocher du matériel regroupées par famille (Barres, Haltères et kettlebells, Machines, Poulies, Bancs, Accessoires), repliées, avec
@@ -27,7 +35,7 @@ export function EquipmentChecklist({ items, checked, onToggle }: { readonly item
       {groups.map(({ group, items: members }) => (
         <details key={group} className="ct-training__checkGroup">
           <summary>
-            {tTraining(`equipmentGroup_${group}`)} · {tTraining('equipmentCount', { n: members.filter((item) => checked.includes(item.id)).length, total: members.length })}
+            {LABEL[group]()} · {tTraining('equipmentCount', { n: members.filter((item) => checked.includes(item.id)).length, total: members.length })}
           </summary>
           <div className="ct-training__checks">
             {members.map((item) => (
