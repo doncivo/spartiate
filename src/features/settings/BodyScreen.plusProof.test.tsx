@@ -87,7 +87,7 @@ describe('Plus › Profil et poids : états (lot C)', () => {
     open();
     fireEvent.change(await screen.findByLabelText(tBody('birthYear')), { target: { value: '1800' } });
     fireEvent.click(screen.getByRole('button', { name: tBody('saveProfile') }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/L’année de naissance doit être comprise entre/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/L’année de naissance doit être comprise entre \d+ et \d+/);
   });
 
   it('plus.profil.poids.dernier-poids (unité) : l’unité du dernier poids est dite par le catalogue', async () => {
@@ -95,5 +95,22 @@ describe('Plus › Profil et poids : états (lot C)', () => {
     open();
     const section = await screen.findByRole('region', { name: 'POIDS' });
     expect(await within(section).findByText(tBody('weightUnit'), { selector: '.ct-body__unit' })).toBeInTheDocument();
+  });
+
+  it('plus.profil.poids.erreur-date-future : une pesée datée de demain est refusée, rien n’est écrit', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Date de la pesée'), { target: { value: '2030-01-01' } });
+    fireEvent.change(screen.getByLabelText('Poids (kg)'), { target: { value: '80' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la pesée' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La date ne peut pas être dans le futur');
+    expect(await db.driver.select('SELECT 1 FROM body_weight')).toEqual([]);
+  });
+
+  it('plus.profil.poids.pesee-enregistree : une pesée valide est enregistrée et annoncée', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Poids (kg)'), { target: { value: '81,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la pesée' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Pesée enregistrée');
+    expect(await db.driver.select('SELECT 1 FROM body_weight')).toHaveLength(1);
   });
 });

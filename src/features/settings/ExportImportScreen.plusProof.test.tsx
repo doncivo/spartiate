@@ -142,7 +142,7 @@ describe('Plus › Export et import : états (lot C)', () => {
     files.setPickBytes({ name: 'spartiate-export.zip', bytes: await archive() });
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(tExportImport('refusedBeforeReset'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Archive refusée : elle date d’avant « Repartir de zéro ». Rien n’a été modifié.');
   });
 
   it('plus.export-import.import.refuse-non-prouve : archive sans preuve que son appareil avait appliqué la remise à zéro', async () => {

@@ -56,4 +56,28 @@ describe('Plus › Export et import : lot s2', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer l’import' }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(tExportImport('replaceTitle', { n: 1 }));
   });
+
+  it('plus.export-import.export.complet-enregistre : l’export complet enregistre l’archive et l’annonce', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Export complet (CSV et JSON)' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Archive complète enregistrée');
+    expect(files.saved).toHaveLength(1);
+  });
+
+  it('plus.export-import.export.echec : une écriture qui échoue dit que rien n’a été modifié', async () => {
+    files.failNext('write-failed');
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Exporter mes données' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('L’archive n’a pas pu être enregistrée. Rien n’a été modifié.');
+  });
+
+  it('plus.export-import.import.aide-fusion, aide-remplacement : l’aperçu explique le mode choisi', async () => {
+    files.setPickBytes({ name: 'spartiate-export.zip', bytes: (await buildExportArchive(DATA, { date: '2026-10-05T08:00:00.000Z', sv: 1 })).bytes });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
+    const preview = await screen.findByRole('region', { name: 'Aperçu de l’import' });
+    expect(within(preview).getByText(tExportImport('mergeHint'))).toBeInTheDocument();
+    fireEvent.click(within(preview).getByRole('radio', { name: 'Remplacer' }));
+    expect(within(preview).getByText(tExportImport('replaceHint'))).toBeInTheDocument();
+  });
 });

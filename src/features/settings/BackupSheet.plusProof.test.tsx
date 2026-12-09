@@ -11,6 +11,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { tBackupRestore } from '../../i18n/backupRestoreText';
 import { BackupRow } from './BackupRow';
+import { BackupSheet } from './BackupSheet';
 import { RESTART_ANNOUNCE_MS } from './backupStore';
 
 const DEVICE = asEntityId<DeviceId>('60000000-0000-4000-8000-0000000003e1');
@@ -117,5 +118,40 @@ describe('Feuille des sauvegardes', () => {
     await restore(await openSheet());
     expect(await screen.findByText(tBackupRestore('errorBeforeReset'))).toBeInTheDocument();
     expect(backups.restarts.count).toBe(0);
+  });
+
+  it('plus.restaurer.feuille.chargement : tant que la liste se lit, « Chargement des versions… »', async () => {
+    vi.spyOn(backups, 'list').mockReturnValue(new Promise<never>(() => undefined));
+    const dialog = await openSheet();
+    expect(await within(dialog).findByText('Chargement des versions…')).toBeInTheDocument();
+  });
+
+  it('plus.restaurer.feuille.erreur-chargement : liste illisible, « Impossible de lire la liste des sauvegardes. »', async () => {
+    backups.failNext('list', 'io');
+    render(
+      <AppContainerProvider container={container}>
+        <BackupSheet onClose={() => undefined} />
+      </AppContainerProvider>,
+    );
+    expect(await screen.findByText('Impossible de lire la liste des sauvegardes.')).toBeInTheDocument();
+  });
+
+  it('plus.restaurer.feuille.liste : « Versions sauvegardées », une ligne par version', async () => {
+    const dialog = await openSheet();
+    const list = await within(dialog).findByRole('list', { name: 'Versions sauvegardées' });
+    expect(within(list).getByRole('button', { name: /7 déc\. à 03:12/ })).toBeInTheDocument();
+  });
+
+  it('plus.restaurer.feuille.etiquette-pre-restauration : une copie faite avant une restauration est étiquetée « Avant restauration »', async () => {
+    backups = createMemoryBackup({ versions: [VERSION, { ...VERSION, name: 'spartiate-pre-restore-20261208.db', kind: 'pre-restore', stamp: '20261208' }], nowMs: () => clock.nowMs() });
+    container = createAppContainer({ clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, backups });
+    const dialog = await openSheet();
+    expect(await within(dialog).findByText(/Avant restauration/)).toBeInTheDocument();
+  });
+
+  it('plus.restaurer.feuille.restauration-en-cours : pendant la restauration, « Restauration en cours… »', async () => {
+    vi.spyOn(backups, 'restore').mockReturnValue(new Promise<never>(() => undefined));
+    await restore(await openSheet());
+    expect(await screen.findByText('Restauration en cours…')).toBeInTheDocument();
   });
 });

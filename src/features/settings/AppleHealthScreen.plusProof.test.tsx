@@ -267,16 +267,8 @@ describe('PLUS-0324 lot A : Plus › Apple Santé (iPhone)', () => {
     it('plus.apple-sante-corps.import.aide, regle, guide : iPhone installé', async () => {
       mount(fakeHealthKit({ availability: available }));
       const s = await bodySection();
-      expect(
-        s.getByText(
-          'Ta balance Renpho écrit dans Santé ; le raccourci « Spartiate — corps et nutrition » dépose dix fichiers dans iCloud Drive › Spartiate › sante : poids, masse grasse, masse maigre, tour de taille, taille, puis énergie, protéines, glucides, lipides et fibres du jour. Spartiate les lit seul à l’ouverture (au plus toutes les 30 minutes) et quand tu touches « Importer maintenant ». Aucune donnée n’est envoyée à un service tiers ; elles passent par ta synchro chiffrée.',
-        ),
-      ).toBeInTheDocument();
-      expect(
-        s.getByText(
-          'Nutrition : si tu as saisi des repas dans le journal pour un jour, le journal fait foi et rien n’est importé pour ce jour. Sinon, une seule ligne « Renpho — total du jour » porte les totaux, mise à jour à chaque import ; elle est remplacée dès que tu saisis un repas ce jour-là. Une valeur ou une ligne supprimée par toi ne revient pas.',
-        ),
-      ).toBeInTheDocument();
+      expect(s.getByText('Ta balance Renpho écrit dans Santé ; le raccourci « Spartiate — corps et nutrition » dépose dix fichiers dans iCloud Drive › Spartiate › sante : poids, masse grasse, masse maigre, tour de taille, taille, puis énergie, protéines, glucides, lipides et fibres du jour. Spartiate les lit seul à l’ouverture (au plus toutes les 30 minutes) et quand tu touches « Importer maintenant ». Aucune donnée n’est envoyée à un service tiers ; elles passent par ta synchro chiffrée.')).toBeInTheDocument();
+      expect(s.getByText('Nutrition : si tu as saisi des repas dans le journal pour un jour, le journal fait foi et rien n’est importé pour ce jour. Sinon, une seule ligne « Renpho — total du jour » porte les totaux, mise à jour à chaque import ; elle est remplacée dès que tu saisis un repas ce jour-là. Une valeur ou une ligne supprimée par toi ne revient pas.')).toBeInTheDocument();
       expect(s.getByText('Guide et réglages de chaque bloc : docs/guide-raccourcis-sante.md (partie C).')).toBeInTheDocument();
       expect(s.queryByText(tHealth('bodyNutritionTitle'))).toBeNull();
     });
