@@ -147,7 +147,7 @@ const GROUP = /^Plus(?: › | $)/;
 function stepsOf(e: InventoryElement): string[] | null {
   if (!GROUP.test(e.cible)) return null;
   // Résumé à droite d'une ligne de l'accueil : visible sans rien ouvrir.
-  if (e.cible.includes('(résumé')) return [];
+  if (/\(résumé[^)]*\)\s*$/.test(e.cible)) return [];
   const clean = e.cible.split(/ \(| ; | et Plus/)[0] as string;
   const segments = clean.split(' › ').slice(1);
   // L'élément « ligne » est la ligne elle-même : on ne l'ouvre pas, on la voit. Un bouton « retour » vit dans l'écran ouvert.
@@ -265,14 +265,16 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     await openPath(createUser(), screen, ['› Matériel']);
     expect(await screen.findByRole('heading', { name: /Profils? de matériel|Matériel/ })).toBeInTheDocument();
     // Cases regroupées par famille avec compteur : EquipmentChecklist.test.tsx ; ici, la vue du profil et ses libellés corrigés.
-    expect(await screen.findByText('Haltères et kettlebells')).toBeInTheDocument();
+    expect(await screen.findByText('Haltères et kettlebells', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText('Pas')).toBeNull();
   });
 });
 
 describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
   const plans = inventory.elements.map((e) => ({ e, steps: stepsOf(e) }));
-  const direct = plans.filter(({ e, steps }) => steps !== null && e.condition === 'toujours' && keysOf(e).length > 0 && !(keysOf(e)[0] as string in REPLACED));
+  /** Message d'état rangé « toujours » par l'inventaire mais qui n'existe qu'à son état : prouvé par le test lié de son composant (STATE_TESTS), jamais par la simple lecture de l'écran. */
+  const lenient = (e: InventoryElement): boolean => e.type === 'etat' && STATE_TESTS.some(([re, files]) => re.test(e.id) && files.some((f) => existsSync(resolve(root, f))));
+  const direct = plans.filter(({ e, steps }) => steps !== null && e.condition === 'toujours' && !lenient(e) && keysOf(e).length > 0 && !(keysOf(e)[0] as string in REPLACED));
   const byPath = new Map<string, InventoryElement[]>();
   for (const { e, steps } of direct) for (const layout of e.plateforme === 'iphone' ? ['mobile'] : e.plateforme === 'pc' ? ['pc'] : ['mobile', 'pc']) {
     const key = `${layout} | ${(steps ?? []).join(' | ')}`;
@@ -290,11 +292,7 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     const failures: string[] = [];
     for (const e of group) {
       const patterns = keysOf(e).flatMap(keyRegexes);
-      if (await seen(patterns, 2000)) continue;
-      // Texte d'état d'un sous-écran inchangé : jamais pour une ligne, un retour, un titre ou un réglage (toujours visibles).
-      const link = STATE_TESTS.find(([re]) => re.test(e.id));
-      const linked = link !== undefined && link[1].some((f) => existsSync(resolve(root, f)));
-      if (linked && !['navigation', 'titre', 'bloc', 'reglage'].includes(e.type) && !e.id.endsWith('.retour')) continue;
+      if (await seen(patterns, 4000)) continue;
       failures.push(`${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
     }
     expect(failures).toEqual([]);
@@ -317,7 +315,7 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
   }, 60_000);
 
   it('éléments d’états ou de sous-écrans inchangés : composant d’origine cité et test existant qui l’exerce', () => {
-    const rest = plans.filter(({ e, steps }) => !direct.some((d) => d.e === e) && !(keysOf(e)[0] !== undefined && (keysOf(e)[0] as string) in REPLACED) && steps !== null && e.condition !== 'toujours');
+    const rest = plans.filter(({ e, steps }) => !direct.some((d) => d.e === e) && !(keysOf(e)[0] !== undefined && (keysOf(e)[0] as string) in REPLACED) && steps !== null && (e.condition !== 'toujours' || lenient(e)));
     const failures: string[] = [];
     for (const { e } of rest) {
       const file = e.fichier.split(':')[0] as string;

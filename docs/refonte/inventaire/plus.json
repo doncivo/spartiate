@@ -2257,15 +2257,15 @@
       "sous_ecran_actuel": "Plus › Apparence (AppearanceScreen)",
       "type": "navigation",
       "description": "Bouton retour — « Retour aux réglages »",
-      "cle": "fr#appearance.back",
+      "cle": "plusHomeText#backHome",
       "selecteur": {
         "role": "button",
         "nom": "Retour aux réglages"
       },
       "condition": "toujours",
-      "plateforme": "les-deux",
+      "plateforme": "iphone",
       "fichier": "src/features/settings/AppearanceScreen.tsx:51",
-      "cible": "Plus › Réglages",
+      "cible": "Plus › Réglages (retour de l’écran, iPhone ; sur PC la liste reste à gauche)",
       "cle_origine": "t:appearance.back"
     },
     {
@@ -2274,14 +2274,14 @@
       "sous_ecran_actuel": "Plus › Apparence (AppearanceScreen)",
       "type": "titre",
       "description": "Titre — « Apparence et formats »",
-      "cle": "fr#appearance.title",
+      "cle": "plusHomeText#rowSettings",
       "selecteur": {
         "texte": "Apparence et formats"
       },
       "condition": "toujours",
       "plateforme": "les-deux",
       "fichier": "src/features/settings/AppearanceScreen.tsx:55",
-      "cible": "Plus › Réglages",
+      "cible": "Plus › Réglages (titre de l’écran : « Réglages » remplace « Apparence et formats »)",
       "cle_origine": "t:appearance.title"
     },
     {
