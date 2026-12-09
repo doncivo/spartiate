@@ -321,7 +321,9 @@ const ABSENCE = /toBeNull|\.not\.|toBeFalsy|toHaveLength\(0\)|toBeUndefined|quer
 function isPresenceAssertion(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
   if (NOT_ASSERTION.test(line) || !ASSERTION_LINE.test(line)) return false;
-  return !ABSENCE.test(`${line} ${lines[i + 1] ?? ''}`);
+  // La ligne suivante n'entre dans la lecture que si l'instruction se poursuit (pas de `;` ni `{` en fin de ligne) : une assertion voisine n'est pas la nôtre.
+  const continued = /[;{]\s*$/.test(line) ? '' : ` ${lines[i + 1] ?? ''}`;
+  return !ABSENCE.test(`${line}${continued}`);
 }
 /** Test du composant qui rend l'élément : mêmes dossier et nom de base que `fichier` (`X.tsx` → `X.*.test.tsx`). */
 function componentTests(e: InventoryElement): string[] {
