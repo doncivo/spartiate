@@ -59,3 +59,12 @@ Taille L, budget 400 k.
 - Deload et Notes ne sont pas dans le menu ⋯ : Deload reste un choix de la proposition, Notes un `<details>` du bloc.
 - Type de série : liste déroulante conservée (pas d'appui long).
 - Le banc de la garde attend l'écran initial 8 s au plus (`ready`) : un seul rendu froid par état.
+
+## Passe code-reviewer
+
+- Aucun changement de schéma ni de repository ; aucune couleur en dur (CSS en jetons, `--ct-hit-target-min` pour les cibles) ;
+  textes ajoutés dans `fr.trainingSession.ts` / `fr.progression.ts`, clés mortes retirées (unusedKeys vert).
+- Contrôles locaux verts : garde (62,5 s), 14 lots de tests de l'écran de séance, `scripts/release/inventory.test.ts`, hardcodedUnits,
+  waitCeilings, testMarkers (relevé `--write`), noDeadCatalogs, unusedKeys, typecheck, eslint des fichiers touchés.
+- Restent à la CI : e2e (pc, iphone), visual (`iPhone-Seance`, `PC-Seance`, `iPhone-Resume`), bundle (aucun module ajouté au départ :
+  `InfoTip` et `OverflowMenu` viennent de src/ui, l'écran de séance reste à la demande).
