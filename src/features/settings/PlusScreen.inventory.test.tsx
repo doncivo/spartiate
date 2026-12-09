@@ -7,10 +7,12 @@ import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { createFakeAuthenticator, guardAuthenticator } from '../../platform/biometric';
 import { createMemoryBackup } from '../../platform/backup/memory';
+import { systemNotificationClock } from '../../platform/notifications';
 import { createFakeSigningAlert, createFakeSigningSource } from '../../platform/signing';
 import { PC_MEDIA_QUERY } from '../../ui';
 import { openPath } from '../../ui/testing/openPath';
 import { createUser } from '../../ui/testing/user';
+import { runSigningStep } from '../signing/signingNotice';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { useAppStore } from '../app/appStore';
 import { createAppContainer } from '../app/container';
@@ -94,9 +96,9 @@ let db: TestDb;
 const viewport = (layout: Layout): void => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === PC_MEDIA_QUERY && layout === 'pc', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 };
-function containerOf(layout: Layout, data = db.data) {
+function containerOf(layout: Layout, data = db.data, expireAt = new Date(systemNotificationClock.nowMs() + 6 * 86_400_000).toISOString()) {
   const signing = createFakeSigningSource(true);
-  signing.expireAt('2026-11-17T09:00:00.000Z');
+  signing.expireAt(expireAt);
   return createAppContainer({
     clock: db.clock,
     hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }),
@@ -106,14 +108,25 @@ function containerOf(layout: Layout, data = db.data) {
     ...(layout === 'mobile' ? { authenticator: guardAuthenticator(createFakeAuthenticator()), signing: { source: signing, alert: createFakeSigningAlert() } } : {}),
   } as Parameters<typeof createAppContainer>[0]);
 }
-const mount = (layout: Layout, data = db.data) =>
+const mount = (layout: Layout, data = db.data, expireAt?: string) =>
   render(
-    <AppContainerProvider container={containerOf(layout, data)}>
+    <AppContainerProvider container={containerOf(layout, data, expireAt)}>
       <SettingsScreen />
     </AppContainerProvider>,
   );
 
 // Écrans de Plus chargés à la demande : premier import ici, hors de la mesure des attentes (à froid ils dépassent l'attente par défaut).
+/** iPhone avec la date de signature lue (un passage de la synchro de signature, comme au lancement). */
+async function mountSigned(expireAt?: string): Promise<void> {
+  const container = containerOf('mobile', db.data, expireAt);
+  await runSigningStep(container, { trigger: 'open', permission: 'granted', nowMs: systemNotificationClock.nowMs(), zone: 'Europe/Paris' });
+  render(
+    <AppContainerProvider container={container}>
+      <SettingsScreen />
+    </AppContainerProvider>,
+  );
+}
+
 beforeAll(async () => {
   await Promise.all([
     import('./PlusSections'),
@@ -302,13 +315,23 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
 
   it('iPhone seulement : Signature SideStore (date d’expiration) dans la carte et Face ID dans Réglages', async () => {
     viewport('mobile');
-    mount('mobile');
+    await mountSigned();
     const card = await screen.findByRole('region', { name: 'État de l’app' });
     expect(await within(card).findByText('Signature SideStore')).toBeInTheDocument();
+    // La date d'expiration elle-même (valeur de la ligne), pas seulement son titre.
+    expect(await within(card).findByText(/^Expire le .+ à \d{2}:\d{2} · /)).toBeInTheDocument();
     await openPath(createUser(), screen, ['› Réglages']);
     expect(await screen.findByRole('switch', { name: 'Verrouillage Face ID' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Raccourcis clavier/ })).toBeNull();
     expect(screen.queryByText('Démarrer avec Windows')).toBeNull();
+  });
+
+  it('iPhone : à moins de 24 h de l’expiration, la carte propose la procédure SideStore, qui ouvre l’écran « Actualiser avec SideStore »', async () => {
+    viewport('mobile');
+    await mountSigned(new Date(systemNotificationClock.nowMs() + 12 * 3_600_000).toISOString());
+    const card = await screen.findByRole('region', { name: 'État de l’app' });
+    await createUser().click(await within(card).findByRole('button', { name: 'Voir la procédure SideStore' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Actualiser avec SideStore' })).toBeInTheDocument();
   });
 
   it('PC seulement : ni Signature SideStore ni Face ID ; Raccourcis clavier dans Réglages', async () => {
@@ -327,6 +350,8 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     const zone = await screen.findByRole('region', { name: 'Avancé' });
     const reset = within(zone).getByRole('button', { name: /^Repartir de zéro/ });
     expect(reset).toHaveAttribute('data-tone', 'danger');
+    // Le style : jsdom ne charge pas les feuilles de style, la règle par jeton est donc lue dans la feuille de Plus.
+    expect(readFileSync(resolve(__dirname, 'SettingsScreen.css'), 'utf8')).toMatch(/\.ct-settings__rowButton\[data-tone='danger'\][^{]*\{[^}]*color: var\(--ct-color-danger\)/);
     const rows = screen.getAllByRole('button', { name: /^(Profil et poids|À propos)/ });
     const last = rows[rows.length - 1] as Element;
     expect(last.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
@@ -342,6 +367,8 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     // Cases regroupées par famille avec compteur : EquipmentChecklist.test.tsx ; ici, la vue du profil et ses libellés corrigés.
     expect(await screen.findByText('Haltères et kettlebells', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText('Pas')).toBeNull();
+    // Libellés corrigés et cases regroupées : valeur réelle des lignes (kg), compteur « n sur m » par famille.
+    expect(screen.getByText('Kettlebells', { selector: 'dt' }).nextElementSibling?.textContent).toMatch(/\d.* kg/);
   });
 });
 
@@ -497,5 +524,36 @@ describe('PLUS-0324 : états de l’accueil', () => {
     await openPath(createUser(), screen, ['› Réglages']);
     expect(await screen.findByText(/Fuseau horaire/)).toBeInTheDocument();
     expect(domText()).toMatch(/inconnu/i);
+  });
+});
+
+describe('PLUS-0324 : états construits de l’accueil (valeur vide, profil de matériel actif)', () => {
+  const emptyProfile = (): typeof db.data => {
+    const repos = {
+      ...db.data.repos,
+      profile: () => Promise.resolve({ get: () => Promise.resolve(null) }),
+      bodyWeights: () => Promise.resolve({ listRecent: () => Promise.resolve([]) }),
+    };
+    return { ...db.data, repos } as unknown as typeof db.data;
+  };
+  it('PC : sans taille, pesée ni objectif, la ligne Profil et poids dit « — non renseigné »', async () => {
+    viewport('pc');
+    mount('pc', emptyProfile());
+    expect(await screen.findByRole('button', { name: 'Profil et poids : — non renseigné' })).toBeInTheDocument();
+  });
+  it('iPhone : sans taille, pesée ni objectif, la ligne Profil et poids dit « Taille, poids et objectif »', async () => {
+    viewport('mobile');
+    mount('mobile', emptyProfile());
+    expect(await screen.findByRole('button', { name: 'Profil et poids : Taille, poids et objectif' })).toBeInTheDocument();
+  });
+  it.each<[Layout]>([['mobile'], ['pc']])('%s : la ligne Matériel montre le profil actif, « Aucun profil » sans profil actif', async (layout) => {
+    viewport(layout);
+    mount(layout);
+    const row = await screen.findByRole('button', { name: /^Matériel : / });
+    expect(row).toBeInTheDocument();
+    const none = { ...db.data, repos: { ...db.data.repos, equipmentProfiles: () => Promise.resolve({ getActive: () => Promise.resolve(null) }) } } as unknown as typeof db.data;
+    cleanup();
+    mount(layout, none);
+    expect(await screen.findByRole('button', { name: 'Matériel : Aucun profil' })).toBeInTheDocument();
   });
 });
