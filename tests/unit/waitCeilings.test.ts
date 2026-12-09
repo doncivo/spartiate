@@ -29,6 +29,8 @@ const CEILINGS: Readonly<Record<string, string>> = {
   'src/features/app/TodayScreen.inventory.test.tsx': 'waitFor sur l’ordre des blocs à la demande d’Aujourd’hui (TODAY-0321, inOrderEventually) : borne l’attente de l’arrivée du dernier bloc, 4 s, jamais allongé',
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
+  'src/features/training/TrainingScreen.inventory.test.tsx':
+    'waitFor de la sonde d’un élément d’Entraînement (TRAIN-0323, eventually) et findByRole du titre : bornent l’arrivée des blocs à la demande, 4 s et 3 s, jamais allongés',
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',
   'tests/e2e/P-04.spec.ts': 'expect.poll sur le nombre de redémarrages',
   'tests/e2e/Y-IOS-01.spec.ts': 'budget du scénario',

@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 test('routine : superset créé dans l’éditeur, dit en texte, cibles ≥ 44 px, enregistré', async ({ page }) => {
   await nav(page, 'Entraînement').click();
-  await page.getByRole('radio', { name: 'Routines', exact: true }).click();
+  await page.getByRole('radio', { name: 'Programme', exact: true }).click();
   await page.getByRole('button', { name: 'Nouvelle routine', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Modifier la routine' })).toBeVisible();
   await addExercise(page, 'développé couché à la barre', /^Développé couché à la barre/);

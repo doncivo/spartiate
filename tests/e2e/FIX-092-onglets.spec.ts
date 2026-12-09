@@ -34,7 +34,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Entraînement : chaque onglet est visible (≥ 44 px), même avec la Bibliothèque ouverte, et un clic change d’écran', async ({ page }) => {
-  const names = ['Routines', 'Bibliothèque', 'Matériel', 'Journal', 'Cycle', 'Cardio'] as const;
+  // TRAIN-0323 (D-1012) : quatre onglets ; Routines et Cycle sont dans Programme, Matériel en ligne « › » de Programme.
+  const names = ['Programme', 'Journal', 'Cardio', 'Bibliothèque'] as const;
   await nav(page, 'Entraînement').click();
   await expectTabsUsable(page, names);
   await page.getByRole('radio', { name: 'Bibliothèque', exact: true }).click();
@@ -43,11 +44,11 @@ test('Entraînement : chaque onglet est visible (≥ 44 px), même avec la Bibli
   const overflow = await page.locator('.ct-training-shell').evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(overflow, 'Bibliothèque plus haute que la fenêtre').toBe(true);
   await expectTabsUsable(page, names); // contenu long : c'est ici que la bande s'écrasait
-  await page.getByRole('radio', { name: 'Cycle', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Cycle', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Journal', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Journal', exact: true })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText('Compatibles avec mon matériel')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'Routines', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Routines', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Programme', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Programme', exact: true })).toHaveAttribute('aria-checked', 'true');
   await expectTabsUsable(page, names);
 });
 
