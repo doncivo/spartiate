@@ -66,7 +66,8 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
   return (
     <div className="ct-plus-home">
       <h1 className="ct-settings__title">{t('settings.title')}</h1>
-      {errorKey && (
+      {/* PC : l'écran Réglages ouvert à droite dit déjà cette erreur. */}
+      {errorKey && selected !== 'settings' && (
         <p className="ct-settings__error" role="alert">
           {t(errorKey)}
         </p>
@@ -79,7 +80,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
         {backupsAvailable && <LinkRow label={tPlusHome('stateBackup')} value={formatBackupSummary(summarizeBackups(versions, container.clock), backupFailed)} onClick={() => open('data')} />}
         <LinkRow label={tPlusHome('stateVersion')} value={version ?? t('app.versionUnknown')} onClick={() => open('about')} />
       </section>
-      <div className="ct-settings__card ct-flat" role="group" aria-label={t('settings.title')}>
+      <div className="ct-settings__card ct-flat" role="group" aria-label={tPlus('listLabel')}>
         {lines.map((line) => (
           <LinkRow key={line.id} label={line.label} value={line.value} current={selected === line.id} onClick={() => open(line.id)} />
         ))}

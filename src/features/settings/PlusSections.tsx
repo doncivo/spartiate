@@ -63,7 +63,7 @@ function SettingsSection() {
   const container = useAppContainer();
   return (
     <>
-      <AppearanceScreen />
+      <AppearanceScreen embedded />
       <GeneralRows />
       {container.authenticator.supported && (
         <div className="ct-settings__card ct-flat">
@@ -150,7 +150,6 @@ function AboutSectionScreen() {
   return (
     <div className="ct-settings__card ct-flat">
       <AboutSection heading={false} />
-      <LinkRow label={tPlus('navLogs')} onClick={() => open('logs')} />
       <LinkRow label={tPlus('navLicenses')} onClick={() => open('licenses')} />
     </div>
   );

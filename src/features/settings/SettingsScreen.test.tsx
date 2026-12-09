@@ -70,12 +70,12 @@ describe('SettingsScreen (T-06)', () => {
     await db.close();
   });
 
-  it('T-11 : la ligne « Fuseau horaire » (Plus › Réglages) affiche le fuseau courant suivi de « (automatique) » (critère 5)', () => {
+  it('T-11 : la ligne « Fuseau horaire » (Plus › Réglages) affiche le fuseau courant suivi de « (automatique) » (critère 5)', async () => {
     useAppStore.setState({ timeZone: 'Europe/Paris' });
     goto('settings');
     renderScreen(iosContainer());
-    expect(screen.getByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
-    expect(screen.getByText('Fuseau horaire')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
+    expect(await screen.findByText('Fuseau horaire')).toBeInTheDocument();
     expect(screen.getByText('Europe/Paris (automatique)')).toBeInTheDocument();
   });
 
@@ -120,8 +120,7 @@ describe('SettingsScreen (T-06)', () => {
     renderScreen(withAuth);
     const lockSwitch = await screen.findByRole('switch', { name: t('security.settings.rowFaceId') });
     expect(lockSwitch.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(screen.getByRole('button', { name: 'Explication : ' + t('security.settings.rowFaceId'), exact: true }));
-    expect(await screen.findByText(t('security.settings.fallback'))).toBeTruthy();
+    expect(screen.getByText(t('security.settings.fallback'))).toBeTruthy();
   });
 
   it('IOS-029a C-a4 — sans authentification prise en charge (PC, navigateur), aucune ligne de verrou', async () => {
