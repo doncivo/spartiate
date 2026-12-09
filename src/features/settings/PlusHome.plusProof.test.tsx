@@ -14,6 +14,8 @@ import { useAppStore } from '../app/appStore';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { createFakeSyncService } from '../sync/testKit';
+import { t } from '../../i18n';
+import { useAppLockStore } from '../security/appLockStore';
 import { SettingsScreen } from './SettingsScreen';
 
 /** PLUS-0324 (lot C) : états de l'accueil de Plus et de ses écrans de lignes (iPhone et PC) : Face ID, fuseau, sauvegarde, dossier de synchro, profil vide. */
@@ -98,5 +100,25 @@ describe('Plus : états de l’accueil (lot C)', () => {
     };
     mount('pc', {}, { ...db.data, repos } as unknown as typeof db.data);
     expect(await screen.findByRole('button', { name: 'Profil et poids : — non renseigné' })).toBeInTheDocument();
+  });
+
+  it('plus.verrouillage.ligne.note-notifications : la note de Face ID dit que le texte des notifications n’est pas protégé', async () => {
+    viewport('mobile');
+    mount('mobile', { authenticator: guardAuthenticator(createFakeAuthenticator()) });
+    await openPath(createUser(), screen, ['› Réglages']);
+    fireEvent.click(await screen.findByRole('button', { name: 'Explication : Verrouillage Face ID' }));
+    expect(await screen.findByText(`${t('security.settings.relockNote')} ${t('security.settings.notificationsNote')}`)).toBeInTheDocument();
+  });
+
+  it('plus.verrouillage.ligne.cache-echec : le cache de confidentialité n’a pas pu être activé, le code est dit', async () => {
+    useAppLockStore.setState({ enabled: true, shieldFailure: 'io' });
+    try {
+      viewport('mobile');
+      mount('mobile', { authenticator: guardAuthenticator(createFakeAuthenticator()) });
+      await openPath(createUser(), screen, ['› Réglages']);
+      expect(await screen.findByText(t('security.settings.shieldFailed', { code: 'io' }))).toBeInTheDocument();
+    } finally {
+      useAppLockStore.setState({ enabled: false, shieldFailure: null });
+    }
   });
 });
