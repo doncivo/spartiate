@@ -9,6 +9,7 @@ import { openTestDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { createMemoryBackup, type BackupVersion, type MemoryBackup } from '../../platform/backup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
+import { tBackupRestore } from '../../i18n/backupRestoreText';
 import { BackupRow } from './BackupRow';
 import { RESTART_ANNOUNCE_MS } from './backupStore';
 
@@ -95,5 +96,26 @@ describe('Feuille des sauvegardes', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(RESTART_ANNOUNCE_MS + 10);
     });
+  });
+
+  it('plus.restaurer.feuille.erreur-synchro-occupee : une synchronisation est en cours, rien n’est modifié', async () => {
+    backups.failNext('restore', 'sync-busy');
+    await restore(await openSheet());
+    expect(await screen.findByText(tBackupRestore('errorSyncBusy'))).toBeInTheDocument();
+    expect(backups.restarts.count).toBe(0);
+  });
+
+  it('plus.restaurer.feuille.erreur-base-ouverte : la base n’a pas pu être fermée, rien n’est modifié', async () => {
+    backups.failNext('restore', 'db-open');
+    await restore(await openSheet());
+    expect(await screen.findByText(tBackupRestore('errorDbOpen'))).toBeInTheDocument();
+    expect(backups.restarts.count).toBe(0);
+  });
+
+  it('plus.restaurer.feuille.erreur-avant-reset : sauvegarde d’avant « Repartir de zéro », refusée', async () => {
+    backups.failNext('restore', 'before-reset');
+    await restore(await openSheet());
+    expect(await screen.findByText(tBackupRestore('errorBeforeReset'))).toBeInTheDocument();
+    expect(backups.restarts.count).toBe(0);
   });
 });
