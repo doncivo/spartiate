@@ -14,6 +14,7 @@ import { clearMarkerFailedMemo } from '../settings/restoreMemoPeek';
 import { RestoreMarkerResume } from './RestoreMarkerResume';
 import { startSyncIntegration, type SyncIntegration } from './startSync';
 import { t } from '../../i18n';
+import { tBackupRestore } from '../../i18n/backupRestoreText';
 import { JoinProgress } from './JoinProgress';
 import { JOIN_META } from './pairingStatus';
 import { SyncDetailsPairing } from './SyncDetailsPairing';
@@ -185,7 +186,9 @@ describe('Marqueur de restauration en échec', () => {
     integration = startSyncIntegration(container, { document: { visibilityState: 'visible', addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as Document, setInterval: () => 0, clearInterval: () => undefined, setTimeout: () => 0, clearTimeout: () => undefined });
     renderIn(container, <RestoreMarkerResume />);
     fireEvent.click(await screen.findByRole('button', { name: 'Reprendre la synchronisation' }));
-    expect(screen.getByRole('alertdialog', { name: 'Reprendre la synchronisation ?' })).toBeInTheDocument();
+    const dialog = screen.getByRole('alertdialog', { name: 'Reprendre la synchronisation ?' });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(tBackupRestore('resumeSyncText'));
   });
 
 });

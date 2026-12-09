@@ -7,6 +7,7 @@ import { createMemoryFiles, type MemoryFiles } from '../../platform/files';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
+import { tExportImport } from '../../i18n/exportImportText';
 import { ExportImportScreen } from './ExportImportScreen';
 
 /** PLUS-0324 (lot C) : états de l'écran « Export et import » (export trop gros, aperçu, mode, remplacement, résultat, échec). */
@@ -124,5 +125,32 @@ describe('Plus › Export et import : états (lot C)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('L’import a échoué : rien n’a été modifié.');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Choisir une archive…' })).not.toBeDisabled());
     expect(await db.driver.select('SELECT 1 FROM body_weight')).toEqual([]);
+  });
+
+  const horizon = (iso: string): string => `${String(Date.parse(iso)).padStart(15, '0')}-0000-${DEVICE}`;
+
+  it('plus.export-import.export.indisponible : le service de fichiers répond « indisponible », l’export le dit', async () => {
+    files.failNext('unavailable');
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Exporter mes données' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tExportImport('exportUnavailable'));
+  });
+
+  it('plus.export-import.import.refuse-avant-reset : archive d’avant « Repartir de zéro », refus avant l’aperçu', async () => {
+    const { META } = await import('../../sync/meta');
+    await db.data.repos.sync.setMeta(META.dataResetApplied, horizon('2026-12-01T00:00:00.000Z'));
+    files.setPickBytes({ name: 'spartiate-export.zip', bytes: await archive() });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tExportImport('refusedBeforeReset'));
+  });
+
+  it('plus.export-import.import.refuse-non-prouve : archive sans preuve que son appareil avait appliqué la remise à zéro', async () => {
+    const { META } = await import('../../sync/meta');
+    await db.data.repos.sync.setMeta(META.dataResetApplied, horizon('2026-09-01T00:00:00.000Z'));
+    files.setPickBytes({ name: 'spartiate-export.zip', bytes: await archive() });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tExportImport('refusedUnproven'));
   });
 });
