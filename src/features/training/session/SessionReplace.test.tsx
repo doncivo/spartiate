@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
@@ -12,6 +12,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { exerciseAction } from './sessionTestUtils';
 
 /**
  * SESS-01a, recette du brief : « Développé couché à la barre » → « Développé couché aux haltères » en séance, alternatives de la fiche d'abord,
@@ -19,6 +21,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000f2' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `5e5a0201-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const BENCH_DB = 'Développé couché aux haltères';
@@ -66,7 +78,7 @@ async function startAndValidateOneBench(): Promise<void> {
 }
 
 async function chooseDumbbells(): Promise<HTMLElement> {
-  fireEvent.click(within(await screen.findByRole('region', { name: BENCH })).getByRole('button', { name: tSession('replace') }));
+  await exerciseAction(BENCH, tSession('replace'));
   const sheet = await screen.findByRole('region', { name: tSession('replaceTitle', { name: BENCH }) });
   const alternatives = within(sheet).getByRole('list', { name: tSession('replaceAlternatives') });
   fireEvent.click(within(alternatives).getByRole('button', { name: BENCH_DB }));
@@ -118,7 +130,7 @@ describe('SESS-01a — remplacer l’exercice en séance', () => {
   it('« Annuler » ne change rien ; un exercice déjà dans la séance n’est pas proposé', async () => {
     openSession();
     fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }));
-    fireEvent.click(within(await screen.findByRole('region', { name: BENCH })).getByRole('button', { name: tSession('replace') }));
+    await exerciseAction(BENCH, tSession('replace'));
     const sheet = await screen.findByRole('region', { name: tSession('replaceTitle', { name: BENCH }) });
     expect(within(sheet).queryByRole('button', { name: 'Rowing à la barre' })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: tSession('replaceCancel') }));

@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -9,9 +9,21 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText, openExercise } from './sessionTestUtils';
 
 /** REV-01 constat 6 : dans la séance active, le 2ᵉ exercice de pectoraux reçoit la décote de position, et la phrase le dit ; le 1er et les autres muscles non. */
 const DEVICE = '60000000-0000-4000-8000-0000000000e6' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `2b4c6d8e-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const INCLINE = 'Développé incliné aux haltères';
@@ -54,9 +66,11 @@ describe('REV-01 constat 6 : position dans la séance active', () => {
     );
     const bench = await within(await screen.findByRole('region', { name: BENCH })).findByRole('group', { name: 'Proposition' });
     expect(await within(bench).findByText('62,5 kg × 8 · 8 · 8')).toBeInTheDocument();
-    expect(within(bench).queryByText(/ᵉ exercice de ce muscle/)).toBeNull();
-    const incline = await within(await screen.findByRole('region', { name: INCLINE })).findByRole('group', { name: 'Proposition' });
-    expect(await within(incline).findByText(/2ᵉ exercice de ce muscle/)).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition » ; le 2ᵉ exercice, pas encore commencé, est replié et s'ouvre au toucher.
+    expect(await infoText('Proposition', bench)).not.toMatch(/ᵉ exercice de ce muscle/);
+    const incline = await within(await openExercise(INCLINE)).findByRole('group', { name: 'Proposition' });
+    await within(incline).findByText(/kg ×/);
+    expect(await infoText('Proposition', incline)).toMatch(/2ᵉ exercice de ce muscle/);
   });
 });
 
@@ -74,7 +88,9 @@ describe('REV-01 (point 7 de 0.9.2) : poids de corps dans la séance active', ()
       </AppContainerProvider>,
     );
     const group = await within(await screen.findByRole('region', { name: 'Traction lestée' })).findByRole('group', { name: 'Proposition' });
-    expect(await within(group).findByText(/Poids de corps inconnu/)).toBeInTheDocument();
+    await within(group).findByText(/kg ×/);
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', group)).toMatch(/Poids de corps inconnu/);
   });
 });
 
@@ -106,9 +122,9 @@ describe('REV-01 constat 6 : suites de la relecture à froid (séance active)', 
         <TrainingScreen session={{ os: 'other', notifier, liveActivity }} />
       </AppContainerProvider>,
     );
-    const incline = await within(await screen.findByRole('region', { name: INCLINE })).findByRole('group', { name: 'Proposition' });
+    const incline = await within(await openExercise(INCLINE)).findByRole('group', { name: 'Proposition' });
     await within(incline).findByText(/kg ×/);
-    expect(within(incline).queryByText(/ᵉ exercice de ce muscle/)).toBeNull();
+    expect(await infoText('Proposition', incline)).not.toMatch(/ᵉ exercice de ce muscle/);
   });
 
   it('traction lestée avec une pesée enregistrée : le plafond +10 % se calcule sur la charge totale, le lest monte', async () => {
@@ -125,6 +141,6 @@ describe('REV-01 constat 6 : suites de la relecture à froid (séance active)', 
     );
     const group = await within(await screen.findByRole('region', { name: 'Traction lestée' })).findByRole('group', { name: 'Proposition' });
     expect(await within(group).findByText(/^12 kg ×/)).toBeInTheDocument();
-    expect(within(group).queryByText(/Poids de corps inconnu/)).toBeNull();
+    expect(await infoText('Proposition', group)).not.toMatch(/Poids de corps inconnu/);
   });
 });

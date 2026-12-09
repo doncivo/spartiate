@@ -13,6 +13,7 @@ import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/na
 import { onSyncedDataApplied } from '../../sync/remoteChanges';
 import { warmTraining } from '../warmTraining';
 import { TrainingScreen } from '../TrainingScreen';
+import { exerciseAction } from './sessionTestUtils';
 
 /**
  * I1-03 (interface, critères 7 et 8 ; § 13.5, § 13.8) sur base SQLite réelle : « Terminer la séance » (refus sans série validée,
@@ -228,7 +229,7 @@ describe('« Mettre à jour la routine ? » (§ 13.8)', () => {
   async function closeWithoutRowing(): Promise<HTMLElement> {
     openSession();
     await startFromRoutine();
-    fireEvent.click(within(await screen.findByRole('region', { name: ROW })).getByRole('button', { name: 'Retirer l’exercice' }));
+    await exerciseAction(ROW, 'Retirer l’exercice');
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: ROW })).toBeNull());
     for (const reps of ['8', '8', '7']) await validateNext(BENCH, '60', reps);
@@ -313,7 +314,7 @@ describe('0.2.4 point 6 : « Mettre à jour la routine ? » reproposée si l’a
   async function closeWithoutRowing(): Promise<void> {
     openSession();
     await startFromRoutine();
-    fireEvent.click(within(await screen.findByRole('region', { name: ROW })).getByRole('button', { name: 'Retirer l’exercice' }));
+    await exerciseAction(ROW, 'Retirer l’exercice');
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: ROW })).toBeNull());
     for (const reps of ['8', '8', '7']) await validateNext(BENCH, '60', reps);

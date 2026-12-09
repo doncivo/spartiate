@@ -17,6 +17,17 @@ import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/na
 import { UndoToast } from '../../app/UndoToast';
 import { TrainingScreen } from '../TrainingScreen';
 import { warmTraining } from '../warmTraining';
+import { tDisclosure } from '../../../i18n/uiDisclosureText';
+import { openExercise } from './sessionTestUtils';
+
+/** SEANCE-0323 : « Monter » / « Descendre » sont dans le menu ⋯ de l'exercice ; l'élément du menu ouvert est renvoyé. */
+async function moveItem(exercise: string, dir: 'moveUp' | 'moveDown'): Promise<HTMLElement> {
+  const region = await screen.findByRole('region', { name: exercise });
+  const button = within(region).getByRole('button', { name: tDisclosure('moreActionsLabel', { subject: exercise }) });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+  return within(await screen.findByRole('menu', { name: tDisclosure('moreActionsLabel', { subject: exercise }) })).getByRole('menuitem', { name: tSession(dir) });
+}
+const menuOf = (exercise: string): HTMLElement => within(screen.getByRole('region', { name: exercise })).getByRole('button', { name: tDisclosure('moreActionsLabel', { subject: exercise }) });
 
 /**
  * GEST-0303 (BL-169, D-653, § 18.1, § 18.6) : deux gestes iPhone dans l'écran de séance, et rien d'autre.
@@ -294,16 +305,19 @@ describe('GEST-0303 : appui long sur un exercice', () => {
 
   it('alternative accessible (PC, VoiceOver) : « Monter » / « Descendre » nommés, bornés, ordre écrit et annoncé, focus gardé', async () => {
     await openAndStart('other');
-    const up = screen.getByRole('button', { name: tSession('moveUpLabel', { name: BENCH }) });
+    const up = await moveItem(BENCH, 'moveUp');
     expect(up).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: tSession('moveDownLabel', { name: CURL }) })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(up);
     expect(await order()).toEqual(['bench-press-barbell', 'row-barbell', 'curl-barbell']);
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) }));
+    fireEvent.click(menuOf(BENCH));
+    expect(await moveItem(CURL, 'moveDown')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(menuOf(CURL));
+    fireEvent.click(await moveItem(BENCH, 'moveDown'));
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 2, total: 3 }));
     expect(await order()).toEqual(['row-barbell', 'bench-press-barbell', 'curl-barbell']);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) })));
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveUpLabel', { name: CURL }) }));
+    // SEANCE-0323 : le focus revient au menu ⋯ de l'exercice déplacé.
+    await waitFor(() => expect(document.activeElement).toBe(menuOf(BENCH)));
+    fireEvent.click(await moveItem(CURL, 'moveUp'));
     await screen.findByText(tSession('reorderDone', { name: CURL, n: 2, total: 3 }));
     expect(await order()).toEqual(['row-barbell', 'curl-barbell', 'bench-press-barbell']);
   });
@@ -312,7 +326,7 @@ describe('GEST-0303 : appui long sur un exercice', () => {
     await openAndStart('other');
     fireEvent.click(screen.getByRole('button', { name: tSession('pause') }));
     await screen.findByText(tSession('paused'));
-    expect(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) })).toBeDisabled();
+    expect(await moveItem(BENCH, 'moveDown')).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -329,9 +343,11 @@ describe('GEST-0303 relecture : annulation après d’autres changements', () =>
     const [b0, b1, b2, r0, r1, c0] = await liveSetIds();
     swipe(second(), -150, 0);
     await waitFor(() => expect(benchSets()).toHaveLength(2));
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) }));
+    fireEvent.click(await moveItem(BENCH, 'moveDown'));
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 2, total: 3 }));
     fireEvent.click(undoButton());
+    // SEANCE-0323 : « Rowing » passe en tête et s'ouvre ; le développé couché, replié, se rouvre au toucher pour compter ses séries.
+    await openExercise(BENCH);
     await waitFor(() => expect(benchSets()).toHaveLength(3));
     expect(await liveSetIds()).toEqual([r0, r1, b0, b1, b2, c0]);
   });
@@ -341,8 +357,8 @@ describe('GEST-0303 relecture : annulation après d’autres changements', () =>
     const [b0, b1] = await liveSetIds();
     swipe(second(), -150, 0);
     await waitFor(() => expect(benchSets()).toHaveLength(2));
-    const bench = screen.getByRole('region', { name: BENCH });
-    fireEvent.click(within(bench).getByRole('button', { name: tTraining('sessionAddSet') }));
+    fireEvent.click(menuOf(BENCH));
+    fireEvent.click(await screen.findByRole('menuitem', { name: tTraining('sessionAddSet') }));
     await waitFor(() => expect(benchSets()).toHaveLength(3));
     fireEvent.click(undoButton());
     await waitFor(() => expect(benchSets()).toHaveLength(4));
@@ -379,30 +395,27 @@ describe('GEST-0303 relecture : annulation après d’autres changements', () =>
 });
 
 describe('GEST-0303 relecture : accessibilité', () => {
-  it('« Monter » / « Descendre » : dans le DOM, nommés, focalisables, masqués visuellement sauf au focus (jamais display:none ni visibility:hidden)', async () => {
+  it('« Monter » / « Descendre » : dans le menu ⋯ nommé de l’exercice (SEANCE-0323), au clavier (flèche bas ouvre, focus sur le premier élément), focalisables', async () => {
     await openAndStart('other');
-    const down = screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) });
-    expect(down).toHaveClass('ct-session__move');
+    const button = menuOf(BENCH);
+    button.focus();
+    fireEvent.keyDown(button, { key: 'ArrowDown' });
+    const menu = await screen.findByRole('menu', { name: tDisclosure('moreActionsLabel', { subject: BENCH }) });
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    const down = within(menu).getByRole('menuitem', { name: tSession('moveDown') });
     down.focus();
     expect(document.activeElement).toBe(down);
-    const css = readFileSync(resolve('src/features/training/session/Session.css'), 'utf8');
-    const hidden = /\.ct-button\.ct-session__move\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    const shown = /\.ct-button\.ct-session__move:focus-visible\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(hidden).toMatch(/clip-path:\s*inset\(50%\)/);
-    expect(hidden).toMatch(/width:\s*1px/);
-    expect(hidden).not.toMatch(/display:\s*none|visibility:\s*hidden/);
-    expect(shown).toMatch(/min-height:\s*var\(--ct-hit-target-min\)/);
-    expect(shown).toMatch(/clip-path:\s*none/);
+    expect(within(menu).getByRole('menuitem', { name: tSession('moveUp') })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('annonce identique relue : la région est vidée avant chaque déplacement', async () => {
     await openAndStart('other');
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) }));
+    fireEvent.click(await moveItem(BENCH, 'moveDown'));
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 2, total: 3 }));
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveUpLabel', { name: BENCH }) }));
+    fireEvent.click(await moveItem(BENCH, 'moveUp'));
     expect(moveStatus().textContent).toBe('');
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 1, total: 3 }));
-    fireEvent.click(screen.getByRole('button', { name: tSession('moveDownLabel', { name: BENCH }) }));
+    fireEvent.click(await moveItem(BENCH, 'moveDown'));
     expect(moveStatus().textContent).toBe('');
     await screen.findByText(tSession('reorderDone', { name: BENCH, n: 2, total: 3 }));
   });

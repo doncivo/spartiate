@@ -7,6 +7,7 @@ import { defaultEntry, draftEntryPatch, validateSetEntry, type LoadField, type S
 import { stepLoad } from '../../../domain/training/loadGrid';
 import { formatExerciseLoad, formatMeters, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon } from '../../../ui';
+import { InfoTip } from '../../../ui/InfoTip';
 import type { Held } from '../loadDisplay';
 import { useKeyboardSelect } from './keyboardSelect';
 import type { OutlierAsk } from './outlierCheck';
@@ -336,7 +337,9 @@ export function SetRow({ set, number, current = false, loads = null, held = null
       ) : (
         <>
           <div className="ct-session__fields">
-            {field('load', held === 2 ? 'sessionLoadPerDumbbell' : LOAD_LABEL[loadField], 'decimal', loadRef, loadField === 'ballast' && held !== 2 ? `${set.id}-load-help` : undefined)}
+            {field('load', held === 2 ? 'sessionLoadPerDumbbell' : LOAD_LABEL[loadField], 'decimal', loadRef)}
+            {/* SEANCE-0323 : aide du lest derrière ⓘ. */}
+            {loadField === 'ballast' && held !== 2 ? <InfoTip subject={tTraining(LOAD_LABEL[loadField])} text={tTraining('sessionLoadBallastHint')} /> : null}
             {pairLoad === null ? null : (
               <output className="ct-session__pair ct-session__num" aria-live="polite">
                 {formatExerciseLoad(pairLoad, 2)}
@@ -350,7 +353,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
           <div className="ct-session__set-actions">
             <label className="ct-session__field ct-session__field--kind">
               <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
-              <select className="ct-session__input" aria-describedby={`${set.id}-kind-help`} value={kindSelect.value} disabled={busy} onKeyDown={kindSelect.onKeyDown} onChange={kindSelect.onChange} onBlur={kindSelect.onBlur}>
+              <select className="ct-session__input" value={kindSelect.value} disabled={busy} onKeyDown={kindSelect.onKeyDown} onChange={kindSelect.onChange} onBlur={kindSelect.onBlur}>
                 <option value={timed && set.setKind === 'timed' ? 'timed' : 'work'}>{tTraining(timed && set.setKind === 'timed' ? 'kindTimed' : 'kindWork')}</option>
                 {!timed && <option value="failure">{tSession('kindFailure')}</option>}
                 <option value="warmup">{tTraining('kindWarmup')}</option>
@@ -365,14 +368,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
               {tTraining('sessionValidate')}
             </button>
           </div>
-          {loadField === 'ballast' && held !== 2 ? (
-            <p id={`${set.id}-load-help`} className="ct-training__muted">
-              {tTraining('sessionLoadBallastHint')}
-            </p>
-          ) : null}
-          <p id={`${set.id}-kind-help`} className="ct-training__muted">
-            {tTraining('sessionKindHelp')}
-          </p>
+          {/* SEANCE-0323 : l'explication des types de série n'apparaît qu'une fois, dans l'ⓘ « Type de série » de l'exercice. */}
           {issue && (
             <p className="ct-training__error" role="alert">
               {issue}

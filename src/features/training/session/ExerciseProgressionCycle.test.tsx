@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
 import { createMesocycleSpec } from '../../../domain/training/mesocycle';
@@ -11,6 +11,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText } from './sessionTestUtils';
 import { prescribe } from '../../../domain/training/prescribe';
 import { input, session } from '../../../../tests/fixtures/training/progression';
 
@@ -20,6 +22,16 @@ import { input, session } from '../../../../tests/fixtures/training/progression'
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e9' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `3d6e8f0a-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const CURRENT = u(9);
 const BENCH = 'Développé couché à la barre';
@@ -78,7 +90,8 @@ describe('semaine de deload du cycle (I3-02)', () => {
     expect(await within(p).findByText('80 kg × 8')).toBeInTheDocument();
     const toggle = within(p).getByRole('button', { name: 'Deload pour cette séance' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(within(p).getByText('Semaine de deload du cycle : le deload est proposé par défaut, à accepter ou non.')).toBeInTheDocument();
+    // SEANCE-0323 : la note du cycle est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', p)).toContain('Semaine de deload du cycle : le deload est proposé par défaut, à accepter ou non.');
     fireEvent.click(toggle);
     expect(await within(p).findByText('100 kg × 9 · 8 · 8')).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -105,6 +118,6 @@ describe('semaine de deload du cycle (I3-02)', () => {
     const p = await proposal();
     expect(await within(p).findByText('100 kg × 9 · 8 · 8')).toBeInTheDocument();
     expect(within(p).getByRole('button', { name: 'Deload pour cette séance' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(p).queryByText(/Semaine de deload du cycle/)).toBeNull();
+    expect(await infoText('Proposition', p)).not.toMatch(/Semaine de deload du cycle/);
   });
 });

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
@@ -11,6 +11,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { exerciseAction } from './sessionTestUtils';
 
 /**
  * SESS-01b (§ 13.2) : bandeau de vignettes réordonnables (clavier : Alt + flèche), « Sauter » (l'exercice passe en fin de séance), « Retirer, ne
@@ -18,6 +20,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000f4' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `5e5a0401-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const ROW = 'Rowing à la barre';
@@ -80,20 +92,20 @@ describe('SESS-01b — vignettes, sauter, ne plus proposer', () => {
 
   it('« Sauter » : l’exercice en cours passe en fin de séance, le suivant devient courant', async () => {
     await openAndStart();
-    fireEvent.click(within(screen.getByRole('region', { name: BENCH })).getByRole('button', { name: tSession('skip') }));
+    await exerciseAction(BENCH, tSession('skip'));
     await screen.findByRole('button', { name: tSession('stripItem', { n: 3, name: BENCH }) });
     expect(await order()).toEqual(['row-barbell', 'curl-barbell', 'bench-press-barbell']);
   });
 
   it('« Retirer, ne plus proposer » : retiré de la séance, écarté (réglage local) ; « Proposer à nouveau » le rétablit', async () => {
     await openAndStart();
-    fireEvent.click(within(screen.getByRole('region', { name: BENCH })).getByRole('button', { name: tSession('removeExclude') }));
+    await exerciseAction(BENCH, tSession('removeExclude'));
     fireEvent.click(await screen.findByRole('button', { name: tSession('removeExcludeConfirm') }));
     await screen.findByRole('button', { name: tSession('stripItem', { n: 2, name: CURL }) });
     expect(await order()).toEqual(['row-barbell', 'curl-barbell']);
     // SYNC-0291 (D-447) : écartés dans la table publiée exercise_exclusion, plus dans le réglage local.
     expect(await (await db.data.repos.exerciseExclusions()).list()).toEqual(['bench-press-barbell']);
-    fireEvent.click(within(screen.getByRole('region', { name: ROW })).getByRole('button', { name: tSession('replace') }));
+    await exerciseAction(ROW, tSession('replace'));
     const sheet = await screen.findByRole('region', { name: tSession('replaceTitle', { name: ROW }) });
     fireEvent.click(within(sheet).getByRole('button', { name: tSession('restoreExcluded', { name: BENCH }) }));
     await within(sheet).findByText(tSession('restoredExcluded', { name: BENCH }));

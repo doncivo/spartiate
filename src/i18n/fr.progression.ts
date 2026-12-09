@@ -134,6 +134,8 @@ export const progressionFr = {
   // SEANCE-0292b (BL-111) : retour à la prescription précédente depuis l'explication, en séance.
   revertFrom: 'Avant ta dernière hausse ({date}) : {value}.',
   revertButton: 'Revenir à la prescription précédente',
+  // SEANCE-0323 : sujet du ⓘ du retour arrière.
+  revertSubject: 'Prescription précédente',
   revertHint: 'Reprend ces valeurs pour cette séance ; ton historique et tes décisions restent intacts.',
   // SEANCE-0292b (relecture D, D-543) : cible du retour absente de la grille du profil courant, ramenée vers le bas.
   revertOnGrid: '{from} n’existe pas sur ce profil : ramenée à {load}.',

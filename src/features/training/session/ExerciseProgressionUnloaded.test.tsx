@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -10,12 +10,24 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText } from './sessionTestUtils';
 
 /**
  * MOTEUR-0281a (§ 11.3, § 13.2) : proposition d'un exercice au poids du corps (répétitions, « Poids du corps × … ») et d'un chronométré
  * (secondes) dans la séance active ; « Accepter » remplit les répétitions, ou la durée des séries chronométrées. Données SYNTHÉTIQUES.
  */
 const DEVICE = '60000000-0000-4000-8000-0000000002a1' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `2b4c6d8e-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const notifier: TimerNotifier = { permission: async () => 'granted', requestPermission: async () => 'granted', isPending: async () => false, schedule: async () => true, cancel: async () => undefined };
 const liveActivity: LiveActivity = { isAvailable: async () => ({ available: false }) as never, start: async () => ({ started: false }) as never, end: async () => ({ ended: true, count: 0 }) };
@@ -61,7 +73,8 @@ describe('MOTEUR-0281a : séance active, exercices sans charge', () => {
     const group = await seed('plank', 'Planche', [45, 45], { durationSec: 45 });
     const value = join([49, 49, 49].map((sec) => tProgression('valueSeconds', { sec })));
     expect(await within(group).findByText(value)).toBeInTheDocument();
-    expect(within(group).getByText(tProgression('explainTimeIncrease', { delta: 4, sets: 3, sec: 45 }))).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', group)).toContain(tProgression('explainTimeIncrease', { delta: 4, sets: 3, sec: 45 }));
     fireEvent.click(within(group).getByRole('button', { name: tProgression('accept') }));
     await within(group).findByText(tProgression('accepted'));
     await waitFor(async () => expect((await rows(`SELECT duration_sec, reps, load_kg FROM workout_set WHERE workout_id = '${u(2)}' ORDER BY position`)).map((r) => r['duration_sec'])).toEqual([49, 49, 49]));
@@ -71,7 +84,7 @@ describe('MOTEUR-0281a : séance active, exercices sans charge', () => {
   it('poids du corps 3 × 10 (plage 8-15) : « Poids du corps × 11 · 10 · 10 » ; Accepter remplit les répétitions sans charge', async () => {
     const group = await seed('push-up', 'Pompe', [8, 15], { reps: 10 });
     expect(await within(group).findByText(tProgression('valueBodyweight', { reps: join(['11', '10', '10']) }))).toBeInTheDocument();
-    expect(within(group).getByText(tProgression('explainBodyweightRepLadder', { set: 1 }))).toBeInTheDocument();
+    expect(await infoText('Proposition', group)).toContain(tProgression('explainBodyweightRepLadder', { set: 1 }));
     fireEvent.click(within(group).getByRole('button', { name: tProgression('accept') }));
     await within(group).findByText(tProgression('accepted'));
     await waitFor(async () => expect((await rows(`SELECT reps FROM workout_set WHERE workout_id = '${u(2)}' ORDER BY position`)).map((r) => r['reps'])).toEqual([11, 10, 10]));

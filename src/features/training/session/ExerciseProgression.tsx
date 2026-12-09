@@ -15,6 +15,8 @@ import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { ProgressionProfileRecord, RecommendationDecisionRecord } from '../../../db/repositories/progressionRepository';
 import { alertText, explanationText, optionText, progressionDay, progressionLoad, progressionNoteText, progressionInput, progressionNumber, tProgression } from '../../../i18n/progressionText';
 import { Button } from '../../../ui';
+import { InfoTip } from '../../../ui/InfoTip';
+import { tTraining } from '../../../i18n/trainingText';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
 import { heldFor, type Held } from '../loadDisplay';
@@ -397,14 +399,22 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
             proposal: p.loadKg === null ? null : { loadKg: p.loadKg, reps: p.sets.map((s) => s.reps) },
           });
     const revert = sessionRevert?.kind === 'available' ? sessionRevert : null;
+    // SEANCE-0323 : proposition sur une ligne ; la raison (règle, RIR cible, confiance, accord, deload du cycle) derrière ⓘ « Proposition ».
+    const undecided = proposed && p.loadKg !== null && editing === null && ownDecision === null;
+    const deloadShown = ownDecision === null && editing === null && p.status === 'prescribed' && (p.reference !== null || p.reasons.includes('decision-reference'));
+    const reason = [
+      sentence,
+      p.status !== 'unsupported' && p.deload !== true && typeof p.rirTarget === 'number' ? tPlural(tProgression, p.rirTarget, 'rirTargetOne', 'rirTargetMany', { rir: p.rirTarget }) : null,
+      proposed ? tProgression('confidence', { percent: confidencePercent(p.confidence), band: tProgression(BAND_KEYS[confidenceBand(p.confidence)]) }) : null,
+      undecided ? tProgression('decisionHint') : null,
+      deloadShown && load.status === 'ready' && load.cycleDeload ? tProgression('cycleDeloadNote') : null,
+    ].filter((t): t is string => t !== null && t !== '');
     return (
       <>
-        <p className="ct-progression__value ct-session__num">{value}</p>
-        <p className="ct-progression__sentence">{sentence}</p>
-        {p.status !== 'unsupported' && p.deload !== true && typeof p.rirTarget === 'number' ? (
-          <p className="ct-progression__muted">{tPlural(tProgression, p.rirTarget, 'rirTargetOne', 'rirTargetMany', { rir: p.rirTarget })}</p>
-        ) : null}
-        {proposed ? <p className="ct-progression__muted">{tProgression('confidence', { percent: confidencePercent(p.confidence), band: tProgression(BAND_KEYS[confidenceBand(p.confidence)]) })}</p> : null}
+        <div className="ct-progression__line">
+          <p className="ct-progression__value ct-session__num">{value}</p>
+          <InfoTip subject={tProgression('title')} text={reason.join(' ')} />
+        </div>
         {proposed && alerts.length > 0 ? (
           <ul className="ct-progression__alerts" aria-label={tProgression('alertsLabel')}>
             {alerts.map((a) => (
@@ -438,7 +448,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
             {ramp.length > 0 ? (
               <div className="ct-progression__warmup">
                 <p className="ct-progression__sentence ct-session__num">{tProgression('warmupPreview', { ramp: rampText(ramp, held) })}</p>
-                <p className="ct-progression__hint">{tProgression('warmupHint')}</p>
+                <InfoTip subject={tTraining('kindWarmup')} text={tProgression('warmupHint')} />
               </div>
             ) : null}
             {revert !== null ? (
@@ -450,10 +460,9 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
                 <Button variant="secondary" disabled={busy} onClick={() => void decide(false, { loadKg: revert.target.loadKg, reps: revert.target.reps })}>
                   {tProgression('revertButton')}
                 </Button>
-                <p className="ct-progression__hint">{tProgression('revertHint')}</p>
+                <InfoTip subject={tProgression('revertSubject')} text={tProgression('revertHint')} />
               </div>
             ) : null}
-            <p className="ct-progression__muted">{tProgression('decisionHint')}</p>
             {options.length > 0 ? (
               <div className="ct-progression__options" role="group" aria-label={tProgression('optionsTitle')}>
                 <span className="ct-training__label">{tProgression('optionsTitle')}</span>
@@ -472,13 +481,13 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
                     </div>
                   );
                 })}
-                <p className="ct-progression__hint">{tProgression('optionsHint')}</p>
+                <InfoTip subject={tProgression('optionsTitle')} text={tProgression('optionsHint')} />
               </div>
             ) : null}
           </>
         ) : null}
         {/* SEANCE-0299 (BL-171, D-657) : une décision d'Ali se réduit aussi par le deload ; le bouton reste pour l'activer ou le rétablir. */}
-        {ownDecision === null && editing === null && p.status === 'prescribed' && (p.reference !== null || p.reasons.includes('decision-reference')) ? (
+        {deloadShown ? (
           <div className="ct-progression__deload">
             <Button variant="secondary" pressed={deload} disabled={busy} onClick={() => setDeload((on) => !on)}>
               {tProgression('deloadToggle')}
@@ -486,7 +495,6 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
             <p className="ct-progression__muted" aria-live="polite">
               {tProgression(deload ? 'deloadOn' : 'deloadOff')}
             </p>
-            {load.status === 'ready' && load.cycleDeload ? <p className="ct-progression__muted">{tProgression('cycleDeloadNote')}</p> : null}
           </div>
         ) : null}
         {editing !== null && ownDecision === null ? (
@@ -557,10 +565,10 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
             </button>
           ))}
         </div>
-        <p className="ct-progression__muted" aria-live="polite">
+        <p className="ct-progression__muted" role="status">
           {difficulty === null ? tProgression('difficultyNone') : tProgression('difficultyChosen', { value: tProgression(DIFFICULTY_KEYS[difficulty]) })}
         </p>
-        <p className="ct-progression__hint">{tProgression('difficultyHint')}</p>
+        <InfoTip subject={tProgression('difficultyTitle')} text={tProgression('difficultyHint')} />
       </div>
     </div>
   );

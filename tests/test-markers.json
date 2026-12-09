@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
-    "plafond": 36,
+    "plafond": 41,
     "interdit": 0
   },
   "fichiers": {
@@ -103,6 +103,12 @@
     },
     "src/features/training/session/ReplaceRace.test.tsx": {
       "pause": 1
+    },
+    "src/features/training/session/SessionScreen.inventory.test.tsx": {
+      "plafond": 2
+    },
+    "src/features/training/session/SessionScreen.inventory2.test.tsx": {
+      "plafond": 2
     },
     "src/platform/geolocation/geolocation.test.ts": {
       "plafond": 1
