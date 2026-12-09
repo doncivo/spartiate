@@ -73,7 +73,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:58",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus"
     },
     {
@@ -88,7 +88,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:114",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus",
       "cle_origine": "t:settings.title"
     },
@@ -102,7 +102,7 @@
       "selecteur": null,
       "condition": "errorKey non nul (loadError ou saveError ou autostartError)",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:115",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (bandeau d’erreur en tête, au-dessus de la carte État de l’app)",
       "cle_origine": "t:settings.loadError"
     },
@@ -116,7 +116,7 @@
       "selecteur": null,
       "condition": "errorKey = settings.saveError",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:115",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (bandeau d’erreur en tête)",
       "cle_origine": "t:settings.saveError"
     },
@@ -132,9 +132,10 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:120",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé ; remplacé par la ligne « Profil et poids »)",
-      "cle_origine": "tPlus:groupMe"
+      "cle_origine": "tPlus:groupMe",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-iphone.groupe-moi.profil-et-poids",
@@ -235,9 +236,10 @@
       },
       "condition": "iPhone Tauri ou synchro disponible",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:125",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus › Sources et synchro (libellé de ligne)",
-      "cle_origine": "tPlus:groupSources"
+      "cle_origine": "tPlus:groupSources",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-iphone.groupe-sources.apple-sante",
@@ -252,7 +254,7 @@
       },
       "condition": "runtime tauri et os ios",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:127",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro › Apple Santé",
       "cle_origine": "tHealth:row"
     },
@@ -266,7 +268,7 @@
       "selecteur": null,
       "condition": "healthkit.entitlementMissing faux",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:127",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro (résumé à droite) › Apple Santé",
       "cle_dynamique": true,
       "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
@@ -282,7 +284,7 @@
       "selecteur": null,
       "condition": "healthkit.entitlementMissing vrai, aucun import",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:70",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro (résumé à droite) › Apple Santé",
       "cle_dynamique": true,
       "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
@@ -298,7 +300,7 @@
       "selecteur": null,
       "condition": "healthkit.entitlementMissing vrai et au moins un import",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:70",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro (résumé à droite) › Apple Santé",
       "cle_dynamique": true,
       "note": "clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
@@ -317,7 +319,7 @@
       },
       "condition": "synchro disponible (useSyncValue non nul)",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:128",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro › Appareils et synchro",
       "cle_origine": "tPlus:navSync"
     },
@@ -373,7 +375,7 @@
       "selecteur": null,
       "condition": "synchro disponible",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:129",
+      "fichier": "src/features/settings/PlusSections.tsx:124",
       "cible": "Plus › Sources et synchro › Dossier iCloud Drive / Spartiate"
     },
     {
@@ -388,7 +390,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:131",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé ; contenu réparti entre Réglages, État de l’app et À propos)",
       "cle_origine": "tPlus:groupApp"
     },
@@ -405,9 +407,10 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:133",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Thème",
-      "cle_origine": "tSettingsRefonte:theme"
+      "cle_origine": "tSettingsRefonte:theme",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-iphone.groupe-app.debut-semaine",
@@ -422,7 +425,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:134",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Premier jour (ancienne ligne « Début de semaine », devenue le réglage lui-même)",
       "cle_origine": "tSettingsRefonte:firstWeekday"
     },
@@ -439,9 +442,10 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:135",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Format de l’heure",
-      "cle_origine": "tSettingsRefonte:timeFormat"
+      "cle_origine": "tSettingsRefonte:timeFormat",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-iphone.groupe-app.fuseau",
@@ -455,7 +459,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:137",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Fuseau horaire",
       "cle_origine": "t:settings.timeZone"
     },
@@ -469,7 +473,7 @@
       "selecteur": null,
       "condition": "fuseau connu",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:138",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Fuseau horaire (valeur)",
       "cle_origine": "t:settings.timeZoneAuto"
     },
@@ -483,7 +487,7 @@
       "selecteur": null,
       "condition": "fuseau inconnu",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:138",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Fuseau horaire (valeur)",
       "cle_origine": "t:settings.timeZoneUnknown"
     },
@@ -500,7 +504,7 @@
       },
       "condition": "launchAtStartup non nul (PC Tauri uniquement)",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreen.tsx:140",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Démarrer avec Windows (PC)",
       "a_trancher": true,
       "note": "Absent de la liste des 5 réglages décidée ; à ajouter à Réglages (PC seulement) ou à confirmer ailleurs.",
@@ -517,7 +521,7 @@
       "selecteur": null,
       "condition": "container.signing.source.supported (iPhone installé)",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:146",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus › État de l’app › Signature SideStore"
     },
     {
@@ -530,7 +534,7 @@
       "selecteur": null,
       "condition": "container.authenticator.supported",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:147",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Face ID"
     },
     {
@@ -543,7 +547,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:148",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › À propos"
     },
     {
@@ -559,7 +563,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:149",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › À propos › Licences",
       "cle_origine": "tPlus:navLicenses"
     },
@@ -575,9 +579,10 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:151",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données (libellé de ligne)",
-      "cle_origine": "tPlus:groupData"
+      "cle_origine": "tPlus:groupData",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-iphone.groupe-donnees.export-import",
@@ -592,7 +597,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:153",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données › Export et import",
       "cle_origine": "tExportImport:row"
     },
@@ -606,7 +611,7 @@
       "selecteur": null,
       "condition": "container.backups.available()",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:154",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données › Sauvegarde automatique"
     },
     {
@@ -622,7 +627,7 @@
       },
       "condition": "toujours",
       "plateforme": "iphone",
-      "fichier": "src/features/settings/SettingsScreen.tsx:155",
+      "fichier": "src/features/settings/PlusAdvanced.tsx:21",
       "cible": "Plus › Avancé › Repartir de zéro (texte rouge)",
       "cle_origine": "tPlus:resetRow"
     },
@@ -651,7 +656,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:93",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus",
       "cle_origine": "t:settings.title"
     },
@@ -665,7 +670,7 @@
       "selecteur": null,
       "condition": "errorKey non nul",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:94",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (bandeau d’erreur en tête)",
       "cle_origine": "t:settings.loadError"
     },
@@ -679,7 +684,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:100",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (liste des 6 lignes)",
       "cle_origine": "tPlus:listLabel"
     },
@@ -693,7 +698,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:80",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (navigation clavier de la carte d’état et des 6 lignes, PC)"
     },
     {
@@ -706,7 +711,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:112",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (ligne active sur PC)"
     },
     {
@@ -721,9 +726,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:105",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé)",
-      "cle_origine": "tPlus:groupMe"
+      "cle_origine": "tPlus:groupMe",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.profil",
@@ -740,7 +746,8 @@
       "plateforme": "pc",
       "fichier": "src/features/settings/SettingsScreenPc.tsx:55",
       "cible": "Plus › Profil et poids",
-      "cle_origine": "tPlus:navProfile"
+      "cle_origine": "tPlus:navProfile",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.profil-non-renseigne",
@@ -754,7 +761,8 @@
       "plateforme": "pc",
       "fichier": "src/features/settings/SettingsScreenPc.tsx:55",
       "cible": "Plus › Profil et poids (résumé à droite, état vide)",
-      "cle_origine": "tPlus:valueMissing"
+      "cle_origine": "tPlus:valueMissing",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.titre-sources",
@@ -768,9 +776,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:105",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus › Sources et synchro (libellé)",
-      "cle_origine": "tPlus:groupSources"
+      "cle_origine": "tPlus:groupSources",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.synchro",
@@ -801,7 +810,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:105",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé)",
       "cle_origine": "tPlus:groupApp"
     },
@@ -818,9 +827,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:60",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages (Thème, Début de semaine, Format de l’heure)",
-      "cle_origine": "tPlus:navAppearance"
+      "cle_origine": "tPlus:navAppearance",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.fuseau-demarrage",
@@ -835,9 +845,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:61",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Fuseau horaire (+ Démarrer avec Windows)",
-      "cle_origine": "tPlus:navGeneral"
+      "cle_origine": "tPlus:navGeneral",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.raccourcis-clavier",
@@ -852,7 +863,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:62",
+      "fichier": "src/features/settings/PlusSections.tsx:62",
       "cible": "Plus › Réglages › Raccourcis clavier (PC)",
       "a_trancher": true,
       "note": "Absent de la liste des 5 réglages décidée ; proposer une ligne « Raccourcis clavier » dans Réglages (PC seulement).",
@@ -872,9 +883,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:63",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › À propos",
-      "cle_origine": "tPlus:navAbout"
+      "cle_origine": "tPlus:navAbout",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.a-propos-version-inconnue",
@@ -886,7 +898,7 @@
       "selecteur": null,
       "condition": "version illisible",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:63",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › État de l’app › Version et Plus › À propos (résumé)",
       "cle_origine": "t:app.versionUnknown"
     },
@@ -903,7 +915,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:64",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › À propos › Licences",
       "cle_origine": "tPlus:navLicenses"
     },
@@ -919,9 +931,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:105",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données (libellé)",
-      "cle_origine": "tPlus:groupData"
+      "cle_origine": "tPlus:groupData",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.export",
@@ -936,9 +949,10 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:70",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données › Export et import",
-      "cle_origine": "tPlus:navExport"
+      "cle_origine": "tPlus:navExport",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.sauvegarde",
@@ -953,9 +967,10 @@
       },
       "condition": "container.backups.available()",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:71",
+      "fichier": "src/features/settings/PlusSections.tsx:139",
       "cible": "Plus › Données › Sauvegarde automatique (et Plus › État de l’app › Dernière sauvegarde)",
-      "cle_origine": "tPlus:navBackup"
+      "cle_origine": "tPlus:navBackup",
+      "retire_par": "D-1044"
     },
     {
       "id": "plus.accueil-pc.liste.journaux",
@@ -970,7 +985,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:72",
+      "fichier": "src/features/settings/PlusSections.tsx:149",
       "cible": "Plus › À propos › Journaux",
       "cle_origine": "tPlus:navLogs"
     },
@@ -987,7 +1002,7 @@
       },
       "condition": "toujours",
       "plateforme": "pc",
-      "fichier": "src/features/settings/SettingsScreenPc.tsx:73",
+      "fichier": "src/features/settings/PlusAdvanced.tsx:21",
       "cible": "Plus › Avancé › Repartir de zéro (texte rouge)",
       "cle_origine": "tPlus:resetRow"
     },
@@ -10820,7 +10835,7 @@
       "selecteur": null,
       "condition": "spec Ali",
       "plateforme": "les-deux",
-      "fichier": "src/features/settings/SettingsScreen.tsx:154",
+      "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus › État de l’app › Dernière sauvegarde",
       "a_trancher": true,
       "note": "BackupRow est absente quand la plateforme ne sauvegarde pas : préciser l’affichage de la ligne dans ce cas.",
