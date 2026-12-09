@@ -14,7 +14,7 @@ import { createHlcClock, createWriteStamper } from '../../../domain/hlc';
 import { SYNC_CATALOGUE } from '../../../domain/sync/syncTables';
 import { createDataAccess } from '../../../db/repositories/dataAccess';
 import { createSqlRepositoriesFor } from '../../../db/repositories/sql';
-import { exportSqliteWasmImage, openSqliteWasmDriver } from '../../../db/drivers/sqliteWasm';
+import { exportSqliteWasmImage, openSqliteWasmDriver } from '../../../../tests/fixtures/db/sqliteWasmKit';
 import type { DataAccess } from '../../../db/repositories';
 import type { LiveActivity, LiveActivityStartInput } from '../../../platform/liveActivity';
 import type { TimerNotifier } from '../../../platform/notifications/timerNotification';
