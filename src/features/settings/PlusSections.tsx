@@ -65,7 +65,7 @@ function SettingsSection() {
     <>
       <AppearanceScreen embedded />
       <GeneralRows />
-      {container.authenticator.supported && (
+      {container.desktop === null && container.authenticator.supported && (
         <div className="ct-settings__card ct-flat">
           <SecuritySection />
         </div>

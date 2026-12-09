@@ -187,7 +187,9 @@ describe('Réglages > DONNÉES ET SÉCURITÉ (critères 5 et 9, D2)', () => {
     const row = screen.getByRole('switch', { name: 'Verrouillage Face ID' });
     expect(row).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByText('Repli sur le code de l’iPhone')).toBeInTheDocument();
-    expect(screen.getByText(/Protège l’app, pas le texte des notifications/)).toBeInTheDocument();
+    // PLUS-0324 (D-1013) : les notes vivent derrière ⓘ.
+    fireEvent.click(screen.getByRole('button', { name: /^Explication : / }));
+    expect(await screen.findByText(/Protège l’app, pas le texte des notifications/)).toBeInTheDocument();
     fake.enqueue('user-cancel');
     fireEvent.click(row);
     await flush();

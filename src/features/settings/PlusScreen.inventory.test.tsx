@@ -213,7 +213,7 @@ function testSources(): Map<string, string[]> {
     if (!existsSync(abs)) continue;
     for (const name of readdirSync(abs)) {
       if (!/\.test\.tsx?$/.test(name) || name === 'PlusScreen.inventory.test.tsx') continue;
-      sources.set(`${dir}/${name}`, readFileSync(resolve(abs, name), 'utf8').split('\n').map(norm));
+      sources.set(`${dir}/${name}`, readFileSync(resolve(abs, name), 'utf8').split('\n').map(plainTestLine));
     }
   }
   return sources;
@@ -248,7 +248,7 @@ function citingTest(e: InventoryElement): string | null {
   const all = [...testSources().keys()];
   const ordered = [...new Set([...preferred, ...all])];
   for (const file of ordered) {
-    const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(norm) : []);
+    const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(plainTestLine) : []);
     for (let i = 0; i < lines.length; i++) {
       if (!fragments.some((f) => (lines[i] as string).includes(f))) continue;
       if (ASSERT.test(lines.slice(Math.max(0, i - 3), i + 4).join(' '))) return file;
@@ -385,8 +385,8 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
 
   /** Sondes des éléments sans clé de texte (écran, bloc, état d'accueil) : jouées dans l'écran déjà ouvert à leur chemin. */
   const KEYLESS: Readonly<Record<string, (layout: Layout) => Promise<void> | void>> = {
-    'plus.accueil-iphone.ecran.ecran': () => expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
-    'plus.accueil-pc.liste.ecran': () => expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
+    'plus.accueil-iphone.ecran.ecran': () => void expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
+    'plus.accueil-pc.liste.ecran': () => void expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
     'plus.accueil-pc.liste.clavier-fleches': () => {
       const rows = screen.getAllByRole('button', { name: /^(Profil et poids|Matériel|Sources et synchro|Réglages|Données|À propos)/ });
       (rows[0] as HTMLElement).focus();

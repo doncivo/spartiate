@@ -6,6 +6,7 @@ import { formatBackupSummary } from '../../i18n/formatBackup';
 import { tPlus } from '../../i18n/plusText';
 import { SEP, upperFirst } from '../../i18n/units';
 import { tPlusHome } from '../../i18n/plusHomeText';
+import { useLayout } from '../../ui';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
 import { SigningAboutRow } from '../signing/SigningAbout';
 import { useSyncAvailable } from '../sync/SyncSettingsSection';
@@ -63,6 +64,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
   const loadBackups = useFeatureStore(backupStore, (s) => s.load);
   const syncAvailable = useSyncAvailable();
   const syncValue = useSyncValue();
+  const layout = useLayout();
   const profileParts = useProfileSummary();
   const equipmentName = useActiveEquipmentName();
   const backupsAvailable = container.backups.available();
@@ -77,7 +79,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
 
   const [themeText = '', weekdayText = '', formatText = ''] = formatAppearanceParts(theme, firstWeekday, timeFormat);
   const lines: readonly Line[] = [
-    { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus(container.platform.os === 'ios' ? 'profileSummaryEmpty' : 'valueMissing') },
+    { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus(layout === 'pc' ? 'valueMissing' : 'profileSummaryEmpty') },
     { id: 'equipment', label: tPlusHome('rowEquipment'), value: equipmentName ?? tPlusHome('equipmentSummaryNone') },
     { id: 'sources', label: tPlusHome('rowSources'), value: syncAvailable ? (syncValue ?? '') : '' },
     { id: 'settings', label: tPlusHome('rowSettings'), value: [themeText, upperFirst(weekdayText), formatText].filter((x) => x !== '').join(SEP) },

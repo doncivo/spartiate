@@ -69,10 +69,10 @@ describe('ERGO-02 — Plus et Appareils et synchro (aperçu 13/11)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
       expect(screen.getByRole('button', { name: /^Profil et poids/ })).toBeInTheDocument();
       expect(await screen.findByRole('button', { name: /^Sources et synchro : À jour/ })).toBeInTheDocument();
-      fireEvent.click(await screen.findByRole('button', { name: /^Synchro : À jour/ }));
-      expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'sync' });
       expect(screen.getByRole('button', { name: /^Réglages : Sombre · Lundi · 24 h/ })).toBeInTheDocument();
       expect(within(screen.getByRole('region', { name: 'Avancé' })).getByRole('button', { name: /^Repartir de zéro/ })).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: /^Synchro : À jour/ }));
+      expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'sync' });
       cleanup();
       useNavigationStore.setState(INITIAL_NAVIGATION);
       goto('data');
