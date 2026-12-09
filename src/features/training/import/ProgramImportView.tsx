@@ -247,7 +247,6 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
       )}
       {!parsed ? (
         <div className="ct-training__form">
-
           <label className="ct-training__field">
             <span className="ct-training__label">{tImport('textLabel')}</span>
             <textarea className="ct-training__input ct-import__text" rows={12} value={text} placeholder={tImport('textPlaceholder')} spellCheck={false} maxLength={TEXT_MAX} onChange={(e) => setText(e.target.value)} />
@@ -264,7 +263,6 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
           ) : pdfReader === 'loading' ? null : (
             <pdfReader.Reader onLines={appendLines} onStatus={setMessage} {...(pdf ? { read: pdf } : {})} />
           )}
-
           <div className="ct-training__actions">
             <Button onClick={analyze}>{tImport('analyze')}</Button>
           </div>

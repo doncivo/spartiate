@@ -192,12 +192,12 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         };
   };
   /** Clôt `record` (bilan) puis commence `next` dans la même transaction. */
-  const chaining = (record: MesocycleRecord | null, outcome: 'repeat' | 'regenerate' | 'change', next: MesocycleSpec | null) =>
+  const chaining = (record: MesocycleRecord | null, outcome: 'repeat' | 'regenerate' | 'change', next: MesocycleSpec | null, gestureDay?: ReturnType<typeof today>) =>
     next === null
       ? null
       : async (repos: DataAccess['repos']) => {
           const repo = await repos.mesocycles();
-          const closedDay = today();
+          const closedDay = gestureDay ?? today();
           if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, closedDay));
           await repo.start(next, { today: closedDay });
           if (outcome === 'change') await repos.settings.set('training.cycleWeeks', next.unlimited ? 'unlimited' : next.weeks);
@@ -310,7 +310,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       body = form(() => {
         const gestureDay = today();
         const startDate = acceptCycleStart(cycleStartFor(startChoice, gestureDay), gestureDay);
-        void write(startDate === null ? null : chaining(record, 'change', nextMesocycleSpec(record, 'change', startDate, CONFIG, { routineId, weeks: toWeeks(weeks) })));
+        void write(startDate === null ? null : chaining(record, 'change', nextMesocycleSpec(record, 'change', startDate, CONFIG, { routineId, weeks: toWeeks(weeks) }), gestureDay));
       });
     } else if (state.phase === 'finished' || mode === 'review') {
       const summary =
@@ -403,7 +403,6 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         <>
           <p className="ct-cycle__week">{weekLabel(state, routine)}</p>
           {state.plan !== null && <p className="ct-cycle__status">{planText(state, state.plan)}</p>}
-
           {!record.unlimited && (
             <SegmentedControl<string>
               label={tCycle('nextWeeksLabel')}
@@ -431,7 +430,6 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               onCancel={() => setPendingWeeks(null)}
             />
           )}
-
           {mode === 'anticipate' ? (
             <div className="ct-cycle__confirm">
               <p className="ct-cycle__status">{tCycle(record.unlimited ? 'anticipateConfirmTextUnlimited' : 'anticipateConfirmText')}</p>
