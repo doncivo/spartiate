@@ -165,6 +165,56 @@
   overflow-wrap: anywhere;
 }
 
+/* SEANCE-0323 : tête d'exercice compacte (nom à toucher pour replier ou rouvrir, menu ⋯, ligne de résumé). */
+.ct-session__block-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ct-space-2);
+}
+
+.ct-session__block-head .ct-session__block-line {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ct-session__block-toggle {
+  min-height: var(--ct-hit-target-min);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ct-session__block-toggle:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ct-session__block--folded {
+  gap: 0;
+  padding-block: var(--ct-space-2);
+}
+
+.ct-session__block-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-2);
+}
+
+.ct-session__block-body[hidden] {
+  display: none;
+}
+
+.ct-session__sets-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .ct-session__sets {
   list-style: none;
   margin: 0;

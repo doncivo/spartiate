@@ -20,6 +20,14 @@
   min-width: 0;
 }
 
+/* SEANCE-0323 : proposition sur une ligne, raison derrière ⓘ. */
+.ct-progression__line {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-2);
+  min-width: 0;
+}
+
 .ct-progression__value {
   margin: 0;
   font-family: var(--ct-font-title);

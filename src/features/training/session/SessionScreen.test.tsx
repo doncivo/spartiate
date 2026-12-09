@@ -214,7 +214,11 @@ describe('saisie et validation (critère 2)', () => {
     expect(select.value).toBe('work');
     expect([...select.options].map((o) => o.textContent)).toEqual(['Normale', 'Échec', 'Échauffement', 'Dégressive', 'Partielle']);
     expect(within(set).queryByText('Travail')).toBeNull();
-    expect(within(set).getByText(/Normale : comptée dans le volume et les records/)).toBeInTheDocument();
+    // SEANCE-0323 : l'aide des types n'apparaît qu'une fois, derrière l'ⓘ « Type de série » de l'exercice (plus sous chaque série).
+    expect(within(set).queryByText(/Normale : comptée dans le volume et les records/)).toBeNull();
+    const block = screen.getByRole('region', { name: 'Développé couché à la barre' });
+    expect(within(block).getAllByRole('button', { name: 'Explication : Type de série' })).toHaveLength(1);
+    expect(await infoText('Type de série', block)).toMatch(/Normale : comptée dans le volume et les records/);
     fireEvent.change(select, { target: { value: 'drop' } });
     expect(await one('SELECT set_kind FROM workout_set WHERE position = 0')).toEqual({ set_kind: 'drop' });
   });
