@@ -10,13 +10,14 @@ import type * as DataReset from '../../sync/dataReset';
 import { tDataReset } from '../../i18n/dataResetText';
 import { ResetDataScreen } from './ResetDataScreen';
 
-type Mode = 'unsupported' | 'session-open' | 'pending' | 'rejected';
+type Mode = 'unsupported' | 'session-open' | 'pending' | 'rejected' | 'done';
 const engine = vi.hoisted(() => ({ mode: 'unsupported' as Mode }));
 vi.mock('../../sync/dataReset', async (importOriginal) => ({
   ...(await importOriginal<typeof DataReset>()),
   resetAllData: () => {
     if (engine.mode === 'pending') return new Promise<never>(() => undefined);
     if (engine.mode === 'rejected') return Promise.reject(new Error('boom'));
+    if (engine.mode === 'done') return Promise.resolve({ kind: 'done' });
     return Promise.resolve({ kind: 'refused', reason: engine.mode });
   },
 }));
@@ -64,5 +65,9 @@ describe('Repartir de zéro, lot s1', () => {
   it('plus.repartir-de-zero.ecran.echec : effacement échoué', async () => {
     await confirmed('rejected');
     expect(await screen.findByText(tDataReset('failed'))).toBeInTheDocument();
+  });
+  it('plus.repartir-de-zero.ecran.fait : une fois effacé, l’écran le dit avant le redémarrage', async () => {
+    await confirmed('done');
+    expect(await screen.findByText('Tes données sont effacées. Spartiate redémarre.')).toBeInTheDocument();
   });
 });
