@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
@@ -46,7 +46,6 @@ interface InventoryElement {
   readonly retire_par?: string;
 }
 const root = resolve(__dirname, '../../..');
-const gaps = JSON.parse(readFileSync(resolve(__dirname, 'PlusScreen.gaps.json'), 'utf8')) as { readonly ids: readonly string[] };
 const inventory = JSON.parse(readFileSync(resolve(root, 'docs/refonte/inventaire/plus.json'), 'utf8')) as { readonly elements: readonly InventoryElement[] };
 
 // --- Textes : clés `<module>#<chemin>` résolues en regex (paramètres remplacés par « n'importe quoi »). ---
@@ -200,28 +199,81 @@ const REPLACED: Readonly<Record<string, RegExp>> = {
  * (`expect`, `getBy…`, `findBy…`, `queryBy…`, `toHave…`), à trois lignes près. Un élément cité par aucun des tests candidats fait échouer.
  * Candidats : les tests des dossiers du composant d'origine et ceux de `STATE_TESTS` (jamais la garde elle-même, sauf scénario construit ici).
  */
-const CANDIDATE_DIRS = ['src/features/settings', 'src/features/settings/logs', 'src/features/sync', 'src/features/sync/pairing-window', 'src/features/signing', 'src/features/app', 'src/features/security', 'src/features/shortcuts', 'src/features/progress', 'src/features/bodyProgress', 'src/features/training', 'src/features/nutrition', 'src/features/nutrition/supplements'];
-const EXPLICIT: Readonly<Record<string, { readonly snippet: string }>> = {};
+/** Racines des tests candidats, parcourues récursivement (logs, pairing-window, measurementRhythm, injuries…). */
+const CANDIDATE_DIRS = ['src/features/settings', 'src/features/sync', 'src/features/signing', 'src/features/app', 'src/features/security', 'src/features/shortcuts', 'src/features/progress', 'src/features/bodyProgress', 'src/features/training', 'src/features/nutrition', 'src/features/updater'];
+/**
+ * Éléments sans clé de texte : la preuve est un test précis (`file`, titre commençant par `title`). Chaque extrait de `expects` (texte, rôle, nom)
+ * doit figurer dans une assertion du corps de CE test ; une assertion retirée fait échouer la citation.
+ */
+interface ExplicitProof {
+  readonly file: string;
+  readonly title: string;
+  readonly expects: readonly string[];
+}
+const P = 'src/features/settings/';
+const S = 'src/features/sync/';
+const SD = `${S}SyncDetailsScreen.plusProof.test.tsx`;
+const SS = `${S}SyncSettingsSection.plusProof.test.tsx`;
+const PW = `${S}pairing-window/PairingWindow.plusProof.test.tsx`;
+const PH = `${P}PlusHome.plusProof.test.tsx`;
+const EXPLICIT: Readonly<Record<string, ExplicitProof>> = {
+  'plus.apple-sante.entete.ecran': { file: `${P}AppleHealthScreen.plusProof.test.tsx`, title: 'plus.apple-sante.entete.ecran', expects: ["findByRole('heading', { level: 1, name: 'Apple Santé' })", "getByRole('region', { name: 'Apple Santé' })"] },
+  'plus.rythme-mesures.rythme.rythme': { file: `${P}MeasurementRhythmSettings.plusProof.test.tsx`, title: 'plus.rythme-mesures.rythme.rythme', expects: ["findByRole('radiogroup', { name: 'Rythme des mesures' })", "getByRole('radio', { name: 'Chaque semaine' })", "name: 'Toutes les 2 semaines'", "name: 'Toutes les 4 semaines'"] },
+  'plus.test-minuterie.ligne.restant': { file: `${P}TimerTestRow.plusProof.test.tsx`, title: 'plus.test-minuterie.ligne.restant', expects: ["findByRole('timer')", 'toHaveTextContent(/^1:00$/)'] },
+  'plus.dossier-synchro.ligne.echec-reintegration': { file: SS, title: 'plus.dossier-synchro.ligne.echec-reintegration', expects: ["findByTestId('sync-reintegration-failure')", '3 éléments reçus d’une version plus récente n’ont pas pu être intégrés'] },
+  'plus.dossier-synchro.nouvelle-synchro.refus': { file: SS, title: 'plus.dossier-synchro.nouvelle-synchro.aide', expects: ["findByTestId('sync-start-notice')", 'Ce dossier contient déjà des données chiffrées'] },
+  'plus.dossier-synchro.association.associer-iphone': { file: SS, title: 'plus.dossier-synchro.association.associer-iphone', expects: ["findByRole('button', { name: 'Associer cet iPhone au PC : scanner le code d’association' })"] },
+  'plus.dossier-synchro.association.associer-echec': { file: SS, title: 'plus.dossier-synchro.association.associer-echec', expects: ["findByTestId('sync-pairing-notice')", 'Installation incomplète : mets l’app à jour'] },
+  'plus.dossier-synchro.association.afficher-code': { file: SS, title: 'plus.dossier-synchro.association.afficher-code', expects: ["findByRole('button', { name: 'Associer l’iPhone : afficher le code d’association' })"] },
+  'plus.dossier-synchro.association.progression': { file: SS, title: 'plus.dossier-synchro.association.progression', expects: ["findByTestId('sync-join-count')", 'Réception de tes données…', "getByRole('progressbar', { name: 'Réception des données de la synchronisation' })"] },
+  'plus.synchro.entete.ecran': { file: SD, title: 'plus.synchro.entete.ecran', expects: ["getByRole('heading', { name: 'Appareils' })"] },
+  'plus.synchro.etat.carte': { file: SD, title: 'plus.synchro.entete.ecran', expects: ["getByTestId('sync-status-text')", 'toHaveTextContent(/À jour/)'] },
+  'plus.synchro.suppression-propre.bloc': { file: SD, title: 'plus.synchro.suppression-propre.bloc', expects: ["Des fichiers anciens de cet appareil n'ont pas pu être supprimés"] },
+  'plus.synchro.appareils.appareil': { file: SD, title: 'plus.synchro.entete.ecran', expects: ['ct-sync__device[data-device-id]', "toHaveTextContent('Cet appareil')", "getByText('Actif')"] },
+  'plus.synchro.avertissements.secours': { file: SD, title: 'plus.synchro.avertissements.secours', expects: ["getByRole('button', { name: 'Lancer une reprise complète' })"] },
+  'plus.association-fenetre-pc.fenetre.fenetre': { file: PW, title: 'plus.association-fenetre-pc.fenetre.fenetre', expects: ["findByRole('img', { name: 'QR code d’association' })", "getByTestId('pairing-recovery-key')", "name: 'Imprimer la clé de secours'", "name: 'Annuler et fermer la fenêtre d’association'"] },
+  'plus.association-fenetre-pc.fenetre.saisie-cle': { file: PW, title: 'plus.association-fenetre-pc.fenetre.saisie-cle', expects: ["findByLabelText('Clé de secours')", "name: 'Associer cet appareil' }", "getByRole('button', { name: 'Associer' })"] },
+  'plus.accueil-iphone.groupe-app.face-id': { file: PH, title: 'plus.accueil-iphone.groupe-app.face-id', expects: ["findByRole('switch', { name: 'Verrouillage Face ID' })"] },
+  'plus.accueil-iphone.groupe-app.signature-sidestore': { file: `${P}SigningAbout.plusProof.test.tsx`, title: 'plus.accueil-iphone.groupe-app.signature-sidestore', expects: ["findByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')", "getByRole('region', { name: 'État de l’app' })", "getByText('Signature SideStore')"] },
+  'plus.accueil-iphone.groupe-donnees.sauvegarde': { file: PH, title: 'plus.accueil-iphone.groupe-donnees.sauvegarde', expects: ["findByText('Sauvegarde automatique')", "getByRole('button', { name: 'Restaurer une sauvegarde' })"] },
+  'plus.accueil-iphone.groupe-sources.section-dossier': { file: PH, title: 'plus.accueil-iphone.groupe-sources.section-dossier', expects: ["findByRole('button', { name: 'Choisir le dossier de synchronisation' })"] },
+  'plus.blessures.section.check-in-nutrition': { file: `${P}InjuriesSection.plusProof.test.tsx`, title: 'plus.blessures.section.check-in-nutrition', expects: ["findByRole('region', { name: 'Où en est ta gêne ?' }", "getByRole('button', { name: 'Guérie' })"] },
+  'plus.sidestore.ecran.ecran': { file: `${P}SideStoreScreen.plusProof.test.tsx`, title: 'plus.sidestore.ecran.ecran', expects: ["findByRole('heading', { level: 1, name: 'Actualiser avec SideStore' })"] },
+};
 const ASSERT = /expect|getBy|findBy|queryBy|getAllBy|findAllBy|queryAllBy|toHave|toBe|toMatch|toContain|toEqual/;
 /** Ligne de test sans l'échappement des regex (`s`, `.`), pour y retrouver le texte tel qu'il s'affiche. */
 const plainTestLine = (line: string): string => norm(line.replace(/\\s[+*]?/g, ' ').replace(/\\(.)/g, '$1'));
 const sources = new Map<string, string[]>();
+function walkTests(abs: string, dir: string, into: Map<string, string[]>): void {
+  for (const name of readdirSync(abs)) {
+    const full = resolve(abs, name);
+    if (statSync(full).isDirectory()) walkTests(full, `${dir}/${name}`, into);
+    else if (/\.test\.tsx?$/.test(name) && name !== 'PlusScreen.inventory.test.tsx') into.set(`${dir}/${name}`, readFileSync(full, 'utf8').split('\n').map(plainTestLine));
+  }
+}
 function testSources(): Map<string, string[]> {
   if (sources.size > 0) return sources;
-  for (const dir of CANDIDATE_DIRS) {
-    const abs = resolve(root, dir);
-    if (!existsSync(abs)) continue;
-    for (const name of readdirSync(abs)) {
-      if (!/\.test\.tsx?$/.test(name) || name === 'PlusScreen.inventory.test.tsx') continue;
-      sources.set(`${dir}/${name}`, readFileSync(resolve(abs, name), 'utf8').split('\n').map(plainTestLine));
-    }
-  }
+  for (const dir of CANDIDATE_DIRS) if (existsSync(resolve(root, dir))) walkTests(resolve(root, dir), dir, sources);
   return sources;
+}
+/** Preuve d'un élément sans clé : le test nommé existe et ses assertions reprennent chaque extrait (texte, rôle, nom). Retourne le fichier ou `null`. */
+function explicitProof(id: string): string | null {
+  const proof = EXPLICIT[id];
+  if (proof === undefined || !existsSync(resolve(root, proof.file))) return null;
+  const raw = readFileSync(resolve(root, proof.file), 'utf8').split('\n');
+  const start = raw.findIndex((l) => /^\s*it\(/.test(l) && l.includes(`'${proof.title}`));
+  if (start < 0) return null;
+  let end = raw.findIndex((l, i) => i > start && /^\s*(it|describe)\(/.test(l));
+  if (end < 0) end = raw.length;
+  const body = raw.slice(start, end).map(plainTestLine);
+  for (const snippet of proof.expects) {
+    const wanted = norm(snippet);
+    if (!body.some((l, i) => i > 0 && l.includes(wanted) && ASSERT.test(body.slice(Math.max(1, i - 3), i + 4).join(' ')))) return null;
+  }
+  return proof.file;
 }
 /** Morceaux de texte qui doivent apparaître dans l'assertion du test : le plus long fragment littéral de chaque variante du texte, sinon la clé. */
 function citeFragments(e: InventoryElement): string[] {
-  const explicit = EXPLICIT[e.id];
-  if (explicit !== undefined) return [norm(explicit.snippet)];
   const out: string[] = [];
   for (const key of keysOf(e)) {
     const [module, path] = key.split('#') as [string, string];
@@ -240,17 +292,20 @@ function citeFragments(e: InventoryElement): string[] {
   }
   return out;
 }
-/** Longueur minimale d'un morceau contigu du texte qu'une assertion doit reprendre (un test écrit souvent une partie du texte, en regex). */
-const MIN_QUOTE = 16;
+/**
+ * La ligne reprend le texte COMPLET (chaque morceau littéral pour un texte à paramètres) : jamais un début de phrase. Un texte qui est le préfixe d'un
+ * texte plus long (« …chiffrement » dans « …chiffrement… ») n'est pas cité par la ligne du texte long : le signe qui suit ne doit pas le prolonger.
+ */
 function quotes(line: string, fragment: string): boolean {
-  if (line.includes(fragment)) return true;
-  if (fragment.length < MIN_QUOTE * 2) return false;
-  // Début du texte seulement (les phrases voisines partagent souvent leur fin) : trois fenêtres dans les 24 premiers signes.
-  for (let from = 0; from <= 8; from += 4) if (line.includes(fragment.slice(from, from + MIN_QUOTE))) return true;
+  for (let at = line.indexOf(fragment); at >= 0; at = line.indexOf(fragment, at + 1)) {
+    if (line.charAt(at + fragment.length) === '…' && !fragment.endsWith('…')) continue;
+    return true;
+  }
   return false;
 }
 /** Premier test candidat qui cite l'élément dans une assertion, ou `null`. */
 function citingTest(e: InventoryElement): string | null {
+  if (e.cle === null) return explicitProof(e.id);
   const fragments = citeFragments(e);
   if (fragments.length === 0) return null;
   const preferred = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
@@ -479,18 +534,14 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     }
   }, 60_000);
 
-  it('éléments d’états, de plateforme ou hors de Plus : un test existant les cite dans une assertion (liste fermée des écarts)', () => {
+  it('éléments d’états, de plateforme ou hors de Plus : un test existant les cite dans une assertion (aucun écart admis)', () => {
     const rest = plans.filter(({ e }) => !direct.some((d) => d.e === e) && !isReplaced(e));
     const failures: string[] = [];
-    const uncited: string[] = [];
     for (const { e } of rest) {
       const file = e.fichier.split(':')[0] as string;
       if (!existsSync(resolve(root, file))) failures.push(`${e.id} : composant d’origine ${file} introuvable`);
-      if (citingTest(e) === null) uncited.push(e.id);
+      if (citingTest(e) === null) failures.push(`${e.id} : aucun test ne le cite dans une assertion (texte complet, clé, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e))}`);
     }
-    const known = new Set(gaps.ids);
-    for (const id of uncited) if (!known.has(id)) failures.push(`${id} : aucun test ne le cite dans une assertion (nouvel écart : jamais admis)`);
-    for (const id of known) if (!uncited.includes(id)) failures.push(`${id} : désormais cité par un test (ou retiré de l’inventaire) : le retirer de PlusScreen.gaps.json`);
     expect(failures).toEqual([]);
   });
 });
