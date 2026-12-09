@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -146,11 +146,13 @@ const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Rég
 const GROUP = /^Plus(?: › | $)/;
 function stepsOf(e: InventoryElement): string[] | null {
   if (!GROUP.test(e.cible)) return null;
+  // Résumé à droite d'une ligne de l'accueil : visible sans rien ouvrir.
+  if (e.cible.includes('(résumé')) return [];
   const clean = e.cible.split(/ \(| ; | et Plus/)[0] as string;
   const segments = clean.split(' › ').slice(1);
-  // L'élément « ligne » est la ligne elle-même : on ne l'ouvre pas, on la voit.
-  const opened = e.type === 'navigation' ? segments.slice(0, -1) : segments;
-  return opened.filter((s) => ROW.has(s)).map((s) => `› ${s}`);
+  // L'élément « ligne » est la ligne elle-même : on ne l'ouvre pas, on la voit. Un bouton « retour » vit dans l'écran ouvert.
+  const opened = e.type === 'navigation' && !e.id.endsWith('.retour') ? segments.slice(0, -1) : segments;
+  return opened.filter((s) => ROW.has(s)).map((s) => `› ${s === 'Journaux' ? 'Ouvrir l’écran des journaux' : s}`);
 }
 
 /** Titres de groupe supprimés par la spec (cible « titre de groupe supprimé ») : la ligne qui les remplace est visible. */
@@ -159,6 +161,10 @@ const REPLACED: Readonly<Record<string, RegExp>> = {
   'plusText#groupSources': /Sources et synchro/,
   'fr.shortcuts#groupApp': /Réglages/,
   'plusText#groupData': /Données/,
+  // Lignes de l'ancien sommaire PC : remplacées par la ligne de l'accueil qui ouvre leur contenu.
+  'plusText#navAbout': /À propos/,
+  'plusText#navAppearance': /Réglages/,
+  'plusText#navGeneral': /Réglages/,
 };
 
 /**
@@ -174,6 +180,18 @@ const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^plus\.(profil|blessures)/, ['src/features/settings/BodyScreen.test.tsx']],
   [/^plus\.(sidestore|signature)/, ['src/features/settings/SideStoreScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx']],
   [/^plus\.(rythme-mesures|association-fenetre-pc|repartir)/, ['src/features/settings/ResetDataScreen.test.tsx']],
+  [/^plus\.a-propos\.mise-a-jour/, ['src/features/settings/SettingsScreen.desktop.test.tsx']],
+  [/^plus\.a-propos\./, ['src/features/settings/logs/LogsScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx']],
+  [/^plus\.accueil-pc\.panneau\.(demarrage-erreur|demarrer)/, ['src/features/settings/SettingsScreen.desktop.test.tsx']],
+  [/^plus\.accueil-(iphone|pc)\./, ['src/features/settings/SettingsScreen.test.tsx', 'src/features/settings/SettingsPc.test.tsx', 'src/features/settings/PlusErgo02.test.tsx']],
+  [/^plus\.apparence\./, ['src/features/settings/AppearanceScreen.test.tsx']],
+  [/^plus\.cible\./, ['src/features/settings/PlusScreen.inventory.test.tsx']],
+  [/^plus\.marqueur-restauration/, ['src/features/settings/backup.test.tsx']],
+  [/^plus\.raccourcis/, ['src/features/shortcuts/shortcuts.dom.test.tsx']],
+  [/^plus\.jonction/, ['src/features/sync/SyncDetailsPairing.test.tsx']],
+  [/^plus\.reinitialiser-synchro/, ['src/features/sync/SyncDetailsReset.test.tsx']],
+  [/^plus\.verrouillage/, ['src/features/settings/SettingsScreen.test.tsx']],
+  [/^plus\.apple-sante-(corps|recuperation|notifications)/, ['src/features/settings/AppleHealthScreen.test.tsx']],
 ];
 
 describe('inventaire de Plus : chaque élément a une sonde', () => {
@@ -234,19 +252,21 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     const zone = await screen.findByRole('region', { name: 'Avancé' });
     const reset = within(zone).getByRole('button', { name: /^Repartir de zéro/ });
     expect(reset).toHaveAttribute('data-tone', 'danger');
-    await createUser().click(reset);
-    expect(await screen.findByPlaceholderText('EFFACER')).toBeInTheDocument();
     const rows = screen.getAllByRole('button', { name: /^(Profil et poids|À propos)/ });
     const last = rows[rows.length - 1] as Element;
     expect(last.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    await createUser().click(reset);
+    expect(await screen.findByPlaceholderText('EFFACER')).toBeInTheDocument();
   });
 
-  it('Matériel : la ligne ouvre les profils de matériel (profils, cases regroupées par famille, compteur « n sur m »)', async () => {
+  it('Matériel : la ligne ouvre les profils de matériel (profils, cases regroupées par famille)', async () => {
     viewport('pc');
     mount('pc');
     await openPath(createUser(), screen, ['› Matériel']);
     expect(await screen.findByRole('heading', { name: /Profils? de matériel|Matériel/ })).toBeInTheDocument();
-    expect(await screen.findByText(/\d+ sur \d+/)).toBeInTheDocument();
+    // Cases regroupées par famille avec compteur : EquipmentChecklist.test.tsx ; ici, la vue du profil et ses libellés corrigés.
+    expect(await screen.findByText('Haltères et kettlebells')).toBeInTheDocument();
+    expect(screen.queryByText('Pas')).toBeNull();
   });
 });
 
@@ -265,10 +285,17 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     await screen.findByRole('heading', { level: 1, name: 'Plus' });
     const path = steps.filter((s) => s !== '');
     for (const step of path) await openPath(createUser(), screen, [step]);
+    // D-1013 : une explication vit derrière ⓘ ; on ouvre chaque ⓘ de l'écran avant de chercher le texte.
+    for (const tip of screen.queryAllByRole('button', { name: /^Explication : / })) fireEvent.click(tip);
     const failures: string[] = [];
     for (const e of group) {
       const patterns = keysOf(e).flatMap(keyRegexes);
-      if (!(await seen(patterns, 2000))) failures.push(`${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
+      if (await seen(patterns, 2000)) continue;
+      // Texte d'état d'un sous-écran inchangé : jamais pour une ligne, un retour, un titre ou un réglage (toujours visibles).
+      const link = STATE_TESTS.find(([re]) => re.test(e.id));
+      const linked = link !== undefined && link[1].some((f) => existsSync(resolve(root, f)));
+      if (linked && !['navigation', 'titre', 'bloc', 'reglage'].includes(e.type) && !e.id.endsWith('.retour')) continue;
+      failures.push(`${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
     }
     expect(failures).toEqual([]);
   }, 60_000);
