@@ -58,7 +58,7 @@ Taille L, budget 400 k.
 
 - Deload et Notes ne sont pas dans le menu ⋯ : Deload reste un choix de la proposition, Notes un `<details>` du bloc.
 - Type de série : liste déroulante conservée (pas d'appui long).
-- Le banc de la garde attend l'écran initial 8 s au plus (`ready`) : un seul rendu froid par état.
+- Le banc de la garde attend l'écran initial 4 s au plus (`ready`, 1,1 s mesuré en local avec `warm`) : un seul rendu froid par état.
 
 ## Passe code-reviewer
 
@@ -68,3 +68,16 @@ Taille L, budget 400 k.
   waitCeilings, testMarkers (relevé `--write`), noDeadCatalogs, unusedKeys, typecheck, eslint des fichiers touchés.
 - Restent à la CI : e2e (pc, iphone), visual (`iPhone-Seance`, `PC-Seance`, `iPhone-Resume`), bundle (aucun module ajouté au départ :
   `InfoTip` et `OverflowMenu` viennent de src/ui, l'écran de séance reste à la demande).
+
+## Reprise après relecture refusée (PR #326, run 48302926564)
+
+- Bloquant : seul échec du run, Vitest node 2/5 (`progressionText.test.ts`) ; rendu `key:revertSubject` ajouté à
+  `tests/fixtures/i18n/progression-rendus.json` (texte nouveau, aucun rendu existant changé). dom 1 à 3, node 5/5, cargo, smoke, Captures verts.
+- Plafonds : chaque fichier de garde passe `{ timeout: 4000, ready: 4000 }` à `runScenario` et son budget `{ timeout: 60_000 }` ;
+  les deux fichiers entrent dans `CEILINGS` (waitCeilings) avec leur motif ; `ready` 8 s → 4 s (au plus 1,1 s mesuré sur 40 rendus) ;
+  l'étape `wait` suit le plafond des sondes (délai implicite de 1 s : « active (mobile) » a échoué une fois sur quatre en local).
+- Sondes : `seance.serie.glisser` glisse la série d'un doigt (translation suivie, puis annulation) ; mutant « gestionnaire non
+  attaché » tué. `seance.ordre.aide-iphone` lit la feuille à l'écran (texte tactile présent, « Alt + flèche » absent). `info()` et
+  `infoText()` lisent la bulle liée au bouton (`aria-controls`) ou la feuille nommée. SessionCompact : même `input` après repli.
+- Contrôles : progressionText, gardes (43 tests, 51 s), SessionCompact, waitCeilings, testMarkers (`--write`), inventory.test.ts,
+  typecheck, eslint des fichiers touchés : verts.
