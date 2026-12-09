@@ -43,5 +43,13 @@ export const trainingProgressFr = {
   prescriptionAddedRemoved: 'Séries ajoutées en séance : {added} · retirées : {removed}',
   prescriptionNoLoads: 'Charges tenues : aucune charge proposée sur la période.',
   prescriptionRule: 'Les 4 dernières semaines complètes : séries de travail et chronométrées portant une cible ; une charge est tenue quand la série est validée à la charge proposée ou plus. Une série ajoutée en séance n’est jamais proposée (comptée à part) ; une série proposée non faite compte comme retirée.',
+  adherenceDetailsTitle: 'Détail de l’adhérence',
+  caseSets: 'Séries faites',
+  caseAddedRemoved: 'Ajoutées / retirées',
+  caseLoads: 'Charges tenues',
+  casePercent: '{percent} %',
+  caseAddedRemovedValue: '+{added} / −{removed}',
+  volumeMoreTitle: 'Tous les muscles et leur moyenne',
+  volumeLineShort: 'Cette semaine : {n}',
   prescriptionNone: 'Aucune série proposée sur les 4 dernières semaines complètes : rien à mesurer pour l’instant.',
 } as const;

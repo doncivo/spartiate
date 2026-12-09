@@ -15,7 +15,6 @@ export type ScreenName =
   | 'supplementstoday'
   | 'recoverytoday'
   | 'todaypcside'
-  | 'recoveryprogress'
   | 'bodyprogress'
   | 'cardioprogress'
   | 'onboardinghost'

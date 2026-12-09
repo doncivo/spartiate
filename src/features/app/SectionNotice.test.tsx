@@ -5,7 +5,7 @@ import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from './AppContainerContext';
 import { createAppContainer } from './container';
-import { BodyProgress, CardioProgress, NutritionRemainingCard, RecoveryProgress, RecoveryToday, TodaySessionCard } from './lazyScreens';
+import { BodyProgress, CardioProgress, NutritionRemainingCard, RecoveryToday, TodaySessionCard } from './lazyScreens';
 import { INITIAL_NAVIGATION, useNavigationStore } from './navigation';
 import { SectionNotice } from './SectionNotice';
 
@@ -54,17 +54,26 @@ describe('sections I0 : états explicites, sans faux zéro ni bouton mort (SPA-0
 
   it('progress : la section Récupération (journal de facteurs, I6-01) est chargée à la demande sous l’explication', async () => {
     // I6-02 : deux blocs à la demande sous Progrès (Récupération, Corps) ; leur import à froid est fait avant l'attente (aucun délai allongé).
-    await Promise.all([RecoveryProgress.preload(), BodyProgress.preload(), import('./SectionNoticeProgress')]);
+    await Promise.all([import('../recovery/RecoveryProgress'), BodyProgress.preload(), import('./SectionNoticeProgress'), import('../tracking/TrackingProgress')]);
+    // PROG-0322 : Récup charge quatre blocs ensemble ; les modules de leurs repositories sont importés à froid avant l'attente, eux aussi.
+    await Promise.all([db.data.repos.recoveryFactors(), db.data.repos.recovery(), db.data.repos.cardio(), db.data.repos.measurements()]);
     open('progress');
-    // PROG-0301a : Récup est le premier onglet, ouvert par défaut.
-    expect(await within(await screen.findByRole('tabpanel', { name: 'Récup' })).findByRole('region', { name: 'Récupération : ce qui change ta Recovery' })).toBeInTheDocument();
+    // PROG-0322 : Récup est le 4e onglet (Séances ouvert par défaut, Q-61).
+    const panel = await openProgressTab('Récup');
+    // Ordre d'Ali : Activité, puis Ce qui change ta Recovery.
+    expect(await within(panel).findByRole('region', { name: 'Activité' })).toBeInTheDocument();
+    expect(await within(panel).findByRole('region', { name: 'Ce qui change ta Recovery' })).toBeInTheDocument();
     expect(screen.getByText(/Aucun jour renseigné/)).toBeInTheDocument();
+    // Relecture PROG-0322 : tendances et facteurs sont montés par l'hôte Récup ; l'ancien assemblage `RecoveryProgress` (tests seuls) est retiré.
+    expect(await within(panel).findByRole('region', { name: 'Tendances sur 30 jours' })).toBeInTheDocument();
+    expect(Object.keys(await import('./lazyScreens'))).not.toContain('RecoveryProgress');
+    expect(Object.keys(await import('../recovery/RecoveryProgress'))).not.toContain('RecoveryProgress');
   });
 
   it('progress : I6-06, la carte Cardio (quatre semaines) est chargée à la demande, sans faux zéro', async () => {
-    await Promise.all([CardioProgress.preload(), import('./SectionNoticeProgress')]);
+    await Promise.all([CardioProgress.preload(), import('./SectionNoticeProgress'), import('../tracking/TrackingProgress'), import('../recovery/RecoveryProgress')]);
     open('progress');
-    const panel = await openProgressTab('Activité');
+    const panel = await openProgressTab('Récup');
     expect(await within(panel).findByRole('region', { name: 'Cardio' })).toBeInTheDocument();
     expect(await within(panel).findByText('Aucune séance de cardio sur les quatre dernières semaines.')).toBeInTheDocument();
   });
@@ -97,8 +106,8 @@ describe('sections I0 : états explicites, sans faux zéro ni bouton mort (SPA-0
     expect(await within(await screen.findByRole('tabpanel', { name: 'VISBODY' })).findByRole('region', { name: 'Bilans VISBODY' })).toBeInTheDocument();
     act(() => useNavigationStore.getState().goToTab('progress'));
     act(() => useNavigationStore.getState().goToTab('progress'));
-    expect(await screen.findByRole('tabpanel', { name: 'Récup' })).toBeInTheDocument();
-    expect(useNavigationStore.getState().progressView).toEqual({ tab: 'recovery', body: 'measures' });
+    expect(await screen.findByRole('tabpanel', { name: 'Séances' })).toBeInTheDocument();
+    expect(useNavigationStore.getState().progressView).toEqual({ tab: 'sessions', body: 'measures' });
   });
 
   it('Aujourd’hui : rend l’écran I0 (iPhone) ; sans profil, le bouton principal ouvre Profil et poids', async () => {

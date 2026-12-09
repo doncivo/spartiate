@@ -75,12 +75,13 @@ describe('Aujourd’hui : objectif de pas', () => {
 });
 
 describe('Progrès › Suivis : objectif et moyenne hebdomadaire', () => {
-  it('moyennes des 4 semaines (jours connus, jours à l’objectif) ; semaine sans pas : « — »', async () => {
+  it('moyennes des 4 semaines (jours connus, jours à l’objectif) ; semaine sans pas masquée (PROG-0322, D-1013)', async () => {
     await seedSteps(db, [['2026-11-16', 10000], ['2026-11-17', 6000], ['2026-11-21', 8000]]);
     mountWith(db, <TrackingProgress />);
     const steps = await screen.findByRole('region', { name: tTracking('stepsWeeksTitle') });
     expect(await within(steps).findByText(tTracking('stepsWeekLine', { avg: fr(8000), n: 3, g: 2 }))).toBeInTheDocument();
-    expect(within(steps).getAllByText(tTracking('missing')).length).toBe(3);
+    expect(within(steps).queryAllByText(tTracking('missing'))).toHaveLength(0);
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('régler l’objectif : enregistré dans le réglage local ; hors bornes : refusé avec la plage, rien d’écrit', async () => {

@@ -1,0 +1,77 @@
+/* PROG-0322 (lot 0.32, D-1013) : pièces communes des blocs de Progrès (titre et ⓘ sur une ligne, cases chiffrées). Jetons de tokens.css
+ * seulement, aucune couleur en dur, chiffres tabulaires, cibles d'au moins 44 px. */
+.ct-pblock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ct-space-2);
+  min-width: 0;
+}
+
+.ct-pblock__head > h2,
+.ct-pblock__head > h3 {
+  margin: 0;
+  min-width: 0;
+}
+
+.ct-pblock__cases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ct-space-2);
+}
+
+@media (min-width: 900px) {
+  .ct-pblock__cases {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ct-pblock__case {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ct-space-1);
+  min-height: 44px;
+  min-width: 0;
+  padding: var(--ct-space-2) var(--ct-space-3);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-color-surface-raised);
+  color: var(--ct-color-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.ct-pblock__case {
+  cursor: pointer;
+}
+
+button.ct-pblock__case[aria-expanded='true'] {
+  border-color: var(--ct-color-bronze);
+}
+
+.ct-pblock__case-label {
+  color: var(--ct-color-text-secondary);
+  font-size: var(--ct-font-size-xs);
+}
+
+.ct-pblock__case-value {
+  font-size: var(--ct-font-size-item);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-pblock__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Explications à plusieurs lignes (sources, règles) : un retour à la ligne par phrase. */
+.ct-info-tip__text {
+  white-space: pre-line;
+}

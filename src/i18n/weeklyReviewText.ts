@@ -31,6 +31,15 @@ const SOURCE: Readonly<Record<ReviewTheme, WeeklyReviewPlainKey>> = {
   sleep: 'sourceSleep',
   cycle: 'sourceCycle',
 };
+const THEME: Readonly<Record<ReviewTheme, WeeklyReviewPlainKey>> = {
+  sessions: 'theme_sessions',
+  records: 'theme_records',
+  volume: 'theme_volume',
+  weight: 'theme_weight',
+  nutrition: 'theme_nutrition',
+  sleep: 'theme_sleep',
+  cycle: 'theme_cycle',
+};
 const INSUFFICIENT: Readonly<Record<Exclude<ReviewTheme, 'sleep'>, WeeklyReviewPlainKey>> = {
   sessions: 'insufficientSessions',
   records: 'insufficientRecords',
@@ -136,6 +145,16 @@ export function reviewText(sentence: ReviewSentence, muscleName: (id: string) =>
   }
 }
 
+/** PROG-0322 : source lisible d'une phrase (« Séances : source : séances closes »), affichée derrière ⓘ. */
+export function reviewSourceLine(sentence: ReviewSentence): string {
+  return tWeeklyReview('sourceLabel', { label: tWeeklyReview(SOURCE[sentence.theme]) });
+}
+
+/** PROG-0322 : thème d'une phrase, en minuscules (« séances »), pour la ligne « Pas assez de données : <thèmes> ». */
+export function reviewThemeName(theme: ReviewTheme): string {
+  return tWeeklyReview(THEME[theme]);
+}
+
 /** Phrase et source lisible : « 4 séances sur 4 prévues · source : séances closes ». */
 export function reviewLine(sentence: ReviewSentence, muscleName: (id: string) => string): string {
   return `${reviewText(sentence, muscleName)} · ${tWeeklyReview('sourceLabel', { label: tWeeklyReview(SOURCE[sentence.theme]) })}`;
@@ -226,6 +245,11 @@ export function recommendationText(rec: Recommendation, muscleName: (id: string)
     total: v('cycle.total'),
   });
   return tWeeklyReview('recLine', { theme, text });
+}
+
+/** PROG-0322 : règle lisible d'une recommandation (« règle : … »), affichée derrière ⓘ ; sans règle, rien. */
+export function recommendationRuleLine(rec: Recommendation): string | null {
+  return rec.rule === null ? null : tWeeklyReview('ruleLabel', { rule: tWeeklyReview(REC_RULE[rec.rule]) });
 }
 
 /** Recommandation et sa règle lisible : « Nutrition : … · règle : … » ; sans règle (aucune donnée), le texte seul. */

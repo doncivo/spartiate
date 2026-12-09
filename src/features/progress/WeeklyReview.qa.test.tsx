@@ -24,6 +24,9 @@ beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-10-01T08:00:00.000Z');
   db.clock.set('2026-11-18T18:00:00.000Z');
 });
+/** PROG-0322 : semaines précédentes et Exporter derrière « › ». */
+const more = async () => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tWeeklyReview('previousTitle')}`) }));
+
 afterEach(async () => {
   cleanup();
   await db.close();
@@ -33,6 +36,7 @@ describe('BILAN-029 qa : Progrès › Bilan de la semaine', () => {
   it('export en échec : le message le dit (jamais silencieux)', async () => {
     mount({ share: vi.fn(async () => Promise.reject(new Error('disque'))) });
     const card = await screen.findByRole('region', { name: tWeeklyReview('title') });
+    await more();
     fireEvent.click(await within(card).findByRole('button', { name: tWeeklyReview('export') }));
     expect(await within(card).findByText(tWeeklyReview('exportFailed'))).toBeInTheDocument();
   });
@@ -41,6 +45,7 @@ describe('BILAN-029 qa : Progrès › Bilan de la semaine', () => {
     mount();
     const card = await screen.findByRole('region', { name: tWeeklyReview('title') });
     const older = reviewWeekLabel('2026-10-12' as LocalDate, '2026-10-18' as LocalDate);
+    await more();
     fireEvent.click(await within(card).findByRole('button', { name: older }));
     expect(within(card).getByRole('button', { name: older })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(card).getByRole('button', { name: tWeeklyReview('backToLatest') }));
@@ -51,6 +56,7 @@ describe('BILAN-029 qa : Progrès › Bilan de la semaine', () => {
   it('lecture seule : aucune ligne écrite en file de synchro par l’affichage', async () => {
     const before = await db.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_outbox');
     mount();
+    await more();
     await screen.findByRole('button', { name: tWeeklyReview('export') });
     const after = await db.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_outbox');
     expect(after).toEqual(before);
