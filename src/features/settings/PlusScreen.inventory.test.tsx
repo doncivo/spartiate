@@ -129,7 +129,7 @@ beforeEach(async () => {
   db = await openBaseDb(DEVICE);
   // Données synthétiques : taille, objectif et une pesée (le résumé de « Profil et poids » les montre).
   await (await db.data.repos.profile()).save({ heightCm: 178, goal: 'gain' }, 2026);
-  await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-11-05' as never, kg: 82.4, timezone: 'Europe/Paris' }, '2026-11-05' as never);
+  await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-09-20' as never, kg: 82.4, timezone: 'Europe/Paris' }, '2026-09-20' as never);
   useAppStore.setState({ timeZone: 'Europe/Paris' });
 });
 afterEach(async () => {
@@ -142,7 +142,9 @@ afterEach(async () => {
 
 // --- Chemins : noms de lignes de la nouvelle disposition. ---
 /** Segments de `cible` qui sont des lignes › à ouvrir (le reste est un bloc visible dans l'écran déjà ouvert). */
-const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos', 'Export et import', 'Journaux', 'Licences', 'Repartir de zéro']);
+const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos', 'Export et import', 'Journaux', 'Licences', 'Repartir de zéro', 'Restaurer']);
+/** Nom accessible du bouton quand il diffère du libellé de la cible. */
+const STEP_NAME: Readonly<Record<string, string>> = { Journaux: 'Ouvrir l’écran des journaux', Restaurer: 'Restaurer une sauvegarde' };
 const GROUP = /^Plus(?: › | $)/;
 function stepsOf(e: InventoryElement): string[] | null {
   if (!GROUP.test(e.cible)) return null;
@@ -153,7 +155,7 @@ function stepsOf(e: InventoryElement): string[] | null {
   // L'élément « ligne » est la ligne elle-même : on ne l'ouvre pas, on la voit. Un bouton « retour » vit dans l'écran ouvert.
   const isRow = (e.type === 'navigation' && !e.id.endsWith('.retour')) || keysOf(e).includes('fr.logs#rowOpenLabel');
   const opened = isRow ? segments.slice(0, -1) : segments;
-  return opened.filter((s) => ROW.has(s)).map((s) => `› ${s === 'Journaux' ? 'Ouvrir l’écran des journaux' : s}`);
+  return opened.filter((s) => ROW.has(s)).map((s) => `› ${STEP_NAME[s] ?? s}`);
 }
 
 /** Titres de groupe supprimés par la spec (cible « titre de groupe supprimé ») : la ligne qui les remplace est visible. */
@@ -189,6 +191,7 @@ const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^plus\.cible\./, ['src/features/settings/PlusScreen.inventory.test.tsx']],
   [/^plus\.marqueur-restauration/, ['src/features/settings/backup.test.tsx']],
   [/^plus\.raccourcis/, ['src/features/shortcuts/shortcuts.dom.test.tsx']],
+  [/^plus\.association-iphone/, ['src/features/sync/pairingScreens.test.tsx']],
   [/^plus\.jonction/, ['src/features/sync/SyncDetailsPairing.test.tsx']],
   [/^plus\.reinitialiser-synchro/, ['src/features/sync/SyncDetailsReset.test.tsx']],
   [/^plus\.verrouillage/, ['src/features/settings/SettingsScreen.test.tsx']],
@@ -348,6 +351,17 @@ describe('PLUS-0324 : états de l’accueil', () => {
     expect(alert).toHaveTextContent('Impossible de lire les réglages.');
     const card = await screen.findByRole('region', { name: 'État de l’app' });
     expect(alert.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it('iPhone installé (runtime Tauri) : Apple Santé est une ligne de Sources et synchro, avec sa valeur', async () => {
+    viewport('mobile');
+    render(
+      <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'tauri', os: 'ios' }, backups: createMemoryBackup() } as Parameters<typeof createAppContainer>[0])}>
+        <SettingsScreen />
+      </AppContainerProvider>,
+    );
+    await openPath(createUser(), screen, ['› Sources et synchro']);
+    expect(await screen.findByRole('button', { name: /^Apple Santé : / })).toBeInTheDocument();
   });
 
   it('iPhone : pesée du jour dite « aujourd’hui » dans le résumé de Profil et poids', async () => {
