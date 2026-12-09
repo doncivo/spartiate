@@ -75,6 +75,10 @@ export function syncErrorMessageKey(code: SyncErrorCode, ios = false): PlainMess
 
 /** Évènement de la fenêtre : le dossier vient d'être oublié (les instances de la section se relisent). */
 const FOLDER_FORGOTTEN_EVENT = 'spartiate:sync-folder-forgotten';
+/** Un dossier vient d'être choisi et lié (après un « Oublier » éventuel) : la zone Avancé de Plus le sait sans remontage. */
+export const FOLDER_BOUND_EVENT = 'spartiate:sync-folder-bound';
+/** Un seul cycle « key-arrived » par conteneur et par passage de la phase « needs-pairing » : partagé par toutes les instances de la section. */
+const keyArrivedFired = new WeakMap<object, boolean>();
 
 /**
  * Choix du dossier (boîte système), puis clé et liaison de l'appareil (Y-01 critère 10), partagé par Réglages et Détails (QA D2). Clé
@@ -246,11 +250,15 @@ export function SyncSettingsSection({
   // Clé lue présente alors que le dernier cycle l'a trouvée absente (association faite depuis) : un cycle relit l'état, la ligne suit.
   const keyArrived = view.kind === 'bound' && !view.needsPairing && phase === 'needs-pairing';
   const sync = container.sync;
-  // Une seule instance lance le cycle : la zone Avancé (`only`) est montée avec « Sources et synchro » sur PC.
-  const listensKeyArrived = forgetMode !== 'only';
+  // Toute instance écoute (à l'accueil de Plus, seule la zone Avancé est montée) ; le garde partagé n'envoie qu'un cycle par passage.
   useEffect(() => {
-    if (keyArrived && listensKeyArrived) void sync?.syncNow('key-arrived');
-  }, [keyArrived, listensKeyArrived, sync]);
+    if (sync === null) return;
+    if (phase !== 'needs-pairing') keyArrivedFired.delete(sync);
+    if (keyArrived && keyArrivedFired.get(sync) !== true) {
+      keyArrivedFired.set(sync, true);
+      void sync.syncNow('key-arrived');
+    }
+  }, [keyArrived, phase, sync]);
 
   if (!available) return null;
   const retry = async (): Promise<void> => {
@@ -272,6 +280,7 @@ export function SyncSettingsSection({
       const chosen = await chooseFolderAndBind(container, platform, ios, (value) => (picked.info = value));
       if (!chosen) return;
       setView({ kind: 'bound', info: chosen.info, needsPairing: chosen.needsPairing });
+      window.dispatchEvent(new Event(FOLDER_BOUND_EVENT));
     } catch (error) {
       // Dossier refusé par le contrôle : rien n'a été lié, « Choisir le dossier » reste proposé ; un dossier lié puis un échec de
       // clé ou de liaison : « Oublier » (revue 6).

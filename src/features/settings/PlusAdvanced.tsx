@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { tPlus } from '../../i18n/plusText';
 import { tPlusHome } from '../../i18n/plusHomeText';
 import { SyncDetailsReset } from '../sync/SyncDetailsReset';
-import { SyncSettingsSection, useSyncAvailable } from '../sync/SyncSettingsSection';
+import { FOLDER_BOUND_EVENT, SyncSettingsSection, useSyncAvailable } from '../sync/SyncSettingsSection';
 import { LinkRow } from './LinkRow';
 import { usePlusOpen } from './PlusNav';
 
@@ -16,6 +16,12 @@ export function PlusAdvanced() {
   const syncAvailable = useSyncAvailable();
   // Après « Oublier », plus de dossier : « Réinitialiser » disparaît sans attendre le prochain cycle de la synchro.
   const [forgotten, setForgotten] = useState(false);
+  // Un nouveau dossier choisi (Sources et synchro) : « Réinitialiser » revient sans remontage.
+  useEffect(() => {
+    const onBound = (): void => setForgotten(false);
+    window.addEventListener(FOLDER_BOUND_EVENT, onBound);
+    return () => window.removeEventListener(FOLDER_BOUND_EVENT, onBound);
+  }, []);
   return (
     <section className="ct-settings__card ct-flat ct-plus-advanced" role="region" aria-label={tPlusHome('advancedTitle')}>
       <h2 className="ct-settings__section ct-section-title" data-tone="danger">
