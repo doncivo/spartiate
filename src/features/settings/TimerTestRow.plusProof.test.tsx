@@ -20,6 +20,7 @@ let db: TestDb;
 
 interface Options {
   readonly scheduled?: boolean;
+  readonly permission?: 'granted' | 'denied';
   readonly availability?: LiveActivityAvailability;
   readonly start?: LiveActivityStart;
   readonly end?: LiveActivityEnd;
@@ -27,8 +28,8 @@ interface Options {
 function fakes(options: Options = {}): { readonly notifier: TimerNotifier; readonly liveActivity: LiveActivity } {
   return {
     notifier: {
-      permission: async () => 'granted',
-      requestPermission: async () => 'granted',
+      permission: async () => options.permission ?? 'granted',
+      requestPermission: async () => options.permission ?? 'granted',
       isPending: async () => false,
       schedule: async () => options.scheduled ?? true,
       cancel: async () => undefined,
@@ -110,5 +111,30 @@ describe('PLUS-0324 lot A : outils de test › minuterie', () => {
     await launch();
     fireEvent.click(await screen.findByRole('button', { name: tTimer('stop') }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/^La Live Activity ne s’est pas fermée : rouvre l’app ou ferme-la depuis l’écran verrouillé\.$/);
+  });
+
+  it('plus.test-minuterie.ligne.notif-planifiee, live-demarree : iPhone, notification programmée et Live Activity démarrée', async () => {
+    open('ios');
+    await launch();
+    expect(await screen.findByText(tTimer('notificationScheduled'))).toBeInTheDocument();
+    expect(screen.getByText(tTimer('liveStarted'))).toBeInTheDocument();
+  });
+
+  it('plus.test-minuterie.ligne.notif-refusee : notifications refusées, dit en alerte', async () => {
+    open('ios', { permission: 'denied' });
+    await launch();
+    expect(await screen.findByText(tTimer('notificationDenied'))).toHaveAttribute('role', 'alert');
+  });
+
+  it('plus.test-minuterie.ligne.live-indisponible : Live Activity indisponible, le minuteur reste dans l’app', async () => {
+    open('ios', { availability: { available: false, reason: 'disabled', error: null } });
+    await launch();
+    expect(await screen.findByText(tTimer('liveUnavailable'))).toBeInTheDocument();
+  });
+
+  it('plus.test-minuterie.ligne.pc-seulement : sur PC, aucune notification système', async () => {
+    open('other');
+    await launch();
+    expect(await screen.findByText(tTimer('pcOnly'))).toBeInTheDocument();
   });
 });

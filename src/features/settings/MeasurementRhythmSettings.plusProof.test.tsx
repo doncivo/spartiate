@@ -1,8 +1,9 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { tMeasurementRhythm } from '../../i18n/measurementRhythmText';
 import { createFakeNotificationScheduler, type NotificationScheduler } from '../../platform/notifications';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
@@ -72,5 +73,15 @@ describe('PLUS-0324 lot A : rythme des mesures', () => {
     expect(alert).toHaveTextContent(/^Réglages du rythme illisibles : rien n’a été modifié\./);
     expect(screen.getByText('Réglages du rythme illisibles : rien n’a été modifié.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it('plus.rythme-mesures.rythme.rappel-permission : notifications refusées au moment d’activer le rappel', async () => {
+    const scheduler = createFakeNotificationScheduler();
+    scheduler.setPermission('denied');
+    scheduler.setPermissionAnswer('denied');
+    mount(scheduler);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Chaque semaine' })).toHaveAttribute('aria-checked', 'true'));
+    fireEvent.click(screen.getByRole('switch', { name: tMeasurementRhythm('reminderLabel') }));
+    await waitFor(() => expect(screen.getByText(tMeasurementRhythm('reminderPermission'))).toBeInTheDocument());
   });
 });
