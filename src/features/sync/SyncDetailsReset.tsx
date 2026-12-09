@@ -127,7 +127,7 @@ export function SyncDetailsReset({ part = 'all' }: { readonly part?: 'all' | 'st
   return (
     <>
       {showStatus && <h2 className="ct-settings__section ct-section-title" data-tone="danger">{t('sync.reset.section')}</h2>}
-      <div role="status" className="ct-sync__reset" data-testid="sync-reset">
+      <div role="status" className="ct-sync__reset" data-testid={part === 'action' ? 'sync-reset-action' : 'sync-reset'}>
         {showStatus && required && (
           <div className="ct-settings__row ct-sync__device" data-reset-required="true">
             <span className="ct-settings__stack">

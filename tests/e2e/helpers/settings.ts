@@ -24,28 +24,44 @@ export type SettingsSectionKey = keyof typeof SECTIONS;
 export const settingsSectionTitle = (testInfo: TestInfo, key: SettingsSectionKey): string => SECTIONS[key][isPhone(testInfo) ? 0 : 1];
 
 /**
- * Titre h2 d'une section de Plus. ERGO-02 : Plus a quatre groupes (MOI, SOURCES, APP, DONNÉES) ; « À propos » n'est plus une section :
- * sur iPhone, la ligne « Version … » (groupe APP) ; sur PC, l'entrée « À propos et diagnostic » de la liste.
+ * Repère d'une section de Plus. PLUS-0324 : plus de groupes MOI / SOURCES / APP / DONNÉES ; six lignes (Profil et poids, Matériel, Sources et
+ * synchro, Réglages, Données, À propos). « À propos » : sa ligne (iPhone et PC) ; « data » : la ligne Données, ou son titre une fois ouverte.
  */
 export const settingsSectionHeading = (page: Page, testInfo: TestInfo, key: SettingsSectionKey): Locator =>
   key === 'about'
-    ? isPhone(testInfo)
-      ? page.getByText(/^Version/)
-      : page.getByRole('button', { name: /^À propos et diagnostic/ })
-    : page.getByRole('heading', { level: 2, name: settingsSectionTitle(testInfo, key), exact: true });
+    ? page.getByRole('button', { name: /^À propos/ })
+    : key === 'data'
+      ? page.getByRole('button', { name: /^Données/ }).or(page.getByRole('heading', { level: 1, name: 'Données' })).first()
+      : page.getByRole('heading', { level: 2, name: settingsSectionTitle(testInfo, key), exact: true });
+
+/** Chemins (lignes à ouvrir, dans l'ordre) des écrans que les specs désignaient par leur ancien nom de ligne. */
+const PLUS_PATHS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['Sauvegarde', ['Données', 'Sauvegarde']],
+  ['Export et import', ['Données', 'Export et import']],
+  ['À propos', ['À propos']],
+  ['Appareils et synchro', ['Sources et synchro', 'Appareils et synchro']],
+  ['Journaux', ['À propos', 'Ouvrir l’écran des journaux']],
+];
 
 /**
- * ERGO-02 : sur PC, un réglage de Plus s'ouvre dans le panneau de droite après un clic sur son entrée de la liste ; sur iPhone (pas de
- * liste), les lignes sont déjà dans l'écran : sans effet. Sans effet aussi quand l'entrée n'existe pas (plateforme sans sauvegarde, par exemple).
+ * PLUS-0324 : ouvre un écran de Plus par son ancien nom de ligne, en suivant le nouveau chemin (Données › Sauvegarde, À propos, Sources et
+ * synchro › Appareils et synchro…). iPhone : chaque ligne est une route ; PC : chaque ligne s'ouvre dans le panneau de droite. Sans effet
+ * quand la première ligne du chemin n'existe pas (plateforme sans sauvegarde, par exemple).
  */
 export async function openPlusEntry(page: Page, name: RegExp | string): Promise<void> {
-  const entry = page.getByRole('group', { name: 'Réglages' }).getByRole('button', { name });
-  if ((await entry.count()) > 0) await entry.first().click();
+  const wanted = typeof name === 'string' ? name : name.source;
+  const plain = typeof name === 'string' ? name : name.source.slice(name.source.startsWith('^') ? 1 : 0);
+  const path = PLUS_PATHS.find(([label]) => wanted.includes(label))?.[1] ?? [plain];
+  for (const label of path) {
+    const entry = page.getByRole('button', { name: new RegExp(`^${label}`) });
+    if ((await entry.count()) === 0) return; // ligne absente de cette plateforme : les specs vérifient l'absence ensuite
+    await entry.first().click();
+  }
 }
 
-/** Ligne qui ouvre « Apparence et formats » : « Thème : … » (iPhone et PC, Plus réorganisé : trois lignes). */
+/** Ligne qui ouvre les réglages d'apparence (PLUS-0324) : « Réglages : Sombre · Lundi · 24 h » (iPhone et PC). */
 export const appearanceRow = (page: Page, _testInfo: TestInfo): Locator =>
-  page.getByRole('button', { name: /^Thème : / });
+  page.getByRole('button', { name: /^Réglages : / });
 
 /** Ligne « Onglets » de Réglages : « Onglets : 5 visibles » sur iPhone, « Onglets visibles : 5 sur 5 » sur PC (UI-REFONTE-09, Réglages non compté). */
 export const tabsRow = (page: Page, testInfo: TestInfo, visible?: number): Locator =>

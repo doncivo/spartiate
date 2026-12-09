@@ -82,11 +82,11 @@ test('PC : synchro en retard, Plus › Appareils et synchro lisible (libellé, b
   await lateSync(pc);
 
   // Liste de Plus : libellé sur une ligne, valeur courte, tenue dans la liste (jamais sur le panneau).
-  const entry = page.getByRole('group', { name: 'Réglages' }).getByRole('button', { name: /^Appareils et synchro/ });
+  const entry = page.getByRole('group', { name: 'Réglages' }).getByRole('button', { name: /^Sources et synchro/ }); // PLUS-0324 : la ligne porte le résumé de la synchro
   await expect(entry.locator('.ct-settings__value')).toHaveText(SHORT);
   const list = await box(page, '.ct-settings__list');
-  const label = await box(page, '.ct-settings__listItem[aria-current="true"] > span:first-child');
-  const value = await box(page, '.ct-settings__listItem[aria-current="true"] > .ct-settings__value');
+  const label = await box(page, '.ct-settings__rowButton[aria-current="true"] > span:first-child');
+  const value = await box(page, '.ct-settings__rowButton[aria-current="true"] > .ct-settings__value');
   expect(label.height).toBeLessThan(label.lineHeight * 1.6);
   expect(label.width).toBeGreaterThan(100);
   expect(value.right).toBeLessThanOrEqual(list.right + 0.5);
@@ -130,7 +130,7 @@ test('iPhone : synchro en retard, Appareils et synchro lisible, ligne de Plus co
   // Retour à Plus : la ligne « Appareils et synchro » porte la forme courte.
   await page.getByRole('button', { name: 'Retour à Réglages' }).click();
   // Nom accessible exact : la phrase longue commence par la forme courte, `toContainText` passerait avec elle (revue).
-  await expect(page.getByRole('button', { name: /^Appareils et synchro/ })).toHaveAccessibleName(`Appareils et synchro : ${SHORT}`);
+  await expect(page.getByRole('button', { name: /^Sources et synchro/ })).toHaveAccessibleName(`Sources et synchro : ${SHORT}`);
   expect(await lettersPerLine(page)).toEqual([]);
   await testInfo.attach('iphone-plus-synchro-en-retard', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 });
