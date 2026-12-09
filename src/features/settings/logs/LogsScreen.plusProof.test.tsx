@@ -31,10 +31,11 @@ describe('Journaux', () => {
     useNavigationStore.setState(INITIAL_NAVIGATION);
   });
 
-  function renderScreen(): void {
+  function renderScreen(options: { readonly canSave?: boolean; readonly failClear?: boolean } = {}): void {
     const clock = createManualClock('2026-12-09T08:12:00.000Z');
-    const container = createAppContainer({ clock, hlc: createHlcClock({ clock, deviceId: DEVICE }), data: {} as never, files: createMemoryFiles(), platform: { runtime: 'tauri', os: 'ios' } });
-    const journal = createLogJournal(createMemoryLogTransport(ENTRIES), { document: null, window: null });
+    const container = createAppContainer({ clock, hlc: createHlcClock({ clock, deviceId: DEVICE }), data: {} as never, files: createMemoryFiles({ canSave: options.canSave ?? true }), platform: { runtime: 'tauri', os: 'ios' } });
+    const transport = createMemoryLogTransport(ENTRIES);
+    const journal = createLogJournal(options.failClear === true ? { ...transport, clear: () => Promise.reject(new Error('effacement refusé (test)')) } : transport, { document: null, window: null });
     render(
       <AppContainerProvider container={container}>
         <LogsScreen journal={journal} version={() => Promise.resolve('0.32.0')} />
@@ -58,5 +59,19 @@ describe('Journaux', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Effacer' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Effacer les journaux ?' });
     expect(dialog).toHaveTextContent('Toutes les entrées du journal seront supprimées de cet appareil.');
+  });
+
+  it('plus.journaux.actions.export-indisponible : sans enregistrement de fichier possible, la note le dit', async () => {
+    renderScreen({ canSave: false });
+    await screen.findByRole('log');
+    expect(screen.getByText(tLogs('exportUnavailable'))).toBeInTheDocument();
+  });
+
+  it('plus.journaux.entete.erreur-effacement : l’effacement échoue, « Le journal n’a pas pu être effacé. »', async () => {
+    renderScreen({ failClear: true });
+    await screen.findByRole('log');
+    fireEvent.click(screen.getByRole('button', { name: 'Effacer' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Effacer les journaux ?' })).getByRole('button', { name: 'Effacer' }));
+    await waitFor(() => expect(document.body).toHaveTextContent(tLogs('clearError')));
   });
 });
