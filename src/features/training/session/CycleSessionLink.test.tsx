@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { infoText } from './sessionTestUtils';
+import { warmTraining } from '../warmTraining';
 
 /**
  * I4-08 points 4 et 5 : le RIR de la semaine du cycle, affiché sur « Séance proposée », suit la séance (prescription tracée, historique,
@@ -18,6 +20,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000c8' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `5e4d3c00-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const BENCH_ID = 'bench-press-barbell';
@@ -110,7 +122,9 @@ describe('I4-08 point 4 : RIR de la semaine du cycle enregistré avec la séance
     open();
     await startProposed();
     let p = await proposal();
-    expect(await within(p).findByText('Objectif : 1 répétition en réserve.')).toBeInTheDocument();
+    // SEANCE-0323 : l'objectif de RIR est dans l'explication ⓘ « Proposition ».
+    await within(p).findByRole('button', { name: 'Accepter' });
+    expect(await infoText('Proposition', p)).toContain('Objectif : 1 répétition en réserve.');
     fireEvent.click(within(p).getByRole('button', { name: 'Accepter' }));
     await within(p).findByText('Proposition acceptée.');
     expect((await lastPrescription()).rirTarget).toBe(1);

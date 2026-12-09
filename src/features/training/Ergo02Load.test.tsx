@@ -11,6 +11,7 @@ import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
 import { targetText } from './session/SetRow';
 import { TrainingScreen } from './TrainingScreen';
+import { openExercise } from './session/sessionTestUtils';
 
 /**
  * ERGO-02 (D-261, révise D-260) : une charge d'exercice aux haltères s'affiche « 2 × 26 kg » quand deux haltères sont tenus (développé couché aux
@@ -101,7 +102,8 @@ describe('ERGO-02 (D-261) : séance active', () => {
     const [stored] = await db.driver.select<{ load_kg: number }>('SELECT load_kg FROM workout_set WHERE done = 1');
     expect(stored?.load_kg).toBe(28);
 
-    const single = screen.getByRole('region', { name: SINGLE.name });
+    // SEANCE-0323 : l'exercice suivant, pas encore commencé, est replié ; il s'ouvre au toucher.
+    const single = await openExercise(SINGLE.name);
     // FIX-ABERR : la série est cherchée par son nom (le bloc « Proposition », chargé à la demande, peut être monté avant elle).
     const row = within(single).getAllByRole('group', { name: /^Série \d+$/ })[0] as HTMLElement;
     expect(within(row).queryByLabelText('Charge par haltère (kg)')).toBeNull();

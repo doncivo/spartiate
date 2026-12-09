@@ -13,6 +13,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { infoText } from './sessionTestUtils';
 
 /**
  * SESS-01d (§ 13.2 « Fatigue déclarée ») : Frais / Normal / Fatigué en tête de séance, facultatif (rien n'est bloqué sans réponse), un second appui
@@ -99,6 +100,8 @@ describe('SESS-01d — fatigue déclarée', () => {
     const held = tProgression('explainDeclaredFatigue', { load: tProgression('loadSingle', { load: '60' }) });
     expect(await within(block).findByText(tProgression('value', { load: tProgression('loadSingle', { load: '62,5' }), reps: ['8', '8', '8'].join(tProgression('repsJoin')) }))).toBeInTheDocument();
     fireEvent.click(within(fatigue()).getByRole('button', { name: tSession('fatigueTired') }));
-    expect(await within(block).findByText((text) => text.startsWith(held))).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition », lue en entier.
+    await within(block).findByText(tProgression('value', { load: tProgression('loadSingle', { load: '60' }), reps: ['10', '10', '10'].join(tProgression('repsJoin')) }));
+    expect(await infoText('Proposition', block)).toContain(held);
   });
 });
