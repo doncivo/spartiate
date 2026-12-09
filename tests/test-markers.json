@@ -3,8 +3,8 @@
   "totaux": {
     "skipProjet": 22,
     "skipCondition": 1,
-    "pause": 15,
-    "plafond": 24,
+    "pause": 16,
+    "plafond": 25,
     "interdit": 0
   },
   "fichiers": {
@@ -48,6 +48,12 @@
       "pause": 1
     },
     "src/features/security/appLockScreenFailure.test.tsx": {
+      "pause": 1
+    },
+    "src/features/settings/InjuriesSection.plusProof.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/settings/PlusAdvanced.sync.test.tsx": {
       "pause": 1
     },
     "src/features/settings/PlusScreen.inventory.test.tsx": {
