@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -41,8 +41,10 @@ interface InventoryElement {
   readonly cible: string;
   readonly fichier: string;
   readonly decision?: string;
+  readonly retire_par?: string;
 }
 const root = resolve(__dirname, '../../..');
+const gaps = JSON.parse(readFileSync(resolve(__dirname, 'PlusScreen.gaps.json'), 'utf8')) as { readonly ids: readonly string[] };
 const inventory = JSON.parse(readFileSync(resolve(root, 'docs/refonte/inventaire/plus.json'), 'utf8')) as { readonly elements: readonly InventoryElement[] };
 
 // --- Textes : clés `<module>#<chemin>` résolues en regex (paramètres remplacés par « n'importe quoi »). ---
@@ -111,6 +113,23 @@ const mount = (layout: Layout, data = db.data) =>
     </AppContainerProvider>,
   );
 
+// Écrans de Plus chargés à la demande : premier import ici, hors de la mesure des attentes (à froid ils dépassent l'attente par défaut).
+beforeAll(async () => {
+  await Promise.all([
+    import('./PlusSections'),
+    import('./BodyScreen'),
+    import('./AppearanceScreen'),
+    import('./AppleHealthScreen'),
+    import('./ExportImportScreen'),
+    import('./logs/LogsScreen'),
+    import('./LicensesScreen'),
+    import('./ResetDataScreen'),
+    import('./SideStoreScreen'),
+    import('./PlusEquipment'),
+    import('../sync/SyncDetailsScreen'),
+    import('../training/content').then((m) => m.loadTrainingContent()),
+  ]);
+}, 60_000);
 beforeEach(async () => {
   db = await openBaseDb(DEVICE);
   // Données synthétiques : taille, objectif et une pesée (le résumé de « Profil et poids » les montre).
@@ -131,7 +150,7 @@ afterEach(async () => {
 const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos', 'Export et import', 'Journaux', 'Licences', 'Repartir de zéro', 'Restaurer']);
 /** Nom accessible du bouton quand il diffère du libellé de la cible. */
 const STEP_NAME: Readonly<Record<string, string>> = { Journaux: 'Ouvrir l’écran des journaux', Restaurer: 'Restaurer une sauvegarde' };
-const GROUP = /^Plus(?: › | $)/;
+const GROUP = /^Plus(?: › | \(| ;|$)/;
 function stepsOf(e: InventoryElement): string[] | null {
   if (!GROUP.test(e.cible)) return null;
   // Résumé à droite d'une ligne de l'accueil : visible sans rien ouvrir.
@@ -144,22 +163,87 @@ function stepsOf(e: InventoryElement): string[] | null {
   return opened.filter((s) => ROW.has(s)).map((s) => `› ${STEP_NAME[s] ?? s}`);
 }
 
-/** Titres de groupe supprimés par la spec (cible « titre de groupe supprimé ») : la ligne qui les remplace est visible. */
+/** Titres de groupe et lignes retirés par la spec (`retire_par`) : la ligne qui les remplace doit être visible dans l'accueil. */
 const REPLACED: Readonly<Record<string, RegExp>> = {
   'plusText#groupMe': /Profil et poids/,
   'plusText#groupSources': /Sources et synchro/,
   'fr.shortcuts#groupApp': /Réglages/,
   'plusText#groupData': /Données/,
   // Lignes de l'ancien sommaire PC : remplacées par la ligne de l'accueil qui ouvre leur contenu.
+  'plusText#navProfile': /Profil et poids/,
   'plusText#navAbout': /À propos/,
   'plusText#navAppearance': /Réglages/,
   'plusText#navGeneral': /Réglages/,
+  'plusText#navExport': /Données/,
+  'plusText#navBackup': /Données/,
+  // Lignes d'iPhone devenues réglages de Réglages (leur résumé reste à droite de la ligne Réglages).
+  'settingsRefonteText#theme': /Réglages/,
+  'settingsRefonteText#timeFormat': /Réglages/,
 };
 
 /**
- * Éléments d'états joués par le composant d'origine d'un sous-écran que la refonte ne modifie pas : leur test existant (fichier lié) les
- * exerce encore et le composant les cite encore. Fichier de test inexistant ou clé non citée = échec.
+ * Éléments qui n'existent qu'à un état (erreur, plateforme, donnée) ou qui vivent hors de Plus : preuve par un test existant. Le test lié doit
+ * CITER l'élément (le texte du catalogue, ou la clé, ou l'extrait donné dans `EXPLICIT` pour un élément sans clé) dans une assertion
+ * (`expect`, `getBy…`, `findBy…`, `queryBy…`, `toHave…`), à trois lignes près. Un élément cité par aucun des tests candidats fait échouer.
+ * Candidats : les tests des dossiers du composant d'origine et ceux de `STATE_TESTS` (jamais la garde elle-même, sauf scénario construit ici).
  */
+const CANDIDATE_DIRS = ['src/features/settings', 'src/features/settings/logs', 'src/features/sync', 'src/features/sync/pairing-window', 'src/features/signing', 'src/features/app', 'src/features/security', 'src/features/shortcuts', 'src/features/progress', 'src/features/bodyProgress', 'src/features/training', 'src/features/nutrition', 'src/features/nutrition/supplements'];
+const EXPLICIT: Readonly<Record<string, { readonly snippet: string }>> = {};
+const ASSERT = /expect|getBy|findBy|queryBy|getAllBy|findAllBy|queryAllBy|toHave|toBe|toMatch|toContain|toEqual/;
+/** Ligne de test sans l'échappement des regex (`s`, `.`), pour y retrouver le texte tel qu'il s'affiche. */
+const plainTestLine = (line: string): string => norm(line.replace(/\\s[+*]?/g, ' ').replace(/\\(.)/g, '$1'));
+const sources = new Map<string, string[]>();
+function testSources(): Map<string, string[]> {
+  if (sources.size > 0) return sources;
+  for (const dir of CANDIDATE_DIRS) {
+    const abs = resolve(root, dir);
+    if (!existsSync(abs)) continue;
+    for (const name of readdirSync(abs)) {
+      if (!/\.test\.tsx?$/.test(name) || name === 'PlusScreen.inventory.test.tsx') continue;
+      sources.set(`${dir}/${name}`, readFileSync(resolve(abs, name), 'utf8').split('\n').map(norm));
+    }
+  }
+  return sources;
+}
+/** Morceaux de texte qui doivent apparaître dans l'assertion du test : le plus long fragment littéral de chaque variante du texte, sinon la clé. */
+function citeFragments(e: InventoryElement): string[] {
+  const explicit = EXPLICIT[e.id];
+  if (explicit !== undefined) return [norm(explicit.snippet)];
+  const out: string[] = [];
+  for (const key of keysOf(e)) {
+    const [module, path] = key.split('#') as [string, string];
+    for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
+      const text = lookup(module, variant);
+      if (text === null) continue;
+      const chunks = norm(text).split(/\{\w+\}/).map((c) => c.trim()).filter((c) => c.length > 0);
+      // Tout fragment littéral distinctif (≥ 5 signes), à défaut le plus long (≥ 3) : un test écrit souvent une partie du texte, en regex.
+      const distinctive = chunks.filter((c) => c.length >= 5);
+      const longest = [...chunks].sort((a, b) => b.length - a.length)[0];
+      if (distinctive.length > 0) out.push(...distinctive);
+      else if (longest !== undefined && longest.length >= 3) out.push(longest);
+    }
+    const last = path.split('.').pop() as string;
+    out.push(`'${last}'`, `.${last}`, `"${last}"`);
+  }
+  return out;
+}
+/** Premier test candidat qui cite l'élément dans une assertion, ou `null`. */
+function citingTest(e: InventoryElement): string | null {
+  const fragments = citeFragments(e);
+  if (fragments.length === 0) return null;
+  const preferred = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
+  const all = [...testSources().keys()];
+  const ordered = [...new Set([...preferred, ...all])];
+  for (const file of ordered) {
+    const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(norm) : []);
+    for (let i = 0; i < lines.length; i++) {
+      if (!fragments.some((f) => (lines[i] as string).includes(f))) continue;
+      if (ASSERT.test(lines.slice(Math.max(0, i - 3), i + 4).join(' '))) return file;
+    }
+  }
+  return null;
+}
+
 const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^plus\.(dossier-synchro|synchro|association|test-minuterie)/, ['src/features/sync/SyncSettingsSection.test.tsx', 'src/features/sync/SyncScreens.test.tsx']],
   [/^plus\.(apple-sante)|^plus\.accueil-iphone\.groupe-sources\.apple-sante/, ['src/features/settings/AppleHealthScreen.test.tsx']],
@@ -169,12 +253,9 @@ const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^plus\.(profil|blessures)/, ['src/features/settings/BodyScreen.test.tsx']],
   [/^plus\.(sidestore|signature)/, ['src/features/settings/SideStoreScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx']],
   [/^plus\.(rythme-mesures|association-fenetre-pc|repartir)/, ['src/features/settings/ResetDataScreen.test.tsx']],
-  [/^plus\.a-propos\.mise-a-jour/, ['src/features/settings/SettingsScreen.desktop.test.tsx']],
-  [/^plus\.a-propos\./, ['src/features/settings/logs/LogsScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx']],
-  [/^plus\.accueil-pc\.panneau\.(demarrage-erreur|demarrer)/, ['src/features/settings/SettingsScreen.desktop.test.tsx']],
+  [/^plus\.a-propos\./, ['src/features/settings/logs/LogsScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx', 'src/features/settings/SettingsScreen.desktop.test.tsx']],
   [/^plus\.accueil-(iphone|pc)\./, ['src/features/settings/SettingsScreen.test.tsx', 'src/features/settings/SettingsPc.test.tsx', 'src/features/settings/PlusErgo02.test.tsx']],
   [/^plus\.apparence\./, ['src/features/settings/AppearanceScreen.test.tsx']],
-  [/^plus\.cible\./, ['src/features/settings/PlusScreen.inventory.test.tsx']],
   [/^plus\.marqueur-restauration/, ['src/features/settings/backup.test.tsx']],
   [/^plus\.raccourcis/, ['src/features/shortcuts/shortcuts.dom.test.tsx']],
   [/^plus\.association-iphone/, ['src/features/sync/pairingScreens.test.tsx']],
@@ -187,6 +268,10 @@ const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
 describe('inventaire de Plus : chaque élément a une sonde', () => {
   it('les 719 éléments sont connus', () => {
     expect(inventory.elements.length).toBeGreaterThanOrEqual(719);
+  });
+  it('chaque élément retiré par une décision (`retire_par`) a sa ligne de remplacement dans REPLACED', () => {
+    const missing = inventory.elements.filter((e) => e.retire_par !== undefined && !keysOf(e).some((k) => k in REPLACED)).map((e) => e.id);
+    expect(missing).toEqual([]);
   });
 });
 
@@ -261,15 +346,57 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
 });
 
 describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
+  const isReplaced = (e: InventoryElement): boolean => keysOf(e).length > 0 && (keysOf(e)[0] as string) in REPLACED;
   const plans = inventory.elements.map((e) => ({ e, steps: stepsOf(e) }));
-  /** Message d'état rangé « toujours » par l'inventaire mais qui n'existe qu'à son état : prouvé par le test lié de son composant (STATE_TESTS), jamais par la simple lecture de l'écran. */
-  const lenient = (e: InventoryElement): boolean => e.type === 'etat' && STATE_TESTS.some(([re, files]) => re.test(e.id) && files.some((f) => existsSync(resolve(root, f))));
-  const direct = plans.filter(({ e, steps }) => steps !== null && e.condition === 'toujours' && !lenient(e) && keysOf(e).length > 0 && !(keysOf(e)[0] as string in REPLACED));
+  /** Visible quel que soit l'état, dans un chemin de Plus : sonde DOM (texte réel, ou sonde écrite pour un élément sans clé). */
+  const direct = plans.filter(({ e, steps }) => steps !== null && e.condition === 'toujours' && !isReplaced(e));
   const byPath = new Map<string, InventoryElement[]>();
   for (const { e, steps } of direct) for (const layout of e.plateforme === 'iphone' ? ['mobile'] : e.plateforme === 'pc' ? ['pc'] : ['mobile', 'pc']) {
     const key = `${layout} | ${(steps ?? []).join(' | ')}`;
     byPath.set(key, [...(byPath.get(key) ?? []), e]);
   }
+
+  /** Sondes des éléments sans clé de texte (écran, bloc, état d'accueil) : jouées dans l'écran déjà ouvert à leur chemin. */
+  const KEYLESS: Readonly<Record<string, (layout: Layout) => Promise<void> | void>> = {
+    'plus.accueil-iphone.ecran.ecran': () => expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
+    'plus.accueil-pc.liste.ecran': () => expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument(),
+    'plus.accueil-pc.liste.clavier-fleches': () => {
+      const rows = screen.getAllByRole('button', { name: /^(Profil et poids|Matériel|Sources et synchro|Réglages|Données|À propos)/ });
+      (rows[0] as HTMLElement).focus();
+      fireEvent.keyDown(rows[0] as HTMLElement, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(rows[1]);
+    },
+    'plus.accueil-pc.liste.ligne-selectionnee': async () => {
+      await createUser().click(screen.getByRole('button', { name: /^Profil et poids/ }));
+      expect(screen.getByRole('button', { name: /^Profil et poids/ })).toHaveAttribute('aria-current', 'true');
+      expect(screen.getByRole('button', { name: /^Matériel/ })).not.toHaveAttribute('aria-current', 'true');
+    },
+    'plus.accueil-pc.panneau.panneau-synchro-dossier': () => expect(document.querySelector('[data-panel]')).not.toBeNull(),
+    'plus.accueil-pc.panneau.panneau': async () => {
+      await createUser().click(screen.getByRole('button', { name: /^Réglages/ }));
+      expect(document.querySelector('[data-panel]')).not.toBeNull();
+    },
+  };
+  const PANEL = /^plus\.accueil-pc\.panneau\.panneau-/;
+  /** Dernier segment nommé de la cible (sans parenthèse) : le texte que l'écran ouvert doit montrer. */
+  const lastSegment = (e: InventoryElement): string => (((e.cible.split(/ \(| ; /)[0] as string).split(' › ').pop() as string).trim());
+  async function playKeyless(e: InventoryElement, layout: Layout): Promise<string | null> {
+    try {
+      const probe = KEYLESS[e.id];
+      if (probe !== undefined) await probe(layout);
+      else if (PANEL.test(e.id)) {
+        expect(document.querySelector('[data-panel]'), 'panneau de droite').not.toBeNull();
+        expect(domText().toLowerCase()).toContain(lastSegment(e).toLowerCase());
+      } else {
+        expect(screen.queryAllByRole('heading').length, 'un titre dans l’écran ouvert').toBeGreaterThan(0);
+        expect(domText().toLowerCase()).toContain(lastSegment(e).toLowerCase());
+      }
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message.split('\n')[0] ?? 'échec' : 'échec';
+    }
+  }
+
   it.each([...byPath.entries()])('%s', async (key, group) => {
     const [layout, ...steps] = key.split(' | ') as [Layout, ...string[]];
     viewport(layout);
@@ -279,6 +406,7 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     for (const step of path) await openPath(createUser(), screen, [step]);
     // D-1013 : une explication vit derrière ⓘ ; chaque ⓘ de l'écran est ouvert une fois (ceux qui apparaissent plus tard aussi).
     const opened = new WeakSet<Element>();
+    const keyed = group.filter((e) => keysOf(e).length > 0);
     const missing = (): InventoryElement[] => {
       for (const tip of screen.queryAllByRole('button', { name: /^Explication : / })) {
         if (!opened.has(tip)) {
@@ -287,16 +415,20 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
         }
       }
       const text = domText();
-      return group.filter((e) => !keysOf(e).flatMap(keyRegexes).some((p) => p.test(text)));
+      return keyed.filter((e) => !keysOf(e).flatMap(keyRegexes).some((p) => p.test(text)));
     };
     // Une seule attente pour tout le groupe (au plus 3 s), puis chaque élément absent est nommé.
     await waitFor(() => expect(missing()).toEqual([]), { timeout: 3000 }).catch(() => undefined);
     const failures = missing().map((e) => `${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
+    for (const e of group.filter((x) => keysOf(x).length === 0)) {
+      const why = await playKeyless(e, layout);
+      if (why !== null) failures.push(`${e.id} : sonde en échec après ${path.join(' ') || 'l’accueil'} : ${why}`);
+    }
     expect(failures).toEqual([]);
   }, 60_000);
 
   it('titres de groupe supprimés : la ligne de remplacement est visible, sur iPhone et sur PC', async () => {
-    const replaced = plans.filter(({ e }) => keysOf(e).length > 0 && (keysOf(e)[0] as string) in REPLACED);
+    const replaced = plans.filter(({ e }) => isReplaced(e));
     expect(replaced.length).toBeGreaterThan(0);
     for (const layout of ['mobile', 'pc'] as const) {
       viewport(layout);
@@ -311,19 +443,18 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     }
   }, 60_000);
 
-  it('éléments d’états ou de sous-écrans inchangés : composant d’origine cité et test existant qui l’exerce', () => {
-    const rest = plans.filter(({ e, steps }) => !direct.some((d) => d.e === e) && !(keysOf(e)[0] !== undefined && (keysOf(e)[0] as string) in REPLACED) && steps !== null && (e.condition !== 'toujours' || lenient(e)));
+  it('éléments d’états, de plateforme ou hors de Plus : un test existant les cite dans une assertion (liste fermée des écarts)', () => {
+    const rest = plans.filter(({ e }) => !direct.some((d) => d.e === e) && !isReplaced(e));
     const failures: string[] = [];
+    const uncited: string[] = [];
     for (const { e } of rest) {
       const file = e.fichier.split(':')[0] as string;
-      if (!existsSync(resolve(root, file))) failures.push(`${e.id} : ${file} introuvable`);
-      const link = STATE_TESTS.find(([re]) => re.test(e.id));
-      if (link === undefined) {
-        failures.push(`${e.id} : aucune sonde (état « ${e.condition.slice(0, 50)} »)`);
-        continue;
-      }
-      if (!link[1].some((f) => existsSync(resolve(root, f)))) failures.push(`${e.id} : test lié introuvable`);
+      if (!existsSync(resolve(root, file))) failures.push(`${e.id} : composant d’origine ${file} introuvable`);
+      if (citingTest(e) === null) uncited.push(e.id);
     }
+    const known = new Set(gaps.ids);
+    for (const id of uncited) if (!known.has(id)) failures.push(`${id} : aucun test ne le cite dans une assertion (nouvel écart : jamais admis)`);
+    for (const id of known) if (!uncited.includes(id)) failures.push(`${id} : désormais cité par un test (ou retiré de l’inventaire) : le retirer de PlusScreen.gaps.json`);
     expect(failures).toEqual([]);
   });
 });
