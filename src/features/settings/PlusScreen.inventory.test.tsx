@@ -1,5 +1,4 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -655,17 +654,13 @@ describe('PLUS-0324 : conditions « toujours » de main requalifiées en état (
   const globs = lines.flatMap((line) => Array.from(line.split(' : ')[0]?.matchAll(/`([^`]+)`/g) ?? [], (m) => m[1] as string));
   const matches = (glob: string, id: string): boolean => (glob.endsWith('*') ? id.startsWith(glob.slice(0, -1)) : id === glob);
   const current = new Map(inventory.elements.map((e) => [e.id, e]));
-  /** Éléments « toujours » sur main (git, branche de base) : sans accès à main (clone superficiel de la CI), on ne contrôle que la fiche. */
-  function mainAlways(): string[] | null {
-    for (const ref of ['origin/main', 'main']) {
-      try {
-        const text = execFileSync('git', ['show', `${ref}:docs/refonte/inventaire/plus.json`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
-        return (JSON.parse(text) as { elements: InventoryElement[] }).elements.filter((e) => e.condition === 'toujours').map((e) => e.id);
-      } catch {
-        // référence absente : on essaie la suivante
-      }
-    }
-    return null;
+  /**
+   * Éléments « toujours » sur main : liste enregistrée dans le dépôt (docs/refonte/inventaire/plus.toujours-main.json, générée par
+   * scripts/release/plus-toujours-main.mjs depuis `git show origin/main:…`), lue partout, CI et clone superficiel compris. Jamais sautée.
+   */
+  function mainAlways(): string[] {
+    const saved = JSON.parse(readFileSync(resolve(root, 'docs/refonte/inventaire/plus.toujours-main.json'), 'utf8')) as { ids: string[] };
+    return saved.ids;
   }
   it('la fiche liste chaque groupe avec une raison, et chaque joker désigne au moins un élément qui n’est plus « toujours »', () => {
     expect(lines.length).toBeGreaterThan(0);
@@ -675,7 +670,7 @@ describe('PLUS-0324 : conditions « toujours » de main requalifiées en état (
   });
   it('tout « toujours » de main devenu état est justifié dans la fiche (aucun ne s’échappe de la sonde DOM)', () => {
     const always = mainAlways();
-    if (always === null) return;
+    expect(always.length, 'liste de main enregistrée vide').toBeGreaterThan(0);
     const unjustified = always.filter((id) => {
       const now = current.get(id);
       return now !== undefined && now.condition !== 'toujours' && !globs.some((glob) => matches(glob, id));
