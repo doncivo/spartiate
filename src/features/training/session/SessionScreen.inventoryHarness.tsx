@@ -71,7 +71,7 @@ function lookup(module: string, path: string): string {
   }
   throw new Error(`clé introuvable : ${module}#${path}`);
 }
-const SPACES = /[   ]/g;
+const SPACES = /[\u00a0\u202f\u2009]/g;
 const norm = (text: string): string => text.replace(SPACES, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const tpl = (template: string): RegExp => new RegExp(norm(template).split(/\{\w+\}/).map(escapeRe).join('[^]*?'));

@@ -63,7 +63,7 @@ function openSession(): void {
     </AppContainerProvider>,
   );
 }
-const norm = (s: string): string => s.replace(/[  ]/g, ' ');
+const norm = (s: string): string => s.replace(/[\u00a0\u202f]/g, ' ');
 const region = (name: string) => screen.getByRole('region', { name });
 /** Bouton du nom de l'exercice : il replie et rouvre le bloc (`aria-expanded`). */
 const toggle = (name: string) => within(region(name)).getByRole('button', { name: (n) => n === name });

@@ -29,3 +29,33 @@ Taille L, budget 400 k.
    iPhone et PC, un rendu par état partagé entre les sondes, sous 120 s.
 10. Plateforme lue sur `container.platform.os` ; textes dans src/i18n ; tokens ; cibles 44 pt ; haptique et notifications inchangées ;
     blocs à la demande ; liste blanche du bundle inchangée.
+
+## Passe agent (training)
+
+- `ActiveSession.tsx` : exercice ouvert = en cours (unité de `resumeState().nextSetId`) ou ouvert au toucher ; repli par `hidden` (blocs
+  montés : saisies et repos conservés) ; défilement `scrollIntoView` vers l'exercice qui s'ouvre ; menu `OverflowMenu` par exercice.
+- Explications en `InfoTip` dans `ExerciseProgression`, `SetRow`, `SessionStrip`, `DeclaredFatigueBar`, `RecoverySession` (ligne repliable).
+- Clés mortes `moveUpLabel` / `moveDownLabel` et règles `.ct-session__move` retirées (Monter / Descendre sont dans le menu).
+
+## Passe qa-test
+
+- Garde : `SessionScreen.inventory.test.tsx` + `SessionScreen.inventory2.test.tsx` (banc `SessionScreen.inventoryHarness.tsx`), 242
+  éléments rattachés, 21 scénarios × 2 dispositions, un rendu par état ; base migrée une fois puis recopiée (image SQLite) :
+  43 verts en 62,5 s (passage unique, `--maxWorkers=2`).
+- Comportement : `SessionCompact.test.tsx` (6 tests : repli « 2 séries · 60 kg · fait ✓ », ouverture et défilement, repos gardé, saisie
+  gardée, réouverture au toucher, non commencés repliés).
+- Mutants (code remis après chacun) :
+  1. bloc retiré (`<ExerciseProgression>` remplacé par `null`) : garde rouge (active mobile et pc, 59 sondes) ;
+  2. état retiré (résumé « fait ✓ » jamais affiché) : `SessionCompact` rouge (repli en résumé) ;
+  3. ouverture automatique désactivée (`isOpen` sans exercice en cours) : garde rouge (active ×2) et 5 tests de `SessionCompact` rouges.
+- Migration sans affaiblissement : actions par le menu ⋯ (`sessionTestUtils.exerciseAction`), exercice replié rouvert au toucher
+  (`openExercise`), phrases lues EN ENTIER dans l'ⓘ (`infoText`), assertions négatives reportées sur le texte de l'ⓘ (jamais vacantes) ;
+  blocs à la demande préchargés par `warmTraining` en `beforeAll`, aucun délai allongé (le 8 s de `SessionCompact` retiré).
+- e2e `C193-seance-clavier` et `tests/visual/capture.spec.ts` relus : exercice unique (en cours, donc ouvert), aucune action du menu,
+  aucun changement nécessaire.
+
+## Écarts consignés
+
+- Deload et Notes ne sont pas dans le menu ⋯ : Deload reste un choix de la proposition, Notes un `<details>` du bloc.
+- Type de série : liste déroulante conservée (pas d'appui long).
+- Le banc de la garde attend l'écran initial 8 s au plus (`ready`) : un seul rendu froid par état.
