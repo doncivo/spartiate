@@ -22,6 +22,18 @@ import { SLEEP_RULES_VERSION } from './recoveryImport/service';
  * Échantillons synthétiques seulement ; aucune donnée réelle.
  */
 vi.mock('../../platform/desktop/log', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), logFailure: vi.fn() }));
+// Le service des rappels attrape lui-même ses lectures : pour dire « lecture en échec », le test lui fait lever une erreur (spécifique à un test, sinon le vrai service).
+const failingRecoveryService = vi.hoisted(() => ({ on: false }));
+vi.mock('../notifications', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../notifications')>();
+  return {
+    ...original,
+    recoveryNotificationsFor: (container: Parameters<typeof original.recoveryNotificationsFor>[0]) => {
+      const real = original.recoveryNotificationsFor(container);
+      return failingRecoveryService.on ? { ...real, readPrefs: () => Promise.reject(new Error('lecture refusée (test)')) } : real;
+    },
+  };
+});
 
 const DEVICE = asEntityId<DeviceId>('60000000-0000-4000-8000-0000000003a1');
 const MASS: HealthKitBodyMass = { kg: 82.4, measuredAt: '2026-10-01T05:48:00Z', timezone: 'Europe/Paris', uuid: 'SYNTH-1', source: { name: 'Balance de test', bundleIdentifier: 'test.balance' } };
@@ -57,14 +69,14 @@ describe('PLUS-0324 lot A : Plus › Apple Santé (iPhone)', () => {
   let container: AppContainer;
   let files: MemoryFiles;
 
-  const build = (platform: AppContainer['platform'] = { runtime: 'tauri', os: 'ios' }): AppContainer =>
+  const build = (platform: AppContainer['platform'] = { runtime: 'tauri', os: 'ios' }, notifications = createFakeNotificationScheduler()): AppContainer =>
     createAppContainer({
       clock: db.clock,
       hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }),
       data: db.data,
       platform,
       files,
-      notifications: createFakeNotificationScheduler(),
+      notifications,
       notificationClock: { nowMs: () => db.clock.nowMs(), zone: () => 'Europe/Paris' },
     });
   const mount = (healthKit: HealthKit, reader: ShortcutFilesReader = folder(() => null)) =>
@@ -293,6 +305,102 @@ describe('PLUS-0324 lot A : Plus › Apple Santé (iPhone)', () => {
       expect(
         s.getByText('Calculée avec ton besoin de sommeil de la nuit à venir et ton heure de lever habituelle (médiane des 14 derniers jours). Une proposition, pas une consigne.'),
       ).toBeInTheDocument();
+    });
+
+    const notifSection = async () => within(await screen.findByRole('region', { name: tRn('title') }));
+
+    it('plus.apple-sante-notifications.section.proposition-inconnue, matin-aide, rappel-coucher-aide : aucune proposition stockée, aides des deux interrupteurs', async () => {
+      mount(fakeHealthKit({ availability: available }));
+      const s = await notifSection();
+      expect(await s.findByText(tRn('proposalUnknown'))).toBeInTheDocument();
+      expect(s.getByText(tRn('morningHint'))).toBeInTheDocument();
+      expect(s.getByText(tRn('bedtimeHint'))).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-notifications.section.proposition-aucune : proposition calculée sans heure (moins de 7 nuits)', async () => {
+      await db.data.repos.settings.set('recovery.bedtimeProposal', { v: 1, day: '2026-10-01', time: null });
+      mount(fakeHealthKit({ availability: available }));
+      const s = await notifSection();
+      expect(await s.findByText(tRn('proposalNone'))).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-notifications.section.refusees : permission refusée au moment d’activer le rappel du matin', async () => {
+      const scheduler = createFakeNotificationScheduler();
+      scheduler.setPermission('denied');
+      scheduler.setPermissionAnswer('denied');
+      container = build({ runtime: 'tauri', os: 'ios' }, scheduler);
+      mount(fakeHealthKit({ availability: available }));
+      const s = await notifSection();
+      fireEvent.click(await s.findByRole('switch', { name: tRn('morningLabel') }));
+      expect(await s.findByText(tRn('permissionDenied'))).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-notifications.section.lecture-echec : lecture des préférences en échec', async () => {
+      failingRecoveryService.on = true;
+      try {
+        mount(fakeHealthKit({ availability: available }));
+        const s = await notifSection();
+        expect(await s.findByText(tRn('loadError'))).toBeInTheDocument();
+      } finally {
+        failingRecoveryService.on = false;
+      }
+    });
+  });
+
+  describe('PC : sections de Raccourcis', () => {
+    it('plus.apple-sante-notifications.section.pc-info, plus.apple-sante-corps.import.pc-seulement : sur PC, une phrase par section', async () => {
+      container = build({ runtime: 'web', os: 'other' });
+      mount(fakeHealthKit({ availability: available }));
+      expect(await screen.findByText(tHealth('bodyPcOnly'))).toBeInTheDocument();
+      expect(screen.getByText(tRn('pcInfo'))).toBeInTheDocument();
+    });
+  });
+
+  describe('états ajoutés : import, pesée', () => {
+    it('plus.apple-sante-recuperation.import.aide-choix : consigne du sélecteur de fichiers', async () => {
+      mount(fakeHealthKit({ availability: available }));
+      expect(await screen.findByText(tHealth('recPickHint'))).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-recuperation.import.inacheve : fichier sans saut de ligne final refusé', async () => {
+      await db.data.repos.settings.set('recovery.sleepRulesVersion', SLEEP_RULES_VERSION);
+      const unterminated: ShortcutFileRead[] = [{ name: 'hrv.csv', state: 'ok', text: '2026-10-01T03:12:00+01:00;48,5;ms' }, { name: 'fc-repos.csv', state: 'absent' }, { name: 'sommeil.csv', state: 'absent' }, { name: 'pas.csv', state: 'absent' }];
+      mount(fakeHealthKit({ availability: available }), folder(() => unterminated));
+      const s = within(await screen.findByRole('region', { name: tHealth('recTitle') }));
+      fireEvent.click(s.getByRole('button', { name: tHealth('recImportNow') }));
+      expect((await s.findAllByText(tHealth('recUnterminated')))[0]).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-corps.import.echec : import corps en échec, rien n’est écrit', async () => {
+      const { BODY_FILE_NAMES } = await import('../../domain/health/bodyShortcutFiles');
+      vi.spyOn(db.data, 'transaction').mockRejectedValue(new Error('écriture refusée (test)'));
+      const reads = (): ShortcutFileRead[] => BODY_FILE_NAMES.map((name) => (name === 'energie.csv' ? { name, state: 'ok', text: '2026-10-01T08:00:00+02:00;2300;kcal\n' } : { name, state: 'absent' }) as ShortcutFileRead);
+      mount(fakeHealthKit({ availability: available }), folder(reads));
+      const s = within(await screen.findByRole('region', { name: tHealth('bodyTitle') }));
+      fireEvent.click(s.getByRole('button', { name: tHealth('bodyImportNow') }));
+      expect(await s.findByText(tHealth('bodyFailed'))).toBeInTheDocument();
+    });
+
+    it('plus.apple-sante-corps.import.dernier-echec : le dernier import (stocké) avait échoué', async () => {
+      await db.data.repos.settings.set('healthBody.lastImport', { at: '2026-10-01T08:00:00.000Z', failed: true, files: [], nutrition: { created: 0, updated: 0, unchanged: 0, superseded: 0, skippedJournal: 0, skippedDeleted: 0, skippedNoEnergy: 0, skippedOld: 0, refused: 0 } });
+      mount(fakeHealthKit({ availability: available }));
+      const s = within(await screen.findByRole('region', { name: tHealth('bodyTitle') }));
+      expect(await s.findByText(tHealth('bodyFailedLast'))).toHaveAttribute('role', 'alert');
+    });
+
+    it('plus.apple-sante.lectures.pesee-utilisee : « Utiliser cette pesée » enregistre la pesée', async () => {
+      mount(fakeHealthKit({ availability: available }));
+      await authorize();
+      fireEvent.click(await screen.findByRole('button', { name: tHealth('useWeight') }));
+      expect(await screen.findByText(tHealth('weightUsed'))).toHaveAttribute('role', 'status');
+    });
+
+    it('plus.apple-sante.lectures.pesee-echec : l’enregistrement de la pesée échoue', async () => {
+      vi.spyOn(db.data.repos, 'bodyWeights').mockRejectedValue(new Error('écriture refusée (test)'));
+      mount(fakeHealthKit({ availability: available }));
+      await authorize();
+      fireEvent.click(await screen.findByRole('button', { name: tHealth('useWeight') }));
+      expect(await screen.findByText(tHealth('weightUsedFailed'))).toHaveAttribute('role', 'alert');
     });
   });
 });

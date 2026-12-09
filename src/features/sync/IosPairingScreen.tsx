@@ -152,6 +152,8 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
       case 'imported':
         setCamera('granted');
         setStage('receiving');
+        // Présentation seulement : laisse rendre l'étape « réception » avant « terminé » (React regroupait les deux, le texte n'apparaissait jamais).
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         await paired();
         return;
       case 'cancelled':
