@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RecoveryDayOutput } from '../../../domain/recovery';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -11,6 +11,8 @@ import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { localDayOf } from '../cycle/currentCycle';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText } from './sessionTestUtils';
 
 /**
  * I5-02 point 2.2 (§ 16.4, § 16.7) : au lancement d'une séance, Recovery ≤ 33 lue dans `recovery_day` → bandeau « Journée rouge : charges
@@ -20,6 +22,24 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e9' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
+
+/** SEANCE-0323 : la récupération par muscle est repliée sous son titre ; ouverte au toucher, comme Ali le ferait. */
+async function openSplit(): Promise<HTMLElement> {
+  const split = await screen.findByRole('region', { name: 'Récupération par muscle' });
+  const toggle = await within(split).findByRole('button', { name: /^Récupération par muscle/ });
+  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+  return split;
+}
 const u = (n: number): string => `3c5d7e9f-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const CURRENT = u(9);
 const BENCH = 'Développé couché à la barre';
@@ -99,7 +119,8 @@ describe('bandeau « journée rouge » (§ 16.7)', () => {
     expect(await within(await proposal()).findByText('102,5 kg × 8 · 8 · 8')).toBeInTheDocument();
     fireEvent.click(within(b).getByRole('button', { name: 'Accepter l’allègement' }));
     expect(await within(await proposal()).findByText('95 kg × 10 · 10 · 10')).toBeInTheDocument();
-    expect(within(await proposal()).getByText('Journée rouge : charges −5 %, arrondies au matériel vers le bas (−5 kg) ; estimation, pas un avis médical.')).toBeInTheDocument();
+    // SEANCE-0323 : la raison est derrière l'ⓘ « Proposition », lue en entier.
+    expect(await infoText('Proposition', await proposal())).toContain('Journée rouge : charges −5 %, arrondies au matériel vers le bas (−5 kg) ; estimation, pas un avis médical.');
     expect(await within(await banner()).findByText('Journée rouge : charges allégées de 5 % pour cette séance.')).toBeInTheDocument();
     expect(within(await banner()).queryByRole('button', { name: 'Accepter l’allègement' })).toBeNull();
     // Reprise (fermeture puis réouverture) : le choix vaut pour cette séance, sans nouvelle question.
@@ -151,7 +172,7 @@ describe('Recovery Split sur la séance', () => {
   it('pourcentage et repère par muscle principal ; muscle sans ligne « inconnu » ; suggestion prudente sous 50 %, séance inchangée', async () => {
     await seedRecovery(70, [{ muscleId: 'chest', percent: 40 }, { muscleId: 'lats', percent: 10 }]);
     openSession();
-    const split = await screen.findByRole('region', { name: 'Récupération par muscle' });
+    const split = await openSplit();
     expect(await within(split).findByText('Pectoraux : 40 % · à ménager')).toBeInTheDocument();
     expect(within(split).getByText('Quadriceps : inconnu')).toBeInTheDocument();
     // Muscle hors séance (dos) : jamais montré ; inconnu : jamais 0 ni 100 %.
@@ -163,7 +184,7 @@ describe('Recovery Split sur la séance', () => {
 
   it('aucune ligne du jour : tous les muscles « inconnu », aucune suggestion', async () => {
     openSession();
-    const split = await screen.findByRole('region', { name: 'Récupération par muscle' });
+    const split = await openSplit();
     expect(await within(split).findByText('Pectoraux : inconnu')).toBeInTheDocument();
     expect(within(split).getByText('Quadriceps : inconnu')).toBeInTheDocument();
     expect(within(split).queryByText(/À ménager aujourd’hui/)).toBeNull();
@@ -172,7 +193,7 @@ describe('Recovery Split sur la séance', () => {
   it('muscle prêt (≥ 50 %)', async () => {
     await seedRecovery(80, [{ muscleId: 'chest', percent: 85 }, { muscleId: 'quads', percent: 50 }]);
     openSession();
-    const split = await screen.findByRole('region', { name: 'Récupération par muscle' });
+    const split = await openSplit();
     expect(await within(split).findByText('Pectoraux : 85 % · prêt')).toBeInTheDocument();
     expect(within(split).getByText('Quadriceps : 50 % · prêt')).toBeInTheDocument();
     expect(within(split).queryByText(/À ménager aujourd’hui/)).toBeNull();
