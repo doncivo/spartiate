@@ -54,7 +54,7 @@ export type Route =
   | { readonly tab: 'training'; readonly screen?: TrainingScreenId }
   | { readonly tab: 'nutrition'; readonly screen?: NutritionScreenId; /** ERGO-01b P2 : Journal ouvert recherche active (« Ajouter un repas »). */ readonly search?: boolean; /** REPAS-029a : Journal ouvert sur les repas rapides. */ readonly meals?: boolean; /** TODAY-0321 : Journal ouvert sur l'Ajout rapide (menu « + Repas » d'Aujourd'hui). */ readonly quick?: boolean }
   | { readonly tab: 'progress' }
-  | { readonly tab: 'more'; readonly screen: 'home' | 'general' | 'desktop' | 'about' | 'appearance' | 'body' | 'health' | 'exportimport' | 'reset' | 'sync' | 'logs' | 'licenses' | 'sidestore' };
+  | { readonly tab: 'more'; readonly screen: 'home' | 'general' | 'desktop' | 'about' | 'equipment' | 'sources' | 'settings' | 'data' | 'appearance' | 'body' | 'health' | 'exportimport' | 'reset' | 'sync' | 'logs' | 'licenses' | 'sidestore' };
 
 export const DEFAULT_ROUTES: { readonly [K in TabId]: Extract<Route, { tab: K }> } = {
   today: { tab: 'today' },

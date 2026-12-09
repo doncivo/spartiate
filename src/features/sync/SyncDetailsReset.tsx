@@ -35,7 +35,11 @@ const IN_PROGRESS: ReadonlySet<SyncResetStatus['step']> = new Set(['announced', 
 /** Réinitialisation interrompue (perte close, ou face à une restauration, §18 points 15 et 16) : rien à associer, relance possible. */
 const interrupted = (reset: SyncResetStatus | null): boolean => reset?.step === 'superseded' && (reset.closed === true || reset.restore === true);
 
-export function SyncDetailsReset() {
+/**
+ * PLUS-0324 (D-1022) : `part` `action` = seulement le bouton « Réinitialiser la synchronisation » et son issue (zone Avancé de Plus, confirmation à
+ * taper) ; `status` = tout le reste (étapes, échecs, appareils en attente, clé de secours) dans Appareils et synchro ; `all` = comme avant.
+ */
+export function SyncDetailsReset({ part = 'all' }: { readonly part?: 'all' | 'status' | 'action' } = {}) {
   const container = useAppContainer();
   const status = useFeatureStore(syncStore, (s) => s.status);
   const [dialog, setDialog] = useState(false);
@@ -115,14 +119,16 @@ export function SyncDetailsReset() {
     }
   };
 
+  const showStatus = part !== 'action';
+  const showAction = part !== 'status';
   const waiting = reset?.role === 'initiator' && reset.step === 'waiting-devices' ? reset.waiting : [];
   const showKey = reset !== null && reset.role === 'initiator' && (running || reset.step === 'done');
 
   return (
     <>
-      <h2 className="ct-settings__section ct-section-title" data-tone="danger">{t('sync.reset.section')}</h2>
+      {showStatus && <h2 className="ct-settings__section ct-section-title" data-tone="danger">{t('sync.reset.section')}</h2>}
       <div role="status" className="ct-sync__reset" data-testid="sync-reset">
-        {required && (
+        {showStatus && required && (
           <div className="ct-settings__row ct-sync__device" data-reset-required="true">
             <span className="ct-settings__stack">
               <span className="ct-sync__forgetText" data-trouble="true">
@@ -134,7 +140,7 @@ export function SyncDetailsReset() {
             </span>
           </div>
         )}
-        {reset && !required && (reset.step !== 'start' || reset.failure === null) && (
+        {showStatus && reset && !required && (reset.step !== 'start' || reset.failure === null) && (
           <div className="ct-settings__row ct-sync__device" data-reset-step={reset.step}>
             <span className="ct-settings__stack">
               <span className="ct-sync__forgetText" {...(stopped ? { 'data-trouble': 'true' } : {})}>
@@ -149,7 +155,7 @@ export function SyncDetailsReset() {
             )}
           </div>
         )}
-        {reset?.failure && (
+        {showStatus && reset?.failure && (
           <div className="ct-settings__row ct-sync__device" data-failed="true">
             <span className="ct-settings__stack">
               <span className="ct-sync__forgetText" data-trouble="true">
@@ -167,14 +173,14 @@ export function SyncDetailsReset() {
             )}
           </div>
         )}
-        {reset?.reminder && (
+        {showStatus && reset?.reminder && (
           <div className="ct-settings__row" data-reminder="true">
             <span className="ct-sync__forgetText" data-trouble="true">
               {resetReminderText(reset.waiting, devices)}
             </span>
           </div>
         )}
-        {canStart && (
+        {showAction && canStart && (
           /* UI-REFONTE-04 (Synchro-v4.html, règle 6) : l'action destructrice descend, annonce son coût et reste au trait. */
           <div className="ct-sync__resetCard">
             <p className="ct-sync__resetBody">
@@ -200,8 +206,8 @@ export function SyncDetailsReset() {
           </div>
         )}
       </div>
-      {waiting.length > 0 && <WaitingDevices waiting={waiting} devices={devices} nowMs={nowMs} />}
-      {showKey && (
+      {showStatus && waiting.length > 0 && <WaitingDevices waiting={waiting} devices={devices} nowMs={nowMs} />}
+      {showStatus && showKey && (
         <>
           <h2 className="ct-settings__section ct-section-title">{t('sync.reset.recoveryTitle')}</h2>
           <div className="ct-settings__row">

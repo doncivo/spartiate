@@ -127,6 +127,9 @@ const mount = (layout: Layout, data = db.data) =>
 
 beforeEach(async () => {
   db = await openBaseDb(DEVICE);
+  // Données synthétiques : taille, objectif et une pesée (le résumé de « Profil et poids » les montre).
+  await (await db.data.repos.profile()).save({ heightCm: 178, goal: 'gain' }, 2026);
+  await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-11-05' as never, kg: 82.4, timezone: 'Europe/Paris' }, '2026-11-05' as never);
   useAppStore.setState({ timeZone: 'Europe/Paris' });
 });
 afterEach(async () => {
@@ -208,7 +211,7 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     viewport('mobile');
     mount('mobile');
     const card = await screen.findByRole('region', { name: 'État de l’app' });
-    expect(await within(card).findByRole('button', { name: /^Signature SideStore/ })).toBeInTheDocument();
+    expect(await within(card).findByText('Signature SideStore')).toBeInTheDocument();
     await openPath(createUser(), screen, ['› Réglages']);
     expect(await screen.findByRole('switch', { name: 'Verrouillage Face ID' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Raccourcis clavier/ })).toBeNull();
@@ -219,7 +222,7 @@ describe('PLUS-0324 : disposition (carte État de l’app, 6 lignes, zone Avanc�
     viewport('pc');
     mount('pc');
     const card = await screen.findByRole('region', { name: 'État de l’app' });
-    expect(within(card).queryByRole('button', { name: /^Signature SideStore/ })).toBeNull();
+    expect(within(card).queryByText('Signature SideStore')).toBeNull();
     await openPath(createUser(), screen, ['› Réglages']);
     expect(await screen.findByText('Raccourcis clavier')).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Verrouillage Face ID' })).toBeNull();
