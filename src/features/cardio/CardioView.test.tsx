@@ -24,7 +24,17 @@ const mount = (os: 'ios' | 'other' = 'other') =>
   );
 const repo = async () => db.data.repos.cardio();
 const field = (label: string) => screen.getByLabelText(label);
-const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
+/** TRAIN-0323 : le ressenti est une rangée de 10 boutons (un 2e toucher sur le choix l'efface, « » = non renseigné). */
+const rate = (value: string): void => {
+  const group = field('Ressenti (1 à 10)');
+  const pressed = within(group).queryAllByRole('button', { pressed: true })[0];
+  if (value === '') {
+    if (pressed !== undefined) fireEvent.click(pressed);
+    return;
+  }
+  fireEvent.click(within(group).getByRole('button', { name: value }));
+};
+const type = (label: string, value: string) => (label === 'Ressenti (1 à 10)' ? rate(value) : fireEvent.change(field(label), { target: { value } }));
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
 beforeEach(async () => {

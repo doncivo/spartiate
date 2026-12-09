@@ -2,6 +2,7 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { PDF_IMPORT_LIMITS, pdfPagesToImportText, pdfSizeRefusal, type PdfRefusal } from '../../../domain/training/pdfImport';
 import { tPlural } from '../../../i18n/plural';
 import { tPdfImport, type PdfImportPlainKey } from '../../../i18n/pdfImportText';
+import { InfoTip } from '../../../ui/InfoTip';
 import { extractPdfText, type ExtractPdfText } from '../../../platform/pdf';
 
 /**
@@ -69,7 +70,7 @@ export function PdfReader({ onLines, onStatus, read = extractPdfText }: PdfReade
       <label htmlFor={inputId} className="ct-button ct-button--secondary ct-import__photo-button" aria-disabled={busy || undefined}>
         {tPdfImport('pdf')}
       </label>
-      <p className="ct-training__muted">{tPdfImport('pdfPrivacy')}</p>
+      <InfoTip subject={tPdfImport('pdf')} text={tPdfImport('pdfPrivacy')} />
     </div>
   );
 }

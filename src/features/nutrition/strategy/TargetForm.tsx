@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { floorVerdictOfKcal, type Target } from '../../../domain/nutrition';
 import { tNutrition } from '../../../i18n/nutritionText';
+import { InfoTip } from '../../../ui/InfoTip';
 import { Button } from '../../../ui';
 import { NumberField, parseNumber } from '../shared';
 
@@ -70,8 +71,10 @@ export function TargetForm({ title, initial, submitLabel, onSave, onChange, onCa
         void submit();
       }}
     >
-      <h2 className="ct-nutrition__subtitle ct-section-title">{title}</h2>
-      <p className="ct-nutrition__muted">{tNutrition('targetFormHint')}</p>
+      <h2 className="ct-nutrition__subtitle ct-section-title">
+        {title}
+        <InfoTip subject={title} text={tNutrition('targetFormHint')} />
+      </h2>
       <div className="ct-nutrition__row">
         <NumberField label={tNutrition('kcalLabel')} value={kcal} onChange={setKcal} step="1" />
         <NumberField label={tNutrition('proteinLabel')} value={protein} onChange={setProtein} step="1" />

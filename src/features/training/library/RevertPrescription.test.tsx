@@ -13,6 +13,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { infoText } from '../session/sessionTestUtils';
 
 /**
  * MOTEUR-0281b (§ 11.5) : « Revenir à la prescription précédente » depuis la fiche d'un exercice ; confirmation avant écriture, décision tracée,
@@ -108,6 +109,8 @@ describe('MOTEUR-0281b : fiche, retour à la prescription précédente', () => {
       </AppContainerProvider>,
     );
     const proposal = await within(await screen.findByRole('region', { name: NAME })).findByRole('group', { name: tProgression('title') });
-    expect(await within(proposal).findByText(tProgression('explainRevert'))).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition », lue en entier.
+    await within(proposal).findByRole('button', { name: tProgression('accept') });
+    expect(await infoText(tProgression('title'), proposal)).toContain(tProgression('explainRevert'));
   });
 });

@@ -50,7 +50,9 @@ describe('C-077 : double appui', () => {
     await r.addExercise(W, { exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché à la barre', sets: 2, targetRepsMin: 8, targetRepsMax: 10 });
     open('session');
     const region = await screen.findByRole('region', { name: 'Développé couché à la barre' });
-    const add = within(region).getByRole('button', { name: 'Ajouter une série' });
+    // SEANCE-0323 : « Ajouter une série » est dans le menu ⋯ de l'exercice ; l'élément du menu est appuyé deux fois de suite.
+    fireEvent.click(within(region).getByRole('button', { name: 'Plus d’actions : Développé couché à la barre' }));
+    const add = await screen.findByRole('menuitem', { name: 'Ajouter une série' });
     fireEvent.click(add);
     fireEvent.click(add);
     await waitFor(async () => expect(within(region).getAllByRole('group', { name: /^Série \d+$/ })).toHaveLength(3));

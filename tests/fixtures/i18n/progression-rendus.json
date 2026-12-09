@@ -118,6 +118,7 @@
  "key:refuse": "Refuser",
  "key:revertFrom": "Avant ta dernière hausse (12 novembre) : V.",
  "key:revertButton": "Revenir à la prescription précédente",
+ "key:revertSubject": "Prescription précédente",
  "key:revertHint": "Reprend ces valeurs pour cette séance ; ton historique et tes décisions restent intacts.",
  "key:revertOnGrid": "F n’existe pas sur ce profil : ramenée à 62.5.",
  "key:decisionHint": "Rien n’est rempli sans ton accord ; tes saisies l’emportent toujours.",

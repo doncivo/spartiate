@@ -21,8 +21,9 @@ test('cardio : séance saisie, refus dit en texte, historique et carte de Progr�
   await expect(page.getByText('Aucune séance de cardio pour l’instant.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Démarrer le suivi GPS' })).toHaveCount(0);
 
-  await form.getByLabel('Durée (min ou h:mm:ss)').fill('abc');
-  await form.getByLabel('Ressenti (1 à 10)').selectOption('7');
+  await form.getByLabel('Durée (min ou h:mm:ss)', { exact: true }).fill('abc');
+  // TRAIN-0323 : ressenti en 10 boutons sur une ligne.
+  await form.getByRole('group', { name: 'Ressenti (1 à 10)' }).getByRole('button', { name: '7', exact: true }).click();
   const save = form.getByRole('button', { name: 'Enregistrer', exact: true });
   expect((await save.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await save.click();
@@ -30,9 +31,9 @@ test('cardio : séance saisie, refus dit en texte, historique et carte de Progr�
 
   await form.getByLabel('Type').selectOption('run');
   await form.getByLabel('Heure de début').fill('17:15');
-  await form.getByLabel('Durée (min ou h:mm:ss)').fill('45');
+  await form.getByLabel('Durée (min ou h:mm:ss)', { exact: true }).fill('45');
   await form.getByLabel('Distance (km, facultative)').fill('7,5');
-  await form.getByLabel('Durée (min ou h:mm:ss)').press('Enter');
+  await form.getByLabel('Durée (min ou h:mm:ss)', { exact: true }).press('Enter');
   await expect(form.getByRole('status')).toHaveText('Séance enregistrée.');
   const history = page.getByRole('region', { name: 'Historique' });
   await expect(history.getByText('45 min · 7,5 km · ressenti 7/10')).toBeVisible();
@@ -40,8 +41,8 @@ test('cardio : séance saisie, refus dit en texte, historique et carte de Progr�
   expect((await edit.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
   await nav(page, 'Progrès').click();
-  // PROG-0301a (BL-177) : la carte Cardio vit dans l'onglet Activité de Progrès.
-  await page.getByRole('tablist', { name: 'Progrès' }).getByRole('tab', { name: 'Activité' }).click();
+  // PROG-0322 (D-1042) : la carte Cardio vit dans le bloc Activité de l'onglet Récup de Progrès.
+  await page.getByRole('tablist', { name: 'Progrès' }).getByRole('tab', { name: 'Récup' }).click();
   const card = page.getByRole('region', { name: 'Cardio' });
   await expect(card.getByText('1 séance · 45 min · 7,5 km')).toBeVisible();
 });

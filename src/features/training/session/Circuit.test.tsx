@@ -8,6 +8,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /**
  * I6-03 (§ 13.8, circuits) : dans la séance active, « Grouper en circuit » relie des exercices (deux = superset, trois = triset, quatre ou plus =
@@ -15,6 +16,16 @@ import { TrainingScreen } from '../TrainingScreen';
  * en texte, minuteur de repos : aucun entre deux exercices d'un même tour (repos nul), le repos de fin de tour après le dernier exercice du tour.
  */
 const DEVICE = '60000000-0000-4000-8000-0000000000c3' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `3c2b1a00-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ROUTINE: RoutineInput = {
   id: u(1),

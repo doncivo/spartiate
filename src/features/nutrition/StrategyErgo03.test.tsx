@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { Target } from '../../domain/nutrition';
 import type { DeviceId, LocalDate, Weekday } from '../../domain/types';
@@ -10,6 +10,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { NutritionScreen } from './NutritionScreen';
+import { openRow } from './testing/openInfo';
 
 /**
  * ERGO-03 : Stratégie lisible. Base SQLite réelle (wasm), horloge manuelle : lundi 9 novembre 2026, midi à Paris. Valeurs synthétiques.
@@ -35,6 +36,13 @@ const seed = async (weekStart: LocalDate, target: Target, restPlan?: { rest: Tar
   (await db.data.repos.nutritionTargets()).record({ weekStart, target, source: 'manual', accepted: true, engineVersion: null, lowFloorConfirmed: false, ...(restPlan === undefined ? {} : { restPlan }) });
 const CURRENT: Target = { kcal: 2600, proteinG: 150, fatG: 80, carbG: 320 };
 const UPCOMING: Target = { kcal: 2350, proteinG: 180, fatG: 72, carbG: 240 };
+
+// NUTRI-0322 : modules chargés à la demande (import dynamique) lus une fois avant les cas : le premier cas ne paie pas le chargement à froid.
+beforeAll(async () => {
+  await import('./strategy/StrategyView');
+  await import('./recipes/RecipesView');
+  await import('./supplements/SupplementsView');
+});
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -146,8 +154,9 @@ describe('ERGO-03 critère 4 : jours de repos', () => {
   it('section titrée « Jours de repos » ; jours de repos en toutes lettres', async () => {
     await seed(TODAY, CURRENT, { rest: { kcal: 2400, proteinG: 150, fatG: 80, carbG: 270 }, trainingDays: [1, 2, 4, 5, 6] });
     open();
-    const r = await region();
-    const section = await within(r).findByRole('region', { name: 'Jours de repos' });
+    await region();
+    // NUTRI-0322 : « Jours de repos » est une ligne › du bloc Cible : on l'ouvre avant d'asserter.
+    const section = await openRow('Jours de repos');
     expect(within(section).getByRole('switch', { name: 'Cible des jours de repos' })).toBeChecked();
     expect(await within(section).findByText('Repos le mercredi et le dimanche')).toBeInTheDocument();
   });
@@ -158,12 +167,12 @@ describe('ERGO-03 critère 5 : groupes et une ligne par réglage', () => {
     await seed(TODAY, CURRENT);
     open();
     const r = await region();
-    await within(r).findByRole('heading', { name: 'Historique' });
-    const titles = within(r)
-      .getAllByRole('heading', { level: 2 })
-      .map((h) => h.textContent ?? '')
+    // NUTRI-0322 : le Plan lit Objectif, Cible (Jours de repos et Historique derrière ›), puis le style ; titres et lignes › dans l'ordre du document.
+    await within(r).findByRole('button', { name: /^Historique/ });
+    const titles = Array.from(r.querySelectorAll('h2, .ct-disclosure__title'))
+      .map((h) => (h.textContent ?? '').replace(/ⓘ.*$/, '').trim())
       .filter((t) => ['Style', 'Objectif', 'Cible', 'Jours de repos', 'Historique'].includes(t));
-    expect(titles).toEqual(['Style', 'Objectif', 'Cible', 'Jours de repos', 'Historique']);
+    expect(titles).toEqual(['Objectif', 'Cible', 'Jours de repos', 'Historique', 'Style']);
   });
 
   it('chaque réglage est une ligne « étiquette : valeur » qui déplie son réglage', async () => {
@@ -172,8 +181,8 @@ describe('ERGO-03 critère 5 : groupes et une ligne par réglage', () => {
     const style = await within(r).findByRole('button', { name: 'Style du check-in : Collaboratif' });
     expect(within(r).getByRole('button', { name: 'Jour du check-in : lundi' })).toBeInTheDocument();
     // NUTRI-0299 (BL-173, D-669) : l'objectif est lu du profil, en lecture seule (plus une ligne qui se déplie).
-    expect(within(r).getByText('Objectif du profil : non renseigné, « Maintien » gardé')).toBeInTheDocument();
-    expect(within(r).getByRole('button', { name: 'Niveau d’activité : Non déclaré' })).toBeInTheDocument();
+    expect(within(r).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Objectif du profil : À renseigner, « Maintien » gardé')).toBeInTheDocument();
+    expect(within(r).getByRole('button', { name: 'Niveau d’activité : À renseigner' })).toBeInTheDocument();
     expect(style).toHaveAttribute('aria-expanded', 'false');
     expect(within(r).queryByRole('radio', { name: 'Manuel' })).not.toBeInTheDocument();
     fireEvent.click(style);
@@ -216,8 +225,8 @@ describe('ERGO-03 qa-test : cas limites', () => {
 
   it('sans cible : la section Jours de repos le dit, sans interrupteur', async () => {
     open();
-    const r = await region();
-    const section = await within(r).findByRole('region', { name: 'Jours de repos' });
+    await region();
+    const section = await openRow('Jours de repos');
     expect(within(section).getByText('Fixe d’abord ta cible : la cible des jours de repos part d’elle.')).toBeInTheDocument();
     expect(within(section).queryByRole('switch')).not.toBeInTheDocument();
   });

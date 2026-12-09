@@ -19,6 +19,7 @@ export const strengthFr = {
   noBodyweightHint: 'Ajoute une pesée dans Nutrition ou Plus › Profil.',
   unknown: 'inconnu',
   groupLine: '{level} · {name}',
+  unknownGroupsTitle: 'Groupes inconnus',
   liftsTitle: 'Détail par mouvement',
   liftLine: '{name} · e1RM {kg} kg · force relative {rel} kg · {score} ({level})',
   liftsNone: 'Aucun mouvement de référence chiffré pour l’instant.',

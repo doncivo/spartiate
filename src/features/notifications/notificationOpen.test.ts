@@ -84,7 +84,7 @@ describe('NOTIF-0302 : l’appui ouvre l’écran', () => {
   const opener = () => createNotificationOpener({ nowMs: () => NOW, log: () => undefined });
 
   it('rappel des mesures : Progrès › Corps › Mesures', () => {
-    useNavigationStore.getState().setProgressView({ tab: 'activity', body: 'photos' });
+    useNavigationStore.getState().setProgressView({ tab: 'recovery', body: 'photos' });
     expect(opener()([open(measurementNotificationId(DAY))])).toBe('progress-body-measures');
     const state = useNavigationStore.getState();
     expect(state.route).toEqual({ tab: 'progress' });

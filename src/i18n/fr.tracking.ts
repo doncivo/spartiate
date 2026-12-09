@@ -15,7 +15,7 @@ export const trackingFr = {
   loadFailed: 'Lecture impossible des suivis.',
   retry: 'Réessayer',
 
-  progressTitle: 'Suivis',
+  progressTitle: 'Activité',
   progressHint: 'Repères personnels calculés sur l’appareil, jamais envoyés à un service.',
   goalsTitle: 'Objectifs',
   goalSteps: 'Pas par jour',
@@ -40,6 +40,8 @@ export const trackingFr = {
   zone2Reached: 'objectif atteint',
   zone2WithoutHr: 'Séances sans FC moyenne, non comptées : {n}',
   zone2NoHrMax: 'Renseigne ton année de naissance (Plus → Profil) ou ta FC max dans les objectifs pour calculer la zone 2.',
+  zone2None: 'Aucune minute en zone 2 sur les 4 dernières semaines.',
+  stepsWeeksNone: 'Aucun pas connu sur les 4 dernières semaines.',
   zone2ReadFailed: 'Lecture des séances cardio impossible.',
   zone2Disclaimer: 'Repère d’entraînement, pas un avis médical.',
   ratingsTitle: 'Notes du matin',

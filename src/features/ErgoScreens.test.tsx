@@ -12,7 +12,7 @@ import { CardioProgress } from './cardio/CardioProgress';
 import { NutritionScreen } from './nutrition/NutritionScreen';
 import { saveManualTarget } from './nutrition/useCases';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
-import { RecoveryProgress } from './recovery/RecoveryProgress';
+import { FactorsProgress, RecoveryTrendsCard } from './recovery/RecoveryProgress';
 import { AppearanceScreen } from './settings/AppearanceScreen';
 import { BodyScreen } from './settings/BodyScreen';
 import { ExportImportScreen } from './settings/ExportImportScreen';
@@ -103,7 +103,7 @@ describe.each([440, 1440])('ERGO-01b à %i px', (width) => {
   it.each([
     ['Corps', () => <BodyProgress pickPhoto={() => Promise.resolve(null)} />],
     ['Cardio', () => <CardioProgress timeZone="Europe/Paris" />],
-    ['Récupération', () => <RecoveryProgress />],
+    ['Récupération', () => (<><RecoveryTrendsCard /><FactorsProgress /></>)],
   ])('Progrès › %s', async (_name, node) => {
     await expectRules(mount(node()));
   });

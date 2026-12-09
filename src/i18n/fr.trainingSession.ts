@@ -36,6 +36,8 @@ export const trainingSessionFr = {
   stripLabel: 'Exercices de la séance',
   stripItem: '{n}. {name}',
   stripJoin: ' + ',
+  // SEANCE-0323 : iPhone, sans consigne de clavier.
+  stripHintTouch: 'Glisse une vignette sur une autre, ou garde le doigt sur un exercice, pour changer l’ordre.',
   stripHint: 'Glisse une vignette sur une autre, ou Alt + flèche, pour changer l’ordre.',
   skip: 'Sauter',
   removeExclude: 'Retirer, ne plus proposer',
@@ -123,12 +125,16 @@ export const trainingSessionFr = {
   swipeWarmupTitle: '{name}, échauffement',
   moveUp: 'Monter',
   moveDown: 'Descendre',
-  moveUpLabel: 'Monter « {name} »',
-  moveDownLabel: 'Descendre « {name} »',
   reorderLifted: '« {name} » soulevé : glisse vers le haut ou le bas, puis relâche.',
   reorderDone: '« {name} » en position {n} sur {total}.',
   // Relecture GEST-0303 (accessibility-i18n) : annulation impossible d'une série glissée, cause dite.
   undoStaleSet: 'Série impossible à rétablir : la séance a changé.',
   undoStaleSetClosed: 'Série impossible à rétablir : la séance est terminée.',
   undoStaleSetPaused: 'Série impossible à rétablir pendant la pause.',
+  // SEANCE-0323 : séance compacte, exercice replié en une ligne.
+  blockSetsOne: '{n} série',
+  blockSets: '{n} séries',
+  blockDone: '{sets} · fait ✓',
+  blockDoneLoad: '{sets} · {load} · fait ✓',
+  blockProgress: '{done} / {total} faites',
 } as const;

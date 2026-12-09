@@ -7,7 +7,7 @@ import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
-import { RecoveryProgress } from './RecoveryProgress';
+import { FactorsProgress } from './RecoveryProgress';
 import { openPath } from '../../ui/testing/openPath';
 import { createUser } from '../../ui/testing/user';
 import { FactorJournalSection } from './FactorJournalSection';
@@ -68,7 +68,7 @@ const mountJournal = (os: 'ios' | 'other' = 'ios') =>
 const mountProgress = () =>
   render(
     <AppContainerProvider container={container('other')}>
-      <RecoveryProgress />
+      <FactorsProgress />
     </AppContainerProvider>,
   );
 const factors = async () => db.data.repos.recoveryFactors();
@@ -273,12 +273,15 @@ describe('Progrès › Récupération : écart de Recovery avec / sans facteur (
   it('30 jours et 5 occurrences : écart moyen avec / sans, avec n, et la mention « association observée, pas une cause »', async () => {
     await seed(35, 4, -12);
     mountProgress();
-    const item = (await screen.findByText('Alcool', { selector: 'strong' })).closest('li') as HTMLElement;
+    // PROG-0322 : une ligne › par facteur, l'écart en résumé ; jours avec et sans au toucher ; avertissement derrière ⓘ.
+    fireEvent.click(await screen.findByRole('button', { name: /^Alcool/ }));
+    const item = screen.getByRole('button', { name: /^Alcool/ }).closest('li') as HTMLElement;
     expect(item).toHaveTextContent(/9 jours avec/);
     expect(item).toHaveTextContent(/26 jours sans/);
     expect(item).toHaveTextContent(/58/);
     expect(item).toHaveTextContent(/70/);
     expect(item).toHaveTextContent(/12 points plus bas/);
+    fireEvent.click(screen.getByRole('button', { name: 'Explication : Ce qui change ta Recovery' }));
     expect(screen.getByText(/association observée, pas une cause/i)).toBeInTheDocument();
   });
 

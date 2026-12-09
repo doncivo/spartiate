@@ -26,7 +26,10 @@ import { useSyncedData } from '../sync/remoteChanges';
 import { CONSTANCY_TABLES, localDayOf, readConstancy, type ConstancyData } from './constancyData';
 import { StreakLines } from './TodayStreak';
 import './TrainingProgress.css';
-import { INTL_LOCALE } from '../../i18n/units';
+import { INTL_LOCALE, NONE, SEP } from '../../i18n/units';
+import { DisclosureRow } from '../../ui/DisclosureRow';
+import { InfoTip } from '../../ui/InfoTip';
+import './progressBlocks.css';
 
 /**
  * Progrès › Entraînement (PROGRES, § 17.1) : volume par muscle et par semaine. Lecture seule des séances closes (repository), calcul dans le
@@ -132,80 +135,102 @@ function dayLabel(cell: NonNullable<MonthCalendar['cells'][number]>): string {
   return cell.today ? `${base} ${tTrainingProgress('calendarToday')}` : base;
 }
 
+/** PROG-0322 (D-1013) : série et semaine en cours ; règle derrière ⓘ, calendrier du mois derrière « › ». */
 function ConstancyCard({ constancy: data, streak, calendar, firstWeekday }: Loaded) {
   const month = monthTitle(calendar.month);
+  const title = tTrainingProgress('constancyTitle');
   return (
     <section className="ct-today__card ct-tprogress ct-flat" aria-labelledby="ct-tprogress-constancy">
-      <h2 id="ct-tprogress-constancy" className="ct-today__eyebrow ct-section-title">
-        {tTrainingProgress('constancyTitle')}
-      </h2>
-      <StreakLines result={streak} sessions={data.days.length} />
-      <p className="ct-today__muted ct-tprogress__lead">{data.target === null ? tTrainingProgress('streakRuleDefault') : tTrainingProgress('streakRuleProgram', { target: data.target.perWeek })}</p>
-      <h3 className="ct-today__muted ct-tprogress__lead">{tTrainingProgress('calendarTitle', { month })}</h3>
-      <div className="ct-tprogress__calendar" aria-hidden="true">
-        {weekdayInitials(firstWeekday).map((w, i) => (
-          <span key={i} className="ct-tprogress__weekday">
-            {w}
-          </span>
-        ))}
+      <div className="ct-pblock__head">
+        <h2 id="ct-tprogress-constancy" className="ct-today__eyebrow ct-section-title">
+          {title}
+        </h2>
+        <InfoTip subject={title} text={data.target === null ? tTrainingProgress('streakRuleDefault') : tTrainingProgress('streakRuleProgram', { target: data.target.perWeek })} />
       </div>
-      <ul className="ct-tprogress__calendar">
-        {calendar.cells.map((cell, i) =>
-          cell === null ? (
-            <li key={`blank-${String(i)}`} aria-hidden="true" />
-          ) : (
-            <li
-              key={cell.date}
-              aria-label={dayLabel(cell)}
-              className={['ct-tprogress__day', cell.sessions > 0 ? 'ct-tprogress__day--done' : '', cell.paused ? 'ct-tprogress__day--paused' : '', cell.today ? 'ct-tprogress__day--today' : ''].filter(Boolean).join(' ')}
-            >
-              <span aria-hidden="true">{String(Number(cell.date.slice(8)))}</span>
-            </li>
-          ),
-        )}
-      </ul>
+      <StreakLines result={streak} sessions={data.days.length} />
+      <DisclosureRow title={tTrainingProgress('calendarTitle', { month })}>
+        <div className="ct-tprogress__calendar" aria-hidden="true">
+          {weekdayInitials(firstWeekday).map((w, i) => (
+            <span key={i} className="ct-tprogress__weekday">
+              {w}
+            </span>
+          ))}
+        </div>
+        <ul className="ct-tprogress__calendar" aria-label={tTrainingProgress('calendarTitle', { month })}>
+          {calendar.cells.map((cell, i) =>
+            cell === null ? (
+              <li key={`blank-${String(i)}`} aria-hidden="true" />
+            ) : (
+              <li
+                key={cell.date}
+                aria-label={dayLabel(cell)}
+                className={['ct-tprogress__day', cell.sessions > 0 ? 'ct-tprogress__day--done' : '', cell.paused ? 'ct-tprogress__day--paused' : '', cell.today ? 'ct-tprogress__day--today' : ''].filter(Boolean).join(' ')}
+              >
+                <span aria-hidden="true">{String(Number(cell.date.slice(8)))}</span>
+              </li>
+            ),
+          )}
+        </ul>
+      </DisclosureRow>
     </section>
   );
 }
 
-function PrescriptionLines({ prescription: p }: Pick<Loaded, 'prescription'>) {
+function Case({ label, value }: { readonly label: string; readonly value: string }) {
   return (
-    <>
-      <h3 className="ct-today__muted ct-tprogress__lead">{tTrainingProgress('prescriptionTitle')}</h3>
-      {p === null ? (
-        <p className="ct-today__text">{tTrainingProgress('prescriptionNone')}</p>
-      ) : (
-        <>
-          <p className="ct-today__text">{tPlural(tTrainingProgress, p.setsProposed, 'prescriptionSetsOne', 'prescriptionSets', { percent: p.setsPercent, done: p.setsDone, proposed: p.setsProposed })}</p>
-          <p className="ct-today__text">{tTrainingProgress('prescriptionAddedRemoved', { added: p.setsAdded, removed: p.setsRemoved })}</p>
-          <p className="ct-today__text">
-            {p.loadsPercent === null ? tTrainingProgress('prescriptionNoLoads') : tPlural(tTrainingProgress, p.loadsProposed, 'prescriptionLoadsOne', 'prescriptionLoads', { percent: p.loadsPercent, held: p.loadsHeld, proposed: p.loadsProposed })}
-          </p>
-          <p className="ct-today__muted ct-tprogress__lead">{tTrainingProgress('prescriptionRule')}</p>
-        </>
-      )}
-    </>
+    <li className="ct-pblock__case ct-tprogress__case">
+      <span className="ct-pblock__case-label">{label}</span>
+      <span className="ct-pblock__case-value">{value}</span>
+    </li>
   );
 }
 
-function AdherenceCard({ adherence: a, constancy: data, prescription }: Pick<Loaded, 'adherence' | 'constancy' | 'prescription'>) {
+/**
+ * PROG-0322 (D-1013, D-1030) : Adhérence et Prescriptions respectées en 4 cases (Adhérence, Séries faites, Ajoutées / retirées, Charges tenues) ;
+ * règles derrière ⓘ, phrases détaillées derrière « › » ; rien à mesurer : une ligne (la raison), le reste derrière ⓘ.
+ */
+function AdherenceCard({ adherence: a, constancy: data, prescription: p }: Pick<Loaded, 'adherence' | 'constancy' | 'prescription'>) {
+  const title = tTrainingProgress('adherenceTitle');
+  const prescriptionTitle = tTrainingProgress('prescriptionTitle');
+  const reason = tTrainingProgress(data.target === null ? 'adherenceNone' : 'adherenceWait');
+  const setsLine = p === null ? null : tPlural(tTrainingProgress, p.setsProposed, 'prescriptionSetsOne', 'prescriptionSets', { percent: p.setsPercent, done: p.setsDone, proposed: p.setsProposed });
+  const loadsLine = p === null ? null : p.loadsPercent === null ? tTrainingProgress('prescriptionNoLoads') : tPlural(tTrainingProgress, p.loadsProposed, 'prescriptionLoadsOne', 'prescriptionLoads', { percent: p.loadsPercent, held: p.loadsHeld, proposed: p.loadsProposed });
   return (
     <section className="ct-today__card ct-tprogress ct-flat" aria-labelledby="ct-tprogress-adherence">
-      <h2 id="ct-tprogress-adherence" className="ct-today__eyebrow ct-section-title">
-        {tTrainingProgress('adherenceTitle')}
-      </h2>
-      {a !== null ? (
-        <>
-          <p className="ct-tprogress__hero">
-            <span className="ct-tprogress__hero-value">{tTrainingProgress('adherenceValue', { percent: a.percent })}</span>
-          </p>
-          <p className="ct-today__text">{tTrainingProgress('adherenceDetail', { done: a.done, planned: a.planned, weeks: a.weeks })}</p>
-          <p className="ct-today__muted ct-tprogress__lead">{tTrainingProgress('adherenceRule')}</p>
-        </>
+      <div className="ct-pblock__head">
+        <h2 id="ct-tprogress-adherence" className="ct-today__eyebrow ct-section-title">
+          {title}
+        </h2>
+        <span>
+          <InfoTip subject={title} text={a === null ? reason : tTrainingProgress('adherenceRule')} />
+          <InfoTip subject={prescriptionTitle} text={p === null ? tTrainingProgress('prescriptionNone') : tTrainingProgress('prescriptionRule')} />
+        </span>
+      </div>
+      {a === null && p === null ? (
+        <p className="ct-today__text">{reason}</p>
       ) : (
-        <p className="ct-today__text">{tTrainingProgress(data.target === null ? 'adherenceNone' : 'adherenceWait')}</p>
+        <>
+          <ul className="ct-pblock__cases" aria-label={`${title}${SEP}${prescriptionTitle}`}>
+            <Case label={title} value={a === null ? NONE : tTrainingProgress('casePercent', { percent: a.percent })} />
+            <Case label={tTrainingProgress('caseSets')} value={p === null ? NONE : tTrainingProgress('casePercent', { percent: p.setsPercent })} />
+            <Case label={tTrainingProgress('caseAddedRemoved')} value={p === null ? NONE : tTrainingProgress('caseAddedRemovedValue', { added: p.setsAdded, removed: p.setsRemoved })} />
+            <Case label={tTrainingProgress('caseLoads')} value={p === null || p.loadsPercent === null ? NONE : tTrainingProgress('casePercent', { percent: p.loadsPercent })} />
+          </ul>
+          <DisclosureRow title={tTrainingProgress('adherenceDetailsTitle')}>
+            <p className="ct-today__text">{a === null ? reason : tTrainingProgress('adherenceValue', { percent: a.percent })}</p>
+            {a === null ? null : <p className="ct-today__text">{tTrainingProgress('adherenceDetail', { done: a.done, planned: a.planned, weeks: a.weeks })}</p>}
+            {p === null ? (
+              <p className="ct-today__text">{tTrainingProgress('prescriptionNone')}</p>
+            ) : (
+              <>
+                <p className="ct-today__text">{setsLine}</p>
+                <p className="ct-today__text">{tTrainingProgress('prescriptionAddedRemoved', { added: p.setsAdded, removed: p.setsRemoved })}</p>
+                <p className="ct-today__text">{loadsLine}</p>
+              </>
+            )}
+          </DisclosureRow>
+        </>
       )}
-      <PrescriptionLines prescription={prescription} />
     </section>
   );
 }
@@ -219,37 +244,58 @@ function RangeLine({ muscle }: { readonly muscle: WeeklyVolume['muscles'][number
   return <span className={`ct-tprogress__range ct-tprogress__range--${range.status}`}>{tTrainingProgress(RANGE_KEY[range.status], { n: formatTenth(range.sets) })}</span>;
 }
 
+/** Muscles montrés en tête du bloc (D-1013) ; les autres, les barres et la moyenne sur 8 semaines derrière « › ». */
+const VOLUME_TOP = 5;
+
 function Volume({ volume, muscleName }: Pick<Loaded, 'volume' | 'muscleName'>) {
   const weeks = volume.weekStarts.length;
+  const title = tTrainingProgress('volumeTitle');
+  const explanation = [tTrainingProgress('volumeSubtitle', { weeks }), tTrainingProgress('volumeRangeRule', { min: DEFAULT_PROGRESS_CONFIG.volumeRange.min, max: DEFAULT_PROGRESS_CONFIG.volumeRange.max })].join(SEP);
+  // Muscles les plus travaillés d'abord (dernière semaine, puis total) : les 5 premiers en tête.
+  const ranked = [...volume.muscles].sort((x, y) => (y.perWeek.at(-1) ?? 0) - (x.perWeek.at(-1) ?? 0) || y.total - x.total);
   return (
     <section className="ct-today__card ct-tprogress ct-flat" aria-labelledby="ct-tprogress-volume">
-      <h2 id="ct-tprogress-volume" className="ct-today__eyebrow ct-section-title">
-        {tTrainingProgress('volumeTitle')}
-      </h2>
-      <p className="ct-today__muted ct-tprogress__lead">{tTrainingProgress('volumeSubtitle', { weeks })}</p>
+      <div className="ct-pblock__head">
+        <h2 id="ct-tprogress-volume" className="ct-today__eyebrow ct-section-title">
+          {title}
+        </h2>
+        <InfoTip subject={title} text={explanation} />
+      </div>
       {volume.muscles.length === 0 ? (
         <p className="ct-today__text">{tTrainingProgress('volumeEmpty')}</p>
       ) : (
-        <ul className="ct-tprogress__list">
-          {volume.muscles.map((m) => {
-            const name = muscleName(m.muscleId);
-            const id = `ct-tprogress-muscle-${m.muscleId}`;
-            const values = m.perWeek.map((n, i) => tTrainingProgress('volumeWeek', { date: formatDayMonth(volume.weekStarts[i] ?? ''), n: formatTenth(n) })).join(' ; ');
-            return (
-              <li key={m.muscleId} className="ct-tprogress__row" aria-labelledby={id}>
-                <span id={id} className="ct-tprogress__name">
-                  {name}
-                </span>
-                <VolumeBars perWeek={m.perWeek} label={tTrainingProgress('volumeChart', { muscle: name, values })} />
-                <span className="ct-tprogress__value">{tTrainingProgress('volumeLine', { n: formatTenth(m.perWeek.at(-1) ?? 0), mean: formatTenth(m.total / weeks), weeks })}</span>
+        <>
+          <ul className="ct-tprogress__list ct-tprogress__top">
+            {ranked.slice(0, VOLUME_TOP).map((m) => (
+              <li key={m.muscleId} className="ct-tprogress__row" aria-label={muscleName(m.muscleId)}>
+                <span className="ct-tprogress__name">{muscleName(m.muscleId)}</span>
+                <span className="ct-tprogress__value">{tTrainingProgress('volumeLineShort', { n: formatTenth(m.perWeek.at(-1) ?? 0) })}</span>
                 <RangeLine muscle={m} />
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+          <DisclosureRow title={tTrainingProgress('volumeMoreTitle')}>
+            <ul className="ct-tprogress__list">
+              {ranked.map((m) => {
+                const name = muscleName(m.muscleId);
+                const id = `ct-tprogress-muscle-${m.muscleId}`;
+                const values = m.perWeek.map((n, i) => tTrainingProgress('volumeWeek', { date: formatDayMonth(volume.weekStarts[i] ?? ''), n: formatTenth(n) })).join(' ; ');
+                return (
+                  <li key={m.muscleId} className="ct-tprogress__row" aria-labelledby={id}>
+                    <span id={id} className="ct-tprogress__name">
+                      {name}
+                    </span>
+                    <VolumeBars perWeek={m.perWeek} label={tTrainingProgress('volumeChart', { muscle: name, values })} />
+                    <span className="ct-tprogress__value">{tTrainingProgress('volumeLine', { n: formatTenth(m.perWeek.at(-1) ?? 0), mean: formatTenth(m.total / weeks), weeks })}</span>
+                    <RangeLine muscle={m} />
+                  </li>
+                );
+              })}
+            </ul>
+            {volume.unknownSets > 0 ? <p className="ct-today__muted">{tPlural(tTrainingProgress, volume.unknownSets, 'volumeUnknownOne', 'volumeUnknown')}</p> : null}
+          </DisclosureRow>
+        </>
       )}
-      {volume.unknownSets > 0 ? <p className="ct-today__muted">{tPlural(tTrainingProgress, volume.unknownSets, 'volumeUnknownOne', 'volumeUnknown')}</p> : null}
-      <p className="ct-today__muted ct-tprogress__foot">{tTrainingProgress('volumeRangeRule', { min: DEFAULT_PROGRESS_CONFIG.volumeRange.min, max: DEFAULT_PROGRESS_CONFIG.volumeRange.max })}</p>
     </section>
   );
 }

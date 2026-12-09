@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
+import { openInfo, tipText } from '../testing/openInfo';
 import { settle } from '../../../../tests/setup/settle';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { FoodDraft } from '../../../domain/nutrition/food';
 import type { OffRawProduct } from '../../../domain/nutrition/offProduct';
@@ -49,6 +51,13 @@ async function mount(platform: AppContainer['platform'] = { runtime: 'web', os: 
     </AppContainerProvider>,
   );
 }
+// NUTRI-0322 : la première recherche charge à la demande les modules des recettes ; ils sont lus une fois avant les cas, avec le catalogue Ciqual.
+beforeAll(async () => {
+  await import('../NutritionScreen');
+  await import('../recipes/recipeSearch');
+  await import('../recipes/RecipeHits');
+  await (await import('../catalogue/ciqualCatalogue')).loadCiqual();
+});
 beforeEach(() => {
   scanner = createFakeScanner({ content: CODE });
 });
@@ -61,8 +70,8 @@ afterEach(async () => {
 });
 
 async function openSearch(): Promise<void> {
-  const r = await screen.findByRole('region', { name: 'Nutrition' });
-  fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+  await screen.findByRole('region', { name: 'Nutrition' });
+  await chooseAdd('Rechercher un aliment');
   await screen.findByRole('searchbox', { name: 'Nom de l’aliment' });
 }
 const type = (query: string): void => {
@@ -81,7 +90,9 @@ describe('I4-05 : « Disponible plus tard » retiré', () => {
   it('le journal n’annonce plus le scan comme futur', async () => {
     await mount();
     const r = await screen.findByRole('region', { name: 'Nutrition' });
-    await within(r).findByRole('button', { name: 'Rechercher un aliment' });
+    // NUTRI-0322 : « Rechercher un aliment » est une entrée du menu « + Ajouter ».
+    fireEvent.click(await within(r).findByRole('button', { name: '+ Ajouter' }));
+    await screen.findByRole('menuitem', { name: 'Rechercher un aliment' });
     expect(r.textContent ?? '').not.toContain('disponible plus tard');
   });
 });
@@ -114,8 +125,10 @@ describe('I4-05 : recherche en ligne sur action explicite', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Chercher en ligne' }));
     fireEvent.click(await screen.findByRole('button', { name: /Skyr nature/ }));
     expect(await screen.findByLabelText('Quantité (g)')).toBeInTheDocument();
-    expect(screen.getByText(/Source : Open Food Facts/)).toBeInTheDocument();
-    expect(screen.getByText(/Valeurs manquantes chez Open Food Facts : fibres/)).toBeInTheDocument();
+    // NUTRI-0322 : attribution et valeurs manquantes sont derrière ⓘ « Open Food Facts · ODbL ».
+    await openInfo('Open Food Facts · ODbL');
+    expect(tipText(/Source : Open Food Facts/)).toBeInTheDocument();
+    expect(tipText(/Valeurs manquantes chez Open Food Facts : fibres/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Quantité (g)'), { target: { value: '150' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter au journal' }));
     await waitFor(async () => expect(await (await db.data.repos.mealEntries()).listByDate(TODAY)).toHaveLength(1));
@@ -283,7 +296,8 @@ describe('I4-05 : courses et doubles appuis', () => {
     await openSearch();
     type('skyr');
     fireEvent.click(await screen.findByRole('button', { name: 'Chercher en ligne' }));
-    expect(await screen.findByText(/Produits ignorés/)).toBeInTheDocument();
+    await openInfo('Résultats en ligne');
+    expect(tipText(/Produits ignorés/)).toBeInTheDocument();
     expect(screen.queryByText(/ne connaît aucun produit/)).toBeNull();
   });
 

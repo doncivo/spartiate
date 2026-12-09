@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -9,6 +9,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText } from './sessionTestUtils';
 
 /**
  * I2-01 (PR 2/2, critères 10 à 13 et 15) : prescription affichée dans le bloc de l'exercice de la séance active (charge, répétitions, une
@@ -17,6 +19,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e3' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `2b4c6d8e-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const PAST = u(1);
 const CURRENT = u(2);
@@ -77,8 +89,10 @@ describe('prescription affichée (critères 10 et 11)', () => {
     openSession();
     const p = await proposal();
     expect(await within(p).findByText('À saisir')).toBeInTheDocument();
-    expect(within(p).getByText('Aucune séance de référence : saisis la charge, la proposition viendra ensuite.')).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', p)).toContain('Aucune séance de référence : saisis la charge, la proposition viendra ensuite.');
     expect(within(p).queryByText(/kg/)).toBeNull();
+    expect(await infoText('Proposition', p)).not.toMatch(/\d kg/);
     expect(within(p).queryByRole('button', { name: 'Accepter' })).toBeNull();
     expect(await loadInputs()).toEqual(['', '', '']);
   });
@@ -89,8 +103,10 @@ describe('prescription affichée (critères 10 et 11)', () => {
     openSession();
     const p = await proposal();
     expect(await within(p).findByText('62,5 kg × 8 · 8 · 8')).toBeInTheDocument();
-    expect(within(p).getByText('+2,5 kg : 3 × 10 atteint la dernière fois.')).toBeInTheDocument();
-    expect(within(p).getByText(/^Confiance \d+ % \((faible|moyenne|bonne)\)$/)).toBeInTheDocument();
+    // SEANCE-0323 : la phrase et la confiance sont derrière l'ⓘ « Proposition », lues en entier.
+    const why = await infoText('Proposition', p);
+    expect(why).toContain('+2,5 kg : 3 × 10 atteint la dernière fois.');
+    expect(why).toMatch(/Confiance \d+ % \((faible|moyenne|bonne)\)/);
     expect(await loadInputs()).toEqual(['', '', '']);
     expect(await decisions()).toEqual([]);
   });

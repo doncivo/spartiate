@@ -78,7 +78,7 @@ async function save(): Promise<void> {
 }
 
 beforeAll(async () => {
-  await Promise.all([import('./TrainingScreen'), import('./RoutineCircuitUi')]);
+  await Promise.all([import('./TrainingScreen'), import('./cycle/CycleView'), import('./RoutineCircuitUi')]);
 }, 60_000);
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);

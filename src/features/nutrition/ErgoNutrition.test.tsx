@@ -35,7 +35,8 @@ afterEach(async () => {
   await db.close();
 });
 
-describe.each(['journal', 'dashboard'] as const)('ERGO-01 : %s', (screenId) => {
+// NUTRI-0322 : le chiffre héros « calories restantes » est le Journal seul ; la carte « Aujourd'hui » a quitté le Bilan.
+describe.each(['journal'] as const)('ERGO-01 : %s', (screenId) => {
   it('calories restantes : chiffre héros puis unité', async () => {
     open(screenId);
     const r = await screen.findByRole('region', { name: 'Nutrition' });

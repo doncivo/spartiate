@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { WorkoutSet } from '../../../domain/training';
 import * as training from '../../../domain/training';
 import { SetRow, type SetRowProps } from './SetRow';
+import { infoText } from './sessionTestUtils';
 
 /** SEANCE-0292 (partie B) : série de la séance active. */
 const base = {
@@ -40,10 +41,11 @@ describe('C-071 : tractions et dips, le champ dit « lest » (le poids de corps 
     expect(fieldOf({ id: 'bench-press-barbell', metric: 'load-reps', equipment: ['barbell'], bodyweightFraction: null })).toBe('load');
   });
 
-  it('lest : libellé « Lest (kg) » et aide « poids du corps non compris » ; assistance : « Assistance (kg) » ; défaut : « Charge (kg) »', () => {
+  it('lest : libellé « Lest (kg) » et aide « poids du corps non compris » ; assistance : « Assistance (kg) » ; défaut : « Charge (kg) »', async () => {
     const { unmount } = row({ loadField: 'ballast' });
     expect(screen.getByLabelText('Lest (kg)')).toBeInTheDocument();
-    expect(screen.getByText(/poids du corps non compris/i)).toBeInTheDocument();
+    // SEANCE-0323 : l'aide est derrière l'ⓘ « Lest (kg) » de la série.
+    expect(await infoText('Lest (kg)')).toMatch(/poids du corps non compris/i);
     unmount();
     const second = row({ loadField: 'assistance' });
     expect(screen.getByLabelText('Assistance (kg)')).toBeInTheDocument();

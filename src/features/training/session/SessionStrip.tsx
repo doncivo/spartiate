@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import type { SessionUnit } from '../../../domain/training/sessionOrder';
 import { tSession } from '../../../i18n/trainingSessionText';
+import { InfoTip } from '../../../ui/InfoTip';
 
 /**
  * SESS-01b (§ 13.2 « Bandeau : vignettes réordonnables ; glisser ») : une vignette par exercice libre ou par groupe, dans l'ordre de la séance.
@@ -16,9 +17,11 @@ export interface SessionStripProps {
   readonly busy: boolean;
   readonly onMove: (key: string, toIndex: number) => void;
   readonly onShow: (unit: SessionUnit) => void;
+  /** SEANCE-0323 : consigne de l'ⓘ selon la plateforme (iPhone : sans clavier). */
+  readonly os?: 'ios' | 'other';
 }
 
-export function SessionStrip({ units, nameOf, currentKey, busy, onMove, onShow }: SessionStripProps) {
+export function SessionStrip({ units, nameOf, currentKey, busy, onMove, onShow, os = 'other' }: SessionStripProps) {
   const drag = useRef<{ readonly key: string; readonly pointerId: number } | null>(null);
   /** Vignette à refocaliser quand l'ordre aura changé (déplacement écrit puis séance relue) ; effacée aussitôt après. */
   const pending = useRef<{ readonly key: string; readonly order: string } | null>(null);
@@ -61,7 +64,7 @@ export function SessionStrip({ units, nameOf, currentKey, busy, onMove, onShow }
 
   return (
     <div className="ct-session__strip-wrap">
-      <ol className="ct-session__strip" aria-label={tSession('stripLabel')} aria-describedby="ct-session-strip-hint">
+      <ol className="ct-session__strip" aria-label={tSession('stripLabel')}>
         {units.map((unit, index) => (
           <li key={unit.key} className="ct-session__strip-item">
             <button
@@ -89,9 +92,7 @@ export function SessionStrip({ units, nameOf, currentKey, busy, onMove, onShow }
           </li>
         ))}
       </ol>
-      <p id="ct-session-strip-hint" className="ct-session__hint">
-        {tSession('stripHint')}
-      </p>
+      <InfoTip subject={tSession('stripLabel')} text={tSession(os === 'ios' ? 'stripHintTouch' : 'stripHint')} />
     </div>
   );
 }

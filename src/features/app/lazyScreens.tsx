@@ -132,8 +132,6 @@ export const NutritionRemainingCard = lazyScreen<object>(() => import('../nutrit
 /** I6-05 : carte « Compléments » d'Aujourd'hui (prises du jour), bloc à la demande avec ses textes ; rien tant qu'elle n'est pas chargée. */
 export const SupplementsTodayCard = lazyScreen<object>(() => import('../nutrition/supplements/SupplementsTodayCard').then((m) => ({ default: m.SupplementsTodayCard })), 'supplementstoday', { onDemand: true });
 export const RecoveryToday =lazyScreen<object>(() => import('../recovery/RecoveryToday').then((m) => ({ default: m.RecoveryToday })), 'recoverytoday', { onDemand: true });
-/** I6-01 : Progrès › Récupération (écart de Recovery avec / sans facteur), bloc à part chargé avec son catalogue de textes (jamais dans le départ). */
-export const RecoveryProgress = lazyScreen<object>(() => import('../recovery/RecoveryProgress').then((m) => ({ default: m.RecoveryProgress })), 'recoveryprogress', { onDemand: true });
 /** I6-02 : Progrès › Corps (mensurations, photos de progression), bloc à part chargé avec son catalogue de textes (jamais dans le départ). */
 export const BodyProgress = lazyScreen<{ readonly part?: BodyProgressPart }>(() => import('../bodyProgress/BodyProgress').then((m) => ({ default: m.BodyProgress })), 'bodyprogress', { onDemand: true });
 /** I6-06 : Progrès › Cardio (quatre semaines), bloc à part chargé avec son catalogue de textes (jamais dans le départ). */

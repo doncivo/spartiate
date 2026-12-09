@@ -7,7 +7,6 @@ import { estimateTdee } from '../../domain/nutrition/tdee';
 import type { MealEntryInput, Target } from '../../domain/nutrition/types';
 import { computeTrend } from '../../domain/nutrition/weightTrend';
 import type { LocalDate } from '../../domain/types';
-import { DashboardView } from './dashboard/DashboardView';
 import { dashboardModel } from './dashboard/model';
 import { RestTargetForm } from './strategy/RestTargetForm';
 import { TargetForm } from './strategy/TargetForm';
@@ -17,7 +16,6 @@ import { tNutrition } from '../../i18n/nutritionText';
 /** FIX-PLANCHER (C-086, C-087, C-088) : valeurs synthétiques. */
 afterEach(cleanup);
 const T = (kcal: number, carbG = 100): Target => ({ kcal, proteinG: 120, fatG: 50, carbG });
-const type = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('C-086 : TargetForm avec une cible de repos', () => {
   it('1 300 avec un repos à −200 (1 100) : la case de confirmation est affichée et transmise', async () => {
@@ -72,11 +70,6 @@ describe('C-088 : tableau de bord un jour de repos', () => {
     expect(TODAY).toBeTruthy();
     expect((dashboardModel(snap()) as unknown as { todayTarget: Target | null }).todayTarget?.kcal).toBe(2300);
   });
-  it('« il reste 300 » (repos), pas 500', () => {
-    render(<DashboardView snapshot={snap()} />);
-    const card = screen.getByRole('region', { name: /aujourd/i });
-    expect(card.textContent).toContain('300');
-    expect(card.textContent).not.toContain('500');
-    void type;
-  });
+  // NUTRI-0322 : « il reste 300 » (repos) est lu À L'ÉCRAN, dans le Journal, par NutritionScreen.inventory.test.tsx (cas C-088).
+
 });

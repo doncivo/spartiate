@@ -9,6 +9,7 @@ import { computeTrend } from '../../../domain/nutrition/weightTrend';
 import type { LocalDate } from '../../../domain/types';
 import { formatDayShort } from '../../../i18n/nutritionText';
 import type { NutritionSnapshot } from '../useCases';
+import { openRow } from '../testing/openInfo';
 import { DashboardView } from './DashboardView';
 import { dashboardModel } from './model';
 
@@ -36,7 +37,7 @@ const norm = (text: string): string => text.replace(/\s+/g, ' ');
 const LEGEND = 'Points : pesées · ligne : tendance';
 
 describe('FIX-0320b : poids du tableau de bord, nommé', () => {
-  it('en apprentissage : la valeur en grand est la dernière pesée, datée ; la ligne « Dernière pesée : » n’est plus répétée', () => {
+  it('en apprentissage : la valeur en grand est la dernière pesée, datée ; la ligne « Dernière pesée : » n’est plus répétée', async () => {
     const snap = snapshot(-14);
     const model = dashboardModel(snap);
     expect(model.learning).toBe(true);
@@ -45,10 +46,11 @@ describe('FIX-0320b : poids du tableau de bord, nommé', () => {
     expect(screen.getByText(norm(`80 kg · dernière pesée le ${date}`))).toBeInTheDocument();
     expect(screen.queryByText(/Dernière pesée :/)).toBeNull();
     expect(screen.queryByText(/kg · tendance$/)).toBeNull();
+    await openRow('Tendance du poids sur 28 jours');
     expect(screen.getByText(LEGEND)).toBeInTheDocument();
   });
 
-  it('hors apprentissage : la valeur en grand est dite « tendance », la dernière pesée reste sur sa ligne', () => {
+  it('hors apprentissage : la valeur en grand est dite « tendance », la dernière pesée reste sur sa ligne', async () => {
     const snap = snapshot(-59);
     const model = dashboardModel(snap);
     expect(model.learning).toBe(false);
@@ -56,6 +58,7 @@ describe('FIX-0320b : poids du tableau de bord, nommé', () => {
     expect(screen.getByText(/^80 kg · tendance$/)).toBeInTheDocument();
     expect(screen.getByText(/^Dernière pesée : 80 kg/)).toBeInTheDocument();
     expect(screen.queryByText(/kg · dernière pesée le/)).toBeNull();
+    await openRow('Tendance du poids sur 28 jours');
     expect(screen.getByText(LEGEND)).toBeInTheDocument();
   });
 });

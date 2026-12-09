@@ -3472,7 +3472,7 @@
       "onglet_actuel": "Cardio",
       "type": "titre",
       "description": "Titre du formulaire (formTitle / editTitle) : « Nouvelle séance »",
-      "cle": "fr.circuit#formTitle",
+      "cle": "fr.cardio#formTitle",
       "selecteur": {
         "role": "heading",
         "nom": "Nouvelle séance"

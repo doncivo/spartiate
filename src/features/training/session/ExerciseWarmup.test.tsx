@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -9,6 +9,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { openExercise } from './sessionTestUtils';
 
 /**
  * I2-03 (§ 13.2, § 13.8, D-72 point 11) : rampe d'échauffement dans la séance active, avec le matériel embarqué Fitness Park (profil
@@ -18,6 +20,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e5' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `3c5d7e9f-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const PAST = u(1);
 const CURRENT = u(2);
@@ -56,7 +68,8 @@ async function seedCurrent(lines: readonly Line[]): Promise<void> {
   await r.start({ source: 'empty', id: CURRENT, name: 'Haut B' });
   for (const line of lines) await r.addExercise(CURRENT, { ...line, sets: 3, targetRepsMin: 8, targetRepsMax: 10, targetRestSec: 120 });
 }
-const block = async (line: Line) => screen.findByRole('region', { name: line.exerciseName });
+// SEANCE-0323 : un exercice pas encore commencé est replié ; il s'ouvre au toucher avant d'être lu.
+const block = async (line: Line) => openExercise(line.exerciseName);
 const proposal = async (line: Line) => within(await block(line)).findByRole('group', { name: 'Proposition' });
 const rows = async (line: Line) => within(await block(line)).getAllByRole('group', { name: /^Série / });
 const rowValues = async (line: Line) =>

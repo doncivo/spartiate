@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { MealEntryDraft } from '../../../domain/nutrition';
@@ -10,6 +11,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { NutritionScreen } from '../NutritionScreen';
+import { openInfo, tipText } from '../testing/openInfo';
 
 /** REPAS-029a : repas rapides (copie d'hier, récents, favoris), aperçu aux quantités modifiables, écriture tout ou rien. Base SQLite réelle. */
 const DEVICE = '60000000-0000-4000-8000-0000000000e9' as DeviceId;
@@ -42,7 +44,7 @@ afterEach(async () => {
 });
 
 async function openPanel(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: tNutrition('quickMealsOpen') }));
+  await chooseAdd(tNutrition('quickMealsOpen'));
 }
 
 describe('repas rapides (REPAS-029a)', () => {
@@ -52,7 +54,9 @@ describe('repas rapides (REPAS-029a)', () => {
     open();
     await openPanel();
     fireEvent.click(await screen.findByRole('button', { name: tQuick('copyDay') }));
-    expect(await screen.findByText(tQuick('previewHint'))).toBeTruthy();
+    // NUTRI-0322 : la phrase « Rien n’est écrit avant… » est derrière ⓘ « Repas rapides ».
+    await openInfo('Repas rapides');
+    expect(tipText(tQuick('previewHint'))).toBeTruthy();
     expect(await todayEntries()).toHaveLength(0);
     fireEvent.change(screen.getByRole('textbox', { name: tQuick('gramsOf', { name: 'Pain test' }) }), { target: { value: '50' } });
     fireEvent.click(screen.getByRole('button', { name: tQuick('add') }));

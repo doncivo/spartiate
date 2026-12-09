@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { validateFoodDraft, validatePortion, type FoodDraft } from '../../../domain/nutrition';
 import type { SearchableFood } from '../../../domain/nutrition/foodSearch';
 import { tNutrition } from '../../../i18n/nutritionText';
@@ -83,7 +84,7 @@ export function CustomFoodForm({ initialName, initialBarcode, onCreated, onCance
       }}
     >
       <h2 className="ct-nutrition__subtitle ct-section-title">{tNutrition('customTitle')}</h2>
-      <p className="ct-nutrition__muted">{tNutrition('customIntro')}</p>
+      <InfoTip subject={tNutrition('customTitle')} text={tNutrition('customIntro')} />
       <label className="ct-nutrition__field">
         <span className="ct-nutrition__field-label">{tNutrition('foodNameLabel')}</span>
         <input className="ct-nutrition__input" type="text" maxLength={120} autoFocus value={name} onChange={(event) => setName(event.target.value)} />

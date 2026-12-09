@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
@@ -45,6 +45,16 @@ async function deloadDecision(workoutId: string, endedAt: string, loadKg: number
 const profile = async (sex: 'male' | 'female') => (await db.data.repos.profile()).save({ sex }, 2026);
 const weigh = async (kg: number, date = '2026-11-01') => (await db.data.repos.bodyWeights()).saveManual({ date: date as LocalDate, kg, timezone: 'Europe/Paris' }, '2026-11-16' as LocalDate);
 const row = (name: string) => screen.getByRole('listitem', { name });
+/** PROG-0322 : groupes inconnus, détail par mouvement et méthode derrière « › » ; contexte derrière ⓘ. */
+const press = async (name: string | RegExp): Promise<void> => {
+  const button = await screen.findByRole('button', { name });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+};
+const unknownGroups = () => press(/^Groupes inconnus/);
+const contextSays = async (text: string): Promise<void> => {
+  await press('Explication : Strength Score');
+  expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+};
 const GROUPS = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Quadriceps', 'Ischio-jambiers', 'Fessiers'];
 
 beforeEach(async () => {
@@ -60,6 +70,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     await weigh(80);
     mount();
     expect(await screen.findByText('Sexe non renseigné dans le profil : les normes dépendent du sexe.')).toBeInTheDocument();
+    await unknownGroups();
     expect(screen.getByRole('region', { name: 'Strength Score' })).toBeInTheDocument();
     for (const name of GROUPS) expect(within(row(name)).getByText('inconnu')).toBeInTheDocument();
     expect(screen.queryByText(/global ·/)).toBeNull();
@@ -70,6 +81,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     await closedBench('70000000-0000-4000-8000-000000000001', '2026-11-10T18:00:00.000Z', 75, 6);
     mount();
     expect(await screen.findByText('Aucune pesée : sans poids de corps, pas de score.')).toBeInTheDocument();
+    await unknownGroups();
     for (const name of GROUPS) expect(within(row(name)).getByText('inconnu')).toBeInTheDocument();
     expect(screen.queryByText('0')).toBeNull();
   });
@@ -81,12 +93,14 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('68', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
     expect(screen.getByText('global · Intermédiaire · 1 groupe sur 8')).toBeInTheDocument();
-    expect(screen.getByText('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    await contextSays('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg');
     expect(within(row('Pectoraux')).getByText('68')).toBeInTheDocument();
     expect(within(row('Pectoraux')).getByText('Intermédiaire · Développé couché à la barre')).toBeInTheDocument();
+    await press(/^Détail par mouvement/);
     const detail = screen.getByRole('list', { name: 'Détail par mouvement' });
     expect(within(detail).getByText('Développé couché à la barre · e1RM 90 kg · force relative 90 kg · 68 (Intermédiaire)')).toBeInTheDocument();
     // Groupe sans séance : « inconnu » et la raison, avec les mouvements de référence ; jamais 0.
+    await unknownGroups();
     expect(within(row('Dos')).getByText('inconnu')).toBeInTheDocument();
     expect(within(row('Dos')).getByText('Aucune séance de : Rowing à la barre, Traction lestée, Traction pronation, Traction supination.')).toBeInTheDocument();
     expect(screen.queryByText('0')).toBeNull();
@@ -101,7 +115,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('100', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
     expect(screen.getByText('global · Élite · 1 groupe sur 8')).toBeInTheDocument();
-    expect(screen.getByText('80 kg (tendance) · femme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    await contextSays('80 kg (tendance) · femme · catégorie : tous poids, ramenés à 80 kg');
   });
 
   it('semaine de décharge : le score est figé et l’écran le dit, avec le poids d’avant la décharge', async () => {
@@ -114,13 +128,14 @@ describe('Progrès › Force : Strength Score maison', () => {
     mount();
     expect(await screen.findByText('Figé pendant la décharge, depuis le 12/11/2026.')).toBeInTheDocument();
     expect(screen.getByText('68', { selector: '.ct-strength__global-value' })).toBeInTheDocument();
-    expect(screen.getByText('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg')).toBeInTheDocument();
+    await contextSays('80 kg (tendance) · homme · catégorie : tous poids, ramenés à 80 kg');
   });
 
   it('méthode en français simple, version citée ; aucune norme tierce ni attribution', async () => {
     await profile('male');
     await weigh(80);
     mount();
+    await press(/^Méthode/);
     expect(await screen.findByText(/formule d’Epley/)).toBeInTheDocument();
     expect(screen.getByText(/e1RM × \(80 \/ poids de corps\)\^\(2\/3\)/)).toBeInTheDocument();
     expect(screen.getByText(/Débutant 20 · Novice 40 · Intermédiaire 60 · Avancé 80 · Élite 100/)).toBeInTheDocument();

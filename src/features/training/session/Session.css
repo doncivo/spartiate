@@ -165,6 +165,56 @@
   overflow-wrap: anywhere;
 }
 
+/* SEANCE-0323 : tête d'exercice compacte (nom à toucher pour replier ou rouvrir, menu ⋯, ligne de résumé). */
+.ct-session__block-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ct-space-2);
+}
+
+.ct-session__block-head .ct-session__block-line {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ct-session__block-toggle {
+  min-height: var(--ct-hit-target-min);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ct-session__block-toggle:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ct-session__block--folded {
+  gap: 0;
+  padding-block: var(--ct-space-2);
+}
+
+.ct-session__block-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-2);
+}
+
+.ct-session__block-body[hidden] {
+  display: none;
+}
+
+.ct-session__sets-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .ct-session__sets {
   list-style: none;
   margin: 0;
@@ -207,40 +257,6 @@
 /* Région d'annonce des déplacements : vide, elle ne prend aucune place (reste dans l'arbre d'accessibilité). */
 .ct-session__move-status:empty {
   margin: 0;
-}
-
-/*
- * Relecture GEST-0303 (accessibility-i18n) : « Monter » / « Descendre » restent dans le DOM pour VoiceOver et le clavier, masqués visuellement
- * (jamais display:none ni visibility:hidden), révélés au focus clavier avec une cible d'au moins 44 px ; la maquette iPhone-Seance est inchangée.
- */
-.ct-button.ct-session__move {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-width: 0;
-  min-height: 0;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.ct-button.ct-session__move:focus-visible {
-  position: static;
-  width: auto;
-  height: auto;
-  min-width: var(--ct-hit-target-min);
-  min-height: var(--ct-hit-target-min);
-  margin: 0;
-  padding: 0 var(--ct-space-3);
-  border: 1px solid var(--ct-color-border-strong);
-  overflow: visible;
-  clip: auto;
-  clip-path: none;
-  white-space: normal;
 }
 
 .ct-session__block--lifted {

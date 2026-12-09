@@ -6,6 +6,8 @@ import type { MuscleWeight } from '../../../domain/training/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { tTrainingRecovery } from '../../../i18n/trainingRecoveryText';
 import { Button } from '../../../ui';
+import { DisclosureRow } from '../../../ui/DisclosureRow';
+import { InfoTip } from '../../../ui/InfoTip';
 import { localDayOf } from '../cycle/currentCycle';
 import { chooseRedDay, type RedDayState } from './redDayState';
 import './RecoverySession.css';
@@ -120,11 +122,14 @@ export function RecoverySplitView({ access, atMs, exercises, muscleName }: Recov
   const spare = musclesToSpare(split);
   return (
     <section className="ct-recovery-session" role="region" aria-label={tTrainingRecovery('splitTitle')}>
-      <p className="ct-recovery-session__title">{tTrainingRecovery('splitTitle')}</p>
       {load.status === 'error' ? (
-        <p className="ct-recovery-session__hint">{tTrainingRecovery('splitError')}</p>
-      ) : (
         <>
+          <p className="ct-recovery-session__title">{tTrainingRecovery('splitTitle')}</p>
+          <p className="ct-recovery-session__hint">{tTrainingRecovery('splitError')}</p>
+        </>
+      ) : (
+        // SEANCE-0323 (LOT 5) : récupération par muscle sur une ligne repliable ; la note derrière ⓘ.
+        <DisclosureRow title={tTrainingRecovery('splitTitle')}>
           <ul className="ct-recovery-session__list">
             {split.map((m) => (
               <li key={m.muscleId}>{tTrainingRecovery(LINE_KEY[m.readiness], { muscle: muscleName(m.muscleId), percent: m.percent ?? '' })}</li>
@@ -135,8 +140,8 @@ export function RecoverySplitView({ access, atMs, exercises, muscleName }: Recov
               {tTrainingRecovery('splitSuggestion', { muscles: spare.map(muscleName).join(tTrainingRecovery('listJoin')), threshold: RECOVERY_SPLIT_CONFIG.spareBelowPercent })}
             </p>
           )}
-          <p className="ct-recovery-session__hint">{tTrainingRecovery('splitNote')}</p>
-        </>
+          <InfoTip subject={tTrainingRecovery('splitTitle')} text={tTrainingRecovery('splitNote')} />
+        </DisclosureRow>
       )}
     </section>
   );

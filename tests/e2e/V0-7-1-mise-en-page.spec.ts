@@ -16,10 +16,11 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test('Point 1 : fiche d’ajout d’un aliment, rien de plus large que sa carte, marge intérieure, Quantité et Heure côte à côte', async ({ page }) => {
   await tab(page, 'Nutrition').click();
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  const quantity = page.getByLabel('Quantité (g)');
+  const quantity = page.getByLabel('Quantité (g)', { exact: true });
   await expect(quantity).toBeVisible();
 
   const report = await page.evaluate(() => {
@@ -50,10 +51,11 @@ test('Point 1 : fiche d’ajout d’un aliment, rien de plus large que sa carte,
 
 test('Point 2 : les boutons de la fiche d’ajout restent atteignables au-dessus de la barre d’onglets', async ({ page }) => {
   await tab(page, 'Nutrition').click();
-  await page.getByRole('button', { name: 'Rechercher un aliment' }).click();
+  await page.getByRole('button', { name: '+ Ajouter' }).click();
+  await page.getByRole('menuitem', { name: 'Rechercher un aliment' }).click();
   await page.getByLabel('Nom de l’aliment').fill('banane');
   await page.locator('[data-hit]').first().click();
-  await page.getByLabel('Quantité (g)').focus();
+  await page.getByLabel('Quantité (g)', { exact: true }).focus();
   const cancel = page.getByRole('button', { name: 'Annuler' });
   await cancel.scrollIntoViewIfNeeded();
   const rail = await page.getByRole('navigation').boundingBox();
@@ -72,23 +74,25 @@ const rowSpread = (group: Locator): Promise<number> =>
 
 test('Point 4 : onglets d’Entraînement et de Nutrition sur une seule ligne, onglet actif visible', async ({ page }) => {
   await tab(page, 'Entraînement').click();
-  const names = ['Routines', 'Bibliothèque', 'Matériel', 'Journal', 'Cycle', 'Cardio'];
+  // TRAIN-0323 (D-1012) : quatre onglets tenant dans la largeur, sans bande défilante.
+  const names = ['Programme', 'Journal', 'Cardio', 'Bibliothèque'];
   // FIX-0115 : les onglets sont lus dans la même image (une seule évaluation) ; une mesure onglet par onglet pouvait croiser un décalage de mise en page (CI du 12/11 : 182 px d'écart) et n'est plus utilisée. Le seuil (< 2 px) est inchangé ; la lecture est refaite jusqu'à la stabilité de la page.
   const trainingGroup = page.getByRole('radiogroup', { name: 'Sections de l’entraînement' });
   for (const name of names) await expect(trainingGroup.getByRole('radio', { name, exact: true })).toBeVisible();
   await expect.poll(() => rowSpread(trainingGroup), 'une seule ligne').toBeLessThan(2);
-  // FIX-0115 : des onglets sont cachés à droite à l'ouverture, le fondu le dit ; une fois défilé, il passe à gauche.
+  // TRAIN-0323 : plus aucun onglet caché (FIX-0115 visait une bande de six) : aucun fondu, chaque onglet dans l'écran, le dernier compris.
   const group = page.getByRole('radiogroup', { name: 'Sections de l’entraînement' });
-  await expect(group).toHaveAttribute('data-fade-end', 'true');
-  // I6-06 : « Cardio » est désormais le dernier onglet : c'est lui qui, une fois choisi, fait défiler la bande jusqu'au bout.
-  await page.getByRole('radio', { name: 'Cardio', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Cardio', exact: true })).toBeInViewport();
-  await expect(group).toHaveAttribute('data-fade-start', 'true');
+  await expect(group).not.toHaveAttribute('data-fade-end', 'true');
+  await expect(group).not.toHaveAttribute('data-fade-start', 'true');
+  for (const name of names) await expect(trainingGroup.getByRole('radio', { name, exact: true })).toBeInViewport();
+  await page.getByRole('radio', { name: 'Bibliothèque', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Bibliothèque', exact: true })).toBeInViewport();
+  await expect(group).not.toHaveAttribute('data-fade-start', 'true');
   await expect(group).not.toHaveAttribute('data-fade-end', 'true');
 
   await tab(page, 'Nutrition').click();
   const nutritionGroup = page.getByRole('radiogroup', { name: 'Sections de Nutrition' });
-  for (const name of ['Journal', 'Tableau de bord', 'Stratégie', 'Check-in']) await expect(nutritionGroup.getByRole('radio', { name, exact: true })).toBeVisible();
+  for (const name of ['Journal', 'Bilan', 'Plan']) await expect(nutritionGroup.getByRole('radio', { name, exact: true })).toBeVisible();
   await expect.poll(() => rowSpread(nutritionGroup), 'une seule ligne').toBeLessThan(2);
 });
 

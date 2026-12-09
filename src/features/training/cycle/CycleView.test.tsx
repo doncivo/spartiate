@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
@@ -9,6 +9,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /**
  * I3-02 : section « Cycle » de l'onglet Entraînement (bloc à la demande, catalogue à part). Base SQLite réelle (wasm). Création 4–7 semaines
@@ -58,6 +59,18 @@ async function later(days: number): Promise<HTMLElement> {
   return region();
 }
 
+// TRAIN-0323 : le cycle est rendu dans Programme, à côté des routines ; son bloc à la demande est chargé une fois avant les tests
+// (motif I6-07) : `React.lazy` le résout depuis le cache, sans délai allongé.
+// Préchauffage (motif FIX-0302c) : blocs à la demande, contenu embarqué (JSON) et fabriques de dépôts chargés avant le premier test, pour
+// qu'aucun import à froid ne tombe dans l'attente de la région du cycle (échec à froid constaté une fois, relecture de la PR #325).
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE, '2026-11-09T17:00:00.000Z');
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   // Lundi 9 novembre 2026, 18:00 à Paris.
@@ -218,7 +231,9 @@ describe('section Cycle : 4 / 6 semaines, semaine de reprise, durée du prochain
     fireEvent.click(within(r).getByRole('radio', { name: '4 semaines' }));
     fireEvent.click(within(r).getByRole('switch', { name: 'Semaine de reprise' }));
     fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
-    expect(await within(r).findByText('Semaine de reprise : une série de moins sur les exercices à 4 séries ou plus.')).toBeInTheDocument();
+    // TRAIN-0323 (D-1013) : les notes du cycle sont derrière le ⓘ du titre.
+    fireEvent.click(await within(r).findByRole('button', { name: 'Explication : Cycle d’entraînement' }));
+    expect(await screen.findByText(/Semaine de reprise : une série de moins sur les exercices à 4 séries ou plus./)).toBeInTheDocument();
     expect(await rampUp()).toEqual([{ weeks: 4, ramp_up: 1, next_weeks: null }]);
   });
 
@@ -229,7 +244,9 @@ describe('section Cycle : 4 / 6 semaines, semaine de reprise, durée du prochain
     const next = within(r).getByRole('radiogroup', { name: 'Durée du prochain cycle' });
     expect(within(next).getAllByRole('radio').map((b) => b.textContent)).toEqual(['4 semaines', '5 semaines', '6 semaines']);
     fireEvent.click(within(next).getByRole('radio', { name: '4 semaines' }));
-    expect(await within(r).findByText('Appliquée au prochain cycle ; celui-ci garde 5 semaines.')).toBeInTheDocument();
+    // TRAIN-0323 (D-1013) : note derrière le ⓘ du titre.
+    fireEvent.click(await within(r).findByRole('button', { name: 'Explication : Cycle d’entraînement' }));
+    expect(await screen.findByText(/Appliquée au prochain cycle ; celui-ci garde 5 semaines./)).toBeInTheDocument();
     expect(within(r).getByText(/^Semaine 2 sur 5/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await rampUp()).toEqual([{ weeks: 5, ramp_up: 0, next_weeks: 4 }]);
@@ -331,5 +348,53 @@ describe('section Cycle : date de début (CYCLE-0316, D-1010)', () => {
     fireEvent.click(within(r).getByRole('button', { name: 'Terminer sans suite' }));
     expect(await within(r).findByText('Aucun cycle en cours.')).toBeInTheDocument();
     expect(await cycles()).toMatchObject([{ status: 'completed', outcome: 'stopped' }]);
+  });
+});
+
+describe('D-1040 : « Changer de programme » propose le même début que « Commencer le cycle » (TRAIN-0323)', () => {
+  const rows = () => db.driver.select<{ routine_id: string; status: string; outcome: string | null; start_date: string; ended_on: string | null }>(
+    'SELECT routine_id, status, outcome, start_date, ended_on FROM mesocycle ORDER BY created_at, id',
+  );
+  /** Bilan d'un cycle de 5 semaines fini : lundi 14 décembre 2026 (35 jours après le lundi 9 novembre). */
+  async function changeForm(): Promise<HTMLElement> {
+    await startCycle();
+    const r = await later(35);
+    fireEvent.click(within(r).getByRole('button', { name: 'Changer de programme' }));
+    fireEvent.click(within(r).getByRole('radio', { name: 'Full Body' }));
+    return r;
+  }
+
+  it('choix « Début du cycle » : Aujourd’hui (défaut) ou Lundi prochain ; un lundi, le lundi suivant ; Aujourd’hui commence le jour même', async () => {
+    const r = await changeForm();
+    const start = within(r).getByRole('radiogroup', { name: 'Début du cycle' });
+    expect(within(start).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Aujourd’hui', 'Lundi prochain (21 décembre)']);
+    expect(within(start).getByRole('radio', { name: 'Aujourd’hui' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    expect(await within(r).findByText('Semaine 1 sur 5 · Full Body')).toBeInTheDocument();
+    expect(await rows()).toEqual([
+      { routine_id: u(1), status: 'completed', outcome: 'change', start_date: '2026-11-09', ended_on: '2026-12-14' },
+      { routine_id: u(10), status: 'active', outcome: null, start_date: '2026-12-14', ended_on: null },
+    ]);
+  });
+
+  it('Lundi prochain : le cycle commence le lundi suivant, l’ancien est clos le jour du geste', async () => {
+    const r = await changeForm();
+    fireEvent.click(within(r).getByRole('radio', { name: 'Lundi prochain (21 décembre)' }));
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    expect(await within(r).findByText('Le cycle commence le 21 décembre.')).toBeInTheDocument();
+    expect(await rows()).toEqual([
+      { routine_id: u(1), status: 'completed', outcome: 'change', start_date: '2026-11-09', ended_on: '2026-12-14' },
+      { routine_id: u(10), status: 'active', outcome: null, start_date: '2026-12-21', ended_on: null },
+    ]);
+  });
+
+  it('date passée refusée : le jour change entre l’affichage et le geste, la date est relue, jamais celle de la veille', async () => {
+    const r = await changeForm();
+    // Formulaire affiché le lundi 14 ; le geste a lieu le mardi 15 (minuit passé, écran resté ouvert).
+    db.clock.advance(DAY_MS);
+    fireEvent.click(within(r).getByRole('button', { name: 'Commencer le cycle' }));
+    await within(r).findByText('Semaine 1 sur 5 · Full Body');
+    const [, next] = await rows();
+    expect(next).toMatchObject({ routine_id: u(10), start_date: '2026-12-15' });
   });
 });

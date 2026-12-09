@@ -38,6 +38,10 @@ import type { SessionGestures } from './sessionGestures';
 import { formatExerciseLoad, formatRest, formatSessionClock, tTraining } from '../../../i18n/trainingText';
 import { tSession } from '../../../i18n/trainingSessionText';
 import { Button, ConfirmDialog } from '../../../ui';
+import type { ContextMenuItem } from '../../../ui/ContextMenu';
+import { InfoTip } from '../../../ui/InfoTip';
+import { OverflowMenu } from '../../../ui/OverflowMenu';
+import { tTuning } from '../../../i18n/trainingTuningText';
 import { ExerciseList } from '../LibraryView';
 import type { TrainingData } from '../trainingState';
 import type { RestReport, RestTimerController } from './restTimer';
@@ -84,6 +88,8 @@ const ExerciseNotes = lazy(() => import('./ExerciseExtras').then((m) => ({ defau
 const PlateCalculator = lazy(() => import('./ExerciseExtras').then((m) => ({ default: m.PlateCalculator })));
 const RedDayBanner = lazy(() => import('./RecoverySession').then((m) => ({ default: m.RedDayBanner })));
 const RecoverySplitView = lazy(() => import('./RecoverySession').then((m) => ({ default: m.RecoverySplitView })));
+/** SEANCE-0323 : réglages du moteur de l'exercice, ouverts depuis son menu ⋯ (bloc de la fiche, à la demande). */
+const ProgressionTuning = lazy(() => import('../library/ProgressionTuning').then((m) => ({ default: m.ProgressionTuning })));
 
 interface RestView {
   readonly endAt: string;
@@ -161,6 +167,15 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   }
   /** SESS-01c : exercice dont le calculateur de disques est ouvert. */
   const [platesFor, setPlatesFor] = useState<string | null>(null);
+  /** SEANCE-0323 : exercice dont les réglages du moteur sont ouverts (menu ⋯). */
+  const [tuningFor, setTuningFor] = useState<string | null>(null);
+  /**
+   * SEANCE-0323 (LOT 5) : exercices ouverts ou repliés à la main ; sans choix, seul l'exercice en cours (unité de la prochaine série) est
+   * ouvert. Un exercice replié reste MONTÉ (attribut `hidden`) : saisies, brouillons et proposition ne se perdent jamais au repli.
+   */
+  const [openOverride, setOpenOverride] = useState<Readonly<Record<string, boolean>>>({});
+  /** Bloc vers lequel l'écran défile après l'ouverture automatique de l'exercice suivant. */
+  const scrollTo = useRef<string | null>(null);
   /** SESS-01b : exercices écartés (« ne plus proposer »), table publiée relue au montage (SYNC-0291, D-447) ; illisible : aucun. */
   const [excludedIds, setExcludedIds] = useState<readonly string[]>([]);
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds]);
@@ -522,7 +537,26 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   const units = sessionUnits(workout.sets);
   const currentUnit = units.find((u) => currentSetId !== null && u.setIds.includes(currentSetId))?.key ?? null;
   const nameOfUnit = (unit: SessionUnit): string => unit.exerciseIds.map((id) => blocks.find((b) => b.exerciseId === id)?.exerciseName ?? id).join(tSession('stripJoin'));
+  // SEANCE-0323 : dernière série d'un exercice validée = l'unité en cours change ; l'exercice terminé se replie, le suivant s'ouvre (les
+  // choix manuels de ces deux unités sont oubliés) et l'écran défile jusqu'à lui.
+  const currentIds = units.find((x) => x.key === currentUnit)?.exerciseIds ?? [];
+  const [follow, setFollow] = useState<{ readonly key: string | null; readonly ids: readonly string[] }>({ key: currentUnit, ids: currentIds });
+  if (follow.key !== currentUnit) {
+    const drop = new Set([...follow.ids, ...currentIds]);
+    setFollow({ key: currentUnit, ids: currentIds });
+    setOpenOverride((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !drop.has(id))));
+    if (currentUnit !== null && follow.key !== null) scrollTo.current = currentIds[0] ?? null;
+  }
+  useEffect(() => {
+    const id = scrollTo.current;
+    if (id === null) return;
+    scrollTo.current = null;
+    document.getElementById(`ct-session-block-${id}`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, [currentUnit]);
+  const isOpen = (exerciseId: string): boolean => openOverride[exerciseId] ?? currentIds.includes(exerciseId);
+  const setOpen = (ids: readonly string[], open: boolean): void => setOpenOverride((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, open])) }));
   const showUnit = (unit: SessionUnit): void => {
+    setOpen(unit.exerciseIds, true);
     const first = unit.exerciseIds[0];
     const region = first === undefined ? null : document.getElementById(`ct-session-block-${first}`);
     region?.scrollIntoView?.({ block: 'start' });
@@ -624,9 +658,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       block?.querySelector<HTMLElement>('.ct-session__block-title')?.focus();
       return;
     }
-    const button = block?.querySelector<HTMLElement>(`.ct-session__move-${wanted.dir}`);
-    const other = block?.querySelector<HTMLElement>(`.ct-session__move-${wanted.dir === 'up' ? 'down' : 'up'}`);
-    (button?.getAttribute('aria-disabled') === 'true' ? other : button)?.focus();
+    // SEANCE-0323 : « Monter » / « Descendre » sont dans le menu ⋯ de l'exercice ; le focus revient à ce bouton, sur l'exercice déplacé.
+    block?.querySelector<HTMLElement>('.ct-overflow__button')?.focus();
   }, [workout]);
   const liftedUnit = lifted === null ? undefined : units.find((x) => x.key === lifted);
   async function exclude(block: ExerciseBlock): Promise<void> {
@@ -686,7 +719,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         <h2 ref={pickerHeading} tabIndex={-1} className="ct-training__heading">
           {tTraining('sessionPickerTitle')}
         </h2>
-        <p className="ct-session__muted">{tTraining('pickerHint')}</p>
+        <InfoTip subject={tTraining('sessionPickerTitle')} text={tTraining('pickerHint')} />
         <ExerciseList data={data} mode="picker" onSelect={(exercise) => void addExercise(exercise)} />
       </section>
     );
@@ -706,18 +739,14 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           </p>
           {currentBlock >= 0 ? <p className="ct-session__muted ct-session__num">{tTraining('sessionExercisePosition', { n: currentBlock + 1, total: blocks.length })}</p> : null}
           <div className="ct-session__pause">
-            <Button variant="secondary" disabled={busy} {...(paused ? { describedBy: 'ct-session-paused' } : {})} onClick={() => void togglePause()}>
+            <Button variant="secondary" disabled={busy} onClick={() => void togglePause()}>
               {tSession(paused ? 'pauseResume' : 'pause')}
             </Button>
             {/* Région d'annonce toujours présente (vide hors pause) : seul « En pause » y est injecté, l'aide reste hors annonce. */}
             <p className="ct-session__paused" role="status">
               {paused ? <strong>{tSession('paused')}</strong> : null}
             </p>
-            {paused ? (
-              <p id="ct-session-paused" className="ct-session__hint">
-                {tSession('pausedHint')}
-              </p>
-            ) : null}
+            {paused ? <InfoTip subject={tSession('paused')} text={tSession('pausedHint')} /> : null}
           </div>
         </div>
         <div className="ct-session__field ct-session__field--rest">
@@ -728,7 +757,6 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             id="ct-session-rest"
             className="ct-session__input"
             value={restSelect.value}
-            aria-describedby="ct-session-rest-hint"
             onKeyDown={restSelect.onKeyDown}
             onChange={restSelect.onChange}
             onBlur={restSelect.onBlur}
@@ -740,9 +768,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               </option>
             ))}
           </select>
-          <span id="ct-session-rest-hint" className="ct-session__hint">
-            {tTraining('restDefaultHint')}
-          </span>
+          <InfoTip subject={tTraining('restDefault')} text={tTraining('restDefaultHint')} />
         </div>
       </header>
 
@@ -769,7 +795,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         </Suspense>
       )}
 
-      <SessionStrip units={units} nameOf={nameOfUnit} currentKey={currentUnit} busy={locked} onMove={(key, to) => reorder(moveUnitOrder(workout.sets, key, to))} onShow={showUnit} />
+      <SessionStrip os={os} units={units} nameOf={nameOfUnit} currentKey={currentUnit} busy={locked} onMove={(key, to) => reorder(moveUnitOrder(workout.sets, key, to))} onShow={showUnit} />
       {/* GEST-0303 : région d'annonce toujours présente : exercice soulevé, puis nouvelle place (appui long ou « Monter » / « Descendre »). */}
       <p className="ct-session__hint ct-session__move-status" role="status">
         {liftedUnit === undefined ? moveStatus : tSession('reorderLifted', { name: nameOfUnit(liftedUnit) })}
@@ -793,6 +819,60 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         const unitIndex = units.findIndex((x) => x.exerciseIds.includes(block.exerciseId));
         const unit = units[unitIndex];
         const movable = unit !== undefined && units.length > 1 && unit.exerciseIds[0] === block.exerciseId;
+        // SEANCE-0323 : exercice ouvert (en cours ou ouvert au toucher) ou replié en une ligne ; terminé : « 4 séries · 50 kg · fait ✓ ».
+        const open = isOpen(block.exerciseId);
+        const bodyId = `ct-session-body-${block.exerciseId}`;
+        const todo = block.sets.some((s) => !s.done);
+        const doneWork = block.sets.filter((s) => s.done && s.setKind !== 'warmup');
+        const doneSets = tPlural(tSession, doneWork.length, 'blockSetsOne', 'blockSets');
+        const topLoad = doneWork.reduce<number | null>((max, s) => (s.loadKg === null ? max : max === null ? s.loadKg : Math.max(max, s.loadKg)), null);
+        // 0.2.3 : un repos nul ou absent n'affiche plus « repos 0 s ».
+        const meta = !restSec ? tPlural(tTraining, work, 'sessionExerciseMetaNoRestOne', 'sessionExerciseMetaNoRest') : tPlural(tTraining, work, 'sessionExerciseMetaOne', 'sessionExerciseMeta', { rest: formatRest(restSec) });
+        const line = !todo
+          ? topLoad === null
+            ? tSession('blockDone', { sets: doneSets })
+            : tSession('blockDoneLoad', { sets: doneSets, load: formatExerciseLoad(topLoad, held) })
+          : doneWork.length > 0
+            ? `${meta}${SEP}${tSession('blockProgress', { done: doneWork.length, total: work })}`
+            : meta;
+        const skip = blockIndex === currentBlock ? skipUnitOrder(workout.sets, block.exerciseId) : null;
+        const items: ContextMenuItem[] = [
+          { id: 'add', label: tTraining('sessionAddSet'), disabled: locked, onSelect: () => void write((repo) => repo.addSet(workout.id, block.exerciseId, { setKind: block.sets.at(-1)?.setKind === 'timed' ? 'timed' : 'work' })) },
+          ...(block.sets.some((s) => !s.done && s.setKind !== 'warmup') ? [{ id: 'replace', label: tSession('replace'), disabled: locked, onSelect: () => setReplacing(block.exerciseId) }] : []),
+          ...(skip !== null ? [{ id: 'skip', label: tSession('skip'), disabled: locked, onSelect: () => reorder(skip) }] : []),
+          ...(movable
+            ? [
+                { id: 'up', label: tSession('moveUp'), disabled: locked || unitIndex === 0, onSelect: () => void moveUnit(unit.key, unitIndex - 1, 'up') },
+                { id: 'down', label: tSession('moveDown'), disabled: locked || unitIndex === units.length - 1, onSelect: () => void moveUnit(unit.key, unitIndex + 1, 'down') },
+              ]
+            : []),
+          { id: 'remove', label: tTraining('sessionRemoveExercise'), disabled: locked, danger: true, onSelect: () => setConfirm({ kind: 'exercise', block }) },
+          { id: 'exclude', label: tSession('removeExclude'), disabled: locked, danger: true, onSelect: () => setConfirm({ kind: 'exclude', block }) },
+          ...(exercise !== undefined && exercise.metric === 'load-reps' && implementOf(exercise) === 'barbell'
+            ? [
+                {
+                  id: 'plates',
+                  label: tSession(platesFor === block.exerciseId ? 'platesClose' : 'plates'),
+                  onSelect: () => {
+                    setOpen([block.exerciseId], true);
+                    setPlatesFor(platesFor === block.exerciseId ? null : block.exerciseId);
+                  },
+                },
+              ]
+            : []),
+          ...(exercise !== undefined
+            ? [
+                {
+                  id: 'tuning',
+                  label: tTuning('title'),
+                  onSelect: () => {
+                    setOpen([block.exerciseId], true);
+                    setTuningFor(tuningFor === block.exerciseId ? null : block.exerciseId);
+                  },
+                },
+              ]
+            : []),
+        ];
         return (
           <Fragment key={block.exerciseId}>
           {circuit && (
@@ -801,7 +881,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             </Suspense>
           )}
           <section
-            className={unit !== undefined && lifted === unit.key ? 'ct-session__block ct-session__block--lifted' : 'ct-session__block'}
+            className={['ct-session__block', open ? '' : 'ct-session__block--folded', unit !== undefined && lifted === unit.key ? 'ct-session__block--lifted' : ''].filter(Boolean).join(' ')}
             role="region"
             aria-label={block.exerciseName}
             id={`ct-session-block-${block.exerciseId}`}
@@ -810,110 +890,70 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           >
             <div className="ct-session__block-head" data-reorder-handle="">
               <h3 className="ct-session__block-title" tabIndex={-1}>
-                {block.exerciseName}
+                <button type="button" className="ct-session__block-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen([block.exerciseId], !open)}>
+                  {block.exerciseName}
+                </button>
               </h3>
-              <p className="ct-session__muted">
-                {/* 0.2.3 : un repos nul ou absent n'affiche plus « repos 0 s ». */}
-                {!restSec
-                  ? tPlural(tTraining, work, 'sessionExerciseMetaNoRestOne', 'sessionExerciseMetaNoRest')
-                  : tPlural(tTraining, work, 'sessionExerciseMetaOne', 'sessionExerciseMeta', { rest: formatRest(restSec) })}
-              </p>
+              <OverflowMenu subject={block.exerciseName} items={items} />
+              <p className="ct-session__muted ct-session__block-line ct-session__num">{line}</p>
             </div>
-            {exercise !== undefined && (
+            <div id={bodyId} className="ct-session__block-body" hidden={!open}>
+              {exercise !== undefined && (
+                <Suspense fallback={null}>
+                  <div className="ct-session__extras">
+                    <ExerciseMedia exercise={exercise} />
+                    <ExerciseNotes exercise={exercise} />
+                  </div>
+                </Suspense>
+              )}
               <Suspense fallback={null}>
-                <div className="ct-session__extras">
-                  <ExerciseMedia exercise={exercise} />
-                  <ExerciseNotes exercise={exercise} />
+                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} />
+              </Suspense>
+              {todo ? (
+                <div className="ct-session__sets-head">
+                  <InfoTip subject={tTraining('sessionSetKind')} text={tTraining('sessionKindHelp')} />
                 </div>
-              </Suspense>
-            )}
-            <Suspense fallback={null}>
-              <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} />
-            </Suspense>
-            <ol className="ct-session__sets">
-              {block.sets.map((set) => {
-                if (set.setKind !== 'warmup') rank += 1;
-                const n = rank;
-                return (
-                  <SetRow
-                    key={set.id}
-                    set={set}
-                    number={rank}
-                    current={set.id === currentSetId}
-                    loads={loads}
-                    held={held}
-                    loadField={exercise === undefined ? 'load' : loadFieldOf(exercise)}
-                    timed={isTimedExercise(exercise, set)}
-                    distance={exercise?.metric === 'distance'}
-                    source={workout.source}
-                    busy={locked}
-                    checkEntry={(entry, kind) => import('./outlierCheck').then((m) => m.checkOutlier(access, exercise, set, entry, kind, workout.sets, held !== null))}
-                    onValidate={(entry) => void validate(set, entry)}
-                    onDraft={(patch) => void saveDraft(set.id, patch)}
-                    onUnvalidate={() => void write((repo) => repo.unvalidateSet(set.id))}
-                    onKind={(kind: SetKindChoice) => void write((repo) => repo.updateSet(set.id, setKindPatch(kind, set)))}
-                    onRemove={() => void write((repo) => repo.removeSet(set.id))}
-                    gestures={gestures}
-                    onSwipeRemove={(patch) => void swipeRemove(set, set.setKind === 'warmup' ? tSession('swipeWarmupTitle', { name: block.exerciseName }) : tSession('swipeSetTitle', { name: block.exerciseName, n }), patch)}
-                  />
-                );
-              })}
-            </ol>
-            <div className="ct-training__actions">
-              <Button variant="secondary" disabled={locked} onClick={() => void write((repo) => repo.addSet(workout.id, block.exerciseId, { setKind: block.sets.at(-1)?.setKind === 'timed' ? 'timed' : 'work' }))}>
-                {tTraining('sessionAddSet')}
-              </Button>
-              {block.sets.some((s) => !s.done && s.setKind !== 'warmup') && (
-                <Button variant="secondary" disabled={locked} onClick={() => setReplacing(block.exerciseId)}>
-                  {tSession('replace')}
-                </Button>
+              ) : null}
+              <ol className="ct-session__sets">
+                {block.sets.map((set) => {
+                  if (set.setKind !== 'warmup') rank += 1;
+                  const n = rank;
+                  return (
+                    <SetRow
+                      key={set.id}
+                      set={set}
+                      number={rank}
+                      current={set.id === currentSetId}
+                      loads={loads}
+                      held={held}
+                      loadField={exercise === undefined ? 'load' : loadFieldOf(exercise)}
+                      timed={isTimedExercise(exercise, set)}
+                      distance={exercise?.metric === 'distance'}
+                      source={workout.source}
+                      busy={locked}
+                      checkEntry={(entry, kind) => import('./outlierCheck').then((m) => m.checkOutlier(access, exercise, set, entry, kind, workout.sets, held !== null))}
+                      onValidate={(entry) => void validate(set, entry)}
+                      onDraft={(patch) => void saveDraft(set.id, patch)}
+                      onUnvalidate={() => void write((repo) => repo.unvalidateSet(set.id))}
+                      onKind={(kind: SetKindChoice) => void write((repo) => repo.updateSet(set.id, setKindPatch(kind, set)))}
+                      onRemove={() => void write((repo) => repo.removeSet(set.id))}
+                      gestures={gestures}
+                      onSwipeRemove={(patch) => void swipeRemove(set, set.setKind === 'warmup' ? tSession('swipeWarmupTitle', { name: block.exerciseName }) : tSession('swipeSetTitle', { name: block.exerciseName, n }), patch)}
+                    />
+                  );
+                })}
+              </ol>
+              {exercise !== undefined && platesFor === block.exerciseId && (
+                <Suspense fallback={null}>
+                  <PlateCalculator exercise={exercise} profile={data.active} initialKg={plateStart(block.sets)} />
+                </Suspense>
               )}
-              {blockIndex === currentBlock && skipUnitOrder(workout.sets, block.exerciseId) !== null && (
-                <Button variant="secondary" disabled={locked} onClick={() => reorder(skipUnitOrder(workout.sets, block.exerciseId))}>
-                  {tSession('skip')}
-                </Button>
-              )}
-              {movable && (
-                <>
-                  <Button
-                    variant="secondary"
-                    className="ct-session__move ct-session__move-up"
-                    disabled={locked}
-                    ariaDisabled={unitIndex === 0}
-                    ariaLabel={tSession('moveUpLabel', { name: nameOfUnit(unit) })}
-                    onClick={() => void moveUnit(unit.key, unitIndex - 1, 'up')}
-                  >
-                    {tSession('moveUp')}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    className="ct-session__move ct-session__move-down"
-                    disabled={locked}
-                    ariaDisabled={unitIndex === units.length - 1}
-                    ariaLabel={tSession('moveDownLabel', { name: nameOfUnit(unit) })}
-                    onClick={() => void moveUnit(unit.key, unitIndex + 1, 'down')}
-                  >
-                    {tSession('moveDown')}
-                  </Button>
-                </>
-              )}
-              <Button variant="secondary" disabled={locked} onClick={() => setConfirm({ kind: 'exercise', block })}>
-                {tTraining('sessionRemoveExercise')}
-              </Button>
-              <Button variant="secondary" disabled={locked} onClick={() => setConfirm({ kind: 'exclude', block })}>
-                {tSession('removeExclude')}
-              </Button>
-              {exercise !== undefined && exercise.metric === 'load-reps' && implementOf(exercise) === 'barbell' && (
-                <Button variant="secondary" expanded={platesFor === block.exerciseId} onClick={() => setPlatesFor(platesFor === block.exerciseId ? null : block.exerciseId)}>
-                  {tSession(platesFor === block.exerciseId ? 'platesClose' : 'plates')}
-                </Button>
+              {exercise !== undefined && tuningFor === block.exerciseId && (
+                <Suspense fallback={null}>
+                  <ProgressionTuning access={access} exercise={exercise} />
+                </Suspense>
               )}
             </div>
-            {exercise !== undefined && platesFor === block.exerciseId && (
-              <Suspense fallback={null}>
-                <PlateCalculator exercise={exercise} profile={data.active} initialKg={plateStart(block.sets)} />
-              </Suspense>
-            )}
           </section>
           </Fragment>
         );
@@ -1035,21 +1075,26 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   );
 }
 
-/** iPhone : ce qui est vraiment en place (notification, Live Activity ou repli), sans rien promettre au-delà. */
+/**
+ * iPhone : ce qui est vraiment en place (notification, Live Activity ou repli), sans rien promettre au-delà. SEANCE-0323 : les états
+ * normaux passent derrière ⓘ « Repos » ; un refus ou un échec reste dit sous la barre (alerte).
+ */
 function RestExplanation({ report }: { readonly report: RestReport }) {
-  const lines: { readonly text: string; readonly alert: boolean }[] = [];
-  if (report.notification === 'scheduled') lines.push({ text: tTraining('restNotificationScheduled'), alert: false });
-  else if (report.notification === 'denied') lines.push({ text: tTraining('restNotificationDenied'), alert: true });
-  else if (report.notification === 'undetermined') lines.push({ text: tTraining('restNotificationLater'), alert: false });
-  else lines.push({ text: tTraining('restNotificationFailed'), alert: true });
-  if (report.live !== 'started') lines.push({ text: tTraining('restLiveFallback'), alert: false });
+  const notes: string[] = [];
+  const alerts: string[] = [];
+  if (report.notification === 'scheduled') notes.push(tTraining('restNotificationScheduled'));
+  else if (report.notification === 'denied') alerts.push(tTraining('restNotificationDenied'));
+  else if (report.notification === 'undetermined') notes.push(tTraining('restNotificationLater'));
+  else alerts.push(tTraining('restNotificationFailed'));
+  if (report.live !== 'started') notes.push(tTraining('restLiveFallback'));
   return (
     <div className="ct-session__rest-notes">
-      {lines.map((line) => (
-        <p key={line.text} className="ct-session__hint" role={line.alert ? 'alert' : 'status'}>
-          {line.text}
+      {alerts.map((text) => (
+        <p key={text} className="ct-session__hint" role="alert">
+          {text}
         </p>
       ))}
+      {notes.length > 0 ? <InfoTip subject={tTraining('restEyebrow')} text={notes.join(' ')} /> : null}
     </div>
   );
 }

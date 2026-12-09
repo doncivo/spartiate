@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
@@ -13,6 +13,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { exerciseAction } from './sessionTestUtils';
 
 /**
  * SESS-01c (§ 13.2) : image et notes (consignes) de l'exercice dans son bloc, type de série « Échec » (série de travail à RIR 0, aucune migration),
@@ -20,6 +22,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000f5' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `5e5a0501-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const ROUTINE: RoutineInput = {
@@ -80,7 +92,8 @@ describe('SESS-01c', () => {
 
   it('calculateur de disques : 100 kg sur la barre olympique du profil → 30 + 10 par côté ; barre de 8 kg ; reste dit', async () => {
     const block = await openAndStart();
-    fireEvent.click(within(block).getByRole('button', { name: tSession('plates') }));
+    // SEANCE-0323 : « Disques » est dans le menu ⋯ de l'exercice.
+    await exerciseAction(BENCH, tSession('plates'));
     const calc = await within(block).findByRole('group', { name: tSession('platesTitle') });
     fireEvent.change(within(calc).getByLabelText(tSession('platesTotal')), { target: { value: '100' } });
     expect(within(calc).getByText(plateText(['30', '10']))).toBeInTheDocument();

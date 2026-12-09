@@ -8,7 +8,17 @@ import type { MealEntryInput, WeighIn } from '../../../domain/nutrition/types';
 import { computeTrend } from '../../../domain/nutrition/weightTrend';
 import type { LocalDate } from '../../../domain/types';
 import type { NutritionSnapshot } from '../useCases';
+import { openInfo, tipText } from '../testing/openInfo';
+import { WhyBanner } from './BilanView';
 import { DashboardView } from './DashboardView';
+
+/** NUTRI-0322 : le message « pèse-toi » et « dépense non estimée » sont dans le bandeau du Bilan, la formule derrière ⓘ « Dépense estimée ». */
+const bilan = (snap: NutritionSnapshot) => (
+  <>
+    <WhyBanner snapshot={snap} />
+    <DashboardView snapshot={snap} />
+  </>
+);
 
 /** I4-08 point 7 : sans pesée récente, la dépense mesurée n'est pas affichée ; le message dit quoi faire. */
 const TODAY = '2026-11-09' as LocalDate;
@@ -35,18 +45,19 @@ function snapshot(lastWeighIn: number, withProfile: boolean): NutritionSnapshot 
 afterEach(cleanup);
 
 describe('I4-08 point 7 : Dashboard sans pesée récente', () => {
-  it('trois semaines sans pesée : message, formule, confiance basse', () => {
-    render(<DashboardView snapshot={snapshot(-25, true)} />);
+  it('trois semaines sans pesée : message, formule, confiance basse', async () => {
+    render(bilan(snapshot(-25, true)));
     expect(screen.getByText(MESSAGE)).toBeTruthy();
-    expect(screen.getByText(/Estimation par formule/)).toBeTruthy();
+    await openInfo('Dépense estimée');
+    expect(tipText(/Estimation par formule/)).toBeTruthy();
   });
   it('sans formule : dépense non estimée et message', () => {
-    render(<DashboardView snapshot={snapshot(-25, false)} />);
+    render(bilan(snapshot(-25, false)));
     expect(screen.getByText(MESSAGE)).toBeTruthy();
     expect(screen.getByText(/Dépense non estimée/)).toBeTruthy();
   });
   it('pesée récente : pas de message', () => {
-    render(<DashboardView snapshot={snapshot(-1, true)} />);
+    render(bilan(snapshot(-1, true)));
     expect(screen.queryByText(MESSAGE)).toBeNull();
   });
 });
