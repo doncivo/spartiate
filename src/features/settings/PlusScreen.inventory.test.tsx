@@ -273,49 +273,76 @@ function explicitProof(id: string): string | null {
   return proof.file;
 }
 /** Morceaux de texte qui doivent apparaître dans l'assertion du test : le plus long fragment littéral de chaque variante du texte, sinon la clé. */
-function citeFragments(e: InventoryElement): string[] {
-  const out: string[] = [];
+interface Citation {
+  /** Textes complets du catalogue : tous les morceaux littéraux, dans l'ordre, sur la même ligne. */
+  readonly texts: readonly (readonly string[])[];
+  /** Appels complets `module(…'clé')` : jamais le nom de clé seul (`'last'`, `.last`). */
+  readonly calls: readonly RegExp[];
+}
+function citeFragments(e: InventoryElement): Citation {
+  const texts: string[][] = [];
+  const calls: RegExp[] = [];
   for (const key of keysOf(e)) {
     const [module, path] = key.split('#') as [string, string];
     for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
       const text = lookup(module, variant);
       if (text === null) continue;
       const chunks = norm(text).split(/\{\w+\}/).map((c) => c.trim()).filter((c) => c.length > 0);
-      // Tout fragment littéral distinctif (≥ 5 signes), à défaut le plus long (≥ 3) : un test écrit souvent une partie du texte, en regex.
-      const distinctive = chunks.filter((c) => c.length >= 5);
-      const longest = [...chunks].sort((a, b) => b.length - a.length)[0];
-      if (distinctive.length > 0) out.push(...distinctive);
-      else if (longest !== undefined && longest.length >= 3) out.push(longest);
+      if (chunks.length > 0) texts.push(chunks);
     }
-    const last = path.split('.').pop() as string;
-    out.push(`'${last}'`, `.${last}`, `"${last}"`);
+    calls.push(new RegExp(`\\w+\\((?:[^()]*,\\s*)?['"\`]${escapeRe(path)}['"\`]`));
   }
-  return out;
+  return { texts, calls };
 }
 /**
  * La ligne reprend le texte COMPLET (chaque morceau littéral pour un texte à paramètres) : jamais un début de phrase. Un texte qui est le préfixe d'un
  * texte plus long (« …chiffrement » dans « …chiffrement… ») n'est pas cité par la ligne du texte long : le signe qui suit ne doit pas le prolonger.
  */
-function quotes(line: string, fragment: string): boolean {
-  for (let at = line.indexOf(fragment); at >= 0; at = line.indexOf(fragment, at + 1)) {
-    if (line.charAt(at + fragment.length) === '…' && !fragment.endsWith('…')) continue;
-    return true;
+function quotes(line: string, chunks: readonly string[]): boolean {
+  let from = 0;
+  for (const chunk of chunks) {
+    let found = -1;
+    for (let at = line.indexOf(chunk, from); at >= 0; at = line.indexOf(chunk, at + 1)) {
+      if (line.charAt(at + chunk.length) === '…' && !chunk.endsWith('…')) continue;
+      found = at;
+      break;
+    }
+    if (found < 0) return false;
+    from = found + chunk.length;
   }
-  return false;
+  return true;
+}
+/** Ligne d'un appel `expect(` ou d'une requête `getBy…` / `findBy…` / `queryBy…` : ni commentaire, ni `it(`, ni `describe(`. */
+const ASSERTION_LINE = /\bexpect\(|\b(?:get|find|query)(?:All)?By[A-Z]/;
+const NOT_ASSERTION = /^\s*(?:\/\/|\/?\*|(?:it|describe|test)(?:\.\w+)*\()/;
+/** Assertion d'absence : jamais une preuve de présence. */
+const ABSENCE = /toBeNull|\.not\.|toBeFalsy|toHaveLength\(0\)|toBeUndefined|queryBy\w+\([^)]*\)[^]*null/;
+function isPresenceAssertion(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  if (NOT_ASSERTION.test(line) || !ASSERTION_LINE.test(line)) return false;
+  return !ABSENCE.test(`${line} ${lines[i + 1] ?? ''}`);
+}
+/** Test du composant qui rend l'élément : mêmes dossier et nom de base que `fichier` (`X.tsx` → `X.*.test.tsx`). */
+function componentTests(e: InventoryElement): string[] {
+  const path = e.fichier.split(':')[0] as string;
+  const dir = path.slice(0, path.lastIndexOf('/'));
+  const base = path.slice(path.lastIndexOf('/') + 1).replace(/\.tsx?$/, '');
+  return [...testSources().keys()].filter((f) => f.startsWith(`${dir}/`) && f.slice(dir.length + 1).startsWith(`${base}.`));
 }
 /** Premier test candidat qui cite l'élément dans une assertion, ou `null`. */
 function citingTest(e: InventoryElement): string | null {
   if (e.cle === null) return explicitProof(e.id);
-  const fragments = citeFragments(e);
-  if (fragments.length === 0) return null;
+  const { texts, calls } = citeFragments(e);
+  if (texts.length === 0 && calls.length === 0) return null;
   const preferred = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
-  const all = [...testSources().keys()];
-  const ordered = [...new Set([...preferred, ...all])];
+  const proofs = [...testSources().keys()].filter((f) => f.endsWith('.plusProof.test.tsx'));
+  const ordered = [...new Set([...preferred, ...proofs, ...componentTests(e)])];
   for (const file of ordered) {
     const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(plainTestLine) : []);
     for (let i = 0; i < lines.length; i++) {
-      if (!fragments.some((f) => quotes(lines[i] as string, f))) continue;
-      if (ASSERT.test(lines.slice(Math.max(0, i - 3), i + 4).join(' '))) return file;
+      const line = lines[i] as string;
+      if (!(texts.some((c) => quotes(line, c)) || calls.some((r) => r.test(line)))) continue;
+      if (isPresenceAssertion(lines, i)) return file;
     }
   }
   return null;
@@ -540,7 +567,7 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     for (const { e } of rest) {
       const file = e.fichier.split(':')[0] as string;
       if (!existsSync(resolve(root, file))) failures.push(`${e.id} : composant d’origine ${file} introuvable`);
-      if (citingTest(e) === null) failures.push(`${e.id} : aucun test ne le cite dans une assertion (texte complet, clé, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e))}`);
+      if (citingTest(e) === null) failures.push(`${e.id} : aucun test ne le cite dans une assertion (texte complet, clé, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e).texts)}`);
     }
     expect(failures).toEqual([]);
   });
