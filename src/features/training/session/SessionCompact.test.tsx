@@ -65,7 +65,7 @@ function openSession(): void {
 const norm = (s: string): string => s.replace(/[  ]/g, ' ');
 const region = (name: string) => screen.getByRole('region', { name });
 /** Bouton du nom de l'exercice : il replie et rouvre le bloc (`aria-expanded`). */
-const toggle = (name: string) => within(region(name)).getByRole('button', { name, exact: true });
+const toggle = (name: string) => within(region(name)).getByRole('button', { name: (n) => n === name });
 const openSets = (name: string) => within(region(name)).queryAllByRole('button', { name: 'Valider la série' });
 async function validateNext(name: string, load: string, reps: string): Promise<void> {
   const set = within(region(name))
@@ -79,13 +79,16 @@ async function validateNext(name: string, load: string, reps: string): Promise<v
 }
 async function start(): Promise<void> {
   openSession();
-  fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }));
+  // Premier montage : lecture de la base et du contenu embarqué (même plafond que la garde d'inventaire).
+  fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }, { timeout: 8000 }));
   await screen.findByRole('heading', { level: 2, name: 'Haut A' });
 }
 
 beforeAll(async () => {
   // Blocs à la demande préchargés : un import froid dans jsdom dépasse le délai d'une requête.
   await Promise.all([import('./ExerciseProgression'), import('./RecoverySession'), import('../media/ExerciseMedia'), import('./ExerciseExtras'), import('./outlierCheck'), import('./redDayState')]);
+  // jsdom n'implémente pas le défilement : méthode posée pour être observée.
+  if (typeof Element.prototype.scrollIntoView !== 'function') Element.prototype.scrollIntoView = () => undefined;
 }, 60_000);
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -107,7 +110,7 @@ describe('séance compacte : repli et ouverture automatique (SEANCE-0323)', () =
       expect(toggle(name)).toHaveAttribute('aria-expanded', 'false');
       expect(openSets(name)).toHaveLength(0);
     }
-    expect(within(region(ROW)).getByText('2 séries · repos 1 min 30')).toBeInTheDocument();
+    expect(within(region(ROW)).getByText('2 séries · repos 1 min 30 s')).toBeInTheDocument();
   });
 
   it('dernière série validée : l’exercice se replie en « 2 séries · 60 kg · fait ✓ », le suivant s’ouvre et l’écran défile jusqu’à lui', async () => {
@@ -138,8 +141,8 @@ describe('séance compacte : repli et ouverture automatique (SEANCE-0323)', () =
     await validateNext(BENCH, '60', '8');
     await waitFor(() => expect(toggle(BENCH)).toHaveAttribute('aria-expanded', 'false'));
     expect(await screen.findByRole('timer', { name: 'Repos restant' })).toBeInTheDocument();
-    const [stored] = await db.driver.select<{ rest_end_at: string | null }>('SELECT rest_end_at FROM workout');
-    expect(stored?.rest_end_at).not.toBeNull();
+    const [stored] = await db.driver.select<{ rest_timer_end_at: string | null }>('SELECT rest_timer_end_at FROM workout');
+    expect(stored?.rest_timer_end_at).not.toBeNull();
     expect(screen.getByRole('timer', { name: 'Repos restant' })).toHaveTextContent('2:00');
   });
 
