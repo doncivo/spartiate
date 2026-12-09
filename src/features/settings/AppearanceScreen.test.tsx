@@ -134,18 +134,16 @@ describe('Apparence et formats (P-03)', () => {
     expect(getTimeFormat()).toBe('12h');
   });
 
-  it('PC (ERGO-02) : une entrée « Apparence » avec le thème courant, qui s’ouvre dans le panneau de droite', async () => {
+  it('PC (PLUS-0324) : la ligne « Réglages » porte le thème courant et s’ouvre dans le panneau de droite', async () => {
     renderIn(<SettingsScreen />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Apparence : Sombre' }));
-    expect(await screen.findByRole('region', { name: 'Apparence' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Réglages : Sombre · Lundi · 24 h' }));
+    expect(await screen.findByRole('region', { name: 'Réglages' })).toBeInTheDocument();
   });
 
-  it('les lignes de Réglages (iPhone, ERGO-02 : Thème, Début de semaine, Format de l’heure) affichent « Lundi » et « 24 h » puis « Dimanche » et « 12 h » (critère 9)', async () => {
+  it('la ligne Réglages de Plus (iPhone, PLUS-0324 : thème, début de semaine, format de l’heure) affiche « Lundi » et « 24 h » puis « Dimanche » et « 12 h » (critère 9)', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     renderIn(<SettingsScreen />);
-    expect(await screen.findByRole('button', { name: 'Thème : Sombre' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Début de semaine : Lundi' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Format de l’heure : 24 h' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Réglages : Sombre · Lundi · 24 h' })).toBeInTheDocument();
     await container.data.repos.settings.set('general.firstWeekday', 'sunday');
     await container.data.repos.settings.set('general.timeFormat', '12h');
     cleanup();
@@ -153,8 +151,7 @@ describe('Apparence et formats (P-03)', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Dimanche' }));
     cleanup();
     renderIn(<SettingsScreen />);
-    expect(await screen.findByRole('button', { name: 'Début de semaine : Dimanche' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Format de l’heure : 12 h' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Réglages : Sombre · Dimanche · 12 h' })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });
