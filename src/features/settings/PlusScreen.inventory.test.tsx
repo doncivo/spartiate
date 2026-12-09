@@ -151,7 +151,8 @@ function stepsOf(e: InventoryElement): string[] | null {
   const clean = e.cible.split(/ \(| ; | et Plus/)[0] as string;
   const segments = clean.split(' › ').slice(1);
   // L'élément « ligne » est la ligne elle-même : on ne l'ouvre pas, on la voit. Un bouton « retour » vit dans l'écran ouvert.
-  const opened = e.type === 'navigation' && !e.id.endsWith('.retour') ? segments.slice(0, -1) : segments;
+  const isRow = (e.type === 'navigation' && !e.id.endsWith('.retour')) || keysOf(e).includes('fr.logs#rowOpenLabel');
+  const opened = isRow ? segments.slice(0, -1) : segments;
   return opened.filter((s) => ROW.has(s)).map((s) => `› ${s === 'Journaux' ? 'Ouvrir l’écran des journaux' : s}`);
 }
 
@@ -287,14 +288,21 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     await screen.findByRole('heading', { level: 1, name: 'Plus' });
     const path = steps.filter((s) => s !== '');
     for (const step of path) await openPath(createUser(), screen, [step]);
-    // D-1013 : une explication vit derrière ⓘ ; on ouvre chaque ⓘ de l'écran avant de chercher le texte.
-    for (const tip of screen.queryAllByRole('button', { name: /^Explication : / })) fireEvent.click(tip);
-    const failures: string[] = [];
-    for (const e of group) {
-      const patterns = keysOf(e).flatMap(keyRegexes);
-      if (await seen(patterns, 4000)) continue;
-      failures.push(`${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
-    }
+    // D-1013 : une explication vit derrière ⓘ ; chaque ⓘ de l'écran est ouvert une fois (ceux qui apparaissent plus tard aussi).
+    const opened = new WeakSet<Element>();
+    const missing = (): InventoryElement[] => {
+      for (const tip of screen.queryAllByRole('button', { name: /^Explication : / })) {
+        if (!opened.has(tip)) {
+          opened.add(tip);
+          fireEvent.click(tip);
+        }
+      }
+      const text = domText();
+      return group.filter((e) => !keysOf(e).flatMap(keyRegexes).some((p) => p.test(text)));
+    };
+    // Une seule attente pour tout le groupe (au plus 3 s), puis chaque élément absent est nommé.
+    await waitFor(() => expect(missing()).toEqual([]), { timeout: 3000 }).catch(() => undefined);
+    const failures = missing().map((e) => `${e.id} : texte introuvable après ${path.join(' ') || 'l’accueil'}`);
     expect(failures).toEqual([]);
   }, 60_000);
 
@@ -340,6 +348,15 @@ describe('PLUS-0324 : états de l’accueil', () => {
     expect(alert).toHaveTextContent('Impossible de lire les réglages.');
     const card = await screen.findByRole('region', { name: 'État de l’app' });
     expect(alert.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
+  it('iPhone : pesée du jour dite « aujourd’hui » dans le résumé de Profil et poids', async () => {
+    const today = new Date(db.clock.nowMs());
+    const date = `${String(today.getFullYear())}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await (await db.data.repos.bodyWeights()).saveManual({ date: date as never, kg: 83.1, timezone: 'Europe/Paris' }, date as never);
+    viewport('mobile');
+    mount('mobile');
+    expect(await screen.findByRole('button', { name: /^Profil et poids : .*aujourd’hui/ })).toBeInTheDocument();
   });
 
   it.each<[Layout]>([['mobile'], ['pc']])('%s : fuseau inconnu dit dans Réglages', async (layout) => {
