@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tInjuries } from '../../i18n/injuriesText';
 import { createHlcClock } from '../../domain/hlc';
 import { declareInjury } from '../../domain/training/injuries';
 import type { DeviceId, LocalDate } from '../../domain/types';
@@ -45,6 +46,16 @@ describe('Plus › Profil et poids › Blessures : états (lot C)', () => {
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'Déclarer la gêne' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Choisis un muscle ou au moins un mouvement douloureux.');
+  });
+
+  it('plus.blessures.section.erreur-enregistrement : l’écriture de la gêne échoue, « Enregistrement impossible : réessaie. »', async () => {
+    const real = await db.data.repos.injuries();
+    const failing = new Proxy(real, { get: (target, key, receiver) => (key === 'save' ? () => Promise.reject(new Error('écriture refusée (test)')) : Reflect.get(target, key, receiver) as unknown) });
+    vi.spyOn(db.data.repos, 'injuries').mockResolvedValue(failing);
+    open();
+    fireEvent.change(await muscleSelect(), { target: { value: 'chest' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Déclarer la gêne' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tInjuries('errorSave'));
   });
 
   it('plus.blessures.section.erreur-date : début dans le futur', async () => {
