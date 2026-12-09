@@ -332,7 +332,7 @@ const escape: Step = async (user) => user.keyboard('{Escape}');
 const wait =
   (probe: Probe): Step =>
   async () => {
-    // Même plafond que les sondes (\`ceilings.timeout\`) : le délai implicite de 1 s faisait échouer « active (mobile) », premier rendu du fichier, sur un PC chargé.
+    // Même plafond que les sondes (\`ceilings.timeout\`) : une étape \`wait\` attend le même signal qu'une sonde \`eventually\`, elle suit donc le même plafond inscrit.
     await waitFor(
       async () => {
         if (!(await probe())) throw new Error('attente');
