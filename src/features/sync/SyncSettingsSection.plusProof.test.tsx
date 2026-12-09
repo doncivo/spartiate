@@ -194,15 +194,21 @@ describe('Marqueur de restauration en échec', () => {
 });
 
 describe('Erreurs du dossier, arrivée et clé illisible', () => {
-  it.each([
-    ['plus.dossier-synchro.ligne.erreur-trop-de-tentatives', 'rate-limited', 'sync.folder.errorRateLimited'],
-    ['plus.dossier-synchro.ligne.erreur-trop-gros', 'folder-too-large', 'sync.folder.errorTooLarge'],
-  ] as const)('%s : le choix du dossier échoue (%s), la cause est dite', async (_id, code, key) => {
+  async function chooseFailing(code: 'rate-limited' | 'folder-too-large'): Promise<void> {
     const platform = createMemorySyncPlatform();
     const failing: SyncPlatform = { ...platform, folder: { ...platform.folder, choose: () => Promise.reject(new SyncPlatformError(code)) } };
     renderIn(containerFor(failing, 'windows'), <SyncSettingsSection />);
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir le dossier de synchronisation' }));
-    expect(await screen.findByText(t(key))).toBeInTheDocument();
+  }
+
+  it('plus.dossier-synchro.ligne.erreur-trop-de-tentatives : le choix du dossier est refusé (trop de tentatives), la cause est dite', async () => {
+    await chooseFailing('rate-limited');
+    expect(await screen.findByText(t('sync.folder.errorRateLimited'))).toBeInTheDocument();
+  });
+
+  it('plus.dossier-synchro.ligne.erreur-trop-gros : le dossier est trop volumineux, la cause est dite', async () => {
+    await chooseFailing('folder-too-large');
+    expect(await screen.findByText(t('sync.folder.errorTooLarge'))).toBeInTheDocument();
   });
 
   it('plus.jonction.progression.echec-horloge : arrivée bloquée par une horloge en retard', async () => {
