@@ -59,8 +59,8 @@ interface Scenario {
 }
 
 const ASSOCIATED: Record<Os, Expectation> = {
-  windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: null },
-  ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: null },
+  windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['showQr', 'syncNow'], banner: null },
+  ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['syncNow'], banner: null },
 };
 
 /** Base dont la lecture de  échoue (« database is locked », constat de la 0.2.1 sur l'iPhone). */
@@ -159,8 +159,8 @@ const SCENARIOS: Scenario[] = [
       return harness(platform, os, { fake: { phase: 'idle' } });
     },
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'retryJoin', 'showQr', 'syncNow'], details: ['reset', 'retryJoin', 'showQr', 'syncNow'] },
-      ios: { settings: ['details', 'forgetFolder', 'retryJoin', 'syncNow'], details: ['reset', 'retryJoin', 'syncNow'] },
+      windows: { settings: ['details', 'forgetFolder', 'retryJoin', 'showQr', 'syncNow'], details: ['retryJoin', 'showQr', 'syncNow'] },
+      ios: { settings: ['details', 'forgetFolder', 'retryJoin', 'syncNow'], details: ['retryJoin', 'syncNow'] },
     },
   },
   {
@@ -172,8 +172,8 @@ const SCENARIOS: Scenario[] = [
       return harness(platform, os, { data: lockedData() });
     },
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'] },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'] },
+      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['showQr', 'syncNow'] },
+      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['syncNow'] },
     },
   },
   {
@@ -186,9 +186,9 @@ const SCENARIOS: Scenario[] = [
       return harness(failing, os, { fake: { phase: 'error', errorCode: 'folder-unreachable' } });
     },
     expected: {
-      windows: { settings: ['forgetFolder', 'rereadFolder'], details: ['reset', 'showQr', 'syncNow'], banner: 'Dossier de synchro introuvable : tes modifications seront envoyées au retour' },
+      windows: { settings: ['forgetFolder', 'rereadFolder'], details: ['showQr', 'syncNow'], banner: 'Dossier de synchro introuvable : tes modifications seront envoyées au retour' },
       // Revue de la PR #17 : Détails (où mène le bandeau) offre aussi « Choisir le dossier » pour le signet perdu de l'iPhone.
-      ios: { settings: ['choose', 'forgetFolder', 'rereadFolder'], details: ['choose', 'reset', 'syncNow'], banner: 'Dossier iCloud Drive inaccessible : choisis de nouveau le dossier iCloud Drive / Spartiate' },
+      ios: { settings: ['choose', 'forgetFolder', 'rereadFolder'], details: ['choose', 'syncNow'], banner: 'Dossier iCloud Drive inaccessible : choisis de nouveau le dossier iCloud Drive / Spartiate' },
     },
   },
   {
@@ -214,8 +214,8 @@ const SCENARIOS: Scenario[] = [
     title: 'erreur passagère (io) : relire par « Synchroniser », rien de destructeur proposé en plus',
     build: (os) => fakePhase(os, { phase: 'error', errorCode: 'io' }),
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
+      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['showQr', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
+      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
     },
   },
   {
@@ -223,8 +223,8 @@ const SCENARIOS: Scenario[] = [
     title: 'en attente d’iCloud (cloud-pending) : aucune alarme, état normal',
     build: (os) => fakePhase(os, { phase: 'waiting-icloud', errorCode: 'cloud-pending' }),
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
+      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['showQr', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
+      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
     },
   },
 ];
@@ -292,6 +292,9 @@ describe('Y-IOS-02 retour au premier plan : l’action utile reste, rien ne bouc
       await settle(current().db.driver);
       fireEvent.click(screen.getByRole('button', { name: ACTIONS.forgetFolder }));
       fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+      // PLUS-0324 (D-1022) : le mot OUBLIER est à taper avant l'action.
+      fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
       await settle(current().db.driver);
       expect(visibleActions()).toEqual(os === 'ios' ? ['associatePhone', 'choose'] : ['choose']);
       fireEvent.click(screen.getByRole('button', { name: ACTIONS.choose }));
