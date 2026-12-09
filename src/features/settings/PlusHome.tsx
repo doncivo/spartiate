@@ -3,6 +3,7 @@ import { summarizeBackups } from '../../domain/backupSchedule';
 import { t } from '../../i18n';
 import { tBody } from '../../i18n/bodyText';
 import { formatBackupSummary } from '../../i18n/formatBackup';
+import { tPlus } from '../../i18n/plusText';
 import { tPlusHome } from '../../i18n/plusHomeText';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
 import { SigningAboutRow } from '../signing/SigningAbout';
@@ -54,7 +55,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
 
   const [themeText = '', weekdayText = '', formatText = ''] = formatAppearanceParts(theme, firstWeekday, timeFormat);
   const lines: readonly Line[] = [
-    { id: 'profile', label: tBody('row'), value: profileParts.join(' · ') },
+    { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus('profileSummaryEmpty') },
     { id: 'equipment', label: tPlusHome('rowEquipment'), value: '' },
     { id: 'sources', label: tPlusHome('rowSources'), value: syncAvailable ? (syncValue ?? '') : '' },
     { id: 'settings', label: tPlusHome('rowSettings'), value: [themeText, weekdayText, formatText].filter((x) => x !== '').join(' · ') },

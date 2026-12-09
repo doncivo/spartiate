@@ -122,6 +122,10 @@ describe('SyncSettingsSection (Y-01)', () => {
     expect(document.activeElement).toHaveTextContent('Annuler');
     const kid = (await platform.key.status()).kid;
     fireEvent.click(screen.getByRole('button', { name: 'Oublier le dossier' }));
+    // PLUS-0324 (D-1022) : le mot OUBLIER est à taper ; le bouton reste inactif avant.
+    expect(await screen.findByRole('button', { name: 'Oublier' })).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('OUBLIER'), { target: { value: 'oublier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Non configurée')).toBeInTheDocument();
     expect(await platform.key.status()).toEqual({ present: true, kid, nextKid: null, importFailure: null, pairedBy: null, imported: false });
     fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier de synchronisation' }));
@@ -135,6 +139,8 @@ describe('SyncSettingsSection (Y-01)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+    fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Non configurée')).toBeInTheDocument();
     expect(platform.testing.consentPrompts()).toBe(1);
     expect((await platform.key.status()).present).toBe(false);
@@ -147,6 +153,8 @@ describe('SyncSettingsSection (Y-01)', () => {
     platform.testing.setConsent(false);
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+    fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Action annulée')).toHaveAttribute('role', 'status');
     expect((await platform.folder.info()).configured).toBe(true);
     expect((await platform.key.status()).present).toBe(true);

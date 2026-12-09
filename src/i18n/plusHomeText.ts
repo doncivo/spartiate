@@ -26,8 +26,6 @@ const fr = {
   resetSyncPrompt: 'Pour confirmer, tape RÉINITIALISER',
   back: 'Retour à {parent}',
   backHome: 'Retour',
-  languageRow: 'Langue',
-  languageValue: 'Français',
 } as const;
 export type PlusHomeKey = keyof typeof fr;
 export type PlusHomePlainKey = PlainCatalogKey<typeof fr>;

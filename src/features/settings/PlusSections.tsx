@@ -55,10 +55,6 @@ function GeneralRows() {
           <Switch checked={launchAtStartup} onChange={(value) => void setLaunchAtStartup(value)} label={t('settings.launchAtStartup')} />
         </div>
       )}
-      <div className="ct-settings__row">
-        <span>{tPlusHome('languageRow')}</span>
-        <span className="ct-settings__value">{tPlusHome('languageValue')}</span>
-      </div>
     </div>
   );
 }

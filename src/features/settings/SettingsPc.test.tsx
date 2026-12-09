@@ -73,54 +73,54 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
     await db.close();
   });
 
-  it('liste : titre, quatre groupes, entrées dans l’ordre (ERGO-02) ; l’entrée courante est marquée', async () => {
+  it('liste : titre, carte « État de l’app », six lignes dans l’ordre, plus de groupes (PLUS-0324) ; la ligne courante est marquée', async () => {
     renderScreen();
     await ready();
     expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument();
-    expect(within(list()).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['MOI', 'SOURCES', 'APP', 'DONNÉES']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['État de l’app', 'Avancé']);
     expect(within(list()).getAllByRole('button').map((b) => (b.firstChild as HTMLElement).textContent)).toEqual([
       'Profil et poids',
-      'Appareils et synchro',
-      'Apparence',
-      'Fuseau et démarrage',
-      'Raccourcis clavier',
-      'À propos et diagnostic',
-      'Licences',
-      'Export et import',
-      'Journaux',
-      'Repartir de zéro',
+      'Matériel',
+      'Sources et synchro',
+      'Réglages',
+      'Données',
+      'À propos',
     ]);
-    for (const old of ['Synchro et données', 'Préférences', 'GÉNÉRAL', 'CLAVIER']) expect(screen.queryByText(old)).toBeNull();
+    for (const old of ['MOI', 'SOURCES', 'APP', 'DONNÉES', 'Synchro et données', 'Préférences', 'GÉNÉRAL', 'CLAVIER']) expect(screen.queryByText(old)).toBeNull();
     expect(screen.getByRole('region', { name: 'Profil et poids' })).toBeInTheDocument();
+    expect(within(list()).getByRole('button', { name: /^Profil et poids/ })).toHaveAttribute('aria-current', 'true');
   });
 
-  it('Fuseau et démarrage : fuseau expliqué, démarrage expliqué avec son interrupteur (critère 3)', async () => {
+  it('Réglages : fuseau expliqué (ⓘ), démarrage expliqué (ⓘ) avec son interrupteur (critère 3)', async () => {
     renderScreen();
-    const general = await open(/^Fuseau et démarrage/);
+    const general = await open(/^Réglages/);
     expect(within(general).getByText('Fuseau horaire')).toBeInTheDocument();
-    expect(within(general).getByText('Suit celui de Windows')).toBeInTheDocument();
+    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Fuseau horaire', exact: true }));
+    expect(await screen.findByText('Suit celui de Windows')).toBeInTheDocument();
     expect(within(general).getByText('Europe/Paris')).toBeInTheDocument();
     expect(screen.queryByText(/(automatique)/)).toBeNull();
-    expect(within(general).getByText('Spartiate s’ouvre réduit dans la zone de notification')).toBeInTheDocument();
     expect(await within(general).findByRole('switch', { name: 'Démarrer avec Windows' })).toBeInTheDocument();
+    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Démarrer avec Windows', exact: true }));
+    expect(await screen.findByText('Spartiate s’ouvre réduit dans la zone de notification')).toBeInTheDocument();
   });
 
-  it('À propos et diagnostic : mise à jour dans le panneau (critère 4)', async () => {
+  it('À propos : mise à jour dans le panneau (critère 4)', async () => {
     renderScreen();
-    const about = await open(/^À propos et diagnostic/);
+    const about = await open(/^À propos/);
     expect(await within(about).findByRole('button', { name: 'Rechercher une mise à jour' })).toBeInTheDocument();
   });
 
-  it('Export et import s’ouvre dans le panneau, sans changer de route', async () => {
+  it('Export et import s’ouvre dans le panneau (sous Données), sans changer de route', async () => {
     renderScreen();
-    const panel = await open(/^Export et import/);
-    expect(panel).toBeInTheDocument();
+    const data = await open(/^Données/);
+    fireEvent.click(within(data).getByRole('button', { name: /^Export et import/ }));
+    expect(await screen.findByRole('region', { name: 'Export et import' })).toBeInTheDocument();
     expect(useNavigationStore.getState().route).toEqual(INITIAL_NAVIGATION.route);
   });
 
   it('Clavier : « Tous les raccourcis » avec « Ctrl / » ouvre la liste ; aucune ligne de capture rapide (supprimée en 001b-front)', async () => {
     renderScreen();
-    const keyboard = await open(/^Raccourcis clavier/);
+    const keyboard = await open(/^Réglages/);
     const all = within(keyboard).getByRole('button', { name: 'Afficher les raccourcis clavier' });
     expect(all).toHaveTextContent('Tous les raccourcis');
     expect(all).toHaveTextContent('Ctrl /');
@@ -129,19 +129,19 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
     expect(useNavigationStore.getState().overlays).toEqual([{ kind: 'shortcutsHelp' }]);
   });
 
-  it('iPhone : pas de liste ni de panneau, quatre groupes (Plus réorganisé)', async () => {
+  it('iPhone : pas de panneau, la même liste ; Réglages ouvre un écran par route (PLUS-0324)', async () => {
     mockViewport(440);
     renderScreen(containerWith(null));
-    await screen.findByRole('heading', { name: 'APP' });
-    expect(screen.queryByRole('group', { name: 'Réglages' })).toBeNull();
-    expect(screen.queryByRole('region')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'DONNÉES' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Thème : Sombre' })).toBeInTheDocument();
-    expect(screen.getByText('Europe/Paris (automatique)')).toBeInTheDocument();
+    await screen.findByRole('region', { name: 'État de l’app' });
+    expect(screen.queryByRole('region', { name: 'Profil et poids' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'APP' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /^Réglages : Sombre/ }));
+    expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'settings' });
+    expect(await screen.findByText('Europe/Paris')).toBeInTheDocument();
     expect(screen.queryByText('Suit celui de Windows')).toBeNull();
   });
 
-  it('IOS-029a C-a4 — jamais de verrou sur le PC : aucune ligne dans « À propos et diagnostic », même si une authentification répondait', async () => {
+  it('IOS-029a C-a4 — jamais de verrou sur le PC : aucune ligne dans À propos ni Réglages, même si une authentification répondait', async () => {
     const withAuth = createAppContainer({
       clock: db.clock,
       hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }),
@@ -155,5 +155,8 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
     expect(within(about).queryByText(t('security.settings.rowFaceId'))).toBeNull();
     expect(within(about).queryByText(t('security.settings.fallback'))).toBeNull();
     expect(screen.queryByRole('switch', { name: t('security.settings.rowFaceId') })).toBeNull();
+    const settings = await open(/^Réglages/);
+    await within(settings).findByRole('switch', { name: 'Démarrer avec Windows' });
+    expect(within(settings).queryByText(t('security.settings.rowFaceId'))).toBeNull();
   });
 });
