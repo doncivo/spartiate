@@ -240,6 +240,15 @@ function citeFragments(e: InventoryElement): string[] {
   }
   return out;
 }
+/** Longueur minimale d'un morceau contigu du texte qu'une assertion doit reprendre (un test écrit souvent une partie du texte, en regex). */
+const MIN_QUOTE = 16;
+function quotes(line: string, fragment: string): boolean {
+  if (line.includes(fragment)) return true;
+  if (fragment.length < MIN_QUOTE * 2) return false;
+  // Début du texte seulement (les phrases voisines partagent souvent leur fin) : trois fenêtres dans les 24 premiers signes.
+  for (let from = 0; from <= 8; from += 4) if (line.includes(fragment.slice(from, from + MIN_QUOTE))) return true;
+  return false;
+}
 /** Premier test candidat qui cite l'élément dans une assertion, ou `null`. */
 function citingTest(e: InventoryElement): string | null {
   const fragments = citeFragments(e);
@@ -250,7 +259,7 @@ function citingTest(e: InventoryElement): string | null {
   for (const file of ordered) {
     const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(plainTestLine) : []);
     for (let i = 0; i < lines.length; i++) {
-      if (!fragments.some((f) => (lines[i] as string).includes(f))) continue;
+      if (!fragments.some((f) => quotes(lines[i] as string, f))) continue;
       if (ASSERT.test(lines.slice(Math.max(0, i - 3), i + 4).join(' '))) return file;
     }
   }
