@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
@@ -58,6 +58,11 @@ async function later(days: number): Promise<HTMLElement> {
   return region();
 }
 
+// TRAIN-0323 : le cycle est rendu dans Programme, à côté des routines ; son bloc à la demande est chargé une fois avant les tests
+// (motif I6-07) : `React.lazy` le résout depuis le cache, sans délai allongé.
+beforeAll(async () => {
+  await import('./CycleView');
+});
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   // Lundi 9 novembre 2026, 18:00 à Paris.

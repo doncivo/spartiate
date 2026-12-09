@@ -95,14 +95,16 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
 
   const fetchCycle = useCallback(async () => {
+    // TRAIN-0323 : lectures lancées ensemble, sans `await` dans la liste ; Promise.all les suit toutes, aucun refus orphelin quand
+    // l'écran (désormais dans Programme) se démonte pendant le chargement.
     const [current, routines, cycles, answers, lastChoice, closed] = await Promise.all([
       loadCurrentCycle(access, today()),
-      (await access.repos.trainingRoutines()).list(),
-      (await access.repos.mesocycles()).list(),
+      access.repos.trainingRoutines().then((repo) => repo.list()),
+      access.repos.mesocycles().then((repo) => repo.list()),
       // PROG-01 (D-269 (7)) : durée et semaine de reprise de l'étape 7 de l'onboarding, valeurs du formulaire du premier cycle.
       access.repos.settings.get('onboarding.answers').catch(() => null),
       access.repos.settings.get('training.cycleWeeks').catch(() => null),
-      (await access.repos.workouts()).listClosed(20),
+      access.repos.workouts().then((repo) => repo.listClosed(20)),
     ]);
     // ERGO-02b : semaine de reprise de l'onboarding au premier cycle seulement (D-267 : elle ne se reprend jamais ensuite).
     const first = cycles.length === 0;

@@ -28,6 +28,14 @@ describe('Entraînement : bibliothèque, matériel et routines', () => {
     );
   };
   const count = async (sql: string): Promise<number> => ((await db.driver.select<{ n: number }>(sql))[0]?.n ?? 0);
+  /** TRAIN-0323 : Programme réunit le cycle et les routines ; les messages des routines se lisent dans leur région. */
+  const routinesStatus = async (): Promise<HTMLElement> => within(await screen.findByRole('region', { name: 'Routines' })).findByRole('status');
+
+  // TRAIN-0323 : Programme affiche le bloc à la demande du cycle à côté des routines ; chargé une fois avant les tests (motif I6-07),
+  // `React.lazy` le résout depuis le cache, sans délai allongé.
+  beforeAll(async () => {
+    await import('./cycle/CycleView');
+  });
 
   beforeEach(async () => {
     useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -157,7 +165,7 @@ describe('Entraînement : bibliothèque, matériel et routines', () => {
       open('routines');
       fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un programme de départ' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Ajouter « Full Body 3 j »' }));
-      expect(await screen.findByRole('status')).toHaveTextContent('Routine « Full Body 3 j » ajoutée');
+      expect(await routinesStatus()).toHaveTextContent('Routine « Full Body 3 j » ajoutée');
       expect(await db.driver.select('SELECT name, mode FROM routine')).toEqual([{ name: 'Full Body 3 j', mode: 'programme' }]);
       expect(await count('SELECT COUNT(*) AS n FROM routine_day')).toBe(3);
       expect(await db.driver.select("SELECT exercise_name FROM routine_exercise WHERE exercise_id = 'leg-press' LIMIT 1")).toEqual([{ exercise_name: 'Presse à cuisses' }]);
@@ -183,7 +191,7 @@ describe('Entraînement : bibliothèque, matériel et routines', () => {
       fireEvent.click(within(picker).getByRole('button', { name: /^Curl marteau$/ }));
       expect(within(day).getByRole('group', { name: 'Curl marteau' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la routine' }));
-      expect(await screen.findByRole('status')).toHaveTextContent('Routine enregistrée');
+      expect(await routinesStatus()).toHaveTextContent('Routine enregistrée');
       expect(screen.queryByLabelText('Nom de la routine')).toBeNull();
       expect(screen.getByRole('button', { name: 'Nouvelle routine' })).toBeInTheDocument();
       const lines = await db.driver.select<{ exercise_id: string; sets: number; rir: number | null; position: number }>(
@@ -215,7 +223,7 @@ describe('Entraînement : bibliothèque, matériel et routines', () => {
       if (!day) throw new Error('jour absent');
       expect(within(within(day).getByRole('group', { name: 'Presse à cuisses' })).getByText('Matériel absent du profil actif')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la routine' }));
-      expect(await screen.findByRole('status')).toHaveTextContent('Routine enregistrée');
+      expect(await routinesStatus()).toHaveTextContent('Routine enregistrée');
       expect(screen.queryByLabelText('Nom de la routine')).toBeNull();
       expect(screen.getByRole('button', { name: 'Nouvelle routine' })).toBeInTheDocument();
     });
