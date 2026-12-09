@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RecoveryDayOutput } from '../../../domain/recovery';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
@@ -11,6 +11,7 @@ import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { localDayOf } from '../cycle/currentCycle';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /**
  * I5-02 point 2.2 : Recovery Split sur la « Séance proposée » (muscle principal de chaque exercice proposé, « inconnu » sans ligne, suggestion
@@ -18,6 +19,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000ea' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `4d3c2b00-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const line = (n: number, exerciseId: string, exerciseName: string) => ({ id: u(10 + n), exerciseId, exerciseName, sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 120, position: n });
 const ROUTINE: RoutineInput = {
@@ -63,6 +74,8 @@ describe('Recovery Split, séance proposée', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Proposer une séance' }));
     const region = await screen.findByRole('region', { name: 'Séance proposée' });
     const split = await within(region).findByRole('region', { name: 'Récupération par muscle' });
+    // SEANCE-0323 : la liste par muscle est repliée sous son titre ; ouverte au toucher.
+    fireEvent.click(await within(split).findByRole('button', { name: /^Récupération par muscle/, expanded: false }));
     expect(await within(split).findByText('Pectoraux : 30 % · à ménager')).toBeInTheDocument();
     expect(within(split).getByText(/ : inconnu$/)).toBeInTheDocument();
     expect(within(split).getByText('À ménager aujourd’hui : Pectoraux (moins de 50 %). La séance n’est pas modifiée.')).toBeInTheDocument();

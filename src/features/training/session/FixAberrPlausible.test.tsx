@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -10,6 +10,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { openExercise } from './sessionTestUtils';
+import { warmTraining } from '../warmTraining';
 
 /**
  * FIX-ABERR suite (décision d'Ali du 20/11) : vraisemblance à la PREMIÈRE séance d'un exercice (aucun historique), en multiple du poids de
@@ -17,6 +19,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e6' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `4ab1e000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const BENCH = 'Développé couché à la barre';
 const ASSISTED = 'Traction assistée';
@@ -65,7 +77,8 @@ let started = false;
 async function firstSet(name: string): Promise<HTMLElement> {
   if (!started) fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Jour A »/ }));
   started = true;
-  const region = await screen.findByRole('region', { name });
+  // SEANCE-0323 : un exercice pas encore commencé est replié ; il s'ouvre au toucher.
+  const region = await openExercise(name);
   const [first] = within(region).getAllByRole('group', { name: /^Série \d+$/ });
   if (!first) throw new Error('aucune série');
   return first;

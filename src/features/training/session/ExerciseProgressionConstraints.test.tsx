@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
@@ -9,6 +9,8 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+import { infoText } from './sessionTestUtils';
 
 /**
  * I2-02 : alertes et choix facultatifs dans le bloc Proposition (fatigue, deload manuel). Rien n'est appliqué d'office : un choix ne remplit
@@ -17,6 +19,16 @@ import { TrainingScreen } from '../TrainingScreen';
  */
 
 const DEVICE = '60000000-0000-4000-8000-0000000000e4' as DeviceId;
+
+// SEANCE-0323 : blocs de la séance à la demande préchargés (l'écran compact ajoute ⓘ et menus) : aucun import froid dans un test.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 const u = (n: number): string => `3c5d7e9f-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const CURRENT = u(9);
 const BENCH = 'Développé couché à la barre';
@@ -76,7 +88,8 @@ describe('fatigue (D-72 point 7)', () => {
     openSession();
     const p = await proposal();
     expect(await within(p).findByText('100 kg × 7 · 7 · 7')).toBeInTheDocument();
-    expect(within(p).getByText('Même charge, mêmes répétitions : plus de 20 % de répétitions en moins qu’à la dernière séance à cette charge.')).toBeInTheDocument();
+    // SEANCE-0323 : la phrase est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', p)).toContain('Même charge, mêmes répétitions : plus de 20 % de répétitions en moins qu’à la dernière séance à cette charge.');
     const options = within(p).getByRole('group', { name: 'Choix facultatifs' });
     expect(within(options).getByText('−5 % de charge : 95 kg × 7 · 7 · 7.')).toBeInTheDocument();
     expect(within(options).getByText('2 répétitions de moins par série : 100 kg × 5 · 5 · 5.')).toBeInTheDocument();
@@ -123,7 +136,8 @@ describe('deload manuel (D-72 point 9)', () => {
     expect(await within(p).findByText('80 kg × 8')).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(within(p).getByText('Deload demandé : proposition allégée, séries hors statistiques une fois retenues.')).toBeInTheDocument();
-    expect(within(p).getByText('Deload : moitié des séries (1), charge allégée, au moins 4 répétitions en réserve ; hors statistiques.')).toBeInTheDocument();
+    // SEANCE-0323 : la règle est derrière l'ⓘ « Proposition ».
+    expect(await infoText('Proposition', p)).toContain('Deload : moitié des séries (1), charge allégée, au moins 4 répétitions en réserve ; hors statistiques.');
     fireEvent.click(toggle);
     expect(await within(p).findByText('100 kg × 9 · 8 · 8')).toBeInTheDocument();
     expect(await decisions()).toEqual([]);
