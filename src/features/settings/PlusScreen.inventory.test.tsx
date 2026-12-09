@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -159,7 +160,7 @@ afterEach(async () => {
 
 // --- Chemins : noms de lignes de la nouvelle disposition. ---
 /** Segments de `cible` qui sont des lignes › à ouvrir (le reste est un bloc visible dans l'écran déjà ouvert). */
-const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos', 'Export et import', 'Journaux', 'Licences', 'Repartir de zéro', 'Restaurer']);
+const ROW = new Set(['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos', 'Export et import', 'Journaux', 'Licences', 'Repartir de zéro', 'Restaurer', 'Outils de test']);
 /** Nom accessible du bouton quand il diffère du libellé de la cible. */
 const STEP_NAME: Readonly<Record<string, string>> = { Journaux: 'Ouvrir l’écran des journaux', Restaurer: 'Restaurer une sauvegarde' };
 const GROUP = /^Plus(?: › | \(| ;|$)/;
@@ -642,5 +643,43 @@ describe('PLUS-0324 : états construits de l’accueil (valeur vide, profil de m
     cleanup();
     mount(layout, none);
     expect(await screen.findByRole('button', { name: 'Matériel : Aucun profil' })).toBeInTheDocument();
+  });
+});
+
+describe('PLUS-0324 : conditions « toujours » de main requalifiées en état (B2)', () => {
+  const ficheRaw = readFileSync(resolve(root, 'docs/PLUS-0324.md'), 'utf8');
+  const section = ficheRaw.split(/^## Requalifications « toujours » → état/m)[1] ?? '';
+  const lines = section.split('\n').filter((line) => line.startsWith('- `'));
+  const globs = lines.flatMap((line) => Array.from(line.split(' : ')[0]?.matchAll(/`([^`]+)`/g) ?? [], (m) => m[1] as string));
+  const matches = (glob: string, id: string): boolean => (glob.endsWith('*') ? id.startsWith(glob.slice(0, -1)) : id === glob);
+  const current = new Map(inventory.elements.map((e) => [e.id, e]));
+  /** Éléments « toujours » sur main (git, branche de base) : sans accès à main (clone superficiel de la CI), on ne contrôle que la fiche. */
+  function mainAlways(): string[] | null {
+    for (const ref of ['origin/main', 'main']) {
+      try {
+        const text = execFileSync('git', ['show', `${ref}:docs/refonte/inventaire/plus.json`], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+        return (JSON.parse(text) as { elements: InventoryElement[] }).elements.filter((e) => e.condition === 'toujours').map((e) => e.id);
+      } catch {
+        // référence absente : on essaie la suivante
+      }
+    }
+    return null;
+  }
+  it('la fiche liste chaque groupe avec une raison, et chaque joker désigne au moins un élément qui n’est plus « toujours »', () => {
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect((line.split(' : ')[1] ?? '').trim().length, `raison manquante : ${line.slice(0, 60)}`).toBeGreaterThan(30);
+    const requalified = inventory.elements.filter((e) => e.condition !== 'toujours').map((e) => e.id);
+    for (const glob of globs) expect(requalified.some((id) => matches(glob, id)), `« ${glob} » ne désigne aucun élément requalifié`).toBe(true);
+  });
+  it('tout « toujours » de main devenu état est justifié dans la fiche (aucun ne s’échappe de la sonde DOM)', () => {
+    const always = mainAlways();
+    if (always === null) return;
+    const unjustified = always.filter((id) => {
+      const now = current.get(id);
+      return now !== undefined && now.condition !== 'toujours' && !globs.some((glob) => matches(glob, id));
+    });
+    expect(unjustified).toEqual([]);
+    // Un élément de main absent de plus.json serait une disparition.
+    expect(always.filter((id) => !current.has(id))).toEqual([]);
   });
 });
