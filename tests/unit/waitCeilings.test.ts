@@ -30,6 +30,12 @@ const CEILINGS: Readonly<Record<string, string>> = {
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
   'src/features/nutrition/NutritionScreen.inventory.test.tsx': 'waitFor de présence d’un texte ou d’une sonde à l’écran (3 s, jamais allongé) ; budget d’un état entier de la garde (60 s, chaque état ouvre plusieurs écrans)',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
+  ...Object.fromEntries(
+    ['accueil', 'bibliotheque', 'cardio', 'cycle-actif', 'cycle-suivi', 'cycle', 'editeur', 'fiche-chiffres', 'fiche', 'import', 'journal-detail', 'journal', 'materiel', 'routines'].map((part) => [
+      `src/features/training/TrainingScreen.inventory.${part}.test.tsx`,
+      'waitFor de la sonde d’un élément d’Entraînement (TRAIN-0323, eventually) et findByRole du titre, passés à l’outillage commun : bornent l’arrivée des blocs à la demande, 4 s et 3 s, jamais allongés',
+    ]),
+  ),
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',
   'tests/e2e/P-04.spec.ts': 'expect.poll sur le nombre de redémarrages',
   'tests/e2e/Y-IOS-01.spec.ts': 'budget du scénario',

@@ -25,8 +25,47 @@
 .ct-cardio__form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--ct-space-3);
+  align-items: flex-end;
+  /* TRAIN-0323 : plus d'espace vide entre les champs (aides derrière ⓘ, champs alignés sur leur bas). */
+  gap: var(--ct-space-2) var(--ct-space-3);
+}
+
+.ct-cardio__head,
+.ct-cardio__label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-1);
+}
+
+/* TRAIN-0323 : ressenti en 10 boutons sur une ligne, 44 px de haut, tenant en 440 px. */
+.ct-cardio__rpe {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--ct-space-1);
+}
+
+.ct-cardio__rpe-button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: var(--ct-color-surface);
+  color: var(--ct-color-text);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.ct-cardio__rpe-button[aria-pressed='true'] {
+  background: var(--ct-color-accent);
+  color: var(--ct-color-accent-on);
+  border-color: var(--ct-color-accent);
+}
+
+.ct-cardio__rpe-button:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
 }
 
 .ct-cardio__field {

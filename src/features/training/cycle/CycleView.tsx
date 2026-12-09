@@ -24,6 +24,7 @@ import type { MesocycleRecord } from '../../../db/repositories/mesocycleReposito
 import { parseDraft } from '../../../domain/onboarding/draft';
 import { cycleDate, tCycle } from '../../../i18n/trainingCycleText';
 import { Button, ConfirmDialog, SegmentedControl, Switch } from '../../../ui';
+import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useLocalDay } from '../../app/useLocalDay';
 import { loadCurrentCycle, localDayOf, type CurrentCycle } from './currentCycle';
@@ -94,14 +95,16 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
 
   const fetchCycle = useCallback(async () => {
+    // TRAIN-0323 : lectures lancées ensemble, sans `await` dans la liste ; Promise.all les suit toutes, aucun refus orphelin quand
+    // l'écran (désormais dans Programme) se démonte pendant le chargement.
     const [current, routines, cycles, answers, lastChoice, closed] = await Promise.all([
       loadCurrentCycle(access, today()),
-      (await access.repos.trainingRoutines()).list(),
-      (await access.repos.mesocycles()).list(),
+      access.repos.trainingRoutines().then((repo) => repo.list()),
+      access.repos.mesocycles().then((repo) => repo.list()),
       // PROG-01 (D-269 (7)) : durée et semaine de reprise de l'étape 7 de l'onboarding, valeurs du formulaire du premier cycle.
       access.repos.settings.get('onboarding.answers').catch(() => null),
       access.repos.settings.get('training.cycleWeeks').catch(() => null),
-      (await access.repos.workouts()).listClosed(20),
+      access.repos.workouts().then((repo) => repo.listClosed(20)),
     ]);
     // ERGO-02b : semaine de reprise de l'onboarding au premier cycle seulement (D-267 : elle ne se reprend jamais ensuite).
     const first = cycles.length === 0;
@@ -191,12 +194,12 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         };
   };
   /** Clôt `record` (bilan) puis commence `next` dans la même transaction. */
-  const chaining = (record: MesocycleRecord | null, outcome: 'repeat' | 'regenerate' | 'change', next: MesocycleSpec | null) =>
+  const chaining = (record: MesocycleRecord | null, outcome: 'repeat' | 'regenerate' | 'change', next: MesocycleSpec | null, gestureDay?: ReturnType<typeof today>) =>
     next === null
       ? null
       : async (repos: DataAccess['repos']) => {
           const repo = await repos.mesocycles();
-          const closedDay = today();
+          const closedDay = gestureDay ?? today();
           if (record !== null && record.readable) await repo.save(record.id, closeMesocycle(record, outcome, closedDay));
           await repo.start(next, { today: closedDay });
           if (outcome === 'change') await repos.settings.set('training.cycleWeeks', next.unlimited ? 'unlimited' : next.weeks);
@@ -240,20 +243,19 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
           onChange={setWeeks}
           options={WEEKS.map((w) => ({ value: w, label: w === 'unlimited' ? tCycle('unlimited') : tCycle('weeksOption', { weeks: w }) }))}
         />
-        {weeks === 'unlimited' && <p className="ct-cycle__note">{tCycle('unlimitedHint')}</p>}
-        {mode !== 'change' && (
-          <SegmentedControl<CycleStartChoice>
-            label={tCycle('startDateLabel')}
-            value={startChoice}
-            onChange={setStartChoice}
-            options={CYCLE_START_CHOICES.map((c) => ({
-              value: c,
-              label: c === 'today' ? tCycle('startToday') : tCycle('startNextMonday', { date: cycleDate(cycleStartFor(c, today())) }),
-            }))}
-          />
-        )}
+        {weeks === 'unlimited' && <InfoTip subject={tCycle('weeksLabel')} text={tCycle('unlimitedHint')} />}
+        {/* TRAIN-0323 (D-1040) : « Changer de programme » propose le même début que « Commencer le cycle ». */}
+        <SegmentedControl<CycleStartChoice>
+          label={tCycle('startDateLabel')}
+          value={startChoice}
+          onChange={setStartChoice}
+          options={CYCLE_START_CHOICES.map((c) => ({
+            value: c,
+            label: c === 'today' ? tCycle('startToday') : tCycle('startNextMonday', { date: cycleDate(cycleStartFor(c, today())) }),
+          }))}
+        />
         {mode !== 'change' && (weeks === '4' || weeks === '6') && <Switch checked={rampUp} label={tCycle('rampUpLabel')} onChange={setRampUp} />}
-        {mode !== 'change' && (weeks === '4' || weeks === '6') && <p className="ct-cycle__note">{tCycle('rampUpHint')}</p>}
+        {mode !== 'change' && (weeks === '4' || weeks === '6') && <InfoTip subject={tCycle('rampUpLabel')} text={tCycle('rampUpHint')} />}
         <div className="ct-cycle__actions">
           <Button variant="primary" disabled={busy || routineId === ''} onClick={onStart}>
             {tCycle('start')}
@@ -284,11 +286,21 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   };
 
   let body: React.ReactNode;
+  // TRAIN-0323 (D-1013) : explications du cycle derrière un seul ⓘ près du titre, plus aucun paragraphe permanent.
+  const notes: string[] = [];
+  if (current === null || current.state.phase === 'invalid') notes.push(tCycle('intro'));
+  else if (current.state.phase === 'active' && mode !== 'change' && mode !== 'review') {
+    const { record, state } = current;
+    if (state.plan?.rampUp === true && state.kind === 'work') notes.push(tCycle('rampUpWeek'));
+    if (state.plan?.isolationRir !== undefined) notes.push(tCycle('isolationRir', { rir: state.plan.isolationRir }));
+    if (!record.unlimited && record.nextWeeks !== undefined && record.nextWeeks !== null && record.nextWeeks !== record.weeks) notes.push(tCycle('nextWeeksNote', { weeks: record.weeks }));
+    if (state.kind === 'work') notes.push(tCycle('priorityNote'));
+    notes.push(tCycle('scopeNote'));
+  }
   if (current === null || current.state.phase === 'invalid') {
     body = (
       <>
         <p className="ct-cycle__status">{current === null ? tCycle('none') : tCycle('invalid')}</p>
-        <p className="ct-cycle__note">{tCycle('intro')}</p>
         {form(startFresh)}
       </>
     );
@@ -296,7 +308,12 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
     const { record, state } = current;
     const routine = routineName(record.routineId);
     if (mode === 'change') {
-      body = form(() => void write(chaining(record, 'change', nextMesocycleSpec(record, 'change', today(), CONFIG, { routineId, weeks: toWeeks(weeks) }))));
+      // TRAIN-0323 (D-1040) : début relu au geste (aujourd'hui ou lundi prochain), jamais une date passée ; l'ancien cycle est clos ce jour-là.
+      body = form(() => {
+        const gestureDay = today();
+        const startDate = acceptCycleStart(cycleStartFor(startChoice, gestureDay), gestureDay);
+        void write(startDate === null ? null : chaining(record, 'change', nextMesocycleSpec(record, 'change', startDate, CONFIG, { routineId, weeks: toWeeks(weeks) }), gestureDay));
+      });
     } else if (state.phase === 'finished' || mode === 'review') {
       const summary =
         state.phase === 'finished'
@@ -312,17 +329,18 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
             <Button variant="primary" disabled={busy} onClick={() => void write(chaining(record, 'repeat', nextMesocycleSpec(record, 'repeat', today(), CONFIG)))}>
               {tCycle('repeat')}
             </Button>
-            <p className="ct-cycle__note">{tCycle('repeatHint')}</p>
+            <InfoTip subject={tCycle('repeat')} text={tCycle('repeatHint')} />
             <Button variant="secondary" disabled={busy} onClick={() => void write(chaining(record, 'regenerate', nextMesocycleSpec(record, 'regenerate', today(), CONFIG)))}>
               {tCycle('regenerate')}
             </Button>
-            <p className="ct-cycle__note">{tCycle('regenerateHint')}</p>
+            <InfoTip subject={tCycle('regenerate')} text={tCycle('regenerateHint')} />
             <Button
               variant="secondary"
               disabled={busy}
               onClick={() => {
                 setRoutineId(record.routineId);
                 setWeeks(record.unlimited ? 'unlimited' : (String(record.weeks) as WeeksChoice));
+                setStartChoice('today');
                 setMode('change');
               }}
             >
@@ -344,7 +362,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       body = (
         <>
           <p className="ct-cycle__status">{tCycle('paused', { date: cycleDate(state.pausedSince ?? today()) })}</p>
-          <p className="ct-cycle__note">{tCycle('pauseHint')}</p>
+          <InfoTip subject={tCycle('resume')} text={tCycle('pauseHint')} />
           {mode === 'resume' && proposal?.lightWeekProposed === true ? (
             <div className="ct-cycle__confirm">
               <p className="ct-cycle__status">{tCycle('lightProposal', { days: proposal.pausedDays })}</p>
@@ -387,8 +405,6 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         <>
           <p className="ct-cycle__week">{weekLabel(state, routine)}</p>
           {state.plan !== null && <p className="ct-cycle__status">{planText(state, state.plan)}</p>}
-          {state.plan?.rampUp === true && state.kind === 'work' && <p className="ct-cycle__note">{tCycle('rampUpWeek')}</p>}
-          {state.plan?.isolationRir !== undefined && <p className="ct-cycle__note">{tCycle('isolationRir', { rir: state.plan.isolationRir })}</p>}
           {!record.unlimited && (
             <SegmentedControl<string>
               label={tCycle('nextWeeksLabel')}
@@ -416,11 +432,6 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               onCancel={() => setPendingWeeks(null)}
             />
           )}
-          {!record.unlimited && record.nextWeeks !== undefined && record.nextWeeks !== null && record.nextWeeks !== record.weeks && (
-            <p className="ct-cycle__note">{tCycle('nextWeeksNote', { weeks: record.weeks })}</p>
-          )}
-          {state.kind === 'work' && <p className="ct-cycle__note">{tCycle('priorityNote')}</p>}
-          <p className="ct-cycle__note">{tCycle('scopeNote')}</p>
           {mode === 'anticipate' ? (
             <div className="ct-cycle__confirm">
               <p className="ct-cycle__status">{tCycle(record.unlimited ? 'anticipateConfirmTextUnlimited' : 'anticipateConfirmText')}</p>
@@ -458,6 +469,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       <h3 id="ct-cycle-title" className="ct-training__heading">
         {tCycle('title')}
       </h3>
+      {notes.length > 0 && <InfoTip subject={tCycle('title')} text={notes.join(' ')} />}
       {duplicates !== null && (
         <div className="ct-cycle__duplicates">
           <p role="status" className="ct-cycle__warning">

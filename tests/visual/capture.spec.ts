@@ -133,6 +133,11 @@ const goTodayCycle = async (page: Page): Promise<void> => {
 };
 const goTraining = (section?: string) => async (page: Page): Promise<void> => {
   await goTab('Entraînement')(page);
+  if (section === 'Matériel') {
+    // TRAIN-0323 : Matériel est une ligne « › » au bas de Programme (jusqu'à PLUS-0324), plus un onglet.
+    await page.getByRole('button', { name: /^Matériel/ }).click();
+    return;
+  }
   if (section) await page.getByRole('radio', { name: section, exact: true }).click();
 };
 const openAddSheet = async (page: Page): Promise<void> => {

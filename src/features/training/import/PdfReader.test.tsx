@@ -126,6 +126,8 @@ describe('IMPORT-0303 : programme lu dans un PDF', () => {
     const input = await screen.findByLabelText(tPdfImport('pdf'));
     expect(input.getAttribute('accept')).toBe('application/pdf,.pdf');
     expect(screen.queryByText(/PDF : pas encore lu/)).toBeNull();
+    // TRAIN-0323 (D-1013) : la confidentialité du PDF est derrière ⓘ « Lire un PDF ».
+    fireEvent.click(await screen.findByRole('button', { name: `Explication : ${tPdfImport('pdf')}` }));
     await waitFor(() => expect(screen.getByText(tPdfImport('pdfPrivacy'))).toBeTruthy());
   });
 });
