@@ -223,6 +223,13 @@
   min-width: 0;
 }
 
+/* PLUS-0324 (D-1018) : zone « Avancé » et lignes d'action destructive, en texte rouge par le jeton de danger. */
+.ct-settings__rowButton[data-tone='danger'],
+.ct-plus-advanced .ct-settings__section[data-tone='danger'],
+.ct-plus-advanced [data-tone='danger'] .ct-sync__resetButton {
+  color: var(--ct-color-danger);
+}
+
 /* Mention en ambre (combinaison prise par une autre application, UI-REFONTE-09) : jetons d'avertissement existants. */
 .ct-settings__hint[data-tone='warning'] {
   color: var(--ct-color-warning-text);

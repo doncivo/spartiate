@@ -45,8 +45,8 @@ const PLUS_PATHS: ReadonlyArray<readonly [string, readonly string[]]> = [
 
 /**
  * PLUS-0324 : ouvre un écran de Plus par son ancien nom de ligne, en suivant le nouveau chemin (Données › Sauvegarde, À propos, Sources et
- * synchro › Appareils et synchro…). iPhone : chaque ligne est une route ; PC : chaque ligne s'ouvre dans le panneau de droite. Sans effet
- * quand la première ligne du chemin n'existe pas (plateforme sans sauvegarde, par exemple).
+ * synchro › Appareils et synchro…). iPhone : chaque ligne est une route ; PC : chaque ligne s'ouvre dans le panneau de droite. Échoue,
+ * avec un message qui nomme la ligne, quand une ligne du chemin manque.
  */
 export async function openPlusEntry(page: Page, name: RegExp | string): Promise<void> {
   const wanted = typeof name === 'string' ? name : name.source;
@@ -54,7 +54,7 @@ export async function openPlusEntry(page: Page, name: RegExp | string): Promise<
   const path = PLUS_PATHS.find(([label]) => wanted.includes(label))?.[1] ?? [plain];
   for (const label of path) {
     const entry = page.getByRole('button', { name: new RegExp(`^${label}`) });
-    if ((await entry.count()) === 0) return; // ligne absente de cette plateforme : les specs vérifient l'absence ensuite
+    if ((await entry.count()) === 0) throw new Error(`openPlusEntry : la ligne « ${label} » du chemin « ${path.join(' › ')} » est absente de Plus (recherché : ${String(name)}).`);
     await entry.first().click();
   }
 }

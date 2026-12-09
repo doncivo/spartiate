@@ -73,6 +73,9 @@ export function syncErrorMessageKey(code: SyncErrorCode, ios = false): PlainMess
   }
 }
 
+/** Évènement de la fenêtre : le dossier vient d'être oublié (les instances de la section se relisent). */
+const FOLDER_FORGOTTEN_EVENT = 'spartiate:sync-folder-forgotten';
+
 /**
  * Choix du dossier (boîte système), puis clé et liaison de l'appareil (Y-01 critère 10), partagé par Réglages et Détails (QA D2). Clé
  * créée seulement sur PC et si le dossier n'a pas de données ; l'iPhone n'en crée jamais ici (ADR 0011 §23 point 9). Premier cycle lancé
@@ -152,6 +155,7 @@ export function SyncSettingsSection({
   showStatus = true,
   showPairing = true,
   forget: forgetMode = 'inline',
+  onForgotten,
 }: {
   readonly platform?: SyncPlatform;
   readonly heading?: boolean;
@@ -160,6 +164,8 @@ export function SyncSettingsSection({
   readonly showPairing?: boolean;
   /** PLUS-0324 (D-1018, D-1022) : « Oublier » vit dans la zone Avancé de Plus (`only` : seulement lui) ; `hidden` : absent de la section ; `inline` : comme avant. */
   readonly forget?: 'inline' | 'hidden' | 'only';
+  /** PLUS-0324 : appelé après un oubli réussi (la zone Avancé retire alors « Réinitialiser » sans attendre un cycle). */
+  readonly onForgotten?: () => void;
 }) {
   const container = useAppContainer();
   // Même plateforme que le service de synchro (conteneur), pour que le cycle voie le dossier et la clé choisis ici.
@@ -228,15 +234,23 @@ export function SyncSettingsSection({
       if (document.visibilityState !== 'hidden') setReread((n) => n + 1);
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    // PLUS-0324 : « Oublier » vit dans la zone Avancé, hors de cette section sur PC : l'autre instance relit son état.
+    const onForgottenElsewhere = (): void => setReread((n) => n + 1);
+    window.addEventListener(FOLDER_FORGOTTEN_EVENT, onForgottenElsewhere);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener(FOLDER_FORGOTTEN_EVENT, onForgottenElsewhere);
+    };
   }, [available]);
 
   // Clé lue présente alors que le dernier cycle l'a trouvée absente (association faite depuis) : un cycle relit l'état, la ligne suit.
   const keyArrived = view.kind === 'bound' && !view.needsPairing && phase === 'needs-pairing';
   const sync = container.sync;
+  // Une seule instance lance le cycle : la zone Avancé (`only`) est montée avec « Sources et synchro » sur PC.
+  const listensKeyArrived = forgetMode !== 'only';
   useEffect(() => {
-    if (keyArrived) void sync?.syncNow('key-arrived');
-  }, [keyArrived, sync]);
+    if (keyArrived && listensKeyArrived) void sync?.syncNow('key-arrived');
+  }, [keyArrived, listensKeyArrived, sync]);
 
   if (!available) return null;
   const retry = async (): Promise<void> => {
@@ -273,6 +287,8 @@ export function SyncSettingsSection({
     try {
       await platform.folder.forget({ eraseKey: choice === 'folder-and-key' });
       setView(await readView(platform));
+      onForgotten?.();
+      window.dispatchEvent(new Event(FOLDER_FORGOTTEN_EVENT));
     } catch (error) {
       const info = view.kind === 'bound' || view.kind === 'error' ? view.info : null;
       setView({ kind: 'error', code: syncErrorCodeOf(error), info, configured: true });
