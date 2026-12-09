@@ -16,7 +16,7 @@ import { expectTabsFit } from '../../ui/testing/expectTabsFit';
 import { openPath } from '../../ui/testing/openPath';
 import { createUser } from '../../ui/testing/user';
 import { setGeolocation, type GeoEvent, type Geolocation } from '../../platform/geolocation';
-import { GPS_DRAFT_KEY } from '../cardio/gpsDraft';
+import { GPS_DRAFT_KEY, writeGpsDraft } from '../cardio/gpsDraft';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
@@ -85,7 +85,7 @@ function domText(): string {
   return norm(`${document.body.textContent ?? ''} ${labels.join(' ')}`);
 }
 const textHas = (p: RegExp | string): boolean => (typeof p === 'string' ? domText().includes(norm(p)) : p.test(domText()));
-const CONTROL_ROLES = ['button', 'radio', 'textbox', 'combobox', 'switch', 'checkbox', 'menuitem', 'spinbutton', 'link', 'radiogroup', 'group', 'listbox'] as const;
+const CONTROL_ROLES = ['button', 'radio', 'textbox', 'combobox', 'switch', 'checkbox', 'menuitem', 'spinbutton', 'searchbox', 'link', 'radiogroup', 'group', 'listbox'] as const;
 const controlNamed = (name: RegExp): boolean => CONTROL_ROLES.some((role) => screen.queryAllByRole(role, { name }).length > 0);
 const headingNamed = (name: RegExp): boolean => screen.queryAllByRole('heading', { name }).length > 0;
 async function eventually(test: () => boolean | Promise<boolean>, timeout = 4000): Promise<boolean> {
@@ -150,7 +150,7 @@ const seeds = {
       nameFr: 'Tirage à la sangle',
       aliasesEn: ['strap row'],
       muscles: [{ id: 'lats', weight: 1 }],
-      equipment: ['resistance-strap'],
+      equipment: ['barbell'],
       pattern: 'pull-horizontal',
       kind: 'compound',
       metric: 'load-reps',
@@ -192,7 +192,8 @@ const seeds = {
   /** Profil perso écrit par une version plus récente : inventaire illisible. */
   unreadableProfile: async () => {
     await seeds.customProfile();
-    await db.driver.execute("UPDATE equipment_profile SET inventory = '{\"v\":99}' WHERE id = ?", [CUSTOM_PROFILE]);
+    // Lecture tolérante (champs inconnus ignorés) : seul un champ connu de forme inconnue rend l'inventaire illisible.
+    await db.driver.execute('UPDATE equipment_profile SET inventory = ? WHERE id = ?', [JSON.stringify({ available: 'format-futur' }), CUSTOM_PROFILE]);
   },
   duplicates: async () => {
     await seeds.cycle('2026-11-09');
@@ -563,13 +564,16 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^cardio\.formulaire\.duree-aide$/, { s: 'empty', steps: [...CARDIO, path(info(tCardio('durationLabel')))] }],
   [/^cardio\.formulaire\.ressenti$/, { s: 'empty', steps: CARDIO, check: () => { const g = screen.getByRole('group', { name: tCardio('rpeLabel') }); return within(g).getAllByRole('button').map((b) => b.textContent).join(',') === '1,2,3,4,5,6,7,8,9,10'; } }],
   [/^cardio\.formulaire\.ressenti-aide$/, { s: 'empty', steps: [...CARDIO, path(info(tCardio('rpeLabel')))] }],
-  [/^cardio\.formulaire\.annuler$/, { s: 'full', steps: [...CARDIO, press(tCardio('edit'))] }],
+  [/^cardio\.formulaire\.annuler$/, { s: 'full', steps: [...CARDIO, press(C('fr.cardio#editAria'))] }],
+  // Date et heure : champs natifs (sans rôle ARIA) ; sonde sur le champ réel nommé par son étiquette, valeur du jour remplie.
+  [/^cardio\.formulaire\.date$/, { s: 'empty', steps: CARDIO, noKey: true, check: () => (screen.queryByLabelText(tCardio('dateLabel')) as HTMLInputElement | null)?.value === '2026-11-10' }],
+  [/^cardio\.formulaire\.heure$/, { s: 'empty', steps: CARDIO, noKey: true, check: () => /^\d{2}:\d{2}$/.test((screen.queryByLabelText(tCardio('timeLabel')) as HTMLInputElement | null)?.value ?? '') }],
   [/^cardio\.formulaire\.message$/, { s: 'empty', steps: [...CARDIO, type(tCardio('durationLabel'), '30'), press(/^7$/), press(tCardio('save'))] }],
   [/^cardio\.formulaire\./, { s: 'empty', steps: CARDIO }],
   [/^cardio\.liste\.etats$/, { s: 'cardioFails', steps: CARDIO }],
   [/^cardio\.liste\.vide$/, { s: 'empty', steps: CARDIO }],
   [/^cardio\.liste\.ligne$/, { s: 'full', steps: CARDIO, noKey: true, all: [/45 min/, /7,5 km/, /152/] }],
-  [/^cardio\.liste\.dialogue$/, { s: 'full', steps: [...CARDIO, press(tCardio('remove'))] }],
+  [/^cardio\.liste\.dialogue$/, { s: 'full', steps: [...CARDIO, press(C('fr.cardio#removeAria'))] }],
   [/^cardio\.liste\./, { s: 'full', steps: CARDIO }],
   // Bibliothèque
   [/^bibliotheque\.liste\.message$/, { s: 'full', steps: [...SHEET, press(tTraining('delete')), async (user) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: tTraining('delete') }))], noKey: true, all: [/supprimé/] }],
@@ -578,7 +582,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^bibliotheque\.liste\.ligne$/, { s: 'full', steps: LIB, all: ['Tirage à la sangle'] }],
   [/^bibliotheque\.liste\.menu$/, { s: 'full', layouts: ['pc'], steps: [...LIB, async () => void fireEvent.contextMenu(await screen.findByRole('button', { name: /^Tirage à la sangle/ }))], noKey: true, check: () => screen.queryAllByRole('menuitem', { name: tTraining('openItem') }).length > 0 }],
   [/^bibliotheque\.liste\.fiche-vide$/, { s: 'full', layouts: ['pc'], steps: LIB }],
-  [/^bibliotheque\.filtres\.carte-corps$/, { s: 'full', steps: LIB, all: [T('bodyMapFront'), T('bodyMapBack')] }],
+  // Silhouettes décoratives pour les lecteurs d'écran (aria-hidden, le filtre « Groupe musculaire » les double) : libellés et zones réels.
+  [/^bibliotheque\.filtres\.carte-corps$/, { s: 'full', steps: LIB, noKey: true, all: [T('bodyMapFront'), T('bodyMapBack')], check: () => document.querySelectorAll('.ct-training__bodymap .ct-training__zone').length >= 2 }],
   [/^bibliotheque\.(liste|filtres)\./, { s: 'full', steps: LIB }],
   [/^bibliotheque\.fiche\.titre$/, { s: 'full', steps: SHEET, noKey: true, check: () => headingNamed(/Tirage à la sangle/) }],
   [/^bibliotheque\.fiche\.(onglets|onglet-infos|onglet-instructions|onglet-historique)$/, { s: 'full', layouts: ['mobile'], steps: SHEET }],
@@ -609,7 +614,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^materiel\.profil\.illisible$/, { s: 'unreadable', steps: [...MATERIEL, press(/^Garage perso/)] }],
   [/^materiel\.profil\.lecture-seule$/, { s: 'full', steps: MATERIEL }],
   [/^materiel\.(profil|inventaire)\./, { s: 'full', steps: MATERIEL }],
-  [/^materiel\.formulaire\.erreur$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('editProfile')), type(tTraining('profileName'), ''), press(tTraining('saveProfile'))] }],
+  [/^materiel\.formulaire\.erreur$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('editProfile')), type(tTraining('profileName'), ''), press(tTraining('saveProfile'))], noKey: true, all: [T('errorProfileName')], check: () => screen.queryAllByRole('alert').length > 0 }],
   [/^materiel\.formulaire\./, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('editProfile'))] }],
 ];
 
@@ -661,7 +666,8 @@ async function prepare(s: ScenarioId, layout: Layout): Promise<DataAccess> {
   }
   if (sc.draft) {
     const start = Date.parse(NOW) - 600_000;
-    localStorage.setItem(GPS_DRAFT_KEY, JSON.stringify({ v: 1, startMs: start, savedMs: start + 300_000, stoppedMs: sc.draft === 'stopped' ? start + 300_000 : null, distanceM: 1200, truncated: false, track: '' }));
+    // Brouillon écrit par l'écrivain réel (tracé encodé comme l'app l'écrit) : relu au montage comme après une fermeture.
+    expect(writeGpsDraft({ startMs: start, savedMs: start + 300_000, stoppedMs: sc.draft === 'stopped' ? start + 300_000 : null, distanceM: 1200, truncated: false, points: [] })).toBe(true);
   }
   if (sc.ocr) {
     // Faux moteur « Vision » de la façade : moteur principal présent (sans `vision`, aucun moteur et le bouton n'est pas rendu).
