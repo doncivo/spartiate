@@ -1,4 +1,5 @@
 import { tPlural } from '../../../i18n/plural';
+import { InfoTip } from '../../../ui/InfoTip';
 import { Check } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { addDays } from '../../../domain/localDate';
@@ -354,7 +355,7 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
       {supplements.length === 0 ? (
         <div className="ct-supplements__panel ct-flat">
           <p>{tSupplements('empty')}</p>
-          <p className="ct-nutrition__muted">{tSupplements('emptyHint')}</p>
+          <InfoTip subject={tSupplements('cardTitle')} text={tSupplements('emptyHint')} />
         </div>
       ) : (
         <>
@@ -396,7 +397,7 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
             ))}
           </ul>
           <p className="ct-nutrition__muted">
-            {tSupplements('stripLegend')} ·{' '}
+            <InfoTip subject={tSupplements('statsTitle')} text={tSupplements('stripLegend')} />{' '}
             {stats.stripShare.ratio === null ? <MissingValue reason={tSupplements('stripNone')} /> : tSupplements('stripShare', { pct: Math.round(stats.stripShare.ratio * 100) })}
           </p>
         </section>
@@ -412,7 +413,7 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
                 {tSupplements('remindersError')}
               </p>
             ) : null}
-            <p className="ct-nutrition__muted">{tSupplements('remindersHint')}</p>
+            <InfoTip subject={tSupplements('remindersTitle')} text={tSupplements('remindersHint')} />
           </>
         ) : null}
         {note !== null ? <p className="ct-nutrition__muted">{note}</p> : null}

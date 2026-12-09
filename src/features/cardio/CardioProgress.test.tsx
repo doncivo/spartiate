@@ -45,6 +45,7 @@ describe('Progrès › Cardio', () => {
     expect(await screen.findByText('Semaine du 9 nov. 2026')).toBeInTheDocument();
     expect(screen.getByText('2 séances · 1 h 15 min · 5 km (1 sans distance)')).toBeInTheDocument();
     expect(screen.getByText('1 séance · 1 h 00 min · 10 km')).toBeInTheDocument();
-    expect(screen.getAllByText('aucune séance')).toHaveLength(2);
+    // PROG-0322 (D-1013) : semaine sans séance masquée.
+    expect(screen.queryAllByText('aucune séance')).toHaveLength(0);
   });
 });

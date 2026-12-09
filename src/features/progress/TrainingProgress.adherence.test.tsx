@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { DEFAULT_GENERATION_CONFIG } from '../../domain/training/config';
@@ -46,6 +46,12 @@ afterEach(async () => {
   await db.close();
 });
 
+
+/** PROG-0322 : explications derrière ⓘ, détails derrière « › ». */
+const press = async (name: string | RegExp): Promise<void> => {
+  fireEvent.click(await screen.findByRole('button', { name }));
+};
+
 describe('Progrès › Adhérence', () => {
   it('sans programme suivi : non calculée, la raison est dite', async () => {
     db.clock.set(NOW);
@@ -53,8 +59,8 @@ describe('Progrès › Adhérence', () => {
     const card = await screen.findByRole('region', { name: tTrainingProgress('adherenceTitle') });
     expect(within(card).getByText(tTrainingProgress('adherenceNone'))).toBeInTheDocument();
     // BL-115 (D-449) : seconde mesure, prescriptions respectées ; sans série proposée, rien n'est mesuré (jamais 0 %).
-    expect(within(card).getByText(tTrainingProgress('prescriptionTitle'))).toBeInTheDocument();
-    expect(within(card).getByText(tTrainingProgress('prescriptionNone'))).toBeInTheDocument();
+    await press(`Explication : ${tTrainingProgress('prescriptionTitle')}`);
+    expect(screen.getByText(tTrainingProgress('prescriptionNone'))).toBeInTheDocument();
   });
 
   it('programme de 2 jours depuis le 19/10 : 2 + 1 + 2 + 2 sur 8 prévues → 88 %, règle dite', async () => {
@@ -66,8 +72,12 @@ describe('Progrès › Adhérence', () => {
     db.clock.set(NOW);
     mount();
     const card = await screen.findByRole('region', { name: tTrainingProgress('adherenceTitle') });
+    // PROG-0322 : 4 cases (valeur), phrases derrière « › », règle derrière ⓘ.
+    expect(within(card).getByText(tTrainingProgress('casePercent', { percent: 88 }))).toBeInTheDocument();
+    await press(new RegExp(`^${tTrainingProgress('adherenceDetailsTitle')}`));
     expect(within(card).getByText(tTrainingProgress('adherenceValue', { percent: 88 }))).toBeInTheDocument();
     expect(within(card).getByText(tTrainingProgress('adherenceDetail', { done: 7, planned: 8, weeks: 4 }))).toBeInTheDocument();
-    expect(within(card).getByText(tTrainingProgress('adherenceRule'))).toBeInTheDocument();
+    await press(`Explication : ${tTrainingProgress('adherenceTitle')}`);
+    expect(screen.getByText(tTrainingProgress('adherenceRule'))).toBeInTheDocument();
   });
 });

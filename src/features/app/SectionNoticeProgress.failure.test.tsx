@@ -10,7 +10,7 @@ import { SectionNotice } from './SectionNotice';
 
 /**
  * PROG-0301a, P-37 (D-719 point 3) : un onglet dont le bloc ne se charge pas affiche « Impossible d'afficher cet écran. » et « Réessayer »,
- * comme les blocs avant les onglets ; les autres onglets restent utilisables. Le bloc du Bilan est rendu illisible ici.
+ * comme les blocs avant les onglets ; les autres onglets restent utilisables. Le bloc du Bilan (« Cette semaine » de Séances, PROG-0322) est rendu illisible ici.
  */
 vi.mock('../progress/WeeklyReview', () => ({
   get WeeklyReview(): never {
@@ -32,7 +32,7 @@ describe('PROG-0301a : P-37, échec de chargement d’un onglet', () => {
     await db.close();
   });
 
-  it('Bilan illisible : message et Réessayer dans son panneau ; Force reste affichable', async () => {
+  it('Cette semaine (ancien Bilan) illisible : message et Réessayer dans Séances ; Force reste affichable', async () => {
     const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data });
     render(
       <AppContainerProvider container={container}>
@@ -40,8 +40,8 @@ describe('PROG-0301a : P-37, échec de chargement d’un onglet', () => {
       </AppContainerProvider>,
     );
     const tabs = await screen.findByRole('tablist', { name: 'Progrès' });
-    fireEvent.click(within(tabs).getByRole('tab', { name: 'Bilan' }));
-    const panel = await screen.findByRole('tabpanel', { name: 'Bilan' });
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Séances' }));
+    const panel = await screen.findByRole('tabpanel', { name: 'Séances' });
     expect(await within(panel).findByText('Impossible d’afficher cet écran.')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Force' }));

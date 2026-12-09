@@ -16,7 +16,8 @@ test.beforeEach(async ({ page }) => {
 
 test('complément : ajouté, coché depuis Aujourd’hui en un tap, gardé quand la carte est relue', async ({ page }) => {
   await nav(page, 'Nutrition').click();
-  await page.getByRole('radio', { name: 'Compléments', exact: true }).click();
+  await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Gérer les compléments' }).click();
   await page.getByRole('button', { name: 'Ajouter un complément', exact: true }).click();
   await page.getByLabel('Nom', { exact: true }).fill('Créatine');
   await page.getByLabel('Dose', { exact: true }).fill('5');
@@ -36,7 +37,8 @@ test('complément : ajouté, coché depuis Aujourd’hui en un tap, gardé quand
 
   // Carte démontée puis relue de la base : la prise cochée est gardée.
   await nav(page, 'Nutrition').click();
-  await page.getByRole('radio', { name: 'Compléments', exact: true }).click();
+  await page.getByRole('radio', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Gérer les compléments' }).click();
   await expect(page.getByRole('listitem', { name: 'Créatine' })).toBeVisible();
   await nav(page, 'Aujourd’hui').click();
   await expect(page.getByRole('checkbox', { name: '08:00 · Créatine, 5 g' })).toHaveAttribute('aria-checked', 'true');

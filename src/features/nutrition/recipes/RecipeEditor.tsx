@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { validateRecipeDraft, type DraftIngredient, type Recipe, type RecipeDraft } from '../../../domain/nutrition';
 import { tRecipes } from '../../../i18n/recipesText';
 import { Button } from '../../../ui';
@@ -104,11 +105,9 @@ export function RecipeEditor({ recipe, onSaved, onCancel }: RecipeEditorProps) {
       </label>
       <div className="ct-nutrition__row">
         <NumberField label={tRecipes('servingsLabel')} value={servings} step="1" onChange={setServings} invalid={attempted && !Number.isInteger(draft.servings)} />
-        <NumberField label={tRecipes('cookedLabel')} value={cooked} onChange={setCooked} describedBy="ct-recipe-cooked-hint" />
+        <NumberField label={tRecipes('cookedLabel')} value={cooked} onChange={setCooked} />
       </div>
-      <p id="ct-recipe-cooked-hint" className="ct-nutrition__muted">
-        {tRecipes('cookedHint')}
-      </p>
+      <InfoTip subject={tRecipes('cookedLabel')} text={tRecipes('cookedHint')} />
 
       <h3 className="ct-nutrition__subtitle ct-section-title">{tRecipes('ingredientsTitle')}</h3>
       {rows.length === 0 ? (
@@ -162,7 +161,7 @@ export function RecipeEditor({ recipe, onSaved, onCancel }: RecipeEditorProps) {
           ))}
         </tbody>
       </table>
-      <p className="ct-nutrition__muted">{tRecipes('totalsNote')}</p>
+      <InfoTip subject={tRecipes('totalsTitle')} text={tRecipes('totalsNote')} />
 
       {attempted && problems.length > 0 ? (
         <div role="alert" className="ct-nutrition__warning">

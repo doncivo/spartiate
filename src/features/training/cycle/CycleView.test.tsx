@@ -9,6 +9,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /**
  * I3-02 : section « Cycle » de l'onglet Entraînement (bloc à la demande, catalogue à part). Base SQLite réelle (wasm). Création 4–7 semaines
@@ -60,9 +61,16 @@ async function later(days: number): Promise<HTMLElement> {
 
 // TRAIN-0323 : le cycle est rendu dans Programme, à côté des routines ; son bloc à la demande est chargé une fois avant les tests
 // (motif I6-07) : `React.lazy` le résout depuis le cache, sans délai allongé.
+// Préchauffage (motif FIX-0302c) : blocs à la demande, contenu embarqué (JSON) et fabriques de dépôts chargés avant le premier test, pour
+// qu'aucun import à froid ne tombe dans l'attente de la région du cycle (échec à froid constaté une fois, relecture de la PR #325).
 beforeAll(async () => {
-  await import('./CycleView');
-});
+  const warm = await openBaseDb(DEVICE, '2026-11-09T17:00:00.000Z');
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
   // Lundi 9 novembre 2026, 18:00 à Paris.

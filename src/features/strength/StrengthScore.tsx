@@ -9,6 +9,10 @@ import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
 import { groupCountKey } from './groupCount';
 import './StrengthScore.css';
+import { SEP } from '../../i18n/units';
+import { DisclosureRow } from '../../ui/DisclosureRow';
+import { InfoTip } from '../../ui/InfoTip';
+import '../progress/progressBlocks.css';
 
 /**
  * Progrès › Force : Strength Score maison (PRD § 17.1 ; STR-0300, BL-174, D-675). Score par 8 groupes à partir des e1RM des mouvements de
@@ -90,21 +94,22 @@ function GroupRow({ g }: { readonly g: GroupScore }) {
   );
 }
 
+/** PROG-0322 (D-1013) : groupes connus en lignes ; groupes inconnus, détail par mouvement et méthode derrière « › » ; consignes derrière ⓘ. */
 function Ready({ data }: { readonly data: Loaded }) {
   const { result, sex } = data;
   const bodyweightKg = result.bodyweightKg;
+  const known = result.groups.filter((g) => g.kind === 'value');
+  const unknown = result.groups.filter((g) => g.kind !== 'value');
   return (
     <>
       {sex === null ? (
-        <div className="ct-strength__notice" role="status">
-          <p>{tStrength('noSex')}</p>
-          <p className="ct-today__muted">{tStrength('noSexHint')}</p>
-        </div>
+        <p className="ct-strength__notice" role="status">
+          {tStrength('noSex')}
+        </p>
       ) : bodyweightKg === null ? (
-        <div className="ct-strength__notice" role="status">
-          <p>{tStrength('noBodyweight')}</p>
-          <p className="ct-today__muted">{tStrength('noBodyweightHint')}</p>
-        </div>
+        <p className="ct-strength__notice" role="status">
+          {tStrength('noBodyweight')}
+        </p>
       ) : (
         <div className="ct-strength__hero">
           {result.global !== null ? (
@@ -115,7 +120,6 @@ function Ready({ data }: { readonly data: Loaded }) {
               </span>
             </p>
           ) : null}
-          <p className="ct-strength__context">{tStrength('context', { kg: formatStrengthKg(bodyweightKg), sex: tStrength(sex === 'male' ? 'sexMale' : 'sexFemale') })}</p>
           {result.frozenSince !== null ? (
             <p className="ct-strength__context" role="status">
               {tStrength(result.bodyweightFrozen ? 'frozen' : 'frozenNoWeight', { date: formatStrengthDate(result.frozenSince) })}
@@ -123,18 +127,26 @@ function Ready({ data }: { readonly data: Loaded }) {
           ) : null}
         </div>
       )}
-      <ul className="ct-strength__list">
-        {result.groups.map((g) => (
-          <GroupRow key={g.group} g={g} />
-        ))}
-      </ul>
+      {known.length > 0 ? (
+        <ul className="ct-strength__list">
+          {known.map((g) => (
+            <GroupRow key={g.group} g={g} />
+          ))}
+        </ul>
+      ) : null}
+      {unknown.length > 0 ? (
+        <DisclosureRow title={tStrength('unknownGroupsTitle')} summary={String(unknown.length)}>
+          <ul className="ct-strength__list">
+            {unknown.map((g) => (
+              <GroupRow key={g.group} g={g} />
+            ))}
+          </ul>
+        </DisclosureRow>
+      ) : null}
       {sex !== null && bodyweightKg !== null ? (
-        <>
-          <h3 id="ct-strength-lifts" className="ct-strength__subhead">
-            {tStrength('liftsTitle')}
-          </h3>
+        <DisclosureRow title={tStrength('liftsTitle')}>
           {result.lifts.length > 0 ? (
-            <ul className="ct-strength__lifts" aria-labelledby="ct-strength-lifts">
+            <ul className="ct-strength__lifts" aria-label={tStrength('liftsTitle')}>
               {result.lifts.map((l) => (
                 <li key={l.key} className="ct-strength__detail">
                   {tStrength('liftLine', { name: l.nameFr, kg: formatStrengthKg(l.e1rmKg), rel: formatStrengthKg(l.relativeKg), score: l.score, level: levelText(l.level) })}
@@ -144,16 +156,28 @@ function Ready({ data }: { readonly data: Loaded }) {
           ) : (
             <p className="ct-strength__detail">{tStrength('liftsNone')}</p>
           )}
-        </>
+        </DisclosureRow>
       ) : null}
-      <h3 className="ct-strength__subhead">{tStrength('methodTitle')}</h3>
-      <p className="ct-strength__foot">{tStrength('methodE1rm')}</p>
-      <p className="ct-strength__foot">{tStrength('methodRelative')}</p>
-      <p className="ct-strength__foot">{tStrength('methodScore')}</p>
-      <p className="ct-strength__foot">{tStrength('methodUnknown')}</p>
-      <p className="ct-strength__foot">{tStrength('version', { v: STRENGTH_SCORE_VERSION })}</p>
+      <DisclosureRow title={tStrength('methodTitle')}>
+        <p className="ct-strength__foot">{tStrength('methodE1rm')}</p>
+        <p className="ct-strength__foot">{tStrength('methodRelative')}</p>
+        <p className="ct-strength__foot">{tStrength('methodScore')}</p>
+        <p className="ct-strength__foot">{tStrength('methodUnknown')}</p>
+        <p className="ct-strength__foot">{tStrength('version', { v: STRENGTH_SCORE_VERSION })}</p>
+      </DisclosureRow>
     </>
   );
+}
+
+/** Texte de l'explication ⓘ du titre : ce que mesure le score, puis la consigne (sexe ou pesée manquants) ou le contexte (poids, sexe). */
+function explanation(state: Load): string {
+  const parts: string[] = [tStrength('subtitle')];
+  if (state.status === 'ready') {
+    if (state.sex === null) parts.push(tStrength('noSexHint'));
+    else if (state.result.bodyweightKg === null) parts.push(tStrength('noBodyweightHint'));
+    else parts.push(tStrength('context', { kg: formatStrengthKg(state.result.bodyweightKg), sex: tStrength(state.sex === 'male' ? 'sexMale' : 'sexFemale') }));
+  }
+  return parts.join(SEP);
 }
 
 export function StrengthScore() {
@@ -179,10 +203,12 @@ export function StrengthScore() {
 
   return (
     <section className="ct-today__card ct-strength ct-flat" aria-labelledby="ct-strength-title">
-      <h2 id="ct-strength-title" className="ct-today__eyebrow ct-strength__title ct-section-title">
-        {tStrength('title')}
-      </h2>
-      <p className="ct-today__muted ct-strength__subtitle">{tStrength('subtitle')}</p>
+      <div className="ct-pblock__head">
+        <h2 id="ct-strength-title" className="ct-today__eyebrow ct-strength__title ct-section-title">
+          {tStrength('title')}
+        </h2>
+        <InfoTip subject={tStrength('title')} text={explanation(state)} />
+      </div>
       {state.status === 'loading' ? (
         <p className="ct-today__muted" role="status">
           {tStrength('loading')}

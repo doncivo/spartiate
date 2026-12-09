@@ -10,8 +10,7 @@
   color: var(--ct-color-bronze);
 }
 
-.ct-strength__subtitle,
-.ct-strength__notice p {
+.ct-strength__notice {
   margin: 0;
 }
 

@@ -77,17 +77,20 @@ export function TrainingScreen({ session }: { readonly session?: SessionPlatform
           {tTraining('title')}
         </h1>
         <TodaySessionCard />
-        <SegmentedControl<TrainingTab>
-          label={tTraining('sectionsLabel')}
-          value={active}
-          onChange={(tab) => navigate({ tab: 'training', screen: ROUTE_OF[tab] })}
-          options={[
-            { value: 'program', label: tTraining('sectionProgram') },
-            { value: 'history', label: tTraining('sectionHistory') },
-            { value: 'cardio', label: tTraining('sectionCardio') },
-            { value: 'library', label: tTraining('sectionLibrary') },
-          ]}
-        />
+        {/* Hôte de style : les quatre onglets tiennent sur une ligne en 440 px (TrainingScreen.css, e2e V0-7-1). */}
+        <div className="ct-training__sections">
+          <SegmentedControl<TrainingTab>
+            label={tTraining('sectionsLabel')}
+            value={active}
+            onChange={(tab) => navigate({ tab: 'training', screen: ROUTE_OF[tab] })}
+            options={[
+              { value: 'program', label: tTraining('sectionProgram') },
+              { value: 'history', label: tTraining('sectionHistory') },
+              { value: 'cardio', label: tTraining('sectionCardio') },
+              { value: 'library', label: tTraining('sectionLibrary') },
+            ]}
+          />
+        </div>
         {state.status === 'loading' ? (
           <p className="ct-training__muted" role="status">
             {tTraining('loading')}

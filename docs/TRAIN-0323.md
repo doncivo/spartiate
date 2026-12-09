@@ -20,7 +20,7 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
 7. **D-1040.** Given le bilan d'un cycle, When on touche « Changer de programme », Then le choix « Début du cycle » propose « Aujourd'hui »
    (coché par défaut) ou « Lundi prochain (date) » ; un lundi, « Lundi prochain » est le lundi suivant ; la date est relue au geste et
    une date passée n'est jamais écrite ; l'ancien cycle est clos le jour du geste.
-8. **Rien ne disparaît.** Garde DOM `src/features/training/TrainingScreen.inventory.test.tsx` : une sonde par élément hors écran de séance
+8. **Rien ne disparaît.** Garde DOM `src/features/training/TrainingScreen.inventory.<partie>.test.tsx` (14 fichiers, reprise du 09/12) : une sonde par élément hors écran de séance
    (les éléments « Séance (écran plein) » relèvent de SEANCE-0323, écran inchangé ici), iPhone et PC.
 9. Plateforme lue sur `container.platform.os`, jamais sur la largeur ; textes dans src/i18n ; couleurs par token ; nouveaux blocs à la
    demande, liste blanche du bundle de départ inchangée.
@@ -43,7 +43,7 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
 - Commit rouge (3d8353fcf) : la garde échouait sur l'absence de l'onglet Programme (`sectionProgram`) et des ⓘ ; D-1040 échouait sur
   l'absence du choix « Début du cycle » en mode « change » (bonne raison). Le 3e test D-1040 (date relue au geste) protège la relecture
   du jour, déjà juste avant : non-régression, pas un rouge.
-- Garde `TrainingScreen.inventory.test.tsx` : 569 cas (301 éléments hors écran de séance plein × plateformes), verts par tranches
+- Garde (première version, un fichier) : 569 cas (301 éléments hors écran de séance plein × plateformes), verts par tranches
   `-t` (accueil/carte 71, routines 101, import 50, cycle 96, journal 57, cardio 60, bibliothèque 87, matériel 46, reste 1) : un seul
   passage dépasse `timeout 900`. Sondes corrigées à la reprise : contrôle réel (champ fichier, date, heure, liste des muscles, bouton
   décrit « Personnalisé »), scénarios réels (profil « Poids du corps », 2e cycle de 4 semaines, séances closes avec série, brouillon GPS
@@ -68,6 +68,31 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
   permanents) ; Matériel reste ici jusqu'à PLUS-0324.
 - Budget : M (150 k pour la reprise) dépassé (environ 230 k), consigné ; sous le double.
 
+## Reprise après relecture refusée (PR #325, 09/12)
+
+- **CI rouge, e2e iphone V0-7-1 (écart 48 px, onglets sur deux lignes).** Barre placée dans un hôte `ct-training__sections`
+  (TrainingScreen.css) : `flex-wrap: nowrap`, rembourrage `var(--ct-space-2)`, `white-space: nowrap` ; taille de texte, cible de 44 pt
+  (contrôle de base) et libellés entiers inchangés. La garde jsdom ne mesure plus un faux bloc : elle lit la vraie barre rendue (classes,
+  pas de `data-scroll` ni `data-columns`, hôte réel) et les règles CSS réelles qui l'imposent sur une ligne (sans troncature, sans hauteur
+  ni taille de texte changées), plus l'estimation par libellés réels ; la preuve réelle reste à e2e iphone et visual (lus, non lancés).
+- **Titres en « OU ».** Un titre ou en-tête de colonne est sondé par `selecteur.role` et `selecteur.nom` de l'inventaire (nom entier) ;
+  le texte (aria-label compris) ne sert que sans sélecteur.
+- **Sondes non discriminantes.** Record, tendance et dernières séances : valeurs lues DANS le bloc de leur titre du catalogue
+  (`sheetRecord` : « 60 kg × 8 » et la date ; `sheetTrend` : courbe nommée `sheetTrendChartLabel` et hausse `sheetTrendUp`, scénario de
+  deux séances ; `sheetRecent` : liste nommée, séance du 9 nov. et ses séries). Ligne de série : groupe « Série 1 » contenant type, « Validée »
+  et « 60 kg × 8 ».
+- **Durée.** Un rendu par ensemble (scénario, disposition, gestes ; gestes nommés), toutes les sondes de ses éléments sur ce rendu :
+  569 cas → 249 rendus. Garde découpée en 14 fichiers `TrainingScreen.inventory.<partie>.test.tsx`, chacun mesuré seul en local
+  (`--maxWorkers=2`, poste chargé, durée du fichier) : accueil 90 s, routines 57 s, editeur 99 s, import 98 s, cycle 89 s, cycle-suivi
+  51 s, cycle-actif 67 s, materiel 53 s, journal 51 s, journal-detail 71 s, cardio 88 s, bibliotheque 59 s, fiche 59 s, fiche-chiffres
+  98 s (tous < 120 s). Outillage commun `tests/fixtures/training/inventoryHarness.tsx` (hors
+  src : pas de code d'app, garde warmTraining intacte) ; chaque élément dans exactement une partie (test de couverture). Préchauffage
+  `warmTraining` en `beforeAll`. Plafonds (4 s, 3 s) inscrits par fichier (waitCeilings, test-markers réécrit).
+- **CycleView à froid.** `beforeAll` préchauffe par `warmTraining` (blocs, JSON du contenu, dépôts), délai inchangé.
+- **Mutants (code remis ensuite)** : M4 h3 du cycle retiré → `cycle.entete.titre` rouge (iPhone, PC) ; M5 courbe retirée →
+  `bibliotheque.chiffres.tendance` rouge ; M6 dernières séances retirées → `bibliotheque.chiffres.seances` rouge (seul, record reste vert) ;
+  M7 `flex-wrap: wrap` remis sur la barre → test des 4 onglets rouge (iPhone, PC).
+
 ## Contrôles finaux (local, 09/12)
 
 - Verts : garde (569 cas par tranches), CycleView (dont D-1040), TrainingScreen, Cardio (View, GPS, seance0292), PdfReader
@@ -76,3 +101,6 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
 - Hors ticket, constaté aussi sur la base f925fd406 (TrainingScreen d'origine) : premiers tests à froid de l'écran de séance plein
   (ExerciseProgression, SessionScreen, FixAberr*, RedDay, SessionOrder…) instables sur ce poste chargé, différents d'un passage à
   l'autre ; la CI juge. Aucun n'emprunte Programme.
+- Reprise du 09/12 : garde (14 fichiers verts, durées ci-dessus), CycleView, TrainingScreen, trainingNavigation, warmTraining ;
+  inventory.test.ts, hardcodedUnits, waitCeilings, testMarkers, noDeadCatalogs, testIsolation ; typecheck ; eslint des fichiers touchés.
+  e2e V0-7-1 et visual lus seulement (CI). Budget de la reprise : M (120 k), environ 120 k consommés.

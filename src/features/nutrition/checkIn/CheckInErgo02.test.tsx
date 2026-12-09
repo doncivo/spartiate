@@ -9,6 +9,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { NutritionScreen } from '../NutritionScreen';
+import { openInfo, openRow, tipText } from '../testing/openInfo';
 import { quickAddDraft, saveManualTarget, saveNutritionPrefs } from '../useCases';
 
 /**
@@ -84,6 +85,8 @@ describe('Check-in : proposition (CheckIn-apres)', () => {
     open();
     const r = await region();
     await within(r).findByRole('button', { name: /^Accepter/ });
+    // NUTRI-0322 : le résumé est derrière la ligne › « Détail des semaines ».
+    await openRow('Détail des semaines');
     const summary = within(r).getByRole('group', { name: 'Résumé de la semaine' });
     expect(within(summary).getByText('kg tendance')).toBeInTheDocument();
     expect(within(summary).getByText('7/7')).toBeInTheDocument();
@@ -103,7 +106,9 @@ describe('Check-in : proposition (CheckIn-apres)', () => {
     const kcal = within(table).getByRole('row', { name: /^Calories/ });
     expect((kcal.textContent ?? '').replace(/\s/g, ' ')).toContain(fr(2400));
     for (const label of ['Calories', 'Protéines', 'Glucides', 'Lipides']) expect(within(table).getByRole('row', { name: new RegExp(`^${label}`) })).toBeInTheDocument();
-    expect(within(r).getByText('borne ± 150 kcal')).toBeInTheDocument();
+    // NUTRI-0322 : la borne est rappelée derrière ⓘ « Proposition ».
+    await openInfo('Proposition');
+    expect(tipText('borne ± 150 kcal')).toBeInTheDocument();
   });
 
   it('sans cible en vigueur : « — » et sa raison dans la colonne Actuel, jamais 0', async () => {
@@ -148,7 +153,7 @@ describe('Check-in : états sans proposition', () => {
     const view = open();
     const r = await region();
     expect(await within(r).findByText('Check-in suspendu')).toBeInTheDocument();
-    expect(view.container.querySelector('.ct-checkin__banner')).not.toBeNull();
+    expect(view.container.querySelector('.ct-nutrition__why-banner')).not.toBeNull();
     expect(within(r).queryByRole('button', { name: /^Accepter/ })).toBeNull();
   });
 });
