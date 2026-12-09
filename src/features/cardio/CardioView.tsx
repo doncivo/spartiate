@@ -349,7 +349,19 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
               </label>
               <InfoTip subject={tCardio('durationLabel')} text={tCardio('durationHint')} />
             </span>
-            <input id="ct-cardio-duration" className="ct-cardio__input" inputMode="decimal" autoComplete="off" value={form.duration} onChange={(e) => set('duration', e.target.value)} />
+            <input
+              id="ct-cardio-duration"
+              className="ct-cardio__input"
+              inputMode="decimal"
+              autoComplete="off"
+              aria-describedby="ct-cardio-duration-hint"
+              value={form.duration}
+              onChange={(e) => set('duration', e.target.value)}
+            />
+            {/* C-083 : l'aide reste la description du champ pour les lecteurs d'écran ; à l'écran, elle est derrière ⓘ. */}
+            <span id="ct-cardio-duration-hint" className="ct-visually-hidden">
+              {tCardio('durationHint')}
+            </span>
           </div>
           <label className="ct-cardio__field">
             <span className="ct-cardio__label">{tCardio('distanceLabel')}</span>
@@ -367,7 +379,10 @@ export function CardioView({ timeZone, gps }: CardioViewProps) {
               </span>
               <InfoTip subject={tCardio('rpeLabel')} text={tCardio('rpeHint')} />
             </span>
-            <div className="ct-cardio__rpe" role="group" aria-labelledby="ct-cardio-rpe">
+            <span id="ct-cardio-rpe-hint" className="ct-visually-hidden">
+              {tCardio('rpeHint')}
+            </span>
+            <div className="ct-cardio__rpe" role="group" aria-labelledby="ct-cardio-rpe" aria-describedby="ct-cardio-rpe-hint">
               {RPE_VALUES.map((r) => (
                 <button key={r} type="button" className="ct-cardio__rpe-button" aria-pressed={form.rpe === r} onClick={() => set('rpe', form.rpe === r ? null : r)}>
                   {r}

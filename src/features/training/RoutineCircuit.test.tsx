@@ -49,6 +49,8 @@ function show(screenId: 'routines' | 'session'): void {
 }
 async function openEditor(): Promise<HTMLElement> {
   show('routines');
+  // TRAIN-0323 : Programme lit aussi le cycle (même base, lectures en file) ; le cycle affiché, les routines sont lues.
+  await screen.findByRole('region', { name: 'Cycle d’entraînement' });
   fireEvent.click(await screen.findByRole('button', { name: /^Haut \/ Bas/ }));
   return screen.findByRole('group', { name: 'Haut A' });
 }
@@ -66,7 +68,7 @@ async function groupTwo(day: HTMLElement, restBetween = '15', restRound = '90', 
 const saved = () => db.driver.select<{ exercise_id: string; sets: number; rest_sec: number; position: number; circuit_id: string | null; circuit_rest_sec: number | null }>('SELECT exercise_id, sets, rest_sec, position, circuit_id, circuit_rest_sec FROM routine_exercise WHERE deleted_at IS NULL ORDER BY position');
 
 beforeAll(async () => {
-  await Promise.all([import('./TrainingScreen'), import('./RoutineCircuitUi'), import('./session/ActiveSession'), import('./session/CircuitUi'), import('./session/StartSession'), import('./session/ExerciseProgression'), import('./session/RecoverySession')]);
+  await Promise.all([import('./TrainingScreen'), import('./cycle/CycleView'), import('./RoutineCircuitUi'), import('./session/ActiveSession'), import('./session/CircuitUi'), import('./session/StartSession'), import('./session/ExerciseProgression'), import('./session/RecoverySession')]);
 }, 60_000);
 
 beforeEach(async () => {

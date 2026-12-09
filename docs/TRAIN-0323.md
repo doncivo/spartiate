@@ -37,3 +37,33 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
 - Cardio : ressenti en 10 boutons `aria-pressed` (2e toucher = effacé), aides en ⓘ (en-tête, GPS, durée, ressenti), écarts réduits.
 - Routines (programmes de départ), import (intro + guide + confidentialité, aperçu), PDF (confidentialité), réglages du moteur : ⓘ.
 - Aucune clé i18n retirée (`sectionProgram` ajoutée) ; aucune migration ; rien dans src/sync ; PdfReader reste à la demande.
+
+## Passe qa-test
+
+- Commit rouge (3d8353fcf) : la garde échouait sur l'absence de l'onglet Programme (`sectionProgram`) et des ⓘ ; D-1040 échouait sur
+  l'absence du choix « Début du cycle » en mode « change » (bonne raison). Le 3e test D-1040 (date relue au geste) protège la relecture
+  du jour, déjà juste avant : non-régression, pas un rouge.
+- Garde `TrainingScreen.inventory.test.tsx` : 569 cas (301 éléments hors écran de séance plein × plateformes), verts par tranches
+  `-t` (accueil/carte 71, routines 101, import 50, cycle 96, journal 57, cardio 60, bibliothèque 87, matériel 46, reste 1) : un seul
+  passage dépasse `timeout 900`. Sondes corrigées à la reprise : contrôle réel (champ fichier, date, heure, liste des muscles, bouton
+  décrit « Personnalisé »), scénarios réels (profil « Poids du corps », 2e cycle de 4 semaines, séances closes avec série, brouillon GPS
+  écrit par `writeGpsDraft`, inventaire illisible réel, panne de transaction au départ), états de chargement observés par une lecture
+  suspendue (plus de sonde « titre présent » toujours vraie), motifs « OU » remplacés par le texte du catalogue, noms exacts quand un
+  ⓘ porte le même sujet. Exclusion vérifiée : seuls les blocs seance, depart, proposee, remplacer, resume (écran plein, SEANCE-0323).
+- Mutants (code remis ensuite) : M1 bloc retiré (ligne « › Matériel ») → materiel.profils.ligne rouge (iPhone, PC) ; M2 état retiré
+  (ⓘ des notes du cycle) → cycle.aucun.intro et cycle.actif.priorite rouges ; M3 D-1040 annulé (`mode !== 'change'`) → 2 tests D-1040
+  rouges.
+- Tests migrés sans affaiblissement : statuts des routines lus dans la région « Routines » (Programme montre aussi le cycle), blocs à
+  la demande préchargés (motif I6-07), ressenti par boutons ; e2e FIX-092, V0-7-1 (plus de fondu : aucun onglet caché), I6-03b, I6-06,
+  capture visuelle « Matériel » par la ligne ›. Plafond de la garde inscrit (waitCeilings), relevé des marqueurs réécrit.
+- Défaut trouvé et corrigé : `CycleView.fetchCycle` laissait des refus orphelins (« Base fermée ») au démontage (révélé par Programme).
+
+## Passe code-reviewer
+
+- Couches respectées (aucune règle hors src/domain, DB par repositories) ; aucune migration ; rien dans src/sync ; textes dans
+  src/i18n (une clé ajoutée, aucune retirée) ; couleurs par tokens ; plateforme par `container.platform.os` / `useLayout` inchangés.
+- Bundle : CycleView, CardioView, HistoryView restent `lazy` ; PdfReader reste à la demande (test IMPORT-0303 vert) ; liste blanche
+  inchangée. `InfoTip` et `DisclosureRow` sont importés par des blocs déjà dans `TrainingScreen` (à la demande).
+- Point d'attention : un seul ⓘ « Cycle d'entraînement » réunit jusqu'à cinq notes (lecture plus longue, mais plus de paragraphes
+  permanents) ; Matériel reste ici jusqu'à PLUS-0324.
+- Budget : M (150 k pour la reprise) dépassé (environ 230 k), consigné ; sous le double.
