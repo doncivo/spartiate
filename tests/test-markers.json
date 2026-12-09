@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 16,
-    "plafond": 25,
+    "plafond": 24,
     "interdit": 0
   },
   "fichiers": {
@@ -49,9 +49,6 @@
     },
     "src/features/security/appLockScreenFailure.test.tsx": {
       "pause": 1
-    },
-    "src/features/settings/InjuriesSection.plusProof.test.tsx": {
-      "plafond": 1
     },
     "src/features/settings/PlusAdvanced.sync.test.tsx": {
       "pause": 1

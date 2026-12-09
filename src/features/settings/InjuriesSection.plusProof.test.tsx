@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tInjuries } from '../../i18n/injuriesText';
 import { createHlcClock } from '../../domain/hlc';
 import { declareInjury } from '../../domain/training/injuries';
@@ -26,6 +26,10 @@ describe('Plus › Profil et poids › Blessures : états (lot C)', () => {
     return select;
   };
 
+  // Carte de suivi chargée à la demande par le check-in : préchargée, hors de la mesure des attentes.
+  beforeAll(async () => {
+    await import('./injuries/InjuryCheckinCard');
+  }, 60_000);
   beforeEach(async () => {
     db = await openBaseDb(DEVICE, '2026-11-20T08:00:00.000Z');
   });
@@ -93,7 +97,7 @@ describe('Plus › Profil et poids › Blessures : états (lot C)', () => {
     if (!declared.ok) throw new Error(declared.issue);
     await (await db.data.repos.injuries()).save(declared.value.items[0] as never);
     open(<TodayCheckinBody onChanged={() => undefined} />);
-    expect(await screen.findByRole('region', { name: 'Où en est ta gêne ?' }, { timeout: 15_000 })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Où en est ta gêne ?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guérie' })).toBeInTheDocument();
   });
 });

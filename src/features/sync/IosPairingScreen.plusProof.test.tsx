@@ -68,7 +68,7 @@ describe('Associer au PC (iPhone sans clé)', () => {
 
   it('plus.association-iphone.ecran.reception : après un scan réussi, « Réception de la clé de chiffrement… » est rendu, puis l’écran passe à « Cet iPhone est associé au PC »', async () => {
     const phone = await phoneWithFolder();
-    const imported: SyncPlatform = { ...phone, key: { ...phone.key, scanAndImport: () => Promise.resolve({ kind: 'imported', result: { kid: '0123456789abcdef', pairedBy: 'a', epoch: null } }) } };
+    const imported: SyncPlatform = { ...phone, key: { ...phone.key, scanAndImport: () => Promise.resolve({ kind: 'imported', result: { kid: '0123456789abcdef', pairedBy: null, epoch: null } }) } };
     // Chaque état du DOM est relevé : le texte de réception doit avoir existé avant celui de fin (un rendu groupé les confondait).
     const seen: string[] = [];
     const observer = new MutationObserver(() => {

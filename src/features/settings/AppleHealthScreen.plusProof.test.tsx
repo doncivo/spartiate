@@ -25,10 +25,10 @@ vi.mock('../../platform/desktop/log', async (importOriginal) => ({ ...(await imp
 // Le service des rappels attrape lui-même ses lectures : pour dire « lecture en échec », le test lui fait lever une erreur (spécifique à un test, sinon le vrai service).
 const failingRecoveryService = vi.hoisted(() => ({ on: false }));
 vi.mock('../notifications', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../notifications')>();
+  const original = await importOriginal<Record<string, unknown>>() as { recoveryNotificationsFor: (container: AppContainer) => Record<string, unknown> } & Record<string, unknown>;
   return {
     ...original,
-    recoveryNotificationsFor: (container: Parameters<typeof original.recoveryNotificationsFor>[0]) => {
+    recoveryNotificationsFor: (container: AppContainer) => {
       const real = original.recoveryNotificationsFor(container);
       return failingRecoveryService.on ? { ...real, readPrefs: () => Promise.reject(new Error('lecture refusée (test)')) } : real;
     },
