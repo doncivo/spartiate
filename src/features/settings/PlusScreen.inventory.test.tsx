@@ -69,7 +69,7 @@ function lookup(module: string, path: string): string | null {
   }
   return null;
 }
-const norm = (text: string): string => text.replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = (text: string): string => text.replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const templateRegex = (template: string): RegExp => new RegExp(norm(template).split(/\{\w+\}/).map(escapeRe).join('[^]*?'));
 function keyRegexes(cle: string): RegExp[] {
@@ -85,20 +85,6 @@ const keysOf = (e: InventoryElement): string[] => (e.cle === null ? [] : Array.i
 function domText(): string {
   const labels = Array.from(document.body.querySelectorAll('[aria-label]')).map((n) => n.getAttribute('aria-label') ?? '');
   return norm(`${document.body.textContent ?? ''} ${labels.join(' ')}`);
-}
-async function seen(patterns: readonly RegExp[], timeout = 3000): Promise<boolean> {
-  try {
-    await waitFor(
-      () => {
-        const text = domText();
-        if (patterns.length === 0 || !patterns.some((p) => p.test(text))) throw new Error('absent');
-      },
-      { timeout },
-    );
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 // --- Montage ---

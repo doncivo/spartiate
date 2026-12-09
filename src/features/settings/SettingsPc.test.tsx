@@ -94,12 +94,12 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
     renderScreen();
     const general = await open(/^Réglages/);
     expect(await within(general).findByText('Fuseau horaire')).toBeInTheDocument();
-    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Fuseau horaire', exact: true }));
+    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Fuseau horaire'}));
     expect(await screen.findByText('Suit celui de Windows')).toBeInTheDocument();
     expect(within(general).getByText('Europe/Paris')).toBeInTheDocument();
     expect(screen.queryByText(/(automatique)/)).toBeNull();
     expect(await within(general).findByRole('switch', { name: 'Démarrer avec Windows' })).toBeInTheDocument();
-    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Démarrer avec Windows', exact: true }));
+    fireEvent.click(within(general).getByRole('button', { name: 'Explication : Démarrer avec Windows'}));
     expect(await screen.findByText('Spartiate s’ouvre réduit dans la zone de notification')).toBeInTheDocument();
   });
 
