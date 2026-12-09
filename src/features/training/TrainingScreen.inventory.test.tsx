@@ -289,7 +289,8 @@ const SC = {
   open: { seed: async () => (await seeds.routine([null, null]), await seeds.openWorkout('2026-11-10T08:00:00.000Z')) },
   trainingFails: { fault: { repo: 'exercises' } },
   cardFails: { seed: full, fault: { repo: 'workouts', method: 'getOpen' } },
-  startFails: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-09')), fault: { repo: 'workouts', method: 'start' } },
+  // Départ écrit dans une transaction (TodaySessionCard.launch) : la panne porte sur la transaction.
+  startFails: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-09')), fault: 'transaction' },
   cycleFails: { seed: full, fault: { repo: 'mesocycles' } },
   writeFails: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-09')), fault: 'transaction' },
   historyFails: { seed: full, fault: { repo: 'workouts', method: 'closedPage' } },
@@ -355,6 +356,8 @@ const type = (label: string, text: string): Step => async () => {
 };
 const info = (subject: string): string => `ⓘ ${subject}`;
 const row = (title: string): string => `› ${title}`;
+/** TODAY-0321 : menu ⋯ « Séance du jour » de la carte (« Autre séance… »). */
+const CARD_MENU: Step = path(`⋯ ${tTraining('sessionTodayEyebrow')}`);
 const PROG = tab(L.program);
 const MATERIEL: Step[] = [PROG, path(row(tTraining('sectionEquipment')))];
 const EDITOR: Step[] = [PROG, press(/^Programme deux jours/)];
@@ -399,13 +402,17 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^carte\.erreur\.(titre|message|reessayer)$/, { s: 'cardFails' }],
   [/^carte\.cycle\.semaine$/, { s: 'full', all: [/Semaine 1 sur 5/] }],
   [/^carte\.cycle\.decharge$/, { s: 'deload' }],
-  [/^carte\.repos\.(titre|etat|prochaine|autre)$/, { s: 'rest' }],
+  [/^carte\.repos\.(titre|etat|prochaine)$/, { s: 'rest' }],
+  // TODAY-0321 : « Autre séance… » est dans le menu ⋯ « Séance du jour ».
+  [/^carte\.repos\.autre$/, { s: 'rest', steps: [CARD_MENU] }],
   [/^carte\.jour\.nom$/, { s: 'full', all: ['Mardi — Tirage'] }],
   [/^carte\.jour\.meta$/, { s: 'full', all: [/4 exercices/] }],
   [/^carte\.jour\.(tableau|col-rang|col-exercice|col-cible|col-charge|charge-absente|entrer)$/, { s: 'full', layouts: ['pc'], all: ['Rowing à la barre'] }],
-  [/^carte\.jour\.(liste|plus|lancer)$/, { s: 'full', layouts: ['mobile'], all: ['Rowing à la barre'] }],
+  [/^carte\.jour\.(liste|lancer)$/, { s: 'full', layouts: ['mobile'], all: ['Rowing à la barre'] }],
+  // Jour de 4 exercices, 3 montrés : « + 1 exercice » (forme au singulier de la même clé).
+  [/^carte\.jour\.plus$/, { s: 'full', layouts: ['mobile'], noKey: true, all: ['Rowing à la barre', T('sessionTodayMoreOne')] }],
   [/^carte\.jour\.erreur-depart$/, { s: 'startFails', steps: [press(/^(Lancer la séance|Saisir la séance ici)$/)] }],
-  [/^carte\.jour\.autre$/, { s: 'full' }],
+  [/^carte\.jour\.autre$/, { s: 'full', steps: [CARD_MENU] }],
   [/^carte\.ouverte\.(titre|reprendre)$/, { s: 'open' }],
   [/^carte\.ouverte\.nom$/, { s: 'open', noKey: true, all: ['Lundi — Poussée'] }],
   [/^carte\.ouverte\.series$/, { s: 'open', all: [/0\s*\/\s*6/] }],
@@ -453,6 +460,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Programme › Routines › Importer
   [/^import\.entete\.message$/, { s: 'full', steps: [...PREVIEW, press('Créer la routine')], all: [/créée/] }],
   [/^import\.entete\.erreur$/, { s: 'writeFails', steps: [...PREVIEW, press('Créer la routine')], check: () => screen.queryAllByRole('alert').length > 0 }],
+  [/^import\.entete\.(retour|titre)$/, { s: 'full', steps: IMPORT }],
   [/^import\.saisie\.(intro|guide|confidentialite)$/, { s: 'full', steps: [...IMPORT, path(info(C('fr.programImport#title').source.replace(/\\/g, '')))] }],
   [/^import\.saisie\.pdf-confidentialite$/, { s: 'full', steps: [...IMPORT, path(info(C('fr.pdfImport#pdf').source.replace(/\\/g, '')))] }],
   [/^import\.saisie\.photo$/, { s: 'ocr', steps: IMPORT }],
@@ -575,6 +583,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Matériel : ligne « › Matériel » de Programme jusqu'à PLUS-0324
   [/^materiel\.profils\.aide$/, { s: 'full', steps: MATERIEL }],
   [/^materiel\.profils\.ligne$/, { s: 'full', steps: MATERIEL, all: ['Garage perso'] }],
+  [/^materiel\.profils\.titre$/, { s: 'full', steps: MATERIEL }],
   [/^materiel\.profil\.message$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('activate'))], noKey: true, all: [/activé|Actif sur cet appareil/] }],
   [/^materiel\.profil\.titre$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/)], noKey: true, check: () => headingNamed(/Garage perso/) }],
   [/^materiel\.profil\.(activer|modifier|supprimer)$/, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/)] }],
@@ -649,7 +658,10 @@ describe('Entraînement : chaque élément de l’inventaire se retrouve dans le
   it('chaque élément hors écran de séance a une sonde ; seuls les éléments de l’écran de séance (SEANCE-0323) sont hors de cette garde', () => {
     expect(ELEMENTS.filter((e) => planFor(e) === null).map((e) => e.id)).toEqual([]);
     expect(ELEMENTS.filter((e) => keysOf(e).length === 0 && planFor(e)?.all === undefined && planFor(e)?.check === undefined).map((e) => e.id)).toEqual([]);
-    expect(inventory.elements.length - ELEMENTS.length).toBe(inventory.elements.filter((e) => e.id.startsWith('entrainement.seance.')).length);
+    // Écran de séance plein (SEANCE-0323) : séance active, départ, séance proposée, remplacement d'exercice, résumé de fin ; rien d'autre.
+    const sessionBlocks = /^entrainement\.(seance|depart|proposee|remplacer|resume)\./;
+    expect(inventory.elements.length - ELEMENTS.length).toBe(inventory.elements.filter((e) => sessionBlocks.test(e.id)).length);
+    expect(inventory.elements.filter((e) => e.onglet_actuel === SESSION_SCREEN && !sessionBlocks.test(e.id)).map((e) => e.id)).toEqual([]);
   });
 
   const cases = ELEMENTS.flatMap((e) => {
