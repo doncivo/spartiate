@@ -43,7 +43,7 @@ describe('SyncDetailsFolder : dossier choisi depuis les détails', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir le dossier de synchronisation' }));
     // Le cycle qui suit le choix efface l'erreur de dossier : « Réinitialiser » n'est plus masqué que par « Oublier ».
     await settle();
-    act(() => sync.setStatus({ phase: 'idle', errorCode: undefined }));
+    act(() => sync.setStatus({ phase: 'idle', errorCode: null }));
     expect(await screen.findByRole('button', { name: RESET })).toBeInTheDocument();
   });
 });
