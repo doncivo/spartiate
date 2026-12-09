@@ -4,6 +4,7 @@ import type { IdGenerator } from '../../domain/id';
 import { WEIGHTED_VEST_ID } from '../../domain/training/prescribe';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { formatNumber, parseNumber, tTraining, type TrainingTextKey, type TrainingPlainKey } from '../../i18n/trainingText';
+import { EquipmentChecklist } from './EquipmentChecklist';
 import { Button, ConfirmDialog, SectionTitle, SegmentedControl, Switch } from '../../ui';
 import { duplicateEmbeddedProfile } from './content';
 import { PROFILE_KIND_KEY } from './labels';
@@ -100,7 +101,7 @@ function Inventory({ data, profile }: { readonly data: TrainingData; readonly pr
           <dl className="ct-equipment__rows">
             <Row label={tTraining('dumbbells')} value={inv.dumbbells ? tTraining('equipmentDumbbellRange', { min: formatNumber(inv.dumbbells.minKg), max: formatNumber(inv.dumbbells.maxKg) }) : tTraining('none')} verify={check.has('dumbbells')} />
             {inv.dumbbells ? <Row label={tTraining('equipmentStep')} value={kg(inv.dumbbells.stepKg)} /> : null}
-            <Row label={tTraining('kettlebells')} value={inv.kettlebellsKg.length === 0 ? tTraining('none') : inv.kettlebellsKg.map(formatNumber).join(SEP)} verify={check.has('kettlebells')} />
+            <Row label={tTraining('kettlebells')} value={inv.kettlebellsKg.length === 0 ? tTraining('none') : inv.kettlebellsKg.length === 1 ? kg(inv.kettlebellsKg[0] as number) : tTraining('equipmentKettlebellRange', { min: formatNumber(Math.min(...inv.kettlebellsKg)), max: formatNumber(Math.max(...inv.kettlebellsKg)) })} verify={check.has('kettlebells')} />
             {vestChecked(inv) ? <Row label={names.get(VEST_ID)?.nameFr ?? VEST_ID} value={profile.origin === 'personal' && profile.vestKg !== null ? kg(profile.vestKg) : tTraining('vestWeightUnset')} /> : null}
           </dl>
         </section>
@@ -370,14 +371,7 @@ function ProfileForm({ data, access, profile, onDone }: EditProps) {
       )}
       <fieldset className="ct-training__fieldset">
         <legend className="ct-training__label">{tTraining('availableEquipment')}</legend>
-        <div className="ct-training__checks">
-          {data.content.equipment.map((item) => (
-            <label key={item.id} className="ct-training__check">
-              <input type="checkbox" checked={available.includes(item.id)} onChange={(e) => setAvailable((now) => (e.target.checked ? [...now.filter((id) => id !== item.id), item.id] : now.filter((id) => id !== item.id)))} />
-              <span>{item.nameFr}</span>
-            </label>
-          ))}
-        </div>
+        <EquipmentChecklist items={data.content.equipment} checked={available} onToggle={(id, on) => setAvailable((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)))} />
       </fieldset>
       {(
         [
@@ -387,14 +381,7 @@ function ProfileForm({ data, access, profile, onDone }: EditProps) {
       ).map(([legend, list, setList]) => (
         <fieldset key={legend} className="ct-training__fieldset">
           <legend className="ct-training__label">{tTraining(legend)}</legend>
-          <div className="ct-training__checks">
-            {data.content.equipment.map((item) => (
-              <label key={item.id} className="ct-training__check">
-                <input type="checkbox" checked={list.includes(item.id)} onChange={(e) => setList((now) => (e.target.checked ? [...now.filter((id) => id !== item.id), item.id] : now.filter((id) => id !== item.id)))} />
-                <span>{item.nameFr}</span>
-              </label>
-            ))}
-          </div>
+          <EquipmentChecklist items={data.content.equipment} checked={list} onToggle={(id, on) => setList((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)))} />
         </fieldset>
       ))}
       {showVest && (

@@ -9,7 +9,6 @@ import { useAppStore } from '../app/appStore';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { t } from '../../i18n';
-import { tPlus } from '../../i18n/plusText';
 import { createFakeAuthenticator, guardAuthenticator } from '../../platform/biometric';
 import { SettingsScreen } from './SettingsScreen';
 
@@ -94,7 +93,7 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
   it('Réglages : fuseau expliqué (ⓘ), démarrage expliqué (ⓘ) avec son interrupteur (critère 3)', async () => {
     renderScreen();
     const general = await open(/^Réglages/);
-    expect(within(general).getByText('Fuseau horaire')).toBeInTheDocument();
+    expect(await within(general).findByText('Fuseau horaire')).toBeInTheDocument();
     fireEvent.click(within(general).getByRole('button', { name: 'Explication : Fuseau horaire', exact: true }));
     expect(await screen.findByText('Suit celui de Windows')).toBeInTheDocument();
     expect(within(general).getByText('Europe/Paris')).toBeInTheDocument();
@@ -150,7 +149,7 @@ describe('UI-REFONTE-09 — Réglages sur PC (PC-Reglages.html)', () => {
       authenticator: guardAuthenticator(createFakeAuthenticator()),
     });
     renderScreen(withAuth);
-    const about = await open(new RegExp(`^${tPlus('navAbout')}`));
+    const about = await open(/^À propos/);
     await within(about).findAllByRole('button');
     expect(within(about).queryByText(t('security.settings.rowFaceId'))).toBeNull();
     expect(within(about).queryByText(t('security.settings.fallback'))).toBeNull();

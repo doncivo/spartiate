@@ -72,7 +72,8 @@ function SettingsSection() {
       )}
       {container.platform.os !== 'ios' && (
         <div className="ct-settings__card ct-flat">
-          <ShortcutsSettingsSection heading />
+          <h2 className="ct-settings__section ct-section-title">{tPlus('navKeyboard')}</h2>
+          <ShortcutsSettingsSection heading={false} />
         </div>
       )}
     </>
