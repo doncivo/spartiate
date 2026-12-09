@@ -1,4 +1,5 @@
 import { tPlural } from '../../../i18n/plural';
+import { InfoTip } from '../../../ui/InfoTip';
 import { useRef, useState } from 'react';
 import { entryFromRecipe, recipeWeightG, validateMealEntry, type Recipe } from '../../../domain/nutrition';
 import type { LocalDate, LocalTime } from '../../../domain/types';
@@ -102,7 +103,7 @@ export function RecipeQuantityStep({ recipe, date, defaultTime, chooseDay, onBac
         {draft === null ? null : <MacroLine p={orDash(draft.proteinG)} c={orDash(draft.carbG)} f={orDash(draft.fatG)} />}
         {draft?.grams == null ? null : <span className="ct-nutrition__muted ct-nutrition__num">{tNutrition('gramsValue', { n: formatTenth(draft.grams) })}</span>}
       </div>
-      <p className="ct-nutrition__muted">{tRecipes('snapshotNote')}</p>
+      <InfoTip subject={tRecipes('quantityTitle', { name: recipe.name })} text={tRecipes('snapshotNote')} />
       {!valid && amount !== '' ? (
         <p role="alert" className="ct-nutrition__warning">
           {tRecipes('quantityInvalid')}

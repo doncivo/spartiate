@@ -38,6 +38,9 @@
     "src/features/notifications/supplementWake.test.ts": {
       "pause": 1
     },
+    "src/features/nutrition/NutritionScreen.inventory.test.tsx": {
+      "plafond": 1
+    },
     "src/features/nutrition/search/Plate.test.tsx": {
       "pause": 1
     },

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { chooseAdd } from '../testing/chooseAdd';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { RecipeDraft } from '../../../domain/nutrition';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -27,6 +28,13 @@ function open(screenId: 'journal' | 'recipes' = 'recipes', data: DataAccess = db
   );
 }
 const region = () => screen.findByRole('region', { name: 'Nutrition' });
+
+// NUTRI-0322 : Mes recettes est une ligne › du Plan, chargée à la demande (import dynamique) : les modules sont lus une fois avant les cas.
+beforeAll(async () => {
+  await import('../NutritionScreen');
+  await import('./RecipesView');
+  await (await import('../catalogue/ciqualCatalogue')).loadCiqual();
+});
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -221,8 +229,8 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
   it('une recette est trouvée avec son badge « Recette » ; par grammes, l’entrée garde l’instantané', async () => {
     await (await db.data.repos.recipes()).create(draft());
     open('journal');
-    const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await region();
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'bol' } });
     const hit = await screen.findByRole('button', { name: /Bol de riz/ });
     expect(within(hit).getByText('Recette')).toBeInTheDocument();
@@ -241,8 +249,8 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
     await seedFoods();
     await (await db.data.repos.recipes()).create(draft({ name: 'Riz au curry' }));
     open('journal');
-    const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await region();
+    await chooseAdd('Rechercher un aliment');
     fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'riz' } });
     await screen.findByRole('button', { name: /Riz au curry/ });
     expect(screen.getByRole('button', { name: /Riz test/ })).toBeInTheDocument();
@@ -257,8 +265,8 @@ describe('I4-07 : recettes dans la recherche du Journal', () => {
     const recipe = await (await db.data.repos.recipes()).create(draft());
     await (await db.data.repos.mealEntries()).create({ date: TODAY, time: '08:00' as never, foodId: `recipe:${recipe.id}`, foodName: 'Bol de riz', source: 'custom', grams: 125, kcal: 155, proteinG: 10, fatG: 5, carbG: 29.5, method: 'search', confidence: null });
     open('journal');
-    const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+    await region();
+    await chooseAdd('Rechercher un aliment');
     fireEvent.click(await screen.findByRole('button', { name: /^Bol de riz/ }));
     expect(await screen.findByLabelText('Nombre de portions')).toBeInTheDocument();
   });

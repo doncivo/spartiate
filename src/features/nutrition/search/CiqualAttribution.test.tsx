@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { chooseAdd } from '../testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId } from '../../../domain/types';
@@ -29,8 +30,8 @@ const search = async (query: string) => {
       <NutritionScreen />
     </AppContainerProvider>,
   );
-  const r = await screen.findByRole('region', { name: 'Nutrition' });
-  fireEvent.click(await within(r).findByRole('button', { name: 'Rechercher un aliment' }));
+  await screen.findByRole('region', { name: 'Nutrition' });
+  await chooseAdd('Rechercher un aliment');
   fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: query } });
 };
 

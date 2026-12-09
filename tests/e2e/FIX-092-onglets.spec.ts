@@ -10,7 +10,7 @@ const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole
 
 async function expectTabsUsable(page: Page, names: readonly string[]): Promise<void> {
   // La bande elle-même (radiogroup) garde sa hauteur : un bouton de 44 px rogné par une bande écrasée reste « visible » pour Playwright.
-  const strip = await page.locator('.ct-segmented[data-scroll="true"]').first().boundingBox();
+  const strip = await page.getByRole('radio', { name: names[0] ?? '', exact: true }).locator('xpath=ancestor::*[@role="radiogroup"][1]').boundingBox();
   expect(strip?.height ?? 0, 'hauteur de la bande d’onglets').toBeGreaterThanOrEqual(52);
   for (const name of names) {
     const radio = page.getByRole('radio', { name, exact: true });
@@ -52,11 +52,11 @@ test('Entraînement : chaque onglet est visible (≥ 44 px), même avec la Bibli
 });
 
 test('Nutrition : chaque onglet est visible (≥ 44 px) et un clic change d’écran', async ({ page }) => {
-  const names = ['Journal', 'Tableau de bord', 'Stratégie', 'Check-in', 'Recettes'] as const;
+  const names = ['Journal', 'Bilan', 'Plan'] as const;
   await nav(page, 'Nutrition').click();
   await expectTabsUsable(page, names);
-  await page.getByRole('radio', { name: 'Tableau de bord', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Tableau de bord', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Bilan', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Bilan', exact: true })).toHaveAttribute('aria-checked', 'true');
   await expectTabsUsable(page, names);
   await page.getByRole('radio', { name: 'Journal', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Journal', exact: true })).toHaveAttribute('aria-checked', 'true');

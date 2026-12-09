@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { InfoTip } from '../../../ui/InfoTip';
 import { tPlural } from '../../../i18n/plural';
 import { addDays } from '../../../domain/localDate';
 import {
@@ -17,7 +18,7 @@ import {
 } from '../../../domain/nutrition/quickMeals';
 import type { Recipe } from '../../../domain/nutrition/recipeTypes';
 import type { LocalDate, LocalTime } from '../../../domain/types';
-import { formatDayShort, formatInt, orDash } from '../../../i18n/nutritionText';
+import { formatDayShort, formatInt, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { tQuick, type NutritionQuickPlainKey } from '../../../i18n/nutritionQuickText';
 import { Button } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
@@ -136,7 +137,7 @@ function Preview({
   return (
     <div className="ct-nutrition__panel ct-nutrition__form ct-flat">
       <h2 className="ct-nutrition__subtitle ct-section-title">{tQuick('previewTitle', { title: source.title })}</h2>
-      <p className="ct-nutrition__muted">{tQuick('previewHint')}</p>
+      <InfoTip subject={tNutrition('quickMealsOpen')} text={tQuick('previewHint')} />
       {source.skipped > 0 ? (
         <p role="status" className="ct-nutrition__warning">
           {tPlural(tQuick, source.skipped, 'replaySkippedOne', 'replaySkippedMany')}

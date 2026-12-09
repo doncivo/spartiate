@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { chooseAdd } from './testing/chooseAdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { MealEntryDraft } from '../../domain/nutrition';
@@ -121,8 +122,8 @@ describe('I4-03 : lecture en échec ou en cours (aucun faux chiffre)', () => {
 describe('I4-03 : écriture en échec (rien ne change, l’échec est dit)', () => {
   it('I4-03 : Ajout rapide', async () => {
     open(undefined, failing('mealEntries', 'create'));
-    const r = await region();
-    fireEvent.click(await within(r).findByRole('button', { name: 'Ajout rapide' }));
+    await region();
+    await chooseAdd('Ajout rapide');
     fireEvent.change(await screen.findByLabelText('Calories (kcal)'), { target: { value: '300' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }));
     expect(await screen.findByText(WRITE_ERROR)).toBeInTheDocument();
@@ -180,7 +181,7 @@ describe('I4-03 : dashboard, dépassement et jour partiel', () => {
   it('I4-03 : au-dessus de la cible : formulation de dépassement, jamais un restant négatif', async () => {
     await saveManualTarget(db.data, { weekStart: d(-1), target: { kcal: 2000, proteinG: 150, fatG: 60, carbG: 200 }, lowFloorConfirmed: false });
     await (await db.data.repos.mealEntries()).create(quickAddDraft({ date: TODAY, time: t('08:00'), name: 'Festin', kcal: 3000, proteinG: 10, fatG: 10, carbG: 10 }));
-    open('dashboard');
+    open('journal');
     const r = await region();
     expect(await within(r).findByText(/kcal au-dessus de la cible/)).toBeInTheDocument();
     expect(r.textContent ?? '').not.toMatch(/[-−]\d[\d\s]*kcal restantes/);
