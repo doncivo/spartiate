@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 15,
-    "plafond": 23,
+    "plafond": 36,
     "interdit": 0
   },
   "fichiers": {
@@ -53,7 +53,46 @@
     "src/features/settings/logs/logsUnavailable.test.tsx": {
       "plafond": 1
     },
-    "src/features/training/TrainingScreen.inventory.test.tsx": {
+    "src/features/training/TrainingScreen.inventory.accueil.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.bibliotheque.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.cardio.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.cycle-actif.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.cycle-suivi.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.cycle.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.editeur.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.fiche-chiffres.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.fiche.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.import.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.journal-detail.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.journal.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.materiel.test.tsx": {
+      "plafond": 1
+    },
+    "src/features/training/TrainingScreen.inventory.routines.test.tsx": {
       "plafond": 1
     },
     "src/features/training/session/ReplaceExercise.seance0292.test.tsx": {

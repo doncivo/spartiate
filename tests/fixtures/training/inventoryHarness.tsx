@@ -731,11 +731,15 @@ export const PARTS = {
   editeur: /^routines\.(editeur|jour|ligne)\./,
   import: /^import\./,
   cycle: /^cycle\.(entete|etats|aucun|formulaire)\./,
-  'cycle-suivi': /^cycle\.(bilan|pause|avenir|actif)\./,
+  'cycle-suivi': /^cycle\.(bilan|pause|avenir)\./,
+  'cycle-actif': /^cycle\.actif\./,
   materiel: /^materiel\./,
-  journal: /^journal\./,
+  journal: /^journal\.liste\./,
+  'journal-detail': /^journal\.(detail|serie|deroule)\./,
   cardio: /^cardio\./,
-  bibliotheque: /^bibliotheque\./,
+  bibliotheque: /^bibliotheque\.(liste|filtres|formulaire)\./,
+  fiche: /^bibliotheque\.fiche\./,
+  'fiche-chiffres': /^bibliotheque\.(chiffres|retour-arriere|moteur)\./,
 } as const;
 export type Part = keyof typeof PARTS;
 const localId = (e: InventoryElement): string => e.id.replace(/^entrainement\./, '');
