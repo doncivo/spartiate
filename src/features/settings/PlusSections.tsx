@@ -1,5 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
-import { lazy, Suspense, useContext, type ReactNode } from 'react';
+import { lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react';
+import { onLocalImport } from '../../db/localWrite';
+import { utcToLocal } from '../../domain/timeZone';
 import { t } from '../../i18n';
 import { healthFr } from '../../i18n/fr.health';
 import { tExportImport } from '../../i18n/exportImportText';
@@ -81,14 +83,56 @@ function SettingsSection() {
   );
 }
 
+/** `HH:MM` en 24 h dans le fuseau de l'app (celui de l'appareil tant qu'il n'est pas connu). */
+const formatLocalTime = (isoUtc: string, timeZone: string | null): string => utcToLocal(isoUtc, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone).time.slice(0, 5);
+
+/** Valeur de la ligne Apple Santé : accès bloqué (entitlement absent) = dernier import Raccourcis ; sinon la valeur d'accès (comme avant la refonte). */
+function useHealthValue(enabled: boolean): string {
+  const container = useAppContainer();
+  const timeZone = useAppStore((s) => s.timeZone);
+  const [blocked, setBlocked] = useState(false);
+  const [lastImport, setLastImport] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    void container.data.repos.settings.get('healthkit.entitlementMissing').then(
+      (value) => {
+        if (live) setBlocked(value === true);
+      },
+      () => undefined,
+    );
+    const readLastImport = (): void =>
+      void container.data.repos
+        .recoverySamples()
+        .then((samples) => samples.listImportStates())
+        .then(
+          (states) => {
+            const latest = states.reduce<string | null>((max, state) => (max === null || state.importedAt > max ? state.importedAt : max), null);
+            if (live) setLastImport(latest);
+          },
+          () => undefined,
+        );
+    readLastImport();
+    // FIX-0173 : un import consigné pendant que Plus est affiché rafraîchit la ligne.
+    const stop = onLocalImport(readLastImport);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [container, enabled]);
+  if (!blocked) return healthFr.rowValue;
+  return lastImport === null ? healthFr.rowValueViaShortcuts : healthFr.rowValueViaShortcutsAt.replace('{time}', formatLocalTime(lastImport, timeZone));
+}
+
 function SourcesSection() {
   const container = useAppContainer();
   const open = usePlusOpen();
   const syncValue = useSyncValue();
   const health = container.platform.runtime === 'tauri' && container.platform.os === 'ios';
+  const healthValue = useHealthValue(health);
   return (
     <div className="ct-settings__card ct-flat">
-      {health && <LinkRow label={healthFr.row} value={healthFr.rowValue} onClick={() => open('health')} />}
+      {health && <LinkRow label={healthFr.row} value={healthValue} onClick={() => open('health')} />}
       {syncValue !== null && <LinkRow label={tPlus('navSync')} value={syncValue} onClick={() => open('sync')} />}
       <SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget="hidden" />
     </div>
