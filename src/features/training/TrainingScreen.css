@@ -580,3 +580,15 @@
   flex-direction: column;
   gap: var(--ct-space-4);
 }
+
+/* TRAIN-0323 (D-1012) : les quatre onglets d'Entraînement sur UNE ligne en 440 px, sans bande défilante. Rembourrage resserré (8 px de
+   chaque côté au lieu de 12) ; la cible de 44 pt, la taille du texte et le libellé entier du contrôle de base restent. */
+.ct-training__sections > .ct-segmented {
+  flex-wrap: nowrap;
+}
+
+.ct-training__sections .ct-segmented__button {
+  flex: 1 1 auto;
+  padding: 0 var(--ct-space-2);
+  white-space: nowrap;
+}

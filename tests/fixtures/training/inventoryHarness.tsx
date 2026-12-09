@@ -2,29 +2,30 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHlcClock } from '../../domain/hlc';
-import { DEFAULT_GENERATION_CONFIG } from '../../domain/training/config';
-import { changeNextWeeks, createMesocycleSpec, type MesocycleSpec } from '../../domain/training/mesocycle';
-import type { RoutineInput } from '../../domain/training';
-import type { DeviceId, LocalDate } from '../../domain/types';
-import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
-import type { DataAccess } from '../../db/repositories';
-import { tCardio } from '../../i18n/cardioText';
-import { tTraining } from '../../i18n/trainingText';
-import { PC_MEDIA_QUERY } from '../../ui';
-import { expectTabsFit } from '../../ui/testing/expectTabsFit';
-import { openPath } from '../../ui/testing/openPath';
-import { createUser } from '../../ui/testing/user';
-import { setGeolocation, type GeoEvent, type Geolocation } from '../../platform/geolocation';
-import { GPS_DRAFT_KEY, writeGpsDraft } from '../cardio/gpsDraft';
-import { AppContainerProvider } from '../app/AppContainerContext';
-import { createAppContainer } from '../app/container';
-import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
-import { TrainingScreen } from './TrainingScreen';
-import { GYM_PROFILE } from '../../../tests/fixtures/training';
-import { input as progressionInput, session as progressionSession } from '../../../tests/fixtures/training/progression';
-import { prescribe } from '../../domain/training/prescribe';
-import { tImport } from '../../i18n/programImportText';
+import { createHlcClock } from '../../../src/domain/hlc';
+import { DEFAULT_GENERATION_CONFIG } from '../../../src/domain/training/config';
+import { changeNextWeeks, createMesocycleSpec, type MesocycleSpec } from '../../../src/domain/training/mesocycle';
+import type { RoutineInput } from '../../../src/domain/training';
+import type { DeviceId, LocalDate } from '../../../src/domain/types';
+import { openBaseDb, type TestDb } from '../../../src/db/repositories/sql/testSetup';
+import type { DataAccess } from '../../../src/db/repositories';
+import { tCardio } from '../../../src/i18n/cardioText';
+import { formatExerciseLoad, tTraining } from '../../../src/i18n/trainingText';
+import { PC_MEDIA_QUERY } from '../../../src/ui';
+import { estimateTabsWidth } from '../../../src/ui/testing/expectTabsFit';
+import { openPath } from '../../../src/ui/testing/openPath';
+import { createUser } from '../../../src/ui/testing/user';
+import { setGeolocation, type GeoEvent, type Geolocation } from '../../../src/platform/geolocation';
+import { GPS_DRAFT_KEY, writeGpsDraft } from '../../../src/features/cardio/gpsDraft';
+import { AppContainerProvider } from '../../../src/features/app/AppContainerContext';
+import { createAppContainer } from '../../../src/features/app/container';
+import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../../src/features/app/navigation';
+import { TrainingScreen } from '../../../src/features/training/TrainingScreen';
+import { warmTraining } from '../../../src/features/training/warmTraining';
+import { GYM_PROFILE } from './index';
+import { input as progressionInput, session as progressionSession } from './progression';
+import { prescribe } from '../../../src/domain/training/prescribe';
+import { tImport } from '../../../src/i18n/programImportText';
 
 /**
  * TRAIN-0323 (D-1012, D-1013, D-1030, D-1040) : garde DOM « rien ne disparaît » d'Entraînement. Pour chaque élément de
@@ -36,6 +37,10 @@ import { tImport } from '../../i18n/programImportText';
  *  - `all` : valeurs réelles attendues (chacune doit être à l'écran) ;
  *  - `check` : vérification propre (ordre, état coché, absence de l'ancien).
  * Un élément sans clé et sans `all` ni `check` n'a pas de sonde : le test échoue. Aucun motif « OU », aucune exception.
+ * Titre ou en-tête de colonne : sonde par `selecteur.role` et `selecteur.nom` de l'inventaire (le texte seul ne sert que sans sélecteur).
+ *
+ * Reprise de la relecture (PR #325) : un seul rendu par ensemble (scénario, disposition, gestes), toutes les sondes de ses éléments sur ce
+ * rendu ; garde découpée par onglet (`TrainingScreen.inventory.<partie>.test.tsx`), ce module n'étant que l'outillage commun (hors suite).
  */
 const DEVICE = '60000000-0000-4000-8000-0000000003c1' as DeviceId;
 const NOW = '2026-11-10T09:00:00.000Z'; // mardi 10 novembre 2026, 10:00 à Paris
@@ -50,6 +55,7 @@ interface InventoryElement {
   readonly onglet_actuel: string;
   readonly cle: string | readonly string[] | null;
   readonly plateforme: 'les-deux' | 'iphone' | 'pc';
+  readonly selecteur?: { readonly role: string; readonly nom: string } | null;
 }
 const inventory = JSON.parse(readFileSync(resolve(__dirname, '../../../docs/refonte/inventaire/entrainement.json'), 'utf8')) as { readonly elements: readonly InventoryElement[] };
 /** Écran de séance active : inchangé par ce ticket, gardé par SEANCE-0323. */
@@ -57,9 +63,9 @@ const SESSION_SCREEN = 'Séance (écran plein, hors sections)';
 const ELEMENTS = inventory.elements.filter((e) => e.onglet_actuel !== SESSION_SCREEN);
 
 // --- Textes : clés `<module>#<chemin>` de l'inventaire résolues en regex (paramètres remplacés par « n'importe quoi »). ---
-const modules = import.meta.glob('../../i18n/fr*.ts', { eager: true }) as Record<string, Record<string, unknown>>;
+const modules = import.meta.glob('../../../src/i18n/fr*.ts', { eager: true }) as Record<string, Record<string, unknown>>;
 function lookup(module: string, path: string): string | null {
-  const mod = modules[`../../i18n/${module}.ts`];
+  const mod = modules[`../../../src/i18n/${module}.ts`];
   if (mod === undefined) return null;
   for (const value of Object.values(mod)) {
     if (typeof value !== 'object' || value === null) continue;
@@ -88,6 +94,14 @@ const textHas = (p: RegExp | string): boolean => (typeof p === 'string' ? domTex
 const CONTROL_ROLES = ['button', 'radio', 'textbox', 'combobox', 'switch', 'checkbox', 'menuitem', 'spinbutton', 'searchbox', 'link', 'radiogroup', 'group', 'listbox'] as const;
 const controlNamed = (name: RegExp): boolean => CONTROL_ROLES.some((role) => screen.queryAllByRole(role, { name }).length > 0);
 const headingNamed = (name: RegExp): boolean => screen.queryAllByRole('heading', { name }).length > 0;
+/** Rôle ARIA nommé exactement comme le sélecteur de l'inventaire (paramètres `{x}` libres, nom entier, espaces normalisés). */
+function roleNamed(role: string, nom: string): boolean {
+  const exact = new RegExp(`^${templateRegex(nom).source}$`);
+  return screen.queryAllByRole(role as 'heading', { name: (name) => exact.test(norm(name)) }).length > 0;
+}
+/** Bloc introduit par le titre (niveau 3) du catalogue : le plus proche ancêtre `selector` du titre nommé exactement. */
+const blockOf = (title: string, selector: string): HTMLElement | null =>
+  (screen.queryAllByRole('heading', { name: title }).map((h) => h.closest<HTMLElement>(selector)).find((b) => b !== null) ?? null);
 async function eventually(test: () => boolean | Promise<boolean>, timeout = 4000): Promise<boolean> {
   try {
     await waitFor(
@@ -121,6 +135,8 @@ const program = (weekdays: (number | null)[]): RoutineInput => ({
 });
 const CONFIG = DEFAULT_GENERATION_CONFIG;
 let db: TestDb;
+/** Base ouverte par le test en cours (un test sans rendu n'en ouvre aucune) : fermée une seule fois. */
+let dbOpen = false;
 const at = (iso: string): void => db.clock.set(Date.parse(iso));
 const seeds = {
   routine: async (weekdays: (number | null)[]) => db.data.transaction(async (r) => void (await (await r.trainingRoutines()).create(program(weekdays)))),
@@ -331,10 +347,10 @@ function viewport(layout: Layout): void {
 /** Écran rendu avec le bloc du lecteur PDF introuvable : modules rechargés après le simulacre (motif de PdfReader.loadFailure.test.tsx). */
 async function mountPdfFails(layout: Layout, data: DataAccess): Promise<void> {
   vi.resetModules();
-  vi.doMock('./import/PdfReader', () => {
+  vi.doMock('../../../src/features/training/import/PdfReader', () => {
     throw new Error('bloc PdfReader introuvable');
   });
-  const [screenMod, ctx, container, navigation] = await Promise.all([import('./TrainingScreen'), import('../app/AppContainerContext'), import('../app/container'), import('../app/navigation')]);
+  const [screenMod, ctx, container, navigation] = await Promise.all([import('../../../src/features/training/TrainingScreen'), import('../../../src/features/app/AppContainerContext'), import('../../../src/features/app/container'), import('../../../src/features/app/navigation')]);
   act(() => navigation.useNavigationStore.getState().navigate({ tab: 'training', screen: 'routines' } as Route));
   render(
     <ctx.AppContainerProvider container={container.createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data, platform: { runtime: 'web', os: layout === 'mobile' ? 'ios' : 'other' } })}>
@@ -361,13 +377,18 @@ const L = {
   cardio: () => tTraining('sectionCardio'),
   library: () => tTraining('sectionLibrary'),
 };
-const tab = (label: () => string): Step => async (user) => user.click(await screen.findByRole('radio', { name: label() }));
-const press = (name: string | RegExp, role: 'button' | 'radio' | 'checkbox' | 'switch' = 'button'): Step => async (user) => user.click(await screen.findByRole(role, { name }));
-const path = (...steps: string[]): Step => async (user) => openPath(user, screen, steps);
-const type = (label: string, text: string): Step => async () => {
-  const field = (await screen.findByLabelText(label, { exact: true })) as HTMLInputElement;
-  fireEvent.change(field, { target: { value: text } });
-};
+/** Geste nommé : deux gestes de même nom sont le même geste (même rendu partagé). Sans nom, le geste est identifié par son code source. */
+const keyed = (key: string, step: Step): Step => Object.assign(step, { key });
+const stepKey = (step: Step): string => (step as Step & { readonly key?: string }).key ?? `geste ${step.toString().replace(/\s+/g, ' ')}`;
+const tab = (label: () => string): Step => keyed(`onglet ${label()}`, async (user) => user.click(await screen.findByRole('radio', { name: label() })));
+const press = (name: string | RegExp, role: 'button' | 'radio' | 'checkbox' | 'switch' = 'button'): Step =>
+  keyed(`${role} ${String(name)}`, async (user) => user.click(await screen.findByRole(role, { name })));
+const path = (...steps: string[]): Step => keyed(`chemin ${steps.join(' / ')}`, async (user) => openPath(user, screen, steps));
+const type = (label: string, text: string): Step =>
+  keyed(`saisie ${label} = ${text}`, async () => {
+    const field = (await screen.findByLabelText(label, { exact: true })) as HTMLInputElement;
+    fireEvent.change(field, { target: { value: text } });
+  });
 const info = (subject: string): string => `ⓘ ${subject}`;
 const row = (title: string): string => `› ${title}`;
 /** TODAY-0321 : menu ⋯ « Séance du jour » de la carte (« Autre séance… »). */
@@ -418,6 +439,22 @@ const T = (cle: string) => keyRegex(`fr.training#${cle}`);
 /** Texte exact du catalogue du cycle (nom exact : un ⓘ « Explication : … » porte le même sujet). */
 const tCycleText = (key: string): string => lookup('fr.trainingCycle', key) ?? `clé introuvable : ${key}`;
 const radioChecked = (name: string) => () => screen.queryByRole('radio', { name, checked: true }) !== null;
+/** Charge × répétitions comme la fiche l'écrit (« 60 kg × 8 »), depuis le catalogue. */
+const loadReps = (kg: number, reps: number): string => norm(tTraining('sheetRecordValue', { load: formatExerciseLoad(kg, null), reps }));
+/** Toutes les valeurs sont DANS le bloc du titre (pas ailleurs dans la page). */
+function blockHas(title: string, selector: string, needles: readonly (string | RegExp)[]): boolean {
+  const text = norm(blockOf(title, selector)?.textContent ?? '');
+  return text !== '' && needles.every((n) => (typeof n === 'string' ? text.includes(n) : n.test(text)));
+}
+/** Ligne de série close « Série n » (groupe nommé) : type, « Validée » et « charge × reps » dans la même ligne. */
+function setRowShows(n: number, kind: 'work', kg: number, reps: number): boolean {
+  const kindKey = { work: 'kindWork' } as const;
+  const value = norm(tTraining('sessionDoneLoad', { load: formatExerciseLoad(kg, null), reps }));
+  return screen.queryAllByRole('group', { name: tTraining('sessionSet', { n }) }).some((row) => {
+    const text = norm(row.textContent ?? '');
+    return text.includes(value) && text.includes(norm(tTraining(kindKey[kind]))) && text.includes(norm(tTraining('sessionDone')));
+  });
+}
 const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Accueil : titre, 4 onglets, états
   [/^accueil\.entete\.titre$/, { s: 'empty' }],
@@ -556,7 +593,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^journal\.detail\.notice$/, { s: 'full', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), type(tTraining('sessionReps'), '9'), press(tTraining('historyCorrectSave'))], all: [/corrig/] }],
   [/^journal\.detail\.erreur$/, { s: 'fullWriteFails', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), type(tTraining('sessionReps'), '9'), press(tTraining('historyCorrectSave'))] }],
   [/^journal\.detail\.exercice$/, { s: 'full', steps: DETAIL, all: ['Développé couché à la barre'] }],
-  [/^journal\.serie\.ligne$/, { s: 'full', steps: DETAIL, noKey: true, all: [/60/, /8/] }],
+  // Ligne de série close (groupe « Série n ») : rang, type, état et valeur réels DANS la même ligne.
+  [/^journal\.serie\.ligne$/, { s: 'full', steps: DETAIL, noKey: true, check: () => setRowShows(1, 'work', 60, 8) }],
   [/^journal\.serie\.correction$/, { s: 'full', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement)] }],
   [/^journal\.serie\.correction-mention$/, { s: 'full', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), type(tTraining('sessionReps'), '9'), press(tTraining('historyCorrectSave'))] }],
   [/^journal\.deroule\.bloc$/, { s: 'full', steps: [...DETAIL, press(tTraining('historyTimeline'))] }],
@@ -609,7 +647,31 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^bibliotheque\.fiche\.(modifier|supprimer)$/, { s: 'full', steps: SHEET }],
   [/^bibliotheque\.chiffres\.erreur$/, { s: 'sheetFails', steps: SHEET }],
   [/^bibliotheque\.chiffres\.un-rm$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)] }],
-  [/^bibliotheque\.chiffres\.(record|tendance|seances)$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)], noKey: true, all: [/60/] }],
+  // Chiffres de la fiche : chaque valeur lue DANS le bloc de son titre (texte du catalogue), jamais dans toute la page.
+  [/^bibliotheque\.chiffres\.record$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/)], noKey: true, check: () => blockHas(tTraining('sheetRecord'), '.ct-sheet__figure', [loadReps(60, 8), /9 nov/]) }],
+  // Deux séances (50 puis 60 kg) en 8 semaines : la courbe (image nommée par le catalogue) et la hausse sont dans le bloc « 8 semaines ».
+  [
+    /^bibliotheque\.chiffres\.tendance$/,
+    {
+      s: 'records',
+      steps: [...LIB, press(/^Développé couché à la barre/)],
+      noKey: true,
+      check: () => {
+        const block = blockOf(tTraining('sheetTrend'), '.ct-sheet__trend');
+        return block !== null && within(block).queryAllByRole('img', { name: (n) => T('sheetTrendChartLabel').test(norm(n)) }).length > 0 && T('sheetTrendUp').test(norm(block.textContent ?? ''));
+      },
+    },
+  ],
+  // Dernières séances : liste nommée par le catalogue, la séance du 9 novembre (date et séries) dans un de ses éléments.
+  [
+    /^bibliotheque\.chiffres\.seances$/,
+    {
+      s: 'full',
+      steps: [...LIB, press(/^Développé couché à la barre/)],
+      noKey: true,
+      check: () => screen.queryAllByRole('list', { name: tTraining('sheetRecent') }).some((l) => within(l).queryAllByRole('listitem').some((i) => /9 nov/.test(norm(i.textContent ?? '')) && norm(i.textContent ?? '').includes(norm(tTraining('sheetLine', { load: formatExerciseLoad(60, null), reps: '8' }))))),
+    },
+  ],
   [/^bibliotheque\.retour-arriere\.bloc$/, { s: 'full', steps: [...LIB, press(/^Développé couché à la barre/), SHEET_HISTORY], noKey: true, all: [T('revertTitle'), T('revertNone')] }],
   [/^bibliotheque\.retour-arriere\.bouton$/, { s: 'revert', steps: [...LIB, press(/^Développé couché à la barre/), SHEET_HISTORY] }],
   [/^bibliotheque\.moteur\.titre$/, { s: 'full', steps: [...SHEET, SHEET_HISTORY] }],
@@ -635,6 +697,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^materiel\.formulaire\./, { s: 'full', steps: [...MATERIEL, press(/^Garage perso/), press(tTraining('editProfile'))] }],
 ];
 
+
 function planFor(e: InventoryElement): Plan | null {
   const id = e.id.replace(/^entrainement\./, '');
   for (const [re, plan] of RULES) if (re.test(id)) return plan;
@@ -644,37 +707,141 @@ const layoutsOf = (e: InventoryElement, p: Plan): Layout[] => {
   const base: Layout[] = e.plateforme === 'iphone' ? ['mobile'] : e.plateforme === 'pc' ? ['pc'] : ['mobile', 'pc'];
   return base.filter((l) => p.layouts === undefined || p.layouts.includes(l));
 };
-/** Sonde par défaut, selon le type d'élément : le contrôle réel, le titre réel, ou le texte rendu. */
+/** Rôles dont le nom de l'inventaire suffit à désigner l'élément (titre, en-tête de colonne). */
+const NAMED_ROLES = new Set(['heading', 'columnheader']);
+/**
+ * Sonde par défaut, selon l'élément : titre ou en-tête de colonne par son rôle et son nom (sélecteur de l'inventaire), sinon le contrôle
+ * réel nommé par le texte du catalogue, sinon le texte rendu. Le texte ne remplace jamais un sélecteur présent.
+ */
 function keyProbe(e: InventoryElement): (() => boolean) | null {
+  const sel = e.selecteur ?? null;
+  if (sel !== null && (e.type === 'titre' || NAMED_ROLES.has(sel.role))) return () => roleNamed(sel.role, sel.nom);
   const regs = keysOf(e).map(keyRegex);
   if (regs.length === 0) return null;
   if (e.type === 'action') return () => regs.every((r) => controlNamed(r));
   if (e.type === 'onglet') return () => regs.every((r) => screen.queryAllByRole('radio', { name: r }).length > 0 || screen.queryAllByRole('tab', { name: r }).length > 0);
-  if (e.type === 'titre') return () => regs.every((r) => headingNamed(r) || textHas(r));
   if (e.type === 'navigation') return () => regs.every((r) => controlNamed(r));
   return () => regs.every((r) => textHas(r));
 }
 
-beforeAll(async () => {
-  // Blocs à la demande préchargés : un import froid dans jsdom dépasse le délai d'une sonde.
-  await Promise.all([import('./cycle/CycleView'), import('./history/HistoryView'), import('../cardio/CardioView'), import('./import/ProgramImportView')]);
-}, 60_000);
-beforeEach(() => {
-  useNavigationStore.setState(INITIAL_NAVIGATION);
-});
-afterEach(async () => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  setGeolocation(null);
-  gps = null;
-  localStorage.removeItem(GPS_DRAFT_KEY);
-  (globalThis as Record<string, unknown>)['__CT_FAKE_OCR__'] = undefined;
-  await db?.close();
-});
+/** Découpage de la garde par onglet (un fichier par partie, chacun sous 120 s) ; chaque élément est dans exactement une partie. */
+export const PARTS = {
+  accueil: /^(accueil|carte)\./,
+  routines: /^routines\.(actions|messages|programmes|liste|selecteur)\./,
+  editeur: /^routines\.(editeur|jour|ligne)\./,
+  import: /^import\./,
+  cycle: /^cycle\.(entete|etats|aucun|formulaire)\./,
+  'cycle-suivi': /^cycle\.(bilan|pause|avenir|actif)\./,
+  materiel: /^materiel\./,
+  journal: /^journal\./,
+  cardio: /^cardio\./,
+  bibliotheque: /^bibliotheque\./,
+} as const;
+export type Part = keyof typeof PARTS;
+const localId = (e: InventoryElement): string => e.id.replace(/^entrainement\./, '');
+
+/** Plafonds des attentes sur signal, inscrits par chaque fichier de la garde (waitCeilings) : `timeout` d'une sonde, `title` du titre. */
+export interface Ceilings {
+  readonly timeout: number;
+  readonly title: number;
+}
+interface Group {
+  readonly name: string;
+  readonly s: ScenarioId;
+  readonly layout: Layout;
+  readonly steps: readonly Step[];
+  readonly items: { readonly e: InventoryElement; readonly plan: Plan }[];
+}
+/** Un rendu par ensemble (scénario, disposition, gestes) : les éléments qui partagent les trois sont sondés sur le même écran. */
+function groupsOf(part: Part): Group[] {
+  const groups = new Map<string, Group>();
+  for (const e of ELEMENTS.filter((x) => PARTS[part].test(localId(x)))) {
+    const plan = planFor(e);
+    if (plan === null) continue;
+    for (const layout of layoutsOf(e, plan)) {
+      const steps = plan.steps ?? [];
+      const key = [plan.s, layout, ...steps.map(stepKey)].join(' » ');
+      const label = steps.map((s) => norm((s as Step & { readonly key?: string }).key ?? 'geste').slice(0, 60)).join(' › ');
+      const group = groups.get(key) ?? { name: `${plan.s} · ${layout}${label === '' ? '' : ` · ${label}`}`, s: plan.s, layout, steps, items: [] };
+      group.items.push({ e, plan });
+      groups.set(key, group);
+    }
+  }
+  // Lecteur PDF simulé introuvable (modules rechargés) : en dernier.
+  return [...groups.values()].sort((a, b) => Number(a.s === 'pdfFails') - Number(b.s === 'pdfFails'));
+}
+
+async function runGroup(group: Group, ceilings: Ceilings): Promise<string[]> {
+  const data = await prepare(group.s, group.layout);
+  const user = createUser();
+  const sc: Scenario = SC[group.s];
+  try {
+    if (sc.pdfFails) await mountPdfFails(group.layout, data);
+    else mount(group.layout, data, sc.route);
+    try {
+      await screen.findByRole('heading', { name: tTraining('title') }, { timeout: ceilings.title });
+      for (const step of group.steps) await step(user);
+    } catch (error) {
+      const reason = (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '';
+      return group.items.map(({ e }) => `${e.id} : chemin non suivi (${reason.slice(0, 160)})`);
+    }
+    const missing: string[] = [];
+    for (const { e, plan } of group.items) {
+      const probes: (() => boolean | Promise<boolean>)[] = [];
+      const key = plan.noKey ? null : keyProbe(e);
+      if (key) probes.push(key);
+      for (const p of plan.all ?? []) probes.push(() => textHas(p));
+      if (plan.check) probes.push(plan.check);
+      if (probes.length === 0) {
+        missing.push(`${e.id} : aucune sonde`);
+        continue;
+      }
+      const ok = await eventually(async () => {
+        for (const probe of probes) if (!(await probe())) return false;
+        return true;
+      }, ceilings.timeout);
+      if (!ok) missing.push(`${e.id} (${group.layout}) : absent du nouvel écran`);
+    }
+    return missing;
+  } finally {
+    if (sc.pdfFails) {
+      vi.doUnmock('../../../src/features/training/import/PdfReader');
+      vi.resetModules();
+    }
+  }
+}
+
+function registerHooks(): void {
+  beforeAll(async () => {
+    // Blocs à la demande, contenu embarqué et fabriques de dépôts préchauffés (motif FIX-0302c) : un import froid dans jsdom dépasse le délai d'une sonde.
+    const warm = await openBaseDb(DEVICE, NOW);
+    try {
+      await warmTraining(warm);
+    } finally {
+      await warm.close();
+    }
+  }, 60_000);
+  beforeEach(() => {
+    useNavigationStore.setState(INITIAL_NAVIGATION);
+  });
+  afterEach(async () => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    setGeolocation(null);
+    gps = null;
+    localStorage.removeItem(GPS_DRAFT_KEY);
+    (globalThis as Record<string, unknown>)['__CT_FAKE_OCR__'] = undefined;
+    if (dbOpen) {
+      dbOpen = false;
+      await db.close();
+    }
+  });
+}
 
 async function prepare(s: ScenarioId, layout: Layout): Promise<DataAccess> {
   db = await openBaseDb(DEVICE, NOW);
+  dbOpen = true;
   viewport(layout);
   const sc: Scenario = SC[s];
   if (sc.gps) {
@@ -697,61 +864,71 @@ async function prepare(s: ScenarioId, layout: Layout): Promise<DataAccess> {
   return sc.fault ? faulty(db.data, sc.fault) : db.data;
 }
 
-describe('Entraînement : chaque élément de l’inventaire se retrouve dans le nouvel écran (TRAIN-0323)', () => {
-  it('chaque élément hors écran de séance a une sonde ; seuls les éléments de l’écran de séance (SEANCE-0323) sont hors de cette garde', () => {
-    expect(ELEMENTS.filter((e) => planFor(e) === null).map((e) => e.id)).toEqual([]);
-    expect(ELEMENTS.filter((e) => keysOf(e).length === 0 && planFor(e)?.all === undefined && planFor(e)?.check === undefined).map((e) => e.id)).toEqual([]);
-    // Écran de séance plein (SEANCE-0323) : séance active, départ, séance proposée, remplacement d'exercice, résumé de fin ; rien d'autre.
-    const sessionBlocks = /^entrainement\.(seance|depart|proposee|remplacer|resume)\./;
-    expect(inventory.elements.length - ELEMENTS.length).toBe(inventory.elements.filter((e) => sessionBlocks.test(e.id)).length);
-    expect(inventory.elements.filter((e) => e.onglet_actuel === SESSION_SCREEN && !sessionBlocks.test(e.id)).map((e) => e.id)).toEqual([]);
-  });
-
-  const cases = ELEMENTS.flatMap((e) => {
-    const plan = planFor(e);
-    return plan === null ? [] : layoutsOf(e, plan).map((layout) => [e.id, layout, e, plan] as const);
-  }).sort((a, b) => Number(a[3].s === 'pdfFails') - Number(b[3].s === 'pdfFails'));
-  it.each(cases)('%s (%s)', async (_id, layout, element, plan) => {
-    const data = await prepare(plan.s, layout);
-    const user = createUser();
-    const sc: Scenario = SC[plan.s];
-    if (sc.pdfFails) await mountPdfFails(layout, data);
-    else mount(layout, data, sc.route);
-    await screen.findByRole('heading', { name: tTraining('title') }, { timeout: 3000 });
-    for (const step of plan.steps ?? []) await step(user);
-    const probes: (() => boolean | Promise<boolean>)[] = [];
-    const key = plan.noKey ? null : keyProbe(element);
-    if (key) probes.push(key);
-    for (const p of plan.all ?? []) probes.push(() => textHas(p));
-    if (plan.check) probes.push(plan.check);
-    expect(probes.length).toBeGreaterThan(0);
-    const ok = await eventually(async () => {
-      for (const probe of probes) if (!(await probe())) return false;
-      return true;
+/** Garde d'une partie : un test par ensemble (scénario, disposition, gestes), chacun liste ses éléments absents. */
+export function describeInventoryPart(part: Part, ceilings: Ceilings): void {
+  describe(`Entraînement, partie « ${part} » : chaque élément de l’inventaire se retrouve dans le nouvel écran (TRAIN-0323)`, () => {
+    registerHooks();
+    const groups = groupsOf(part);
+    it('la partie a des éléments', () => {
+      expect(groups.length).toBeGreaterThan(0);
     });
-    expect(ok, `${element.id} (${layout}) : absent du nouvel écran`).toBe(true);
-    if (sc.pdfFails) {
-      vi.doUnmock('./import/PdfReader');
-      vi.resetModules();
-    }
-  }, 60_000);
-});
-
-describe('Entraînement : quatre onglets, tenant en 440 px, aucune consigne d’une autre plateforme', () => {
-  it.each(['mobile', 'pc'] as const)('%s : Programme, Journal, Cardio, Bibliothèque ; anciennes routes routines / cycle / matériel ouvrent Programme', async (layout) => {
-    const data = await prepare('full', layout);
-    mount(layout, data);
-    const bar = await screen.findByRole('radiogroup', { name: tTraining('sectionsLabel') });
-    expect(within(bar).getAllByRole('radio').map((r) => r.textContent)).toEqual([L.program(), L.journal(), L.cardio(), L.library()]);
-    expect(bar.closest('[data-scroll]')).toBeNull();
-    const host = document.createElement('div');
-    host.innerHTML = `<div role="tablist">${[L.program(), L.journal(), L.cardio(), L.library()].map((l) => `<span role="tab">${l}</span>`).join('')}</div>`;
-    expect(expectTabsFit(host, 440)).toBe('estimated');
-    for (const screenId of ['routines', 'cycle', 'equipment'] as const) {
-      act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: screenId } as Route));
-      expect(screen.getByRole('radio', { name: L.program(), checked: true })).toBeInTheDocument();
-    }
-    expect(await screen.findByRole('button', { name: new RegExp(`^${tTraining('sectionEquipment')}`), expanded: true })).toBeInTheDocument();
-    if (layout === 'mobile') expect(domText()).not.toMatch(/Alt\s*\+|clic droit|double-clic/);
+    it.each(groups.map((g) => [g.name, g] as const))('%s', async (_name, group) => {
+      expect(await runGroup(group, ceilings)).toEqual([]);
+    }, 60_000);
   });
-});
+}
+
+/** Couverture de la garde : chaque élément hors écran de séance a une règle, une sonde et exactement une partie. */
+export function describeInventoryCoverage(): void {
+  describe('Entraînement : la garde couvre tout l’inventaire hors écran de séance (TRAIN-0323)', () => {
+    it('chaque élément hors écran de séance a une sonde et une seule partie ; seuls les éléments de l’écran de séance (SEANCE-0323) sont hors de cette garde', () => {
+      expect(ELEMENTS.filter((e) => planFor(e) === null).map((e) => e.id)).toEqual([]);
+      expect(ELEMENTS.filter((e) => keysOf(e).length === 0 && planFor(e)?.all === undefined && planFor(e)?.check === undefined).map((e) => e.id)).toEqual([]);
+      expect(ELEMENTS.filter((e) => Object.values(PARTS).filter((re) => re.test(localId(e))).length !== 1).map((e) => e.id)).toEqual([]);
+      // Écran de séance plein (SEANCE-0323) : séance active, départ, séance proposée, remplacement d'exercice, résumé de fin ; rien d'autre.
+      const sessionBlocks = /^entrainement\.(seance|depart|proposee|remplacer|resume)\./;
+      expect(inventory.elements.length - ELEMENTS.length).toBe(inventory.elements.filter((e) => sessionBlocks.test(e.id)).length);
+      expect(inventory.elements.filter((e) => e.onglet_actuel === SESSION_SCREEN && !sessionBlocks.test(e.id)).map((e) => e.id)).toEqual([]);
+    });
+  });
+}
+
+/** Barre de sections réelle : quatre onglets, une seule ligne par son style réel (jsdom ne met rien en page ; e2e iphone et visual mesurent). */
+export function describeTabs(): void {
+  describe('Entraînement : quatre onglets sur une ligne en 440 px, aucune consigne d’une autre plateforme', () => {
+    registerHooks();
+    const css = readFileSync(resolve(__dirname, '../../../src/features/training/TrainingScreen.css'), 'utf8');
+    const base = readFileSync(resolve(__dirname, '../../../src/ui/SegmentedControl.css'), 'utf8');
+    const rule = (source: string, selector: RegExp): string => new RegExp(`${selector.source}\\s*\\{([^}]*)\\}`).exec(source)?.[1] ?? '';
+    it.each(['mobile', 'pc'] as const)('%s : Programme, Journal, Cardio, Bibliothèque ; anciennes routes routines / cycle / matériel ouvrent Programme', async (layout) => {
+      const data = await prepare('full', layout);
+      mount(layout, data);
+      const bar = await screen.findByRole('radiogroup', { name: tTraining('sectionsLabel') });
+      const radios = within(bar).getAllByRole('radio');
+      const labels = radios.map((r) => r.textContent ?? '');
+      expect(labels).toEqual([L.program(), L.journal(), L.cardio(), L.library()]);
+      // Barre réelle : ni bande défilante, ni grille, dans l'hôte `ct-training__sections` dont le style impose une seule ligne.
+      expect(bar.getAttribute('data-scroll')).toBeNull();
+      expect(bar.getAttribute('data-columns')).toBeNull();
+      expect(bar.classList.contains('ct-segmented')).toBe(true);
+      expect(bar.parentElement?.classList.contains('ct-training__sections')).toBe(true);
+      for (const radio of radios) expect(radio.classList.contains('ct-segmented__button')).toBe(true);
+      const row = rule(css, /\.ct-training__sections\s*>\s*\.ct-segmented/);
+      const button = rule(css, /\.ct-training__sections\s+\.ct-segmented__button/);
+      expect(row).toMatch(/flex-wrap:\s*nowrap/);
+      expect(button).toMatch(/white-space:\s*nowrap/);
+      expect(button).toMatch(/padding[^;]*var\(--ct-space-\d\)/);
+      // Aucun libellé tronqué (ni coupure, ni points de suspension, ni débordement masqué) ; la cible de 44 pt du contrôle de base reste.
+      expect(`${row}${button}`).not.toMatch(/text-overflow|overflow\s*:\s*hidden|overflow-x|min-height|height\s*:|font-size/);
+      expect(rule(base, /\.ct-segmented__button/)).toMatch(/min-height:\s*44px/);
+      // Estimation par libellés réels (rembourrage du contrôle de base, plus large que celui de la barre) : la preuve réelle est en e2e iphone.
+      expect(estimateTabsWidth(labels)).toBeLessThanOrEqual(440);
+      for (const screenId of ['routines', 'cycle', 'equipment'] as const) {
+        act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: screenId } as Route));
+        expect(screen.getByRole('radio', { name: L.program(), checked: true })).toBeInTheDocument();
+      }
+      expect(await screen.findByRole('button', { name: new RegExp(`^${tTraining('sectionEquipment')}`), expanded: true })).toBeInTheDocument();
+      if (layout === 'mobile') expect(domText()).not.toMatch(/Alt\s*\+|clic droit|double-clic/);
+    });
+  });
+}
