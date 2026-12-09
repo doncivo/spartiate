@@ -145,7 +145,7 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
    * prévenus, cycle de synchro lancé), puis l'écran passe à « terminé ». La progression de l'arrivée est déjà montrée pendant l'attente.
    */
   const receive = async (): Promise<void> => {
-    setMessage(null);
+    // Le message d'échec précédent est déjà effacé par `scan()` avant le scan.
     try {
       await handleSyncPaired(container);
     } finally {
