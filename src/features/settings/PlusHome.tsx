@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { summarizeBackups } from '../../domain/backupSchedule';
 import { t } from '../../i18n';
 import { tBody } from '../../i18n/bodyText';
@@ -24,6 +24,26 @@ interface Line {
   readonly value: string;
 }
 
+/** Nom du profil de matériel actif de cet appareil (résumé de la ligne Matériel), `null` tant que la lecture n'a pas abouti ou qu'aucun n'est actif. */
+function useActiveEquipmentName(): string | null {
+  const container = useAppContainer();
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void container.data.repos
+      .equipmentProfiles()
+      .then((repo) => repo.getActive())
+      .then((active) => {
+        if (live) setName(active?.name ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [container]);
+  return name;
+}
+
 /**
  * PLUS-0324 (lot 0.32, LOT 6) : accueil de Plus, identique sur iPhone et PC. Titre, erreur de lecture, carte « État de l'app » (synchro,
  * signature SideStore sur iPhone, dernière sauvegarde, version : chaque ligne ouvre l'écran concerné), six lignes avec leur résumé à droite,
@@ -44,6 +64,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
   const syncAvailable = useSyncAvailable();
   const syncValue = useSyncValue();
   const profileParts = useProfileSummary();
+  const equipmentName = useActiveEquipmentName();
   const backupsAvailable = container.backups.available();
   const version = container.appVersion.version;
 
@@ -56,8 +77,8 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
 
   const [themeText = '', weekdayText = '', formatText = ''] = formatAppearanceParts(theme, firstWeekday, timeFormat);
   const lines: readonly Line[] = [
-    { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus('profileSummaryEmpty') },
-    { id: 'equipment', label: tPlusHome('rowEquipment'), value: '' },
+    { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus(container.platform.os === 'ios' ? 'profileSummaryEmpty' : 'valueMissing') },
+    { id: 'equipment', label: tPlusHome('rowEquipment'), value: equipmentName ?? tPlusHome('equipmentSummaryNone') },
     { id: 'sources', label: tPlusHome('rowSources'), value: syncAvailable ? (syncValue ?? '') : '' },
     { id: 'settings', label: tPlusHome('rowSettings'), value: [themeText, upperFirst(weekdayText), formatText].filter((x) => x !== '').join(SEP) },
     { id: 'data', label: tPlusHome('rowData'), value: '' },

@@ -587,6 +587,7 @@ export const trainingFr = {
   equipmentGroup_benches: 'Bancs',
   equipmentGroup_accessories: 'Accessoires',
   equipmentKettlebellRange: '{min} à {max} kg',
+  equipmentKettlebellList: '{list} kg',
   equipmentPlate: '{n} kg',
   equipmentPlateCount: '× {n}',
   equipmentPlateCountUnknown: 'nombre à vérifier',
