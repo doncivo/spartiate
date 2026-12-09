@@ -130,11 +130,11 @@ const seeds = {
     const final = opts.patch ? opts.patch(spec) : spec;
     await db.data.transaction(async (r) => void (await (await r.mesocycles()).start(final, { today: startDate as LocalDate })));
   },
-  closedWorkout: async (iso: string, dayId = u(10)) => {
+  closedWorkout: async (iso: string, dayId = u(10), loadKg = 60) => {
     at(iso);
     const repo = await db.data.repos.workouts();
     const w = await repo.start({ source: 'routine', routineId: u(1), dayId });
-    for (const s of w.sets) await repo.validateSet(s.id, { reps: 8, loadKg: 60 });
+    for (const s of w.sets) await repo.validateSet(s.id, { reps: 8, loadKg });
     await db.data.transaction(async (r) => (await r.workouts()).close(w.id));
     at(NOW);
   },
@@ -168,6 +168,9 @@ const seeds = {
     for (let i = 0; i < 51; i += 1) {
       at(new Date(Date.parse('2026-09-01T17:00:00.000Z') + i * 86_400_000).toISOString());
       const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(10) });
+      // Une séance close compte au moins une série validée.
+      const first = w.sets[0];
+      if (first) await repo.validateSet(first.id, { reps: 8, loadKg: 60 });
       await db.data.transaction(async (r) => (await r.workouts()).close(w.id));
     }
     at(NOW);
@@ -269,6 +272,10 @@ const full = async () => {
 const SC = {
   empty: {},
   full: { seed: full },
+  /** Deux séances « Lundi — Poussée », la plus récente plus lourde : records au détail. */
+  records: { seed: async () => (await seeds.routine([1, 2]), await seeds.closedWorkout('2026-11-02T17:00:00.000Z', u(10), 50), await seeds.closedWorkout('2026-11-09T17:00:00.000Z', u(10), 60)) },
+  /** Profil actif « Poids du corps » (embarqué) : barres absentes, exercices et programmes incompatibles signalés. */
+  bodyweight: { seed: async () => (await full(), await db.data.repos.settings.set('training.activeEquipmentProfile', 'poids-de-corps')) },
   rest: { seed: async () => (await seeds.routine([4, 5]), await seeds.cycle('2026-11-09')) },
   done: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-09'), await seeds.closedWorkout('2026-11-10T07:00:00.000Z', u(11))) },
   deload: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-10-12')) },
@@ -283,6 +290,8 @@ const SC = {
   paused: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-02', { patch: (s) => ({ ...s, pauses: [{ from: '2026-11-05' as LocalDate, to: null, lightWeek: false }] }) })) },
   pausedLong: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-09-07', { patch: (s) => ({ ...s, pauses: [{ from: '2026-10-01' as LocalDate, to: null, lightWeek: false }] }) })) },
   future: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-11-16')) },
+  /** Deuxième cycle (un cycle clos avant), 4 semaines, en dernière semaine de travail : RIR des isolations au plan. */
+  isolation: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-09-07'), await seeds.cycle('2026-10-26', { weeks: 4 })) },
   finished: { seed: async () => (await seeds.routine([1, 2]), await seeds.cycle('2026-10-05')) },
   duplicates: { seed: async () => (await seeds.routine([1, 2]), await seeds.duplicates()) },
   nocycle: { seed: async () => seeds.routine([null, null]) },
@@ -359,11 +368,16 @@ const row = (title: string): string => `› ${title}`;
 /** TODAY-0321 : menu ⋯ « Séance du jour » de la carte (« Autre séance… »). */
 const CARD_MENU: Step = path(`⋯ ${tTraining('sessionTodayEyebrow')}`);
 const PROG = tab(L.program);
+/** Premier programme de départ de la liste (plusieurs boutons « Ajouter « … » »). */
+const ADD_FIRST_PROGRAM: Step = async (user) => user.click((await screen.findAllByRole('button', { name: /^Ajouter « / }))[0] as HTMLElement);
 const MATERIEL: Step[] = [PROG, path(row(tTraining('sectionEquipment')))];
 const EDITOR: Step[] = [PROG, press(/^Programme deux jours/)];
 const IMPORT: Step[] = [PROG, press(tTraining('importProgram'))];
-const SAMPLE = 'Séance A\nDéveloppé couché 3×8-10\nSquat 4×6\nTruc illisible ???';
+/** Aperçu à trancher : exercice à confirmer, exercice à choisir (« Lancer de pneu »), ligne rejetée ; création bloquée. */
+const SAMPLE = 'Séance A\nDéveloppé couché 3×8-10\nSquat 4×6\nLancer de pneu 3x5\nTruc illisible ???';
 const PREVIEW: Step[] = [...IMPORT, type('Texte du programme', SAMPLE), press('Analyser le texte')];
+/** Aperçu prêt : un seul exercice proposé (« Curl marteau »), création possible. */
+const READY: Step[] = [...IMPORT, type('Texte du programme', 'Séance A\nCurl marteau 3×12 RIR 2'), press('Analyser le texte')];
 const LIB: Step[] = [tab(L.library)];
 const SHEET: Step[] = [...LIB, press(/^Tirage à la sangle/)];
 const JOURNAL: Step[] = [tab(L.journal)];
@@ -372,7 +386,8 @@ const SHEET_HISTORY: Step = async (user) => {
   const tabs = screen.queryByRole('radiogroup', { name: tTraining('sheetSections') });
   if (tabs !== null) await user.click(within(tabs).getByRole('radio', { name: tTraining('sheetTabHistory') }));
 };
-const DETAIL: Step[] = [...JOURNAL, press(/^Lundi — Poussée/)];
+/** Détail de la séance « Lundi — Poussée » la plus récente (en tête du journal). */
+const DETAIL: Step[] = [...JOURNAL, async (user) => user.click((await screen.findAllByRole('button', { name: /^Lundi — Poussée/ }))[0] as HTMLElement)];
 const CARDIO: Step[] = [tab(L.cardio)];
 
 interface Plan {
@@ -387,6 +402,8 @@ interface Plan {
 }
 const C = (cle: string) => keyRegex(cle);
 const T = (cle: string) => keyRegex(`fr.training#${cle}`);
+/** Texte exact du catalogue du cycle (nom exact : un ⓘ « Explication : … » porte le même sujet). */
+const tCycleText = (key: string): string => lookup('fr.trainingCycle', key) ?? `clé introuvable : ${key}`;
 const radioChecked = (name: string) => () => screen.queryByRole('radio', { name, checked: true }) !== null;
 const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Accueil : titre, 4 onglets, états
@@ -419,17 +436,17 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^carte\.vide\.commencer$/, { s: 'nocycle' }],
   // Programme › Routines
   [/^routines\.actions\./, { s: 'full', steps: [PROG] }],
-  [/^routines\.messages\.notice$/, { s: 'full', steps: [PROG, press(tTraining('addProgram')), press(/^Ajouter « /)], all: [/ajouté/] }],
+  [/^routines\.messages\.notice$/, { s: 'full', steps: [PROG, press(tTraining('addProgram')), ADD_FIRST_PROGRAM], all: [/ajouté/] }],
   [/^routines\.messages\.erreur$/, { s: 'routineOpenFails', steps: EDITOR }],
   [/^routines\.programmes\.aide$/, { s: 'full', steps: [PROG, press(tTraining('addProgram')), path(info(tTraining('programsTitle')))] }],
   [/^routines\.programmes\.carte-nom$/, { s: 'full', steps: [PROG, press(tTraining('addProgram'))], check: () => screen.queryAllByRole('button', { name: /^Ajouter « .+ »$/ }).length >= 2 }],
-  [/^routines\.programmes\.carte-incompatible$/, { s: 'full', steps: [PROG, press(tTraining('addProgram'))], noKey: true, all: [/exercices? demandent? du matériel absent/] }],
+  [/^routines\.programmes\.carte-incompatible$/, { s: 'bodyweight', steps: [PROG, press(tTraining('addProgram'))], noKey: true, all: [/exercices? demandent? du matériel absent/] }],
   [/^routines\.programmes\./, { s: 'full', steps: [PROG, press(tTraining('addProgram'))] }],
   [/^routines\.liste\.titre$/, { s: 'full', steps: [PROG] }],
   [/^routines\.liste\.vide$/, { s: 'empty', steps: [PROG] }],
   [/^routines\.liste\.ligne$/, { s: 'full', steps: [PROG], all: ['Programme deux jours'], noKey: true, check: () => screen.queryAllByRole('button', { name: /Programme deux jours[^]*Programme/ }).length > 0 }],
   [/^routines\.liste\.menu$/, { s: 'full', layouts: ['pc'], steps: [PROG, async () => void fireEvent.contextMenu(await screen.findByRole('button', { name: /^Programme deux jours/ }))], check: () => screen.queryAllByRole('menuitem', { name: tTraining('openItem') }).length > 0, noKey: true }],
-  [/^routines\.editeur\.message$/, { s: 'full', steps: [PROG, press(tTraining('addProgram')), press(/^Ajouter « /)], all: [/ajouté/] }],
+  [/^routines\.editeur\.message$/, { s: 'full', steps: [PROG, press(tTraining('addProgram')), ADD_FIRST_PROGRAM], all: [/ajouté/] }],
   [/^routines\.editeur\.erreur$/, { s: 'full', steps: [...EDITOR, type(tTraining('routineName'), ''), press(tTraining('saveRoutine'))] }],
   [/^routines\.editeur\.quitter-dialogue$/, { s: 'full', steps: [...EDITOR, type(tTraining('routineName'), 'Autre nom'), press(tTraining('backToRoutines'))] }],
   [/^routines\.editeur\.retirer-dialogue$/, { s: 'full', steps: [...EDITOR, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('remove') }))[0] as HTMLElement)] }],
@@ -454,22 +471,24 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   ],
   [/^routines\.ligne\.nom$/, { s: 'full', steps: EDITOR, all: ['Rowing à la barre', 'Développé couché à la barre'] }],
   [/^routines\.ligne\.inconnu$/, { s: 'full', steps: EDITOR }],
-  [/^routines\.ligne\.incompatible$/, { s: 'full', steps: EDITOR }],
+  [/^routines\.ligne\.incompatible$/, { s: 'bodyweight', steps: EDITOR }],
   [/^routines\.(editeur|jour|ligne)\./, { s: 'full', steps: EDITOR }],
   [/^routines\.selecteur\./, { s: 'full', steps: [...EDITOR, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('addExercise') }))[0] as HTMLElement)] }],
   // Programme › Routines › Importer
-  [/^import\.entete\.message$/, { s: 'full', steps: [...PREVIEW, press('Créer la routine')], all: [/créée/] }],
-  [/^import\.entete\.erreur$/, { s: 'writeFails', steps: [...PREVIEW, press('Créer la routine')], check: () => screen.queryAllByRole('alert').length > 0 }],
+  [/^import\.entete\.message$/, { s: 'full', steps: [...READY, press('Créer la routine')], all: [C('fr.programImport#created')] }],
+  [/^import\.entete\.erreur$/, { s: 'writeFails', steps: [...READY, press('Créer la routine')], all: [C('fr.programImport#createError')], check: () => screen.queryAllByRole('alert').length > 0 }],
   [/^import\.entete\.(retour|titre)$/, { s: 'full', steps: IMPORT }],
   [/^import\.saisie\.(intro|guide|confidentialite)$/, { s: 'full', steps: [...IMPORT, path(info(C('fr.programImport#title').source.replace(/\\/g, '')))] }],
   [/^import\.saisie\.pdf-confidentialite$/, { s: 'full', steps: [...IMPORT, path(info(C('fr.pdfImport#pdf').source.replace(/\\/g, '')))] }],
-  [/^import\.saisie\.photo$/, { s: 'ocr', steps: IMPORT }],
+  // Le bouton « Lire une photo » est l'étiquette du champ fichier : sonde sur le champ réel qu'elle nomme.
+  [/^import\.saisie\.photo$/, { s: 'ocr', steps: IMPORT, noKey: true, check: () => screen.queryByLabelText(tImport('photo')) instanceof HTMLInputElement }],
   [/^import\.saisie\.photo-etat$/, { s: 'ocr', steps: [...IMPORT, async () => void fireEvent.change(screen.getByLabelText(tImport('photo')), { target: { files: [new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'programme.jpg', { type: 'image/jpeg' })] } })], noKey: true, all: [tImport('photoNone')] }],
   [/^import\.saisie\.pdf-echec$/, { s: 'pdfFails', steps: IMPORT }],
   [/^import\.saisie\./, { s: 'full', steps: IMPORT }],
   [/^import\.apercu\.aide$/, { s: 'full', steps: [...PREVIEW, path(info(C('fr.programImport#previewTitle').source.replace(/\\/g, '')))] }],
   [/^import\.apercu\.rien$/, { s: 'full', steps: [...IMPORT, type('Texte du programme', 'Rien ???'), press('Analyser le texte')] }],
-  [/^import\.apercu\.bloque$/, { s: 'full', steps: [...IMPORT, type('Texte du programme', 'Rien ???'), press('Analyser le texte')] }],
+  // Raison du blocage : « n exercices à choisir (ou à retirer) avant la création » (clé blockedMany, même élément), bouton Créer désactivé.
+  [/^import\.apercu\.bloque$/, { s: 'full', steps: PREVIEW, noKey: true, all: [C('fr.programImport#blockedMany')], check: () => (screen.queryByRole('button', { name: tImport('create') }) as HTMLButtonElement | null)?.disabled === true }],
   [/^import\.apercu\.exercice$/, { s: 'full', steps: PREVIEW, all: ['Développé couché'] }],
   [/^import\.apercu\.rejetees$/, { s: 'full', steps: PREVIEW, all: ['Truc illisible'] }],
   [/^import\.apercu\./, { s: 'full', steps: PREVIEW }],
@@ -495,21 +514,21 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^cycle\.bilan\.texte$/, { s: 'finished', steps: [PROG], all: ['Programme deux jours'] }],
   [/^cycle\.bilan\./, { s: 'finished', steps: [PROG] }],
   [/^cycle\.pause\.aide$/, { s: 'paused', steps: [PROG, path(info(C('fr.trainingCycle#resume').source))] }],
-  [/^cycle\.pause\.(semaine-legere|reprendre-leger|reprendre-normal)$/, { s: 'pausedLong', steps: [PROG, press(C('fr.trainingCycle#resume'))] }],
+  [/^cycle\.pause\.(semaine-legere|reprendre-leger|reprendre-normal)$/, { s: 'pausedLong', steps: [PROG, press(tCycleText('resume'))] }],
   [/^cycle\.pause\./, { s: 'paused', steps: [PROG], all: [/5 novembre/] }],
   [/^cycle\.avenir\./, { s: 'future', steps: [PROG], all: [/16 novembre/] }],
   [/^cycle\.actif\.semaine$/, { s: 'full', steps: [PROG], noKey: true, all: ['Semaine 1 sur 5 · Programme deux jours'] }],
   [/^cycle\.actif\.plan$/, { s: 'full', steps: [PROG], all: [/répétitions en réserve/] }],
   [/^cycle\.actif\.montee$/, { s: 'rampUp', steps: [PROG, path(info(C('fr.trainingCycle#title').source))] }],
-  [/^cycle\.actif\.rir-isolation$/, { s: 'full', steps: [PROG, path(info(C('fr.trainingCycle#title').source))] }],
+  [/^cycle\.actif\.rir-isolation$/, { s: 'isolation', steps: [PROG, path(info(C('fr.trainingCycle#title').source))] }],
   [/^cycle\.actif\.prochaines-note$/, { s: 'nextWeeks', steps: [PROG, path(info(C('fr.trainingCycle#title').source))], all: [/celui-ci garde 5 semaines/] }],
   [/^cycle\.actif\.(priorite|portee)$/, { s: 'full', steps: [PROG, path(info(C('fr.trainingCycle#title').source))] }],
-  [/^cycle\.actif\.semaines-dialogue$/, { s: 'full', steps: [PROG, press('6 semaines', 'radio')] }],
+  [/^cycle\.actif\.semaines-dialogue$/, { s: 'rest', steps: [PROG, press('6 semaines', 'radio')] }],
   [/^cycle\.actif\.anticiper-(texte|confirmer|annuler)$/, { s: 'week2', steps: [PROG, press(C('fr.trainingCycle#anticipate'))] }],
   [/^cycle\.actif\.anticiper$/, { s: 'week2', steps: [PROG] }],
   [/^cycle\.actif\./, { s: 'full', steps: [PROG] }],
   // Journal (inchangé)
-  [/^journal\.liste\.notice$/, { s: 'full', steps: [...DETAIL, press(tTraining('historyDelete')), async (user) => user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: tTraining('delete') }))] }],
+  [/^journal\.liste\.notice$/, { s: 'full', steps: [...DETAIL, press(tTraining('historyDelete')), async (user) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: tTraining('delete') }))] }],
   [/^journal\.liste\.chargement$/, { s: 'full', steps: JOURNAL, noKey: true, check: () => headingNamed(T('historyTitle')) }],
   [/^journal\.liste\.erreur$/, { s: 'historyFails', steps: JOURNAL }],
   [/^journal\.liste\.vide$/, { s: 'empty', steps: JOURNAL }],
@@ -520,8 +539,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^journal\.detail\.etats$/, { s: 'detailGone', steps: DETAIL }],
   [/^journal\.detail\.date$/, { s: 'full', steps: DETAIL, all: [/9 novembre/] }],
   [/^journal\.detail\.nom$/, { s: 'full', steps: DETAIL, all: ['Lundi — Poussée'] }],
-  [/^journal\.detail\.records$/, { s: 'full', steps: DETAIL }],
-  [/^journal\.detail\.notice$/, { s: 'full', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), press(tTraining('historyCorrectSave'))], all: [/corrig/] }],
+  [/^journal\.detail\.records$/, { s: 'records', steps: DETAIL }],
+  [/^journal\.detail\.notice$/, { s: 'full', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), type(tTraining('sessionReps'), '9'), press(tTraining('historyCorrectSave'))], all: [/corrig/] }],
   [/^journal\.detail\.erreur$/, { s: 'fullWriteFails', steps: [...DETAIL, async (user) => user.click((await screen.findAllByRole('button', { name: tTraining('historyCorrect') }))[0] as HTMLElement), type(tTraining('sessionReps'), '9'), press(tTraining('historyCorrectSave'))] }],
   [/^journal\.detail\.exercice$/, { s: 'full', steps: DETAIL, all: ['Développé couché à la barre'] }],
   [/^journal\.serie\.ligne$/, { s: 'full', steps: DETAIL, noKey: true, all: [/60/, /8/] }],
@@ -553,7 +572,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^cardio\.liste\.dialogue$/, { s: 'full', steps: [...CARDIO, press(tCardio('remove'))] }],
   [/^cardio\.liste\./, { s: 'full', steps: CARDIO }],
   // Bibliothèque
-  [/^bibliotheque\.liste\.message$/, { s: 'full', steps: [...SHEET, press(tTraining('delete')), async (user) => user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: tTraining('delete') }))], noKey: true, all: [/supprimé/] }],
+  [/^bibliotheque\.liste\.message$/, { s: 'full', steps: [...SHEET, press(tTraining('delete')), async (user) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: tTraining('delete') }))], noKey: true, all: [/supprimé/] }],
   [/^bibliotheque\.liste\.vide$/, { s: 'full', steps: [...LIB, type(tTraining('search'), 'zzzzzz')] }],
   [/^bibliotheque\.liste\.compte$/, { s: 'full', steps: LIB, noKey: true, all: [/\d+ exercices/] }],
   [/^bibliotheque\.liste\.ligne$/, { s: 'full', steps: LIB, all: ['Tirage à la sangle'] }],
@@ -645,7 +664,8 @@ async function prepare(s: ScenarioId, layout: Layout): Promise<DataAccess> {
     localStorage.setItem(GPS_DRAFT_KEY, JSON.stringify({ v: 1, startMs: start, savedMs: start + 300_000, stoppedMs: sc.draft === 'stopped' ? start + 300_000 : null, distanceM: 1200, truncated: false, track: '' }));
   }
   if (sc.ocr) {
-    (globalThis as Record<string, unknown>)['__CT_FAKE_OCR__'] = { lines: sc.ocr.map((text) => ({ text })) };
+    // Faux moteur « Vision » de la façade : moteur principal présent (sans `vision`, aucun moteur et le bouton n'est pas rendu).
+    (globalThis as Record<string, unknown>)['__CT_FAKE_OCR__'] = { vision: { lines: sc.ocr.map((text) => ({ text })) } };
     // jsdom n'a pas de décodeur d'image : la réduction est sautée.
     vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('jsdom')));
   }
