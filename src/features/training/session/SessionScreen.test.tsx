@@ -13,6 +13,7 @@ import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/na
 import { TrainingScreen } from '../TrainingScreen';
 import { TodaySessionCard } from './TodaySessionCard';
 import { tSession } from '../../../i18n/trainingSessionText';
+import { exerciseAction, infoText, openExercise } from './sessionTestUtils';
 
 /**
  * I1-02 (interface), tests DOM sur base SQLite réelle (wasm) et contenu embarqué réel : démarrage vide / routine / copie, validation qui écrit
@@ -73,7 +74,8 @@ const one = async <T,>(sql: string, params: unknown[] = []): Promise<T> => {
   return row;
 };
 const count = async (sql: string): Promise<number> => (await one<{ n: number }>(sql)).n;
-const setGroups = async (exercise: string) => within(await screen.findByRole('region', { name: exercise })).getAllByRole('group', { name: /^Série/ });
+// SEANCE-0323 : un exercice pas encore commencé est replié ; il est ouvert (bouton de son nom) avant d'en lire les séries.
+const setGroups = async (exercise: string) => within(await openExercise(exercise)).getAllByRole('group', { name: /^Série/ });
 const firstOpenSet = async (exercise: string) => {
   const groups = await setGroups(exercise);
   const open = groups.find((g) => within(g).queryByRole('button', { name: 'Valider la série' }) !== null);
@@ -248,8 +250,8 @@ describe('saisie et validation (critère 2)', () => {
   it('ajouter et retirer une série ; ajouter un exercice filtré par le matériel actif ; retirer un exercice', async () => {
     openSession();
     await startFromRoutine();
-    const region = await screen.findByRole('region', { name: 'Rowing à la barre' });
-    fireEvent.click(within(region).getByRole('button', { name: 'Ajouter une série' }));
+    const region = await openExercise('Rowing à la barre');
+    await exerciseAction('Rowing à la barre', 'Ajouter une série');
     await waitFor(() => expect(within(region).getAllByRole('group', { name: /^Série/ })).toHaveLength(3));
     fireEvent.click(within((await setGroups('Rowing à la barre'))[2] as HTMLElement).getByRole('button', { name: 'Retirer la série' }));
     await waitFor(() => expect(within(region).getAllByRole('group', { name: /^Série/ })).toHaveLength(2));
@@ -261,7 +263,7 @@ describe('saisie et validation (critère 2)', () => {
     fireEvent.click(within(picker).getByRole('button', { name: /^Curl marteau$/ }));
     expect(await screen.findByRole('region', { name: 'Curl marteau' })).toBeInTheDocument();
     expect(await count("SELECT COUNT(*) AS n FROM workout_set WHERE exercise_id = 'hammer-curl' AND deleted_at IS NULL")).toBe(3);
-    fireEvent.click(within(screen.getByRole('region', { name: 'Curl marteau' })).getByRole('button', { name: 'Retirer l’exercice' }));
+    await exerciseAction('Curl marteau', 'Retirer l’exercice');
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Curl marteau' })).toBeNull());
     expect(await count("SELECT COUNT(*) AS n FROM workout_set WHERE exercise_id = 'hammer-curl' AND deleted_at IS NULL")).toBe(0);
@@ -394,6 +396,8 @@ describe('minuteur de repos (critère 4)', () => {
     await validateNext('Développé couché à la barre', '60', '8');
     expect(await screen.findByText(/Notifications refusées/)).toBeInTheDocument();
     expect(screen.queryByText(/Une notification sonnera/)).toBeNull();
+    // SEANCE-0323 : rien d'autre à expliquer (Live Activity lancée) : aucun ⓘ « Repos », donc aucune promesse cachée.
+    expect(screen.queryByRole('button', { name: 'Explication : Repos' })).toBeNull();
     expect(f.scheduled).toEqual([]);
   });
 
@@ -403,7 +407,8 @@ describe('minuteur de repos (critère 4)', () => {
     await startFromRoutine();
     await validateNext('Développé couché à la barre', '60', '8');
     expect(await restTimer()).toHaveTextContent('2:30');
-    expect(await screen.findByText(/Live Activity indisponible/)).toBeInTheDocument();
+    // SEANCE-0323 : la phrase de repli est derrière ⓘ « Repos ».
+    expect(await infoText('Repos', await screen.findByRole('region', { name: 'Repos' }))).toMatch(/Live Activity indisponible : le minuteur reste dans l’app./);
     expect(f.calls.starts).toEqual([]);
   });
 

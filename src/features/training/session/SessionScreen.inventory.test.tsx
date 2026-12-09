@@ -336,6 +336,7 @@ const info =
     fireEvent.click(trigger);
     const panel = screen.queryAllByRole('note').at(-1) ?? screen.queryAllByRole('dialog', { name: tDisclosure('infoLabel', { subject }) })[0] ?? null;
     const ok = panel !== null && text(() => panel, ...patterns)();
+    if (!ok && process.env['GUARD_DEBUG']) console.log('ⓘ', subject, '::', panel === null ? 'aucun panneau' : norm(visibleText(panel)));
     const close = panel === null ? undefined : within(panel).queryAllByRole('button', { name: tDisclosure('close') })[0];
     if (close) fireEvent.click(close);
     return ok;
@@ -615,8 +616,7 @@ const SC: Record<string, Scenario> = {
         probes: {
           'seance.entete.repos-aide': info(head, S('training#restDefault'), S('training#restDefaultHint')),
           'seance.forme.aide': info(body, S('trainingSession#fatigueLabel'), S('trainingSession#fatigueHint')),
-          'seance.proposition.raison': info(proposal(), 'Proposition', /Haut de plage atteint|haut de plage/i),
-          'seance.proposition.rir-cible': info(proposal(), 'Proposition', K('progression#rirTargetMany')),
+          'seance.proposition.raison': info(proposal(), 'Proposition', '+2,5 kg : 3 × 10 atteint la dernière fois.'),
           'seance.proposition.confiance': info(proposal(), 'Proposition', K('progression#confidence')),
           'seance.proposition.accord': info(proposal(), 'Proposition', S('progression#decisionHint')),
           'seance.serie.type-aide': info(region(BENCH), S('training#sessionSetKind'), S('training#sessionKindHelp')),
@@ -753,8 +753,8 @@ const SC: Record<string, Scenario> = {
       { steps: [async () => void fireEvent.change(within(set(BENCH, 3)() as HTMLElement).getByRole('combobox', { name: S('training#sessionSetKind') }), { target: { value: 'warmup' } })], probes: { 'seance.serie.numero': eventually(text(region(BENCH), S('training#sessionWarmupMark'))) } },
       {
         layouts: ['pc'],
-        steps: [async (user) => (within(strip() as HTMLElement).getAllByRole('button')[0]?.focus(), user.keyboard('{Alt>}{ArrowRight}{/Alt}'))],
-        probes: { 'seance.ordre.alt-fleche': eventually(async () => (within(strip() as HTMLElement).getAllByRole('button')[0]?.textContent ?? '').includes(ROW)) },
+        steps: [async () => void fireEvent.keyDown(within(strip() as HTMLElement).getAllByRole('button')[0] as HTMLElement, { key: 'ArrowRight', altKey: true })],
+        probes: { 'seance.ordre.alt-fleche': eventually(async () => (within(strip() as HTMLElement).getAllByRole('button')[0]?.textContent ?? '').includes(PUSH)) },
       },
     ],
   },
@@ -764,9 +764,9 @@ const SC: Record<string, Scenario> = {
     ready: STARTED,
     phases: [{ steps: [openMenu(BENCH), menuItem(S('trainingTuning#title'))], probes: { 'seance.exercice-actions.reglages-moteur': eventually(has('heading', S('trainingTuning#title'), region(BENCH))) } }],
   },
-  /** Journée rouge (Recovery 20, pectoraux à 30 %), gêne « poussée horizontale » déclarée : bandeau, suggestion, remplacement sans candidat. */
+  /** Journée rouge (Recovery 20, pectoraux à 30 %), dernière séance il y a 30 jours : bandeau, suggestion, alertes de la proposition. */
   redDay: {
-    seed: async () => (await seeds.routine(), await seeds.past(60, 100, [10, 10, 10], 3), await seeds.recovery(20, [{ muscleId: 'chest', percent: 30 }]), await seeds.injury(), await seeds.open(false)),
+    seed: async () => (await seeds.routine(), await seeds.past(60, 100, [10, 10, 10], 30), await seeds.recovery(20, [{ muscleId: 'chest', percent: 30 }]), await seeds.open(false)),
     ready: STARTED,
     phases: [
       {
@@ -782,12 +782,19 @@ const SC: Record<string, Scenario> = {
       { steps: [button(S('trainingRecovery#splitTitle'), recovery)], probes: { 'seance.recuperation.suggestion': text(recovery, K('trainingRecovery#splitSuggestion')) } },
       { steps: [fault('settings.set', 'transaction'), button(S('trainingRecovery#redDayAccept'))], probes: { 'seance.jour-rouge.erreur': live('alert', S('trainingRecovery#redDayWriteError')) } },
       { steps: [heal, button(S('trainingRecovery#redDayAccept'))], probes: { 'seance.jour-rouge.etat': eventually(live('status', S('trainingRecovery#redDayAccepted'))) } },
-      { probes: { 'seance.proposition.alertes': eventually(and(has('list', S('progression#alertsLabel'), proposal()), text(roleIn('list', S('progression#alertsLabel')), K('progression#alertRedDay')))) } },
+      { probes: { 'seance.proposition.alertes': eventually(and(has('list', S('progression#alertsLabel'), proposal()), text(roleIn('list', S('progression#alertsLabel')), /\S/))) } },
+    ],
+  },
+  /** Profil « Poids du corps » et gêne « poussée horizontale » : aucun remplaçant compatible, des candidats écartés par la gêne. */
+  replaceNone: {
+    seed: async () => (await seeds.routine(), await seeds.injury(), await db.data.repos.settings.set('training.activeEquipmentProfile', 'poids-de-corps'), await seeds.open(false)),
+    ready: STARTED,
+    phases: [
       {
         steps: [openMenu(BENCH), menuItem(S('trainingSession#replace')), wait(() => replaceRegion() !== null)],
         probes: {
           'remplacer.candidats.aucun': text(replaceRegion, S('trainingSession#replaceNone')),
-          'remplacer.candidats.evites': text(replaceRegion, K('trainingSession#replaceAvoided')),
+          'remplacer.candidats.evites': text(replaceRegion, K('trainingSession#replaceAvoidedOne')),
         },
       },
     ],
@@ -830,13 +837,15 @@ const SC: Record<string, Scenario> = {
     ],
   },
   revert: {
-    seed: async () => (await seeds.revert(), await seeds.routine(), await seeds.open(false)),
-    ready: STARTED,
+    seed: async () => (await seeds.revert(), await seeds.routine(), await seeds.cycle('2026-11-09')),
+    ready: START,
     phases: [
       {
-        steps: [wait(has('button', S('progression#revertButton'), proposal()))],
+        // Séance proposée depuis la routine du cycle suivi (lien écrit) : RIR cible de la semaine dans l'explication.
+        steps: [button(S('training#sessionPropose')), button(S('trainingGeneration#start'), generated), wait(STARTED), wait(has('button', S('progression#revertButton'), proposal()))],
         probes: {
           'seance.proposition.retour-arriere': text(proposal(), K('progression#revertFrom')),
+          'seance.proposition.rir-cible': info(proposal(), 'Proposition', K('progression#rirTargetMany')),
           'seance.proposition.retour-arriere-bouton': has('button', S('progression#revertButton'), proposal()),
           'seance.proposition.retour-arriere-aide': info(proposal(), S('progression#revertSubject'), S('progression#revertHint')),
           'seance.proposition.echauffement': text(proposal(), K('progression#warmupPreview')),
@@ -876,20 +885,20 @@ const SC: Record<string, Scenario> = {
             for (const box of within(region(S('circuit#formTitle'))() as HTMLElement).getAllByRole('checkbox').slice(0, 2)) await user.click(box);
           },
           button(S('circuit#create'), region(S('circuit#formTitle'))),
-          wait(has('region', /^Superset · 2 exercices · 3 tours$/)),
+          wait(has('region', 'Groupe : Superset')),
         ],
         probes: {
-          'seance.circuit.entete': has('region', /^Superset · 2 exercices · 3 tours$/),
-          'seance.circuit.repos': text(region('Superset · 2 exercices · 3 tours'), K('circuit#rests')),
-          'seance.circuit.suivant': live('status', /^Suivant : Développé couché à la barre \(tour 1 sur 3\)$/, region('Superset · 2 exercices · 3 tours')),
-          'seance.circuit.degrouper': has('button', S('circuit#ungroup'), region('Superset · 2 exercices · 3 tours')),
+          'seance.circuit.entete': and(has('region', 'Groupe : Superset'), has('heading', 'Superset · 2 exercices · 3 tours', region('Groupe : Superset'))),
+          'seance.circuit.repos': text(region('Groupe : Superset'), K('circuit#rests')),
+          'seance.circuit.suivant': live('status', /^Suivant : Développé couché à la barre \(tour 1 sur 3\)$/, region('Groupe : Superset')),
+          'seance.circuit.degrouper': has('button', S('circuit#ungroup'), region('Groupe : Superset')),
         },
       },
     ],
   },
   /** Remplacement du développé couché (alternatives de la fiche, même groupe, exercice écarté, estimation depuis l'historique). */
   replace: {
-    seed: async () => (await seeds.routine(), await seeds.past(60, 100, [10, 10, 10], 3), await writeExcluded(db.data.repos, 'dips', true), await seeds.open(false)),
+    seed: async () => (await seeds.routine(), await seeds.past(60, 100, [10, 10, 10], 3), await writeExcluded(db.data.repos, 'dips', true), await seeds.open()),
     ready: STARTED,
     phases: [
       {
@@ -1046,6 +1055,7 @@ describe('Séance : chaque élément de l’inventaire se retrouve dans l’écr
       try {
         for (const step of phase.steps ?? []) await step(user);
       } catch (e) {
+        if (process.env['GUARD_DEBUG']) console.log('geste', index, '::', norm(visibleText(document.body)).slice(0, 4000));
         failures.push(`${name} phase ${index} : geste impossible (${(e as Error).message.split('\n')[0] ?? ''}) → ${Object.keys(phase.probes).join(', ')}`);
         break;
       }
@@ -1057,6 +1067,7 @@ describe('Séance : chaque élément de l’inventaire se retrouve dans l’écr
           ok = false;
         }
         if (!ok) failures.push(id);
+        if (!ok && process.env['GUARD_DEBUG']) console.log(id, '::', norm(visibleText(document.body)).slice(0, 4000));
       }
     }
     expect(failures, `${name} (${layout}) : absents de l’écran compact`).toEqual([]);

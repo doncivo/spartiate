@@ -12,6 +12,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { exerciseActions } from './sessionTestUtils';
 
 /**
  * SESS-01, passe qa-test : cas limites de l'écran de séance. Le focus n'est jamais volé à une saisie après un déplacement de vignette ; une
@@ -109,7 +110,11 @@ describe('SESS-01 — qa-test', () => {
     fireEvent.change(within(only).getByLabelText(tTraining('sessionReps')), { target: { value: '8' } });
     fireEvent.click(within(only).getByRole('button', { name: tTraining('sessionValidate') }));
     await within(only).findByText(tTraining('sessionDone'));
+    // SEANCE-0323 : actions de l'exercice dans son menu ⋯ (lu : « Ajouter une série » y est, ni « Remplacer » ni « Sauter »).
+    const actions = await exerciseActions(BENCH);
+    expect(actions).toContain(tTraining('sessionAddSet'));
+    expect(actions).not.toContain(tSession('replace'));
+    expect(actions).not.toContain(tSession('skip'));
     expect(within(block).queryByRole('button', { name: tSession('replace') })).toBeNull();
-    expect(within(block).queryByRole('button', { name: tSession('skip') })).toBeNull();
   });
 });
