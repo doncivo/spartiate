@@ -67,3 +67,12 @@ src/domain/sync, src-tauri/src/sync. Hors périmètre : écran de séance active
 - Point d'attention : un seul ⓘ « Cycle d'entraînement » réunit jusqu'à cinq notes (lecture plus longue, mais plus de paragraphes
   permanents) ; Matériel reste ici jusqu'à PLUS-0324.
 - Budget : M (150 k pour la reprise) dépassé (environ 230 k), consigné ; sous le double.
+
+## Contrôles finaux (local, 09/12)
+
+- Verts : garde (569 cas par tranches), CycleView (dont D-1040), TrainingScreen, Cardio (View, GPS, seance0292), PdfReader
+  (IMPORT-0303), RoutineCircuit, RoutineReorder, 63 fichiers rendant Entraînement par lots de 6 ; inventory.test.ts,
+  hardcodedUnits, waitCeilings, testMarkers, noDeadCatalogs ; typecheck ; eslint des fichiers touchés.
+- Hors ticket, constaté aussi sur la base f925fd406 (TrainingScreen d'origine) : premiers tests à froid de l'écran de séance plein
+  (ExerciseProgression, SessionScreen, FixAberr*, RedDay, SessionOrder…) instables sur ce poste chargé, différents d'un passage à
+  l'autre ; la CI juge. Aucun n'emprunte Programme.

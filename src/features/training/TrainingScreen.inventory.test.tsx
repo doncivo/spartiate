@@ -68,7 +68,7 @@ function lookup(module: string, path: string): string | null {
   }
   return null;
 }
-const SPACES = /[   ]/g;
+const SPACES = /[\u00A0\u202F\u2009]/g;
 const norm = (text: string): string => text.replace(SPACES, ' ').replace(/\s+/g, ' ').trim();
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const templateRegex = (template: string): RegExp => new RegExp(norm(template).split(/\{\w+\}/).map(escapeRe).join('[^]*?'));
