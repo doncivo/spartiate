@@ -15,6 +15,8 @@ import type { SyncDeviceStatus, SyncResetStatus } from '../../platform/sync/type
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
+import { t } from '../../i18n';
+import { rescueText } from '../../i18n/syncRescue';
 import { SyncDetailsReset } from './SyncDetailsReset';
 import { SyncDetailsScreen } from './SyncDetailsScreen';
 import { syncStore } from './syncStore';
@@ -146,5 +148,43 @@ describe('Réinitialiser la synchronisation : initiateur en attente des appareil
     expect(screen.getByRole('heading', { name: 'Appareils à associer de nouveau' })).toBeInTheDocument();
     expect(screen.getByText('Associe chaque appareil avec la nouvelle clé (QR ou clé de secours), ou oublie-le. Aucun appareil n’est oublié sans ton choix.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Nouvelle clé de secours' })).toBeInTheDocument();
+  });
+});
+
+describe('Appareils : noms, clé absente, secours, fichiers orphelins', () => {
+  it('plus.synchro.appareils.noms-locaux : l’aide dit que les noms sont propres à cet appareil', async () => {
+    renderIn(make(), <SyncDetailsScreen />);
+    await keyRead();
+    expect(screen.getByText(t('sync.status.namesLocal'))).toBeInTheDocument();
+  });
+
+  it('plus.synchro.appareils.erreur-noms : les noms enregistrés sont illisibles', async () => {
+    await db.data.repos.sync.setMeta('ui.deviceNames', '[]');
+    renderIn(make(), <SyncDetailsScreen />);
+    await keyRead();
+    expect(await screen.findByRole('alert')).toHaveTextContent(t('sync.status.nameReadFailed'));
+  });
+
+  it('plus.synchro.appareils.sans-cle-pc : sans clé sur le PC, les autres appareils sont illisibles', async () => {
+    sync.setStatus({ phase: 'needs-pairing', devices: [self] });
+    renderIn(make(), <SyncDetailsScreen />);
+    await keyRead();
+    expect(screen.getByTestId('sync-devices-empty')).toHaveTextContent(t('sync.status.devicesNeedPairing'));
+  });
+
+  it('plus.synchro.avertissements.demarrer-ici-confirmation : « Démarrer la synchro depuis cet appareil » demande confirmation', async () => {
+    const container = make();
+    syncStore.get(container).setState({ status: { ...sync.status(), warnings: ['awaiting-other-devices'] } });
+    renderIn(container, <SyncDetailsScreen slots={{ pairing: null, conflicts: null, version: null, forget: null, reset: null }} />);
+    fireEvent.click(screen.getByRole('button', { name: rescueText('startHere') }));
+    expect(screen.getByRole('alertdialog', { name: rescueText('startHereTitle') })).toBeInTheDocument();
+    expect(sync.startHereCalls).toBe(0);
+  });
+
+  it('plus.synchro.suppression-propre.orphelin : échec de suppression des fichiers de l’ancienne époque', async () => {
+    sync.setStatus({ ownDelete: [{ epoch: `e0001-${SELF}` as EpochId, kind: 'epoch', orphan: true, code: 'io', at: '2026-12-09T08:00:00.000Z' as IsoDateTime }] });
+    renderIn(make(), <SyncDetailsScreen />);
+    await keyRead();
+    expect(await screen.findByText(/Les fichiers de l'ancienne époque de cet appareil n'ont pas pu être supprimés : /)).toBeInTheDocument();
   });
 });
