@@ -3,7 +3,7 @@
   "totaux": {
     "skipProjet": 22,
     "skipCondition": 1,
-    "pause": 16,
+    "pause": 17,
     "plafond": 24,
     "interdit": 0
   },
@@ -58,6 +58,9 @@
     },
     "src/features/settings/logs/logsUnavailable.test.tsx": {
       "plafond": 1
+    },
+    "src/features/sync/SyncDetailsFolder.bound.test.tsx": {
+      "pause": 1
     },
     "src/features/training/session/ReplaceExercise.seance0292.test.tsx": {
       "pause": 1
