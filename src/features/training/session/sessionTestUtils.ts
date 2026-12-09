@@ -35,11 +35,20 @@ export async function exerciseActions(name: string): Promise<string[]> {
   return labels;
 }
 
+/**
+ * Bulle PC liée au bouton ⓘ ouvert (`aria-controls`), jamais la dernière note de la page ; null sur iPhone (feuille : dialogue nommé
+ * par le sujet, cherché par l'appelant).
+ */
+export function infoPanelOf(button: HTMLElement): HTMLElement | null {
+  const id = button.getAttribute('aria-controls');
+  return id === null ? null : document.getElementById(id);
+}
+
 /** Texte d'une explication ⓘ (ouverte puis refermée) ; `scope` : bloc où chercher le bouton. */
 export async function infoText(subject: string, scope: HTMLElement = document.body): Promise<string> {
   const button = await within(scope).findByRole('button', { name: tDisclosure('infoLabel', { subject }) });
   fireEvent.click(button);
-  const panel = screen.queryAllByRole('note').at(-1) ?? (await screen.findByRole('dialog', { name: tDisclosure('infoLabel', { subject }) }));
+  const panel = infoPanelOf(button) ?? (await screen.findByRole('dialog', { name: tDisclosure('infoLabel', { subject }) }));
   const text = panel.textContent ?? '';
   const close = within(panel).queryByRole('button', { name: tDisclosure('close') });
   if (close) fireEvent.click(close);

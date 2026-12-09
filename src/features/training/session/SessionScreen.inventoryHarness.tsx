@@ -19,6 +19,7 @@ import type { DataAccess } from '../../../db/repositories';
 import type { LiveActivity, LiveActivityStartInput } from '../../../platform/liveActivity';
 import type { TimerNotifier } from '../../../platform/notifications/timerNotification';
 import { tDisclosure } from '../../../i18n/uiDisclosureText';
+import { infoPanelOf } from './sessionTestUtils';
 import { PC_MEDIA_QUERY } from '../../../ui';
 import { createUser } from '../../../ui/testing/user';
 import { AppContainerProvider } from '../../app/AppContainerContext';
@@ -131,7 +132,14 @@ const live =
         return pattern === undefined ? t !== '' : typeof pattern === 'string' ? t.includes(norm(pattern)) : pattern.test(t);
       });
   };
-/** Sonde attendue sous 4 s (lecture asynchrone), sans jamais réussir par défaut. */
+/** Plafonds des attentes sur signal, inscrits par chaque fichier de garde (waitCeilings) : `timeout` d'une sonde, `ready` de l'écran au montage. */
+export interface Ceilings {
+  readonly timeout: number;
+  readonly ready: number;
+}
+/** Plafonds du fichier de garde en cours (posés par `runScenario`). */
+let ceilings: Ceilings = { timeout: 0, ready: 0 };
+/** Sonde attendue sous le plafond du fichier de garde (lecture asynchrone), sans jamais réussir par défaut. */
 const eventually =
   (probe: Probe): Probe =>
   async () => {
@@ -140,7 +148,7 @@ const eventually =
         async () => {
           if (!(await probe())) throw new Error('absent');
         },
-        { timeout: 4000 },
+        { timeout: ceilings.timeout },
       );
       return true;
     } catch {
@@ -324,23 +332,44 @@ const escape: Step = async (user) => user.keyboard('{Escape}');
 const wait =
   (probe: Probe): Step =>
   async () => {
-    await waitFor(async () => {
-      if (!(await probe())) throw new Error('attente');
-    });
+    // Même plafond que les sondes (\`ceilings.timeout\`) : le délai implicite de 1 s faisait échouer « active (mobile) », premier rendu du fichier, sur un PC chargé.
+    await waitFor(
+      async () => {
+        if (!(await probe())) throw new Error('attente');
+      },
+      { timeout: ceilings.timeout },
+    );
   };
 /** ⓘ du bloc : ouvert, le texte lu DANS l'explication (bulle PC ou feuille iPhone), refermé. */
-const info =
-  (scope: Scope, subject: string, ...patterns: (RegExp | string)[]): Probe =>
+const info = (scope: Scope, subject: string, ...patterns: (RegExp | string)[]): Probe => infoWithout(scope, subject, patterns, []);
+/** ⓘ lu dans la bulle liée au bouton cliqué (`aria-controls`, PC) ou la feuille nommée par le sujet (iPhone) : `patterns` présents, `absent` absents. */
+const infoWithout =
+  (scope: Scope, subject: string, patterns: readonly (RegExp | string)[], absent: readonly (RegExp | string)[]): Probe =>
   async () => {
     const root = scope();
     const trigger = root === null ? undefined : within(root).queryAllByRole('button', { name: tDisclosure('infoLabel', { subject }) })[0];
     if (trigger === undefined) return false;
     fireEvent.click(trigger);
-    const panel = screen.queryAllByRole('note').at(-1) ?? screen.queryAllByRole('dialog', { name: tDisclosure('infoLabel', { subject }) })[0] ?? null;
-    const ok = panel !== null && text(() => panel, ...patterns)();
+    const panel = infoPanelOf(trigger) ?? screen.queryAllByRole('dialog', { name: tDisclosure('infoLabel', { subject }) })[0] ?? null;
+    const ok = panel !== null && text(() => panel, ...patterns)() && !absent.some((p) => text(() => panel, p)());
     const close = panel === null ? undefined : within(panel).queryAllByRole('button', { name: tDisclosure('close') })[0];
     if (close) fireEvent.click(close);
     return ok;
+  };
+/** Glissement d'un doigt sous le seuil de suppression : la série suit le doigt (gestionnaire réel attaché), puis l'annulation la remet en place. */
+const swipeMoves =
+  (scope: Scope): Probe =>
+  () => {
+    const row = scope();
+    if (row === null) return false;
+    const finger = (type: 'pointerDown' | 'pointerMove' | 'pointerCancel', x: number): void =>
+      void fireEvent[type](row, { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: 50 });
+    finger('pointerDown', 300);
+    finger('pointerMove', 280);
+    finger('pointerMove', 240);
+    const moved = /translateX\(-\d/.test(row.style.transform) && row.classList.contains('ct-session__set--swiping');
+    finger('pointerCancel', 240);
+    return moved && row.style.transform === '' && scope() === row;
   };
 const menuButton = (exercise: string) => tDisclosure('moreActionsLabel', { subject: exercise });
 const openMenu = (exercise: string): Step => button(menuButton(exercise), region(exercise));
@@ -612,7 +641,7 @@ export const SC: Record<string, Scenario> = {
         probes: { 'seance.media.indisponible': eventually(text(region(BENCH), S('trainingMedia#mediaUnavailable'))) },
       },
       { layouts: ['mobile'], probes: { 'seance.ordre.appui-long': async () => document.querySelector('[data-gestures="on"]') !== null && region(BENCH)()?.querySelector('[data-reorder-handle]') !== null } },
-      { layouts: ['mobile'], probes: { 'seance.serie.glisser': async () => document.querySelector('[data-gestures="on"]') !== null && set(BENCH, 2)() !== null } },
+      { layouts: ['mobile'], probes: { 'seance.serie.glisser': swipeMoves(set(BENCH, 2)) } },
       {
         probes: {
           'seance.entete.repos-aide': info(head, S('training#restDefault'), S('training#restDefaultHint')),
@@ -624,7 +653,7 @@ export const SC: Record<string, Scenario> = {
           'seance.ressenti.aide': info(region(BENCH), S('progression#difficultyTitle'), S('progression#difficultyHint')),
         },
       },
-      { layouts: ['mobile'], probes: { 'seance.ordre.aide-iphone': and(info(body, S('trainingSession#stripLabel'), S('trainingSession#stripHintTouch')), async () => !/Alt/.test(S('trainingSession#stripHintTouch'))) } },
+      { layouts: ['mobile'], probes: { 'seance.ordre.aide-iphone': infoWithout(body, S('trainingSession#stripLabel'), [S('trainingSession#stripHintTouch')], [S('trainingSession#stripHint'), /Alt/]) } },
       { layouts: ['pc'], probes: { 'seance.ordre.aide-pc': info(body, S('trainingSession#stripLabel'), S('trainingSession#stripHint')) } },
       {
         steps: [button(S('trainingRecovery#splitTitle'), recovery)],
@@ -1038,8 +1067,9 @@ export async function teardown(): Promise<void> {
 }
 
 /** Monte le scénario une fois pour la disposition, parcourt ses phases ; renvoie les éléments absents (vide : tous présents). */
-export async function runScenario(name: string, layout: Layout): Promise<string[]> {
+export async function runScenario(name: string, layout: Layout, limits: Ceilings): Promise<string[]> {
   const sc = SC[name] as Scenario;
+  ceilings = limits;
   db = await freshDb();
   viewport(layout);
   await sc.seed?.();
@@ -1052,7 +1082,7 @@ export async function runScenario(name: string, layout: Layout): Promise<string[
     async () => {
       if (!(await sc.ready())) throw new Error('écran attendu absent');
     },
-    { timeout: 8000 },
+    { timeout: ceilings.ready },
   );
   const user = createUser();
   const failures: string[] = [];

@@ -155,13 +155,16 @@ describe('séance compacte : repli et ouverture automatique (SEANCE-0323)', () =
   it('une saisie non validée survit au repli et à la réouverture de l’exercice', async () => {
     await start();
     const [first] = within(region(BENCH)).getAllByRole('group', { name: /^Série/ });
-    fireEvent.change(within(first as HTMLElement).getByLabelText('Charge (kg)'), { target: { value: '57,5' } });
+    const input = within(first as HTMLElement).getByLabelText('Charge (kg)');
+    fireEvent.change(input, { target: { value: '57,5' } });
     fireEvent.click(toggle(BENCH));
     expect(toggle(BENCH)).toHaveAttribute('aria-expanded', 'false');
     expect(openSets(BENCH)).toHaveLength(0);
     fireEvent.click(toggle(BENCH));
     const [again] = within(region(BENCH)).getAllByRole('group', { name: /^Série/ });
     expect(within(again as HTMLElement).getByLabelText('Charge (kg)')).toHaveValue('57,5');
+    // Repli par masquage, jamais par démontage : le champ est le même élément (focus, sélection et brouillon gardés).
+    expect(within(again as HTMLElement).getByLabelText('Charge (kg)')).toBe(input);
   });
 
   it('un exercice terminé se rouvre au toucher pour corriger, puis se replie au second toucher', async () => {
