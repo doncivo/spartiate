@@ -28,6 +28,7 @@ const CEILINGS: Readonly<Record<string, string>> = {
   'src/App.test.tsx': 'waitFor sur l’état « base prête »',
   'src/features/app/TodayScreen.inventory.test.tsx': 'waitFor sur l’ordre des blocs à la demande d’Aujourd’hui (TODAY-0321, inOrderEventually) : borne l’attente de l’arrivée du dernier bloc, 4 s, jamais allongé',
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
+  'src/features/settings/PlusScreen.inventory.test.tsx': 'waitFor des textes d’un groupe d’éléments de Plus (PLUS-0324) : une seule attente de 3 s par groupe, 8 s pour le chargement à la demande de Matériel, jamais allongé',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',
   'tests/e2e/P-04.spec.ts': 'expect.poll sur le nombre de redémarrages',

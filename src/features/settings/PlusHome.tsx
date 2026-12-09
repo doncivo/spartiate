@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { tBody } from '../../i18n/bodyText';
 import { formatBackupSummary } from '../../i18n/formatBackup';
 import { tPlus } from '../../i18n/plusText';
-import { upperFirst } from '../../i18n/units';
+import { SEP, upperFirst } from '../../i18n/units';
 import { tPlusHome } from '../../i18n/plusHomeText';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
 import { SigningAboutRow } from '../signing/SigningAbout';
@@ -59,7 +59,7 @@ export function PlusHome({ selected }: { readonly selected?: PlusScreenId | null
     { id: 'profile', label: tBody('row'), value: profileParts.length > 0 ? profileParts.join(tPlus('profileSummarySeparator')) : tPlus('profileSummaryEmpty') },
     { id: 'equipment', label: tPlusHome('rowEquipment'), value: '' },
     { id: 'sources', label: tPlusHome('rowSources'), value: syncAvailable ? (syncValue ?? '') : '' },
-    { id: 'settings', label: tPlusHome('rowSettings'), value: [themeText, upperFirst(weekdayText), formatText].filter((x) => x !== '').join(' · ') },
+    { id: 'settings', label: tPlusHome('rowSettings'), value: [themeText, upperFirst(weekdayText), formatText].filter((x) => x !== '').join(SEP) },
     { id: 'data', label: tPlusHome('rowData'), value: '' },
     { id: 'about', label: tPlusHome('rowAbout'), value: version ?? t('app.versionUnknown') },
   ];
