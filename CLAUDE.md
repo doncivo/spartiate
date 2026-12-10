@@ -66,6 +66,7 @@ Les 24 fiches de rôle sont dans .claude/agents/ (README : matrice de propriét�
   D-1036 : une PR verte, relue et sans conflit est fusionnée sans remise à jour avec main ; la CI complète tourne sur main après chaque
   fusion, aucun tag tant qu'elle n'est pas verte sur le commit publié, et main cassée se corrige avant toute autre fusion. Exception :
   une PR qui touche la synchro, les migrations ou `.github/workflows/**` est remise à jour avec main et repasse la CI avant fusion.
+- Attente d’Ali (blocage, question, accord avant les tags) : en plus du message, une notification sur son téléphone (outil PushNotification), à chaque fois (décision d’Ali du 10/12).
 - Pendant qu'un lot est en QA ou en revue, le développement du lot suivant démarre s'il ne touche pas les mêmes dossiers.
 - Une seule compilation iPhone (build-ios.yml) par lot terminé, pas une par essai ; exception SideStore N → N+1 dans AGENTS.md.
 - Pas de « fait » sans test rouge avant et vert après, tests verts, lint, typage et revue approuvée ; jamais de test désactivé,
