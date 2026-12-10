@@ -2,6 +2,19 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.32.2
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Refonte des cinq écrans du lot 0.32 et de la séance, en une seule publication (D-1034, D-1043). Aucun élément n'a disparu : chaque texte, bouton et état de l'ancien écran est vérifié par un test (« rien ne disparaît »).
+
+- **Aujourd'hui (TODAY-0321)** : écran refait sur PC et iPhone ; sur PC, records, « Cette semaine » et État restent derrière « Semaine, records et état » (D-1031).
+- **Progrès (PROG-0322)** : 4 onglets, Séances, Force, Corps, Récup ; Séances s'ouvre par défaut (D-1042).
+- **Nutrition (NUTRI-0322)** : 3 onglets, Journal, Bilan, Plan.
+- **Entraînement (TRAIN-0323)** : 4 onglets, Programme, Journal, Cardio, Bibliothèque (D-1040).
+- **Séance compacte (SEANCE-0323)** : l'exercice terminé se replie et le suivant s'ouvre.
+- **Plus (PLUS-0324)** : carte « État de l'app », six lignes, zone Avancé ; les actions qui effacent demandent de taper RÉINITIALISER, OUBLIER ou EFFACER (D-1044).
+
+À constater : chaque onglet s'ouvre sur l'écran attendu sur le PC et l'iPhone ; dans Plus, la carte « État de l'app » et la date d'expiration SideStore (« Signature SideStore ») sont visibles.
+
 ## 0.32.1
 
 **Mets à jour le PC d'abord, puis l'iPhone, le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Version de correctif de la synchro seule (Q-62 = A) ; la refonte des écrans sortira en 0.32.2.
