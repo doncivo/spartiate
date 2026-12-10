@@ -579,14 +579,29 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 
 ## 9. Fonctions nouvelles après la refonte (lot 0.33, demande d'Ali du 07/12)
 
-Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la publication de 0.32.4.
+Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la publication de la refonte de Plus (0.32.3) ; une seule publication 0.33.0 (D-1047, amende D-1023).
 
 | ID | Origine | Description (une ligne) | Statut |
 |---|---|---|---|
 | BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | à faire (0.33.0, entraînement, M) |
 | BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
-| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.1, nutrition et synchro, L) |
-| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.1, entraînement, L) |
-| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.2, progrès, L) |
-| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.2, architecture, S) |
+| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.0, nutrition et synchro, L) |
+| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.0, entraînement, L) |
+| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.0, progrès, L) |
+| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.0, architecture, S) |
 | BL-212 | écarté (D-1029) | Widgets et app Apple Watch : réévaluation le 04/01/2027 avec D-412 | reporté : réévaluation le lundi 4 janvier 2027 (D-1029) |
+
+## 10. Lot 0.34 (décisions d'Ali du 10/12, docs/LOT-0.34.0.md)
+
+| ID | Origine | Description (une ligne) | Statut |
+|----|---------|-------------------------|--------|
+| BL-221 | point 1 (D-1049) | Programmes connus en contenu : 5/3/1, GZCL, nSuns, PPL hypertrophie, Haut/Bas hypertrophie, StrongLifts 5×5 ; extension additive du schéma ; relecture d'Ali avant publication | à faire (0.34.0, entraînement, L) |
+| BL-222 | point 2 (D-1050) | Lien vidéo par exercice (196 liens relus par Ali), ouvert dans le navigateur, modifiable depuis la fiche, bouton sur la fiche et en séance | à faire (0.34.0, entraînement, M) |
+| BL-223 | point 3 (D-1051) | Myo-reps, rest-pause, gauche/droite séparés ; 1RM, volume, records ; migration et relecture sync-icloud | à faire (0.34.0, entraînement et synchro, L) |
+| BL-224 | point 4 (D-1052) | Carte du corps : récupération du jour (Aujourd'hui), volume de la semaine face à la cible (Progrès) ; Équilibre des mouvements sur 4 semaines | à faire (0.34.0, progrès, L) |
+| BL-225 | point 5 (D-1053) | Séance effort maximal après la décharge : séries progressives, AMRAP, 1RM du cycle suivant recalé | à faire (0.34.0, entraînement, M) |
+| BL-226 | point 6 (D-1054) | « Copier le résumé de la semaine » : séances seules, sans donnée corporelle ni réseau | à faire (0.34.0, entraînement, S) |
+| BL-227 | point 7 (D-1055) | Export CSV des séances, une ligne par série | à faire (0.34.0, réglages, S) |
+| BL-228 | point 8 (D-1056) | Succès (constance, records) et note par exercice avec ⓘ | à faire (0.34.0, progrès, L) |
+| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : conclusion dans docs/WATCH-0340.md (A sans Watch, B essai de laboratoire, C compte développeur) ; développement au 04/01/2027 | à trancher par Ali (D-1057, docs/WATCH-0340.md) |
+| BL-230 | écarté (D-1058) | Social, classements, coach humain, analyse vidéo de la technique par IA, Strava, Garmin, écriture dans Apple Santé | écarté par Ali (D-1058) |

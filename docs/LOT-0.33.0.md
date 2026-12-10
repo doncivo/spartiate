@@ -1,5 +1,9 @@
 # Lot 0.33 — cinq fonctions nouvelles, après la refonte (prompt d'Ali du 07/12/2026, recopié)
 
+**Mise à jour du 10/12 (D-1047)** : une seule publication 0.33.0, après la refonte de Plus (0.32.3) ; ordre de
+développement : calculateur de disques et courbe par exercice, puis eau et bilan PDF, puis séance allégée en dernier. Les versions
+0.33.1 et 0.33.2 et la mention de 0.32.4 ci-dessous sont caduques.
+
 Décisions : D-1023 à D-1029 (docs/decisions.md) ; registre : BL-206 à BL-212 (docs/backlog.md, section 9) ; question fermée Q-60
 (docs/decisions-a-prendre.md). Aucun code avant la publication de la refonte (lot 0.32, docs/LOT-0.32.0.md, dernière version 0.32.4).
 

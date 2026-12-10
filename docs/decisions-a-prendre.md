@@ -10,6 +10,11 @@ Q-60 et Q-61 tranchées par Ali le 08/12 : D-1032 (seuil de « Alléger la séan
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
+**Q-63 (BL-229, D-1057) : app Apple Watch, à trancher le lundi 4 janvier 2027.** Étude : docs/WATCH-0340.md. A — rester sans
+Watch (recommandé : fréquence cardiaque impossible avec le compte gratuit, installation par SideStore non prouvée) ; B — essai
+d'une app de laboratoire vide avec app Watch par SideStore, constat d'Ali (H-52), Spartiate jamais touchée ; C — compte
+développeur Apple (99 $ par an), puis ticket Watch (L ou plus). Sans réponse : A.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
