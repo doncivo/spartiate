@@ -289,10 +289,19 @@ function rawLines(file: string): string[] {
 const dirOf = (file: string): string => file.slice(0, file.lastIndexOf('/'));
 const baseOf = (file: string): string => file.slice(file.lastIndexOf('/') + 1);
 
+const i18nCache = new Map<string, string>();
+function i18nSource(srcName: string): string {
+  let source = i18nCache.get(srcName);
+  if (source === undefined) {
+    const srcPath = resolve(root, 'src/i18n', `${srcName}.ts`);
+    source = existsSync(srcPath) ? readFileSync(srcPath, 'utf8') : '';
+    i18nCache.set(srcName, source);
+  }
+  return source;
+}
 /** Module de catalogue dont un traducteur importé du test est le traducteur : par sa source (`src/i18n/<module>.ts`, l'index pour `fr`, ou le catalogue qu'elle importe). */
 function translatorServes(srcName: string, fn: (...a: never[]) => unknown, module: string, path: string, text: string): boolean {
-  const srcPath = resolve(root, 'src/i18n', `${srcName}.ts`);
-  const source = existsSync(srcPath) ? readFileSync(srcPath, 'utf8') : '';
+  const source = i18nSource(srcName);
   const declared = srcName === module || (module === 'fr' && srcName === 'index') || source.includes(`'./${module}'`);
   if (!declared) return false;
   try {
@@ -421,16 +430,39 @@ function isPresenceAssertion(lines: readonly string[], i: number): boolean {
 }
 
 /** Le fichier rend le composant (`Base`) : il l'importe et le monte. */
+const renderCache = new Map<string, boolean>();
 function rendersComponent(file: string, dir: string, base: string): boolean {
+  const cacheKey = `${file}|${dir}|${base}`;
+  const hit = renderCache.get(cacheKey);
+  if (hit !== undefined) return hit;
+  const result = rendersComponentUncached(file, dir, base);
+  renderCache.set(cacheKey, result);
+  return result;
+}
+function rendersComponentUncached(file: string, dir: string, base: string): boolean {
   const source = rawLines(file).join('\n');
   const imports = new RegExp(`(?:from|import\\()\\s*'(?:\\.{1,2}/)[^']*\\b${escapeRe(base)}'`).test(source);
   return imports && new RegExp(`<${escapeRe(base)}[\\s/>]|createElement\\(\\s*${escapeRe(base)}\\b`).test(source) && dir !== '';
 }
+const titleCache = new Map<string, string>();
 function namesId(file: string, id: string): boolean {
-  return rawLines(file).some((l) => /^\s*(?:it|describe|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(/.test(l) && l.includes(id));
+  let titles = titleCache.get(file);
+  if (titles === undefined) {
+    titles = rawLines(file).filter((l) => /^\s*(?:it|describe|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(/.test(l)).join('\n');
+    titleCache.set(file, titles);
+  }
+  return titles.includes(id);
 }
 /** Tests liés au composant de `fichier` : son test (même dossier, `Base.*.test.tsx`), un `*.plusProof` qui le rend, un fichier qui nomme l'id ET le rend, ou STATE_TESTS. */
+const linkedCache = new Map<InventoryElement, string[]>();
 function linkedTests(e: InventoryElement): string[] {
+  const hit = linkedCache.get(e);
+  if (hit !== undefined) return hit;
+  const result = linkedTestsUncached(e);
+  linkedCache.set(e, result);
+  return result;
+}
+function linkedTestsUncached(e: InventoryElement): string[] {
   const path = e.fichier.split(':')[0] as string;
   const dir = dirOf(path);
   const base = baseOf(path).replace(/\.tsx?$/, '');
