@@ -3234,7 +3234,7 @@
       "sous_ecran_actuel": "Plus › Procédure SideStore (SideStoreScreen)",
       "type": "explication",
       "description": "Étape 4 (renvoie à « Plus › À propos et diagnostic » : chemin à mettre à jour) — « Reviens dans Spartiate : la date d’expiration affichée dans Plus › À propos et diagnostic se met à jour. »",
-      "cle": "fr.sidestore#steps",
+      "cle": "fr.sidestore#steps.3",
       "selecteur": null,
       "condition": "route more/sidestore (lien de la ligne d’expiration)",
       "plateforme": "iphone",
@@ -3242,7 +3242,7 @@
       "cible": "Plus › État de l’app › Signature SideStore › Procédure",
       "note": "Le texte cite « Plus › À propos et diagnostic » : à réécrire vers la carte État de l’app. ; clé composée à l’exécution (préfixe + suffixe ou indice) : présence au catalogue seule vérifiée statiquement, présence à l’écran par le test DOM (D-1012)",
       "cle_dynamique": true,
-      "cle_origine": "sideStoreFr:steps"
+      "cle_origine": "sideStoreFr:steps.3"
     },
     {
       "id": "plus.sidestore.ecran.echec",
@@ -4760,7 +4760,7 @@
       "sous_ecran_actuel": "Plus › Export et import (ExportImportScreen)",
       "type": "etat",
       "description": "Export indisponible — « L’enregistrement de fichiers n’est pas disponible ici. »",
-      "cle": "fr.logs#exportUnavailable",
+      "cle": "fr.exportImport#exportUnavailable",
       "selecteur": null,
       "condition": "état de l’export ou de l’import (fichier, aperçu, résultat)",
       "plateforme": "les-deux",
