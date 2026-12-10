@@ -384,7 +384,7 @@ function literalsOf(raw: string): { before: string; value: string }[] {
 const FULL_TEXT_CONTEXT = /(?:(?:get|find|query)(?:All)?By(?:Text|LabelText|PlaceholderText|Title|AltText|DisplayValue)\(\s*|\bname:\s*|\btoHaveTextContent\(\s*|\.(?:toBe|toEqual|toStrictEqual)\(\s*)$/;
 /** La ligne cite le texte entier de la variante, dans un contexte de texte entier. */
 function quotesFullText(rawLine: string, re: RegExp): boolean {
-  return literalsOf(rawLine).some(({ before, value }) => FULL_TEXT_CONTEXT.test(before) && re.test(value.replace(/\u0001/g, 'X')));
+  return literalsOf(rawLine).some(({ before, value }) => FULL_TEXT_CONTEXT.test(before) && re.test(value.split('\u0001').join('X')));
 }
 /** La ligne appelle la clé par un traducteur du module de la clé. */
 function quotesKey(file: string, rawLine: string, v: { module: string; path: string; text: string }): boolean {
