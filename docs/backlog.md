@@ -554,15 +554,15 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 |---|---|---|---|
 | BL-190 | demande d'Ali du 07/12 (D-1012) | Inventaire de chaque écran refondu (Aujourd'hui, Progrès, Nutrition, Entraînement dont Journal et séance, Plus) et garde statique « rien ne disparaît » | à faire (0.32.0, docs et qualité, M) |
 | BL-191 | demande d'Ali du 07/12 (D-1013) | Règles de texte : ⓘ, état vide d'une ligne, listes à 0 masquées, onglets dans 440 px, consignes par plateforme ; composants communs | à faire (0.32.0, ui, M) |
-| BL-192 | lot 1, défaut 1 (D-1014) | Séance restée ouverte > 24 h : bandeau Terminer · Abandonner sur Aujourd'hui et Entraînement, chrono borné | à faire (0.32.0, entraînement, M) |
-| BL-193 | lot 1, défaut 2 (D-1015) | Poids : chaque affichage dit « tendance » ou « dernière pesée le … » | à faire (0.32.0, nutrition et app, S) |
-| BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | à faire (0.32.0, entraînement et synchro, M) |
-| BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | à faire (0.32.0, nutrition, S) |
-| BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | à faire (0.32.0, réglages, S) |
-| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.4, réglages et synchro, S) |
-| BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | à faire (0.32.1, app, L) |
-| BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | à faire (0.32.2, progrès, L) |
-| BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | à faire (0.32.2, nutrition, L) |
+| BL-192 | lot 1, défaut 1 (D-1014) | Séance restée ouverte > 24 h : bandeau Terminer · Abandonner sur Aujourd'hui et Entraînement, chrono borné | fait (FIX-0320a, #312, publié en 0.32.0 ; D-1047) |
+| BL-193 | lot 1, défaut 2 (D-1015) | Poids : chaque affichage dit « tendance » ou « dernière pesée le … » | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | fait (FIX-0320c, #311, publié en 0.32.0 ; D-1047) |
+| BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.3, réglages et synchro, S) — part de Plus reportée : PLUS-0324 #324, D-1046, D-1047 |
+| BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | fait (TODAY-0321, #317, publié en 0.32.2 ; D-1047) |
+| BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | fait (PROG-0322, #319, publié en 0.32.2 ; D-1047) |
+| BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | fait (NUTRI-0322, #321, publié en 0.32.2 ; D-1047) |
 | BL-201 | lot 5 (D-1020) | Entraînement en 4 onglets (Programme, Journal, Cardio, Bibliothèque), Cardio compact (ressenti en 10 boutons, aide derrière ⓘ) | à faire (0.32.3, entraînement, M) |
 | BL-202 | lot 5 (D-1021) | Séance compacte : en-tête, lignes de série, appui long, glisser pour supprimer, menu ⋯, repli et ouverture automatique de l'exercice suivant | à faire (0.32.3, entraînement, L) |
 | BL-203 | lot 6 (D-1022) | Plus : carte État de l'app, 6 lignes avec résumé, zone Avancé, Face ID et SideStore masqués sur PC | à faire (0.32.4, réglages, L) |
