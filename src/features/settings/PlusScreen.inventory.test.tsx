@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
@@ -272,46 +272,141 @@ function explicitProof(id: string): string | null {
   }
   return proof.file;
 }
-/** Morceaux de texte qui doivent apparaître dans l'assertion du test : le plus long fragment littéral de chaque variante du texte, sinon la clé. */
-interface Citation {
-  /** Textes complets du catalogue : tous les morceaux littéraux, dans l'ordre, sur la même ligne. */
-  readonly texts: readonly (readonly string[])[];
-  /** Appels complets `module(…'clé')` : jamais le nom de clé seul (`'last'`, `.last`). */
-  readonly calls: readonly RegExp[];
+/**
+ * Garde stricte v2 (relecture du 10/12) : une citation n'est une preuve que si (1) la clé est appelée par le traducteur de SON module, (2) le texte
+ * cité est le texte ENTIER du catalogue (jamais une sous-chaîne ni un morceau de texte à paramètres), (3) le test est celui du composant de l'élément.
+ */
+const toPath = (p: string): string => p.replace(/\\/g, '/');
+const rawCache = new Map<string, string[]>();
+function rawLines(file: string): string[] {
+  let lines = rawCache.get(file);
+  if (lines === undefined) {
+    lines = existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n') : [];
+    rawCache.set(file, lines);
+  }
+  return lines;
 }
+const dirOf = (file: string): string => file.slice(0, file.lastIndexOf('/'));
+const baseOf = (file: string): string => file.slice(file.lastIndexOf('/') + 1);
+
+/** Module de catalogue dont un traducteur importé du test est le traducteur : par sa source (`src/i18n/<module>.ts`, l'index pour `fr`, ou le catalogue qu'elle importe). */
+function translatorServes(srcName: string, fn: (...a: never[]) => unknown, module: string, path: string, text: string): boolean {
+  const srcPath = resolve(root, 'src/i18n', `${srcName}.ts`);
+  const source = existsSync(srcPath) ? readFileSync(srcPath, 'utf8') : '';
+  const declared = srcName === module || (module === 'fr' && srcName === 'index') || source.includes(`'./${module}'`);
+  if (!declared) return false;
+  try {
+    const out = (fn as unknown as (k: string) => unknown)(path);
+    // Un autre catalogue de même nom de clé rend un autre texte : refusé. Un paramètre manquant (exception, clé non résolue) ne tranche pas.
+    if (typeof out === 'string' && out !== path && !out.includes('undefined') && norm(out) !== norm(text)) return false;
+  } catch {
+    // paramètres requis : la déclaration (import du catalogue) tranche
+  }
+  return true;
+}
+/** Traducteurs (nom local → fichiers de `src/i18n` et nom exporté) importés par un fichier de test. Un nom inconnu n'y figure pas : refusé. */
+const translatorCache = new Map<string, Map<string, { src: string; fn: (...a: never[]) => unknown }>>();
+function translatorsOf(file: string): Map<string, { src: string; fn: (...a: never[]) => unknown }> {
+  const cached = translatorCache.get(file);
+  if (cached !== undefined) return cached;
+  const out = new Map<string, { src: string; fn: (...a: never[]) => unknown }>();
+  const source = rawLines(file).join('\n');
+  for (const m of source.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'([^']+)'/g)) {
+    const spec = m[2] as string;
+    if (!spec.startsWith('.')) continue;
+    const target = toPath(resolve(root, dirOf(file), spec)).slice(toPath(root).length + 1);
+    const match = /^src\/i18n(?:\/([\w.]+))?$/.exec(target);
+    if (match === null) continue;
+    const src = match[1] ?? 'index';
+    const ns = modules[`../../i18n/${src}.ts`];
+    if (ns === undefined) continue;
+    for (const part of (m[1] as string).split(',')) {
+      const bits = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/);
+      const imported = bits[0] as string;
+      const local = bits[1] ?? imported;
+      const fn = ns[imported];
+      if (imported !== '' && typeof fn === 'function') out.set(local, { src, fn: fn as (...a: never[]) => unknown });
+    }
+  }
+  // Alias simples : `const tX = tBody;`
+  for (const m of source.matchAll(/^\s*const\s+(\w+)\s*=\s*(\w+)\s*;?\s*$/gm)) {
+    const target = out.get(m[2] as string);
+    if (target !== undefined && !out.has(m[1] as string)) out.set(m[1] as string, target);
+  }
+  translatorCache.set(file, out);
+  return out;
+}
+
+interface Citation {
+  /** Variantes du texte du catalogue (module, clé, texte brut à paramètres). */
+  readonly variants: readonly { readonly module: string; readonly path: string; readonly text: string; readonly re: RegExp }[];
+}
+const PARAM = '\\S+(?: \\S+)?';
 function citeFragments(e: InventoryElement): Citation {
-  const texts: string[][] = [];
-  const calls: RegExp[] = [];
+  const variants: { module: string; path: string; text: string; re: RegExp }[] = [];
   for (const key of keysOf(e)) {
     const [module, path] = key.split('#') as [string, string];
     for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
       const text = lookup(module, variant);
-      if (text === null) continue;
-      const chunks = norm(text).split(/\{\w+\}/).map((c) => c.trim()).filter((c) => c.length > 0);
-      if (chunks.length > 0) texts.push(chunks);
+      if (text === null || norm(text) === '') continue;
+      const re = new RegExp(`^${norm(text).split(/\{\w+\}/).map(escapeRe).join(PARAM)}$`);
+      variants.push({ module, path: variant, text, re });
     }
-    calls.push(new RegExp(`\\w+\\((?:[^()]*,\\s*)?['"\`]${escapeRe(path)}['"\`]`));
   }
-  return { texts, calls };
+  return { variants };
 }
-/**
- * La ligne reprend le texte COMPLET (chaque morceau littéral pour un texte à paramètres) : jamais un début de phrase. Un texte qui est le préfixe d'un
- * texte plus long (« …chiffrement » dans « …chiffrement… ») n'est pas cité par la ligne du texte long : le signe qui suit ne doit pas le prolonger.
- */
-function quotes(line: string, chunks: readonly string[]): boolean {
-  let from = 0;
-  for (const chunk of chunks) {
-    let found = -1;
-    for (let at = line.indexOf(chunk, from); at >= 0; at = line.indexOf(chunk, at + 1)) {
-      if (line.charAt(at + chunk.length) === '…' && !chunk.endsWith('…')) continue;
-      found = at;
-      break;
+
+/** Littéraux d'une ligne, avec le code qui les précède. `${…}` d'un gabarit devient un paramètre (\u0001). */
+function literalsOf(raw: string): { before: string; value: string }[] {
+  const out: { before: string; value: string }[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const q = raw.charAt(i);
+    if (q !== "'" && q !== '"' && q !== '`') continue;
+    let value = '';
+    let j = i + 1;
+    for (; j < raw.length && raw.charAt(j) !== q; j++) value += raw.charAt(j) === '\\' ? raw.charAt(++j) : raw.charAt(j);
+    if (j >= raw.length) break;
+    out.push({ before: raw.slice(0, i), value: norm(q === '`' ? value.replace(/\$\{[^}]*\}/g, '\u0001') : value) });
+    i = j;
+  }
+  return out;
+}
+/** Contextes où le littéral est le texte ENTIER attendu : requête de texte exacte, `name:`, `toHaveTextContent(`, égalité exacte. */
+const FULL_TEXT_CONTEXT = /(?:(?:get|find|query)(?:All)?By(?:Text|LabelText|PlaceholderText|Title|AltText|DisplayValue)\(\s*|\bname:\s*|\btoHaveTextContent\(\s*|\.(?:toBe|toEqual|toStrictEqual)\(\s*)$/;
+/** La ligne cite le texte entier de la variante, dans un contexte de texte entier. */
+function quotesFullText(rawLine: string, re: RegExp): boolean {
+  return literalsOf(rawLine).some(({ before, value }) => FULL_TEXT_CONTEXT.test(before) && re.test(value.replace(/\u0001/g, 'X')));
+}
+/** La ligne appelle la clé par un traducteur du module de la clé. */
+function quotesKey(file: string, rawLine: string, v: { module: string; path: string; text: string }): boolean {
+  const translators = translatorsOf(file);
+  const call = new RegExp(`([\\w$]+)\\((?:[^()]*,\\s*)?['"\`]${escapeRe(v.path)}['"\`]`, 'g');
+  for (const m of rawLine.matchAll(call)) {
+    const tr = translators.get(m[1] as string);
+    if (tr !== undefined && translatorServes(tr.src, tr.fn, v.module, v.path, v.text)) return true;
+  }
+  return false;
+}
+/** Ancienne règle (appel de n'importe quel traducteur, sous-chaîne), conservée pour NOMMER la cause d'un refus. */
+function looseKind(file: string, e: InventoryElement): 'module' | 'texte partiel' | null {
+  const lines = testSources().get(file) ?? [];
+  let kind: 'module' | 'texte partiel' | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    if (!isPresenceAssertion(lines, i)) continue;
+    for (const key of keysOf(e)) {
+      const [module, path] = key.split('#') as [string, string];
+      if (new RegExp(`\\w+\\((?:[^()]*,\\s*)?['"\`]${escapeRe(path)}['"\`]`).test(lines[i] as string)) kind = 'module';
+      for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
+        const text = lookup(module, variant);
+        if (text === null) continue;
+        const chunks = norm(text).split(/\{\w+\}/).map((c) => c.trim()).filter((c) => c.length > 0);
+        if (chunks.length > 0 && chunks.every((c) => (lines[i] as string).includes(c)) && kind === null) kind = 'texte partiel';
+      }
     }
-    if (found < 0) return false;
-    from = found + chunk.length;
   }
-  return true;
+  return kind;
 }
+
 /** Ligne d'un appel `expect(` ou d'une requête `getBy…` / `findBy…` / `queryBy…` : ni commentaire, ni `it(`, ni `describe(`. */
 const ASSERTION_LINE = /\bexpect\(|\b(?:get|find|query)(?:All)?By[A-Z]/;
 const NOT_ASSERTION = /^\s*(?:\/\/|\/?\*|(?:it|describe|test)(?:\.\w+)*\()/;
@@ -324,30 +419,53 @@ function isPresenceAssertion(lines: readonly string[], i: number): boolean {
   const continued = /[;{]\s*$/.test(line) ? '' : ` ${lines[i + 1] ?? ''}`;
   return !ABSENCE.test(`${line}${continued}`);
 }
-/** Test du composant qui rend l'élément : mêmes dossier et nom de base que `fichier` (`X.tsx` → `X.*.test.tsx`). */
-function componentTests(e: InventoryElement): string[] {
-  const path = e.fichier.split(':')[0] as string;
-  const dir = path.slice(0, path.lastIndexOf('/'));
-  const base = path.slice(path.lastIndexOf('/') + 1).replace(/\.tsx?$/, '');
-  return [...testSources().keys()].filter((f) => f.startsWith(`${dir}/`) && f.slice(dir.length + 1).startsWith(`${base}.`));
+
+/** Le fichier rend le composant (`Base`) : il l'importe et le monte. */
+function rendersComponent(file: string, dir: string, base: string): boolean {
+  const source = rawLines(file).join('\n');
+  const imports = new RegExp(`(?:from|import\\()\\s*'(?:\\.{1,2}/)[^']*\\b${escapeRe(base)}'`).test(source);
+  return imports && new RegExp(`<${escapeRe(base)}[\\s/>]|createElement\\(\\s*${escapeRe(base)}\\b`).test(source) && dir !== '';
 }
-/** Premier test candidat qui cite l'élément dans une assertion, ou `null`. */
+function namesId(file: string, id: string): boolean {
+  return rawLines(file).some((l) => /^\s*(?:it|describe|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(/.test(l) && l.includes(id));
+}
+/** Tests liés au composant de `fichier` : son test (même dossier, `Base.*.test.tsx`), un `*.plusProof` qui le rend, un fichier qui nomme l'id ET le rend, ou STATE_TESTS. */
+function linkedTests(e: InventoryElement): string[] {
+  const path = e.fichier.split(':')[0] as string;
+  const dir = dirOf(path);
+  const base = baseOf(path).replace(/\.tsx?$/, '');
+  const all = [...testSources().keys()];
+  const own = all.filter((f) => dirOf(f) === dir && baseOf(f).startsWith(`${base}.`));
+  const rendering = all.filter((f) => f.endsWith('.plusProof.test.tsx') && rendersComponent(f, dir, base));
+  const named = all.filter((f) => namesId(f, e.id) && rendersComponent(f, dir, base));
+  const state = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
+  return [...new Set([...state, ...own, ...rendering, ...named])];
+}
+/** Premier test lié qui cite l'élément dans une assertion de présence, ou `null`. */
 function citingTest(e: InventoryElement): string | null {
   if (e.cle === null) return explicitProof(e.id);
-  const { texts, calls } = citeFragments(e);
-  if (texts.length === 0 && calls.length === 0) return null;
-  const preferred = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
-  const proofs = [...testSources().keys()].filter((f) => f.endsWith('.plusProof.test.tsx'));
-  const ordered = [...new Set([...preferred, ...proofs, ...componentTests(e)])];
-  for (const file of ordered) {
-    const lines = testSources().get(file) ?? (existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n').map(plainTestLine) : []);
+  const { variants } = citeFragments(e);
+  if (variants.length === 0) return null;
+  for (const file of linkedTests(e)) {
+    const lines = testSources().get(file) ?? [];
+    const raw = rawLines(file);
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i] as string;
-      if (!(texts.some((c) => quotes(line, c)) || calls.some((r) => r.test(line)))) continue;
-      if (isPresenceAssertion(lines, i)) return file;
+      if (!isPresenceAssertion(lines, i)) continue;
+      const rawLine = raw[i] ?? '';
+      if (variants.some((v) => quotesFullText(rawLine, v.re) || quotesKey(file, rawLine, v))) return file;
     }
   }
   return null;
+}
+/** Cause d'un refus : `module` (traducteur d'un autre module), `texte partiel`, ou `lien` (cité seulement par le test d'un autre composant). */
+function refusalCause(e: InventoryElement): 'module' | 'texte partiel' | 'lien' | 'aucune' {
+  const linked = linkedTests(e);
+  for (const file of linked) {
+    const kind = looseKind(file, e);
+    if (kind !== null) return kind;
+  }
+  for (const file of testSources().keys()) if (!linked.includes(file) && looseKind(file, e) !== null) return 'lien';
+  return 'aucune';
 }
 
 const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
@@ -569,9 +687,16 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
     for (const { e } of rest) {
       const file = e.fichier.split(':')[0] as string;
       if (!existsSync(resolve(root, file))) failures.push(`${e.id} : composant d’origine ${file} introuvable`);
-      if (citingTest(e) === null) failures.push(`${e.id} : aucun test ne le cite dans une assertion (texte complet, clé, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e).texts)}`);
+      if (citingTest(e) === null) failures.push(`${e.id} : aucun test LIÉ au composant ne le cite dans une assertion (texte entier, ou clé par le traducteur de son module, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e).variants.map((v) => v.text))}`);
     }
     expect(failures).toEqual([]);
+  });
+  /** Rapport (PLUS_STRICT_REPORT=<fichier>) : un id refusé par ligne, « id<TAB>composant<TAB>clé<TAB>cause ». Sans la variable, ne fait rien. */
+  it.runIf(process.env.PLUS_STRICT_REPORT !== undefined)('rapport des refus de la garde stricte', () => {
+    const lines = plans
+      .filter(({ e }) => !direct.some((d) => d.e === e) && !isReplaced(e) && existsSync(resolve(root, e.fichier.split(':')[0] as string)) && citingTest(e) === null)
+      .map(({ e }) => [e.id, e.fichier.split(':')[0] as string, keysOf(e).join(','), refusalCause(e)].join(String.fromCharCode(9)));
+    writeFileSync(process.env.PLUS_STRICT_REPORT as string, `${lines.join(String.fromCharCode(10))}${String.fromCharCode(10)}`);
   });
 });
 
