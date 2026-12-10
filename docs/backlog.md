@@ -603,5 +603,23 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-226 | point 6 (D-1054) | « Copier le résumé de la semaine » : séances seules, sans donnée corporelle ni réseau | à faire (0.34.0, entraînement, S) |
 | BL-227 | point 7 (D-1055) | Export CSV des séances, une ligne par série | à faire (0.34.0, réglages, S) |
 | BL-228 | point 8 (D-1056) | Succès (constance, records) et note par exercice avec ⓘ | à faire (0.34.0, progrès, L) |
-| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : conclusion dans docs/WATCH-0340.md (A sans Watch, B essai de laboratoire, C compte développeur) ; développement au 04/01/2027 | à trancher par Ali (D-1057, docs/WATCH-0340.md) |
+| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : étude docs/WATCH-0340.md | fait (DOC-1010b, docs/WATCH-0340.md ; option B choisie par Ali le 10/12, D-1063 : essai de laboratoire BL-243) |
 | BL-230 | écarté (D-1058) | Social, classements, coach humain, analyse vidéo de la technique par IA, Strava, Garmin, écriture dans Apple Santé | écarté par Ali (D-1058) |
+
+## 11. Constats d'Ali sur la 0.32.2, PC (10/12, docs/CONSTATS-0322.md)
+
+| ID | Origine | Description (une ligne) | Statut |
+|----|---------|-------------------------|--------|
+| BL-231 | constat 1 (D-1059) | Un seul titre sur Nutrition et Entraînement | à faire (0.32.3, ui, S) |
+| BL-232 | constat 2 (D-1059) | ⓘ isolés de Nutrition › Plan et › Journal rattachés à leur libellé ou retirés | à faire (0.32.3, nutrition, S) |
+| BL-233 | constat 3 (D-1059) | Macros du Journal : restant « X g restants sur N » ou consommé « X / N g », trois macros | à faire (0.32.3, nutrition, S) |
+| BL-234 | constat 4 (D-1059) | Bilan : une seule phrase de couverture | à faire (0.32.3, nutrition, S) |
+| BL-235 | constat 5 (D-1059) | Progrès › Séances : semaine affichée nommée (semaine dernière avec dates) ou semaine en cours | à faire (0.32.3, progrès, S) |
+| BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | à faire (0.32.3, app, S) |
+| BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | à faire (0.32.3, entraînement, S) |
+| BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md) |
+| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à trancher par Ali (Q-65) |
+| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | à trancher par Ali (Q-64) |
+| BL-241 | décision 11 (D-1061) | Pas synchronisés vers le PC : total du jour et moyenne 7 jours dans Aujourd'hui et Progrès › Récup ; relecture sync-icloud | à faire (0.36.x, récupération et synchro, M) |
+| BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
+| BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | reporté : construction avant le 21/12, installation à partir du lundi 21/12 (D-1063, Q-66) |

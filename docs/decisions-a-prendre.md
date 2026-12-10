@@ -10,10 +10,22 @@ Q-60 et Q-61 tranchées par Ali le 08/12 : D-1032 (seuil de « Alléger la séan
 en fin de fichier, générée par `node scripts/release/prudent-review.mjs --write` (sections « séance et moteur », « nutrition »,
 « récupération », « synchro et données », « écrans », « CI et outillage »).
 
-**Q-63 (BL-229, D-1057) : app Apple Watch, à trancher le lundi 4 janvier 2027.** Étude : docs/WATCH-0340.md. A — rester sans
-Watch (recommandé : fréquence cardiaque impossible avec le compte gratuit, installation par SideStore non prouvée) ; B — essai
-d'une app de laboratoire vide avec app Watch par SideStore, constat d'Ali (H-52), Spartiate jamais touchée ; C — compte
-développeur Apple (99 $ par an), puis ticket Watch (L ou plus). Sans réponse : A.
+Q-63 tranchée par Ali le 10/12 : B (D-1063, essai de laboratoire).
+
+**Q-64 (BL-240, D-1060) : Nutrition › Bilan et le jour en cours.** A — le jour en cours est affiché à part (« aujourd'hui, en
+cours »), sans être compté dans la couverture ni la balance ; B — inchangé : seuls les jours marqués « Complète » apparaissent.
+Recommandation : A (la saisie du jour se voit, les calculs ne changent pas). Sans réponse : B.
+
+**Q-65 (BL-239, D-1060) : Progrès › Force, exercices comptés.** A — ajouter le soulevé de terre roumain à la barre aux ischios
+(seuil dérivé du soulevé de terre, environ 1,2 fois le poids du corps au niveau intermédiaire, tableau à valider comme Q-42) ;
+B — A plus la presse à cuisses aux quadriceps (seuil incertain, dépend de la machine : hypothèse H-n à ouvrir) ; C — inchangé
+(12 exercices). Variantes aux haltères et unilatérales exclues dans tous les cas. Recommandation : A. Sans réponse : C.
+
+**Q-66 (BL-243, D-1063) : place pour l'app de laboratoire Watch.** Le compte Apple gratuit limite à 3 apps actives, SideStore
+compris ; SideStore, Spartiate et CircleTasks les occupent. A — désactiver CircleTasks dans SideStore pendant l'essai, puis la
+réactiver (risque sur ses données si la sauvegarde de SideStore échoue) ; B — renoncer à l'essai, H-52 reste UNVERIFIED et la Watch
+reste écartée avec le compte gratuit. Spartiate et SideStore ne sont jamais touchées. Recommandation : A seulement si CircleTasks ne
+garde rien d'utile, sinon B. Sans réponse : B.
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
