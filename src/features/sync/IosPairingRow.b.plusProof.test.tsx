@@ -8,7 +8,7 @@ import { IosPairingRow } from './IosPairingRow';
 afterEach(cleanup);
 
 describe('Ligne « Associer au PC »', () => {
-  it('plus.association.ligne.associer-au-pc, .camera-refusee et .ouvrir-reglages : libellé, refus de la caméra et accès aux réglages', async () => {
+  it('plus.association.ligne.associer-au-pc, plus.association.ligne.camera-refusee et plus.association.ligne.ouvrir-reglages : libellé, refus de la caméra et accès aux réglages', async () => {
     const memory = createMemorySyncPlatform({ platform: 'ios' });
     const platform: SyncPlatform = { ...memory, key: { ...memory.key, cameraPermission: () => Promise.resolve('denied'), openCameraSettings: () => Promise.resolve() } };
     render(<IosPairingRow platform={platform} onOpen={() => undefined} />);

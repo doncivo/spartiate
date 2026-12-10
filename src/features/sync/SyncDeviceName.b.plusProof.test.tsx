@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 describe('Renommer un appareil', () => {
-  it('plus.synchro.appareils.renommer, .renommer-champ et .renommer-enregistrer : bouton, champ et enregistrement du nom', async () => {
+  it('plus.synchro.appareils.renommer, plus.synchro.appareils.renommer-champ et plus.synchro.appareils.renommer-enregistrer : bouton, champ et enregistrement du nom', async () => {
     const sync = createFakeSyncService({ phase: 'idle', devices: [DEVICE] });
     const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data: db.data, sync });
     render(

@@ -65,7 +65,7 @@ describe('PLUS-0324 lot C : RecoveryNotificationsSection', () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it('plus.apple-sante-notifications.section.titre, intro, proposition, proposition-inconnue, rappel-coucher-aide, matin-aide : iPhone, aucune proposition stockée', async () => {
+  it('plus.apple-sante-notifications.section.titre, plus.apple-sante-notifications.section.intro, plus.apple-sante-notifications.section.proposition, plus.apple-sante-notifications.section.proposition-inconnue, plus.apple-sante-notifications.section.rappel-coucher-aide, plus.apple-sante-notifications.section.matin-aide : iPhone, aucune proposition stockée', async () => {
     mount();
     expect(await screen.findByRole('heading', { level: 2, name: 'Sommeil et rappels' })).toBeInTheDocument();
     expect(screen.getByText('Spartiate peut te prévenir sur cet iPhone, avec un texte neutre : jamais un chiffre de ta récupération sur l’écran verrouillé. Tout est désactivé tant que tu ne l’actives pas.')).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('PLUS-0324 lot C : RecoveryNotificationsSection', () => {
 
   it('plus.apple-sante-notifications.section.echec : la planification échoue', async () => {
     await db.data.repos.settings.set('recovery.bedtimeProposal', { v: 1, day: '2026-11-10', time: '23:00' });
-    fake.failNextReplace(new NotificationSchedulerError('unknown'));
+    fake.failNextReplace(new NotificationSchedulerError('invalid-request'));
     mount();
     fireEvent.click(await screen.findByRole('switch', { name: 'Rappel de coucher' }));
     expect(await screen.findByText(tRn('failed'))).toBeInTheDocument();

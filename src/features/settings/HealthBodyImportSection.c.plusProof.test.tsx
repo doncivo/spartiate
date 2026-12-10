@@ -48,7 +48,7 @@ describe('PLUS-0324 lot C : HealthBodyImportSection', () => {
     expect(s.getByText('Les fichiers Raccourcis (balance Renpho, nutrition) sont lus sur l’iPhone ; le PC reçoit les données par la synchro.')).toBeInTheDocument();
   });
 
-  it('plus.apple-sante-corps.import.aide, regle, guide : iPhone installé, rien d’importé', async () => {
+  it('plus.apple-sante-corps.import.aide, plus.apple-sante-corps.import.regle, plus.apple-sante-corps.import.guide : iPhone installé, rien d’importé', async () => {
     mount(folder(() => null));
     const s = await section();
     expect(s.getByText(tHealth('bodyHint'))).toBeInTheDocument();

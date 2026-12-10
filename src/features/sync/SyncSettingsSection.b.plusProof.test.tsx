@@ -65,7 +65,7 @@ describe('Dossier de synchro de Plus', () => {
     expect(await screen.findByText(t('sync.folder.choose'))).toBeInTheDocument();
   });
 
-  it('plus.dossier-synchro.ligne.erreur-icloud-windows et .reessayer : iCloud arrêté sur Windows, la cause est dite et « Réessayer » est proposé', async () => {
+  it('plus.dossier-synchro.ligne.erreur-icloud-windows et plus.dossier-synchro.ligne.reessayer : iCloud arrêté sur Windows, la cause est dite et « Réessayer » est proposé', async () => {
     const memory = createMemorySyncPlatform();
     const stopped: SyncPlatform = { ...memory, folder: { ...memory.folder, info: () => Promise.reject(new SyncPlatformError('cloud-provider-stopped')) } };
     renderFor(stopped, 'windows');

@@ -48,7 +48,7 @@ describe('PLUS-0324 lot C : RecoveryImportSection', () => {
     await db.close();
   });
 
-  it('plus.apple-sante-recuperation.import.aide, aide-choix, type-hrv, type-fc, type-sommeil, type-pas, guide : iPhone, rien d’importé', async () => {
+  it('plus.apple-sante-recuperation.import.aide, plus.apple-sante-recuperation.import.aide-choix, plus.apple-sante-recuperation.import.type-hrv, plus.apple-sante-recuperation.import.type-fc, plus.apple-sante-recuperation.import.type-sommeil, plus.apple-sante-recuperation.import.type-pas, plus.apple-sante-recuperation.import.guide : iPhone, rien d’importé', async () => {
     mount(folder(() => null));
     const s = await section();
     expect(

@@ -4,6 +4,7 @@ import { createHlcClock } from '../../domain/hlc';
 import { asEntityId, type DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { tHealth } from '../../i18n/healthText';
+import type { FormattedNumber } from '../../i18n/types';
 import type { HealthKit, HealthKitStepCount } from '../../platform/healthkit';
 import { createMemoryFiles, type MemoryFiles } from '../../platform/files';
 import type { ShortcutFilesReader } from '../../platform/shortcutFiles';
@@ -63,7 +64,7 @@ describe('PLUS-0324 lot C : AppleHealthScreen', () => {
     mount(healthKit('unknown'));
     fireEvent.click(await screen.findByRole('button', { name: tHealth('authorize') }));
     const steps = within(await screen.findByRole('region', { name: 'PAS DU JOUR' }));
-    expect(await steps.findByText(tHealth('stepsValue', { count: '8 432' }))).toBeInTheDocument();
+    expect(await steps.findByText(tHealth('stepsValue', { count: '8 432' as FormattedNumber }))).toBeInTheDocument();
   });
 
   it('plus.apple-sante.raccourci-poids.echec : un fichier de pesées illisible dit « Le fichier n’a pas pu être lu. Réessaie. »', async () => {
