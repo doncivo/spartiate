@@ -407,6 +407,27 @@ Après la mise à jour du PC et de l'iPhone avec la version qui livre MOTEUR-031
 
 - [ ] **BL-112 (distance corrigée reçue)** — après une synchro, Entraînement › Historique › la même séance : la série montre la distance corrigée sur l'iPhone (« 24 kg · 22,5 m », « corrigée : … ») ; corrige-la ici au clavier (Entrée enregistre), synchronise, et vérifie sur l'iPhone que la nouvelle valeur arrive. À la séance suivante de cet exercice, la proposition part de la distance corrigée. Date : ____ Version : ____
 
+## 0.32.2 (refonte de quatre écrans et séance compacte, sans Plus)
+
+Constats du PC faits le 10/12 (docs/CONSTATS-0322.md, D-1059 à D-1062) ; correctifs 1 à 6 livrés avec la 0.32.3.
+
+### PC
+
+- [x] **CHANGELOG 0.32.2 (Aujourd'hui)** — Aujourd'hui refait ; « Semaine, records et état » ouvre records, « Cette semaine » et État. OK 2026-12-10, 0.32.2.
+- [x] **CHANGELOG 0.32.2 (Progrès)** — Progrès s'ouvre sur Séances ; Force, Corps et Récup accessibles. OK 2026-12-10, 0.32.2.
+- [x] **CHANGELOG 0.32.2 (Nutrition)** — Journal, Bilan et Plan. OK 2026-12-10, 0.32.2 (six défauts d'affichage relevés : BL-231 à BL-236).
+- [x] **CHANGELOG 0.32.2 (Entraînement)** — Programme, Journal, Cardio et Bibliothèque. OK 2026-12-10, 0.32.2.
+- [ ] **BL-237 (charge « à saisir »)** — Entraînement › Bibliothèque › ouvre la fiche d'un exercice de la séance qui affiche « à saisir » → son historique est vide (effet voulu) ou montre des séances (défaut). Date : ____ Version : ____
+- [ ] **BL-238 (dose d'un complément)** — Nutrition › Compléments › modifie le complément affiché sans dose sur Aujourd'hui → le champ Dose est vide (saisie manquante, rien à corriger) ou rempli (défaut). Date : ____ Version : ____
+
+### iPhone (soir du 10/12)
+
+- [ ] **CHANGELOG 0.32.2 (iPhone)** — Mêmes vérifications que sur le PC : Aujourd'hui, Progrès sur Séances et ses 4 onglets, Nutrition et ses 3 onglets, Entraînement et ses 4 onglets ; Plus inchangé, « Signature SideStore » affiche « Expire le … ». Date : ____ Version : ____
+
+### Séance (lundi 14/12, première séance réelle)
+
+- [ ] **CHANGELOG 0.32.2 (séance compacte)** — En séance, l'exercice terminé se replie et le suivant s'ouvre. Date : ____ Version : ____
+
 ## Table de contrôle (ID → section)
 
 Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/capability-matrix.md`) et chaque consigne « Après la mise à jour » des sections 0.28.0, 0.28.1 et 0.29.0 du CHANGELOG figure ici.
@@ -504,6 +525,7 @@ Chaque ligne « constat d'Ali » ouverte du registre (`docs/backlog.md`, `docs/c
 | C-120 | 0.30.6 |
 | C-131 | 0.30.6 |
 | C-084 | 0.30.6 |
+| BL-238 | 0.32.2 (refonte de quatre écrans et séance compacte, sans Plus) › PC |
 
 ## Doutes à trancher
 
