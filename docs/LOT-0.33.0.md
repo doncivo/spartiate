@@ -67,6 +67,8 @@ limite de signature de SideStore.
 
 ## Découpage et estimation (D-1023)
 
+D-1047 (10/12) : le lot sort en UNE publication ; les numéros 0.33.1 et 0.33.2 ci-dessous ne gardent que l'ordre de travail.
+
 | Version | Ticket | Contenu | Module | Taille |
 |---|---|---|---|---|
 | 0.33.0 | PLATES-0330 | Calculateur : charge de la série en cours touchable, fiche, proposition ; barre du profil actif ; Smith ; charge la plus proche en dessous dite | training, domain | M |

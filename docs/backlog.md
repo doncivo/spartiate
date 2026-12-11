@@ -603,7 +603,7 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-226 | point 6 (D-1054) | « Copier le résumé de la semaine » : séances seules, sans donnée corporelle ni réseau | à faire (0.34.0, entraînement, S) |
 | BL-227 | point 7 (D-1055) | Export CSV des séances, une ligne par série | à faire (0.34.0, réglages, S) |
 | BL-228 | point 8 (D-1056) | Succès (constance, records) et note par exercice avec ⓘ | à faire (0.34.0, progrès, L) |
-| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : étude docs/WATCH-0340.md | fait (DOC-1010b, docs/WATCH-0340.md ; option B choisie par Ali le 10/12, D-1063 : essai de laboratoire BL-243) |
+| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : étude docs/WATCH-0340.md | fait (DOC-1010b, docs/WATCH-0340.md ; option B choisie par Ali le 10/12, D-1063 : essai de laboratoire BL-243, annulé le 11/12, D-1066) |
 | BL-230 | écarté (D-1058) | Social, classements, coach humain, analyse vidéo de la technique par IA, Strava, Garmin, écriture dans Apple Santé | écarté par Ali (D-1058) |
 
 ## 11. Constats d'Ali sur la 0.32.2, PC (10/12, docs/CONSTATS-0322.md)

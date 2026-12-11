@@ -23,7 +23,7 @@ publication** (PC et iPhone le même jour), quand les huit fonctions sont prête
 | 7 | Export CSV des séances (une ligne par série) | D-1055 | BL-227 | S | non |
 | 8 | Succès (constance, records) et note par exercice (stabilité, amplitude) avec ⓘ | D-1056 | BL-228 | L | oui si les succès sont stockés |
 
-Hors lot : étude Apple Watch (D-1057, BL-229, à trancher par Ali) ; écartés par Ali (D-1058, BL-230).
+Hors lot : étude Apple Watch (D-1057, BL-229 ; tranchée : D-1063, essai annulé : D-1066) ; écartés par Ali (D-1058, BL-230).
 
 ## Points à trancher dans chaque ticket (product-owner)
 

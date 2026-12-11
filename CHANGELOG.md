@@ -16,7 +16,7 @@ Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGEL
 
 - Aujourd'hui s'affiche refait ; sur le PC, « Semaine, records et état » ouvre records, « Cette semaine » et État.
 - Progrès s'ouvre sur Séances ; Force, Corps et Récup sont accessibles.
-- Nutrition montre Journal, Bilan et Plan ; marque un jour « Complète » dans le Journal : le nombre de jours complets sur 7 de Bilan augmente d'un (un jour non marqué n'entre dans aucun calcul, Q-64).
+- Nutrition montre Journal, Bilan et Plan ; marque un jour « Complète » dans le Journal : le nombre de jours complets sur 7 de Bilan augmente d'un (un jour non marqué n'entre dans aucun calcul, D-1060 ; jour en cours à part : D-1064, lot 0.33).
 - Entraînement montre Programme, Journal, Cardio et Bibliothèque.
 - En séance, l'exercice terminé se replie et le suivant s'ouvre.
 - Plus est inchangé : chaque ligne s'ouvre, et « Signature SideStore » affiche « Expire le 16/12 ».
