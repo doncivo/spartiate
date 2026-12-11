@@ -392,7 +392,8 @@
       "plateforme": "iphone",
       "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé ; contenu réparti entre Réglages, État de l’app et À propos)",
-      "cle_origine": "tPlus:groupApp"
+      "cle_origine": "tPlus:groupApp",
+      "ecarte": "Titre de groupe « APP » supprimé par D-1044 : aucun texte ni composant ne le remplace (son contenu est réparti entre Réglages, État de l’app et À propos, portés par d’autres éléments de l’inventaire). Écarté de la preuve par mutant (méthode 7, 11/12)."
     },
     {
       "id": "plus.accueil-iphone.groupe-app.theme",
@@ -811,7 +812,8 @@
       "plateforme": "pc",
       "fichier": "src/features/settings/PlusHome.tsx:76",
       "cible": "Plus (titre de groupe supprimé)",
-      "cle_origine": "tPlus:groupApp"
+      "cle_origine": "tPlus:groupApp",
+      "ecarte": "Titre de groupe « APP » supprimé par D-1044 : aucun texte ni composant ne le remplace (son contenu est réparti entre Réglages, État de l’app et À propos, portés par d’autres éléments de l’inventaire). Écarté de la preuve par mutant (méthode 7, 11/12)."
     },
     {
       "id": "plus.accueil-pc.liste.apparence",

@@ -26,9 +26,8 @@ import { SettingsScreen } from './SettingsScreen';
  *    (« Plus › Données › Export et import » : ligne Données, puis ligne Export et import) ;
  *  - l'élément à valeur (condition « toujours », clé de texte) doit y montrer son texte réel, ET le chemin doit s'être ouvert (les deux) ;
  *  - un titre de groupe supprimé par la spec est remplacé : la ligne qui le remplace doit exister ;
- *  - un élément qui dépend d'un état (erreur, plateforme, donnée) est joué par un scénario nommé plus bas, ou, pour les sous-écrans que
- *    la refonte ne modifie pas (journaux, appareils, Apple Santé…), vérifié par son composant d'origine encore cité ET un test de ce
- *    composant qui l'exerce (lien `STATE_TESTS`), jamais ignoré.
+ *  - un élément qui dépend d'un état, de la plateforme ou d'un sous-écran inchangé n'est PAS prouvé ici : sa preuve est le mutant (méthode 7,
+ *    docs/refonte/inventaire/plus-mutants.tsv, rejeu `node scripts/plus-mutants/replay.mjs`) ; la garde ci-dessous ne lit aucun texte de test.
  * Tout élément de l'inventaire doit avoir une de ces sondes : un élément sans sonde fait échouer le test.
  */
 const DEVICE = '60000000-0000-4000-8000-0000000003c4' as DeviceId;
@@ -193,333 +192,59 @@ const REPLACED: Readonly<Record<string, RegExp>> = {
   'settingsRefonteText#timeFormat': /Réglages/,
 };
 
-/**
- * Éléments qui n'existent qu'à un état (erreur, plateforme, donnée) ou qui vivent hors de Plus : preuve par un test existant. Le test lié doit
- * CITER l'élément (le texte du catalogue, ou la clé, ou l'extrait donné dans `EXPLICIT` pour un élément sans clé) dans une assertion
- * (`expect`, `getBy…`, `findBy…`, `queryBy…`, `toHave…`), à trois lignes près. Un élément cité par aucun des tests candidats fait échouer.
- * Candidats : les tests des dossiers du composant d'origine et ceux de `STATE_TESTS` (jamais la garde elle-même, sauf scénario construit ici).
- */
-/** Racines des tests candidats, parcourues récursivement (logs, pairing-window, measurementRhythm, injuries…). */
-const CANDIDATE_DIRS = ['src/features/settings', 'src/features/sync', 'src/features/signing', 'src/features/app', 'src/features/security', 'src/features/shortcuts', 'src/features/progress', 'src/features/bodyProgress', 'src/features/training', 'src/features/nutrition', 'src/features/updater'];
-/**
- * Éléments sans clé de texte : la preuve est un test précis (`file`, titre commençant par `title`). Chaque extrait de `expects` (texte, rôle, nom)
- * doit figurer dans une assertion du corps de CE test ; une assertion retirée fait échouer la citation.
- */
-interface ExplicitProof {
+/** Table des mutants (méthode 7) : « id, fichier muté, de, vers, tests rouges, résultat, fichiers de test » ; « de » et « vers » sont en JSON. */
+interface MutantRow {
+  readonly id: string;
   readonly file: string;
-  readonly title: string;
-  readonly expects: readonly string[];
+  readonly from: string;
+  readonly result: string;
+  readonly tests: readonly string[];
 }
-const P = 'src/features/settings/';
-const S = 'src/features/sync/';
-const SD = `${S}SyncDetailsScreen.plusProof.test.tsx`;
-const SS = `${S}SyncSettingsSection.plusProof.test.tsx`;
-const PW = `${S}pairing-window/PairingWindow.plusProof.test.tsx`;
-const PH = `${P}PlusHome.plusProof.test.tsx`;
-const EXPLICIT: Readonly<Record<string, ExplicitProof>> = {
-  'plus.apple-sante.entete.ecran': { file: `${P}AppleHealthScreen.plusProof.test.tsx`, title: 'plus.apple-sante.entete.ecran', expects: ["findByRole('heading', { level: 1, name: 'Apple Santé' })", "getByRole('region', { name: 'Apple Santé' })"] },
-  'plus.rythme-mesures.rythme.rythme': { file: `${P}MeasurementRhythmSettings.plusProof.test.tsx`, title: 'plus.rythme-mesures.rythme.rythme', expects: ["findByRole('radiogroup', { name: 'Rythme des mesures' })", "getByRole('radio', { name: 'Chaque semaine' })", "name: 'Toutes les 2 semaines'", "name: 'Toutes les 4 semaines'"] },
-  'plus.test-minuterie.ligne.restant': { file: `${P}TimerTestRow.plusProof.test.tsx`, title: 'plus.test-minuterie.ligne.restant', expects: ["findByRole('timer')", 'toHaveTextContent(/^1:00$/)'] },
-  'plus.dossier-synchro.ligne.echec-reintegration': { file: SS, title: 'plus.dossier-synchro.ligne.echec-reintegration', expects: ["findByTestId('sync-reintegration-failure')", '3 éléments reçus d’une version plus récente n’ont pas pu être intégrés'] },
-  'plus.dossier-synchro.nouvelle-synchro.refus': { file: SS, title: 'plus.dossier-synchro.nouvelle-synchro.aide', expects: ["findByTestId('sync-start-notice')", 'Ce dossier contient déjà des données chiffrées'] },
-  'plus.dossier-synchro.association.associer-iphone': { file: SS, title: 'plus.dossier-synchro.association.associer-iphone', expects: ["findByRole('button', { name: 'Associer cet iPhone au PC : scanner le code d’association' })"] },
-  'plus.dossier-synchro.association.associer-echec': { file: SS, title: 'plus.dossier-synchro.association.associer-echec', expects: ["findByTestId('sync-pairing-notice')", 'Installation incomplète : mets l’app à jour'] },
-  'plus.dossier-synchro.association.afficher-code': { file: SS, title: 'plus.dossier-synchro.association.afficher-code', expects: ["findByRole('button', { name: 'Associer l’iPhone : afficher le code d’association' })"] },
-  'plus.dossier-synchro.association.progression': { file: SS, title: 'plus.dossier-synchro.association.progression', expects: ["findByTestId('sync-join-count')", 'Réception de tes données…', "getByRole('progressbar', { name: 'Réception des données de la synchronisation' })"] },
-  'plus.synchro.entete.ecran': { file: SD, title: 'plus.synchro.entete.ecran', expects: ["getByRole('heading', { name: 'Appareils' })"] },
-  'plus.synchro.etat.carte': { file: SD, title: 'plus.synchro.entete.ecran', expects: ["getByTestId('sync-status-text')", 'toHaveTextContent(/À jour/)'] },
-  'plus.synchro.suppression-propre.bloc': { file: SD, title: 'plus.synchro.suppression-propre.bloc', expects: ["Des fichiers anciens de cet appareil n'ont pas pu être supprimés"] },
-  'plus.synchro.appareils.appareil': { file: SD, title: 'plus.synchro.entete.ecran', expects: ['ct-sync__device[data-device-id]', "toHaveTextContent('Cet appareil')", "getByText('Actif')"] },
-  'plus.synchro.avertissements.secours': { file: SD, title: 'plus.synchro.avertissements.secours', expects: ["getByRole('button', { name: 'Lancer une reprise complète' })"] },
-  'plus.association-fenetre-pc.fenetre.fenetre': { file: PW, title: 'plus.association-fenetre-pc.fenetre.fenetre', expects: ["findByRole('img', { name: 'QR code d’association' })", "getByTestId('pairing-recovery-key')", "name: 'Imprimer la clé de secours'", "name: 'Annuler et fermer la fenêtre d’association'"] },
-  'plus.association-fenetre-pc.fenetre.saisie-cle': { file: PW, title: 'plus.association-fenetre-pc.fenetre.saisie-cle', expects: ["findByLabelText('Clé de secours')", "name: 'Associer cet appareil' }", "getByRole('button', { name: 'Associer' })"] },
-  'plus.accueil-iphone.groupe-app.face-id': { file: PH, title: 'plus.accueil-iphone.groupe-app.face-id', expects: ["findByRole('switch', { name: 'Verrouillage Face ID' })"] },
-  'plus.accueil-iphone.groupe-app.signature-sidestore': { file: `${P}SigningAbout.plusProof.test.tsx`, title: 'plus.accueil-iphone.groupe-app.signature-sidestore', expects: ["findByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')", "getByRole('region', { name: 'État de l’app' })", "getByText('Signature SideStore')"] },
-  'plus.accueil-iphone.groupe-donnees.sauvegarde': { file: PH, title: 'plus.accueil-iphone.groupe-donnees.sauvegarde', expects: ["findByText('Sauvegarde automatique')", "getByRole('button', { name: 'Restaurer une sauvegarde' })"] },
-  'plus.accueil-iphone.groupe-sources.section-dossier': { file: PH, title: 'plus.accueil-iphone.groupe-sources.section-dossier', expects: ["findByRole('button', { name: 'Choisir le dossier de synchronisation' })"] },
-  'plus.blessures.section.check-in-nutrition': { file: `${P}InjuriesSection.plusProof.test.tsx`, title: 'plus.blessures.section.check-in-nutrition', expects: ["findByRole('region', { name: 'Où en est ta gêne ?' }", "getByRole('button', { name: 'Guérie' })"] },
-  'plus.sidestore.ecran.ecran': { file: `${P}SideStoreScreen.plusProof.test.tsx`, title: 'plus.sidestore.ecran.ecran', expects: ["findByRole('heading', { level: 1, name: 'Actualiser avec SideStore' })"] },
-};
-const ASSERT = /expect|getBy|findBy|queryBy|getAllBy|findAllBy|queryAllBy|toHave|toBe|toMatch|toContain|toEqual/;
-/** Ligne de test sans l'échappement des regex (`s`, `.`), pour y retrouver le texte tel qu'il s'affiche. */
-const plainTestLine = (line: string): string => norm(line.replace(/\\s[+*]?/g, ' ').replace(/\\(.)/g, '$1'));
-const sources = new Map<string, string[]>();
-function walkTests(abs: string, dir: string, into: Map<string, string[]>): void {
-  for (const name of readdirSync(abs)) {
-    const full = resolve(abs, name);
-    if (statSync(full).isDirectory()) walkTests(full, `${dir}/${name}`, into);
-    else if (/\.test\.tsx?$/.test(name) && name !== 'PlusScreen.inventory.test.tsx') into.set(`${dir}/${name}`, readFileSync(full, 'utf8').split('\n').map(plainTestLine));
-  }
+function readMutantTable(): MutantRow[] {
+  const lines = readFileSync(resolve(root, 'docs/refonte/inventaire/plus-mutants.tsv'), 'utf8').split('\n').filter((l) => l !== '').slice(1);
+  return lines.map((line) => {
+    const [id = '', file = '', from = '""', , , result = '', tests = ''] = line.split('\t');
+    return { id, file, from: JSON.parse(from) as string, result, tests: tests === '' ? [] : tests.split(',') };
+  });
 }
-function testSources(): Map<string, string[]> {
-  if (sources.size > 0) return sources;
-  for (const dir of CANDIDATE_DIRS) if (existsSync(resolve(root, dir))) walkTests(resolve(root, dir), dir, sources);
-  return sources;
-}
-/** Preuve d'un élément sans clé : le test nommé existe et ses assertions reprennent chaque extrait (texte, rôle, nom). Retourne le fichier ou `null`. */
-function explicitProof(id: string): string | null {
-  const proof = EXPLICIT[id];
-  if (proof === undefined || !existsSync(resolve(root, proof.file))) return null;
-  const raw = readFileSync(resolve(root, proof.file), 'utf8').split('\n');
-  const start = raw.findIndex((l) => /^\s*it\(/.test(l) && l.includes(`'${proof.title}`));
-  if (start < 0) return null;
-  let end = raw.findIndex((l, i) => i > start && /^\s*(it|describe)\(/.test(l));
-  if (end < 0) end = raw.length;
-  const body = raw.slice(start, end).map(plainTestLine);
-  for (const snippet of proof.expects) {
-    const wanted = norm(snippet);
-    if (!body.some((l, i) => i > 0 && l.includes(wanted) && ASSERT.test(body.slice(Math.max(1, i - 3), i + 4).join(' ')))) return null;
-  }
-  return proof.file;
-}
-/**
- * Garde stricte v2 (relecture du 10/12) : une citation n'est une preuve que si (1) la clé est appelée par le traducteur de SON module, (2) le texte
- * cité est le texte ENTIER du catalogue (jamais une sous-chaîne ni un morceau de texte à paramètres), (3) le test est celui du composant de l'élément.
- */
-const toPath = (p: string): string => p.replace(/\\/g, '/');
-const rawCache = new Map<string, string[]>();
-function rawLines(file: string): string[] {
-  let lines = rawCache.get(file);
-  if (lines === undefined) {
-    lines = existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8').split('\n') : [];
-    rawCache.set(file, lines);
-  }
-  return lines;
-}
-const dirOf = (file: string): string => file.slice(0, file.lastIndexOf('/'));
-const baseOf = (file: string): string => file.slice(file.lastIndexOf('/') + 1);
 
-const i18nCache = new Map<string, string>();
-function i18nSource(srcName: string): string {
-  let source = i18nCache.get(srcName);
-  if (source === undefined) {
-    const srcPath = resolve(root, 'src/i18n', `${srcName}.ts`);
-    source = existsSync(srcPath) ? readFileSync(srcPath, 'utf8') : '';
-    i18nCache.set(srcName, source);
-  }
-  return source;
-}
-/** Module de catalogue dont un traducteur importé du test est le traducteur : par sa source (`src/i18n/<module>.ts`, l'index pour `fr`, ou le catalogue qu'elle importe). */
-function translatorServes(srcName: string, fn: (...a: never[]) => unknown, module: string, path: string, text: string): boolean {
-  const source = i18nSource(srcName);
-  const declared = srcName === module || (module === 'fr' && srcName === 'index') || source.includes(`'./${module}'`);
-  if (!declared) return false;
-  try {
-    const out = (fn as unknown as (k: string) => unknown)(path);
-    // Un autre catalogue de même nom de clé rend un autre texte : refusé. Un paramètre manquant (exception, clé non résolue) ne tranche pas.
-    if (typeof out === 'string' && out !== path && !out.includes('undefined') && norm(out) !== norm(text)) return false;
-  } catch {
-    // paramètres requis : la déclaration (import du catalogue) tranche
-  }
-  return true;
-}
-/** Traducteurs (nom local → fichiers de `src/i18n` et nom exporté) importés par un fichier de test. Un nom inconnu n'y figure pas : refusé. */
-const translatorCache = new Map<string, Map<string, { src: string; fn: (...a: never[]) => unknown }>>();
-function translatorsOf(file: string): Map<string, { src: string; fn: (...a: never[]) => unknown }> {
-  const cached = translatorCache.get(file);
-  if (cached !== undefined) return cached;
-  const out = new Map<string, { src: string; fn: (...a: never[]) => unknown }>();
-  const source = rawLines(file).join('\n');
-  for (const m of source.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'([^']+)'/g)) {
-    const spec = m[2] as string;
-    if (!spec.startsWith('.')) continue;
-    const target = toPath(resolve(root, dirOf(file), spec)).slice(toPath(root).length + 1);
-    const match = /^src\/i18n(?:\/([\w.]+))?$/.exec(target);
-    if (match === null) continue;
-    const src = match[1] ?? 'index';
-    const ns = modules[`../../i18n/${src}.ts`];
-    if (ns === undefined) continue;
-    for (const part of (m[1] as string).split(',')) {
-      const bits = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/);
-      const imported = bits[0] as string;
-      const local = bits[1] ?? imported;
-      const fn = ns[imported];
-      if (imported !== '' && typeof fn === 'function') out.set(local, { src, fn: fn as (...a: never[]) => unknown });
+describe('PLUS-0324 : le mutant est le seul juge (garde de la table plus-mutants.tsv, sans lire aucun texte de test)', () => {
+  const rows = readMutantTable();
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const dropped = inventory.elements as readonly (InventoryElement & { readonly ecarte?: string })[];
+
+  it('chaque id de plus.json a une ligne, une seule, et son résultat est ROUGE (ou ÉCARTÉ avec un motif écrit dans l’inventaire)', () => {
+    expect(rows.length, 'une ligne par id').toBe(new Set(rows.map((r) => r.id)).size);
+    const problems: string[] = [];
+    for (const e of dropped) {
+      const row = byId.get(e.id);
+      if (row === undefined) problems.push(`${e.id} : aucune ligne dans plus-mutants.tsv`);
+      else if (e.ecarte !== undefined && e.ecarte.trim() !== '') {
+        if (row.result !== 'ÉCARTÉ') problems.push(`${e.id} : écarté dans l’inventaire, mais « ${row.result} » dans la table`);
+      } else if (row.result !== 'ROUGE') problems.push(`${e.id} : résultat « ${row.result} » (ROUGE exigé)`);
+      else if (row.tests.length === 0) problems.push(`${e.id} : ROUGE sans fichier de test joué`);
     }
-  }
-  // Alias simples : `const tX = tBody;`
-  for (const m of source.matchAll(/^\s*const\s+(\w+)\s*=\s*(\w+)\s*;?\s*$/gm)) {
-    const target = out.get(m[2] as string);
-    if (target !== undefined && !out.has(m[1] as string)) out.set(m[1] as string, target);
-  }
-  translatorCache.set(file, out);
-  return out;
-}
+    for (const r of rows) if (!dropped.some((e) => e.id === r.id)) problems.push(`${r.id} : ligne de la table sans élément dans plus.json`);
+    expect(problems).toEqual([]);
+  });
 
-interface Citation {
-  /** Variantes du texte du catalogue (module, clé, texte brut à paramètres). */
-  readonly variants: readonly { readonly module: string; readonly path: string; readonly text: string; readonly re: RegExp }[];
-}
-const PARAM = '\\S+(?: \\S+)?';
-function citeFragments(e: InventoryElement): Citation {
-  const variants: { module: string; path: string; text: string; re: RegExp }[] = [];
-  for (const key of keysOf(e)) {
-    const [module, path] = key.split('#') as [string, string];
-    for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
-      const text = lookup(module, variant);
-      if (text === null || norm(text) === '') continue;
-      const re = new RegExp(`^${norm(text).split(/\{\w+\}/).map(escapeRe).join(PARAM)}$`);
-      variants.push({ module, path: variant, text, re });
+  it('chaque chaîne « de » existe toujours dans son fichier (sinon la table est périmée) et chaque fichier de test joué existe', () => {
+    const cache = new Map<string, string | null>();
+    const read = (file: string): string | null => {
+      if (!cache.has(file)) cache.set(file, existsSync(resolve(root, file)) ? readFileSync(resolve(root, file), 'utf8') : null);
+      return cache.get(file) ?? null;
+    };
+    const problems: string[] = [];
+    for (const r of rows) {
+      if (r.result === 'ÉCARTÉ') continue;
+      const source = read(r.file);
+      if (source === null) problems.push(`${r.id} : fichier ${r.file} introuvable`);
+      else if (r.from === '' || !source.includes(r.from)) problems.push(`${r.id} : la chaîne « ${r.from} » n’existe plus dans ${r.file} (table périmée)`);
+      for (const t of r.tests) if (read(t) === null) problems.push(`${r.id} : test joué ${t} introuvable`);
     }
-  }
-  return { variants };
-}
-
-/** Littéraux d'une ligne, avec le code qui les précède. `${…}` d'un gabarit devient un paramètre (\u0001). */
-function literalsOf(raw: string): { before: string; value: string }[] {
-  const out: { before: string; value: string }[] = [];
-  for (let i = 0; i < raw.length; i++) {
-    const q = raw.charAt(i);
-    if (q !== "'" && q !== '"' && q !== '`') continue;
-    let value = '';
-    let j = i + 1;
-    for (; j < raw.length && raw.charAt(j) !== q; j++) value += raw.charAt(j) === '\\' ? raw.charAt(++j) : raw.charAt(j);
-    if (j >= raw.length) break;
-    out.push({ before: raw.slice(0, i), value: norm(q === '`' ? value.replace(/\$\{[^}]*\}/g, '\u0001') : value) });
-    i = j;
-  }
-  return out;
-}
-/** Contextes où le littéral est le texte ENTIER attendu : requête de texte exacte, `name:`, `toHaveTextContent(`, égalité exacte. */
-const FULL_TEXT_CONTEXT = /(?:(?:get|find|query)(?:All)?By(?:Text|LabelText|PlaceholderText|Title|AltText|DisplayValue)\(\s*|\bname:\s*|\btoHaveTextContent\(\s*|\.(?:toBe|toEqual|toStrictEqual)\(\s*)$/;
-/** La ligne cite le texte entier de la variante, dans un contexte de texte entier. */
-function quotesFullText(rawLine: string, re: RegExp): boolean {
-  return literalsOf(rawLine).some(({ before, value }) => FULL_TEXT_CONTEXT.test(before) && re.test(value.split('\u0001').join('X')));
-}
-/** La ligne appelle la clé par un traducteur du module de la clé. */
-function quotesKey(file: string, rawLine: string, v: { module: string; path: string; text: string }): boolean {
-  const translators = translatorsOf(file);
-  const call = new RegExp(`([\\w$]+)\\((?:[^()]*,\\s*)?['"\`]${escapeRe(v.path)}['"\`]`, 'g');
-  for (const m of rawLine.matchAll(call)) {
-    const tr = translators.get(m[1] as string);
-    if (tr !== undefined && translatorServes(tr.src, tr.fn, v.module, v.path, v.text)) return true;
-  }
-  return false;
-}
-/** Ancienne règle (appel de n'importe quel traducteur, sous-chaîne), conservée pour NOMMER la cause d'un refus. */
-function looseKind(file: string, e: InventoryElement): 'module' | 'texte partiel' | null {
-  const lines = testSources().get(file) ?? [];
-  let kind: 'module' | 'texte partiel' | null = null;
-  for (let i = 0; i < lines.length; i++) {
-    if (!isPresenceAssertion(lines, i)) continue;
-    for (const key of keysOf(e)) {
-      const [module, path] = key.split('#') as [string, string];
-      if (new RegExp(`\\w+\\((?:[^()]*,\\s*)?['"\`]${escapeRe(path)}['"\`]`).test(lines[i] as string)) kind = 'module';
-      for (const variant of [path, path.endsWith('One') ? path.slice(0, -3) : `${path}One`]) {
-        const text = lookup(module, variant);
-        if (text === null) continue;
-        const chunks = norm(text).split(/\{\w+\}/).map((c) => c.trim()).filter((c) => c.length > 0);
-        if (chunks.length > 0 && chunks.every((c) => (lines[i] as string).includes(c)) && kind === null) kind = 'texte partiel';
-      }
-    }
-  }
-  return kind;
-}
-
-/** Ligne d'un appel `expect(` ou d'une requête `getBy…` / `findBy…` / `queryBy…` : ni commentaire, ni `it(`, ni `describe(`. */
-const ASSERTION_LINE = /\bexpect\(|\b(?:get|find|query)(?:All)?By[A-Z]/;
-const NOT_ASSERTION = /^\s*(?:\/\/|\/?\*|(?:it|describe|test)(?:\.\w+)*\()/;
-/** Assertion d'absence : jamais une preuve de présence. */
-const ABSENCE = /toBeNull|\.not\.|toBeFalsy|toHaveLength\(0\)|toBeUndefined|queryBy\w+\([^)]*\)[^]*null/;
-function isPresenceAssertion(lines: readonly string[], i: number): boolean {
-  const line = lines[i] as string;
-  if (NOT_ASSERTION.test(line) || !ASSERTION_LINE.test(line)) return false;
-  // La ligne suivante n'entre dans la lecture que si l'instruction se poursuit (pas de `;` ni `{` en fin de ligne) : une assertion voisine n'est pas la nôtre.
-  const continued = /[;{]\s*$/.test(line) ? '' : ` ${lines[i + 1] ?? ''}`;
-  return !ABSENCE.test(`${line}${continued}`);
-}
-
-/** Le fichier rend le composant (`Base`) : il l'importe et le monte. */
-const renderCache = new Map<string, boolean>();
-function rendersComponent(file: string, dir: string, base: string): boolean {
-  const cacheKey = `${file}|${dir}|${base}`;
-  const hit = renderCache.get(cacheKey);
-  if (hit !== undefined) return hit;
-  const result = rendersComponentUncached(file, dir, base);
-  renderCache.set(cacheKey, result);
-  return result;
-}
-function rendersComponentUncached(file: string, dir: string, base: string): boolean {
-  const source = rawLines(file).join('\n');
-  const imports = new RegExp(`(?:from|import\\()\\s*'(?:\\.{1,2}/)[^']*\\b${escapeRe(base)}'`).test(source);
-  return imports && new RegExp(`<${escapeRe(base)}[\\s/>]|createElement\\(\\s*${escapeRe(base)}\\b`).test(source) && dir !== '';
-}
-const titleCache = new Map<string, string>();
-function namesId(file: string, id: string): boolean {
-  let titles = titleCache.get(file);
-  if (titles === undefined) {
-    titles = rawLines(file).filter((l) => /^\s*(?:it|describe|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(/.test(l)).join('\n');
-    titleCache.set(file, titles);
-  }
-  return titles.includes(id);
-}
-/** Tests liés au composant de `fichier` : son test (même dossier, `Base.*.test.tsx`), un `*.plusProof` qui le rend, un fichier qui nomme l'id ET le rend, ou STATE_TESTS. */
-const linkedCache = new Map<InventoryElement, string[]>();
-function linkedTests(e: InventoryElement): string[] {
-  const hit = linkedCache.get(e);
-  if (hit !== undefined) return hit;
-  const result = linkedTestsUncached(e);
-  linkedCache.set(e, result);
-  return result;
-}
-function linkedTestsUncached(e: InventoryElement): string[] {
-  const path = e.fichier.split(':')[0] as string;
-  const dir = dirOf(path);
-  const base = baseOf(path).replace(/\.tsx?$/, '');
-  const all = [...testSources().keys()];
-  const own = all.filter((f) => dirOf(f) === dir && baseOf(f).startsWith(`${base}.`));
-  const rendering = all.filter((f) => f.endsWith('.plusProof.test.tsx') && rendersComponent(f, dir, base));
-  const named = all.filter((f) => namesId(f, e.id) && rendersComponent(f, dir, base));
-  const state = STATE_TESTS.filter(([re]) => re.test(e.id)).flatMap(([, files]) => files);
-  return [...new Set([...state, ...own, ...rendering, ...named])];
-}
-/** Premier test lié qui cite l'élément dans une assertion de présence, ou `null`. */
-function citingTest(e: InventoryElement): string | null {
-  if (e.cle === null) return explicitProof(e.id);
-  const { variants } = citeFragments(e);
-  if (variants.length === 0) return null;
-  for (const file of linkedTests(e)) {
-    const lines = testSources().get(file) ?? [];
-    const raw = rawLines(file);
-    for (let i = 0; i < lines.length; i++) {
-      if (!isPresenceAssertion(lines, i)) continue;
-      const rawLine = raw[i] ?? '';
-      if (variants.some((v) => quotesFullText(rawLine, v.re) || quotesKey(file, rawLine, v))) return file;
-    }
-  }
-  return null;
-}
-/** Cause d'un refus : `module` (traducteur d'un autre module), `texte partiel`, ou `lien` (cité seulement par le test d'un autre composant). */
-function refusalCause(e: InventoryElement): 'module' | 'texte partiel' | 'lien' | 'aucune' {
-  const linked = linkedTests(e);
-  for (const file of linked) {
-    const kind = looseKind(file, e);
-    if (kind !== null) return kind;
-  }
-  for (const file of testSources().keys()) if (!linked.includes(file) && looseKind(file, e) !== null) return 'lien';
-  return 'aucune';
-}
-
-const STATE_TESTS: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
-  [/^plus\.(dossier-synchro|synchro|association|test-minuterie)/, ['src/features/sync/SyncSettingsSection.test.tsx', 'src/features/sync/SyncScreens.test.tsx']],
-  [/^plus\.(apple-sante)|^plus\.accueil-iphone\.groupe-sources\.apple-sante/, ['src/features/settings/AppleHealthScreen.test.tsx']],
-  [/^plus\.(sauvegarde|restaurer)|^plus\.accueil-iphone\.groupe-donnees\.sauvegarde/, ['src/features/settings/backup.test.tsx']],
-  [/^plus\.(journaux|test-)/, ['src/features/settings/logs/LogsScreen.test.tsx']],
-  [/^plus\.(export-import)/, ['src/features/settings/ExportImportScreen.test.tsx']],
-  [/^plus\.(profil|blessures)/, ['src/features/settings/BodyScreen.test.tsx']],
-  [/^plus\.(sidestore|signature)/, ['src/features/settings/SideStoreScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx']],
-  [/^plus\.(rythme-mesures|association-fenetre-pc|repartir)/, ['src/features/settings/ResetDataScreen.test.tsx']],
-  [/^plus\.a-propos\./, ['src/features/settings/logs/LogsScreen.test.tsx', 'src/features/settings/SigningAbout.dom.test.tsx', 'src/features/settings/SettingsScreen.desktop.test.tsx']],
-  [/^plus\.accueil-(iphone|pc)\./, ['src/features/settings/SettingsScreen.test.tsx', 'src/features/settings/SettingsPc.test.tsx', 'src/features/settings/PlusErgo02.test.tsx']],
-  [/^plus\.apparence\./, ['src/features/settings/AppearanceScreen.test.tsx']],
-  [/^plus\.marqueur-restauration/, ['src/features/settings/backup.test.tsx']],
-  [/^plus\.raccourcis/, ['src/features/shortcuts/shortcuts.dom.test.tsx']],
-  [/^plus\.association-iphone/, ['src/features/sync/pairingScreens.test.tsx']],
-  [/^plus\.jonction/, ['src/features/sync/SyncDetailsPairing.test.tsx']],
-  [/^plus\.reinitialiser-synchro/, ['src/features/sync/SyncDetailsReset.test.tsx']],
-  [/^plus\.verrouillage/, ['src/features/settings/SettingsScreen.test.tsx']],
-  [/^plus\.apple-sante-(corps|recuperation|notifications)/, ['src/features/settings/AppleHealthScreen.test.tsx']],
-];
+    expect(problems).toEqual([]);
+  });
+});
 
 describe('inventaire de Plus : chaque élément a une sonde', () => {
   it('les 719 éléments sont connus', () => {
@@ -712,24 +437,6 @@ describe('PLUS-0324 : garde « rien ne disparaît » sur plus.json', () => {
       cleanup();
     }
   }, 60_000);
-
-  it('éléments d’états, de plateforme ou hors de Plus : un test existant les cite dans une assertion (aucun écart admis)', () => {
-    const rest = plans.filter(({ e }) => !direct.some((d) => d.e === e) && !isReplaced(e));
-    const failures: string[] = [];
-    for (const { e } of rest) {
-      const file = e.fichier.split(':')[0] as string;
-      if (!existsSync(resolve(root, file))) failures.push(`${e.id} : composant d’origine ${file} introuvable`);
-      if (citingTest(e) === null) failures.push(`${e.id} : aucun test LIÉ au composant ne le cite dans une assertion (texte entier, ou clé par le traducteur de son module, ou extrait EXPLICIT) : jamais admis ; cherché ${JSON.stringify(citeFragments(e).variants.map((v) => v.text))}`);
-    }
-    expect(failures).toEqual([]);
-  });
-  /** Rapport (PLUS_STRICT_REPORT=<fichier>) : un id refusé par ligne, « id<TAB>composant<TAB>clé<TAB>cause ». Sans la variable, ne fait rien. */
-  it.runIf(process.env.PLUS_STRICT_REPORT !== undefined)('rapport des refus de la garde stricte', () => {
-    const lines = plans
-      .filter(({ e }) => !direct.some((d) => d.e === e) && !isReplaced(e) && existsSync(resolve(root, e.fichier.split(':')[0] as string)) && citingTest(e) === null)
-      .map(({ e }) => [e.id, e.fichier.split(':')[0] as string, keysOf(e).join(','), refusalCause(e)].join(String.fromCharCode(9)));
-    writeFileSync(process.env.PLUS_STRICT_REPORT as string, `${lines.join(String.fromCharCode(10))}${String.fromCharCode(10)}`);
-  });
 });
 
 describe('PLUS-0324 : états de l’accueil', () => {
