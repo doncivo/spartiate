@@ -1,7 +1,6 @@
 // PLUS-0324 (lot s3) : preuves strictes des éléments d'inventaire de Plus › Sources et synchro › Appareils et synchro (SyncDetailsScreen
 // et ses blocs), chacun dans l'état qui l'affiche, cité par sa clé complète dans une assertion de présence.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { LEGACY_SYNC_CATALOGUE } from '../../../tests/fixtures/legacy-schema/catalogue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { EpochCarryNamedItem, EpochCarryReport } from '../../domain/sync/epochCarryReport';
@@ -10,7 +9,7 @@ import { EPOCH_CARRY_REPORT_FAILED_META } from '../../domain/sync/epochCarryRepo
 import type { EpochId } from '../../domain/sync/format';
 import { asEntityId, type DeviceId, type IsoDateTime } from '../../domain/types';
 import type { DataAccess } from '../../db/repositories';
-import { openTestDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { MemorySyncFolder, createMemorySyncPlatform, type MemorySyncPlatform } from '../../platform/sync';
 import type { SyncDeviceStatus } from '../../platform/sync/types';
 import { setDesktopLayout } from '../../ui/useLayout';
@@ -45,7 +44,7 @@ function mockViewport(width: number): void {
 }
 
 beforeEach(async () => {
-  db = await openTestDb(SELF, NOW);
+  db = await openBaseDb(SELF, NOW);
   sync = createFakeSyncService({ phase: 'idle', lastSyncAt: LAST, folderLabel: 'Spartiate', folderKind: 'icloud', devices: [self, phone] });
   platform = createMemorySyncPlatform({ folder: new MemorySyncFolder('icloud') });
   await platform.folder.choose();
@@ -64,7 +63,7 @@ afterEach(async () => {
 });
 
 function make(data: DataAccess = db.data): AppContainer {
-  return createAppContainer({ catalogue: LEGACY_SYNC_CATALOGUE, clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data, sync, syncPlatform: platform });
+  return createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data, sync, syncPlatform: platform });
 }
 const renderIn = (container: AppContainer, node: React.ReactNode) => render(<AppContainerProvider container={container}>{node}</AppContainerProvider>);
 /** Lecture de la clé attendue : l'écran a son état final, sans délai. */
@@ -277,8 +276,9 @@ describe('Fichiers en attente et conflits', () => {
   });
 
   it('plus.synchro.conflits.restauration-en-cours : « Rétablissement… » pendant la restauration', async () => {
+    await db.driver.execute("INSERT INTO routine (id, name, mode, created_at, updated_at, deleted_at, device_id, hlc) VALUES ('10000000-0000-4000-8000-0000000000d3', 'a', 'libre', '2026-12-08T07:00:00.000Z', '2026-12-08T07:00:00.000Z', NULL, ?, ?)", [SELF, `${String(Date.parse('2026-12-08T07:00:00.000Z')).padStart(15, '0')}-0000-${SELF}`]);
     await db.driver.execute(
-      "INSERT INTO conflict_log (table_name, row_id, field, kept_value, discarded_value, kept_device, discarded_device, kept_hlc, discarded_hlc, detected_at) VALUES ('task', '10000000-0000-4000-8000-0000000000d3', 'title', '\"a\"', '\"b\"', ?, ?, ?, ?, '2026-12-08T10:00:00.000Z')",
+      "INSERT INTO conflict_log (table_name, row_id, field, kept_value, discarded_value, kept_device, discarded_device, kept_hlc, discarded_hlc, detected_at) VALUES ('routine', '10000000-0000-4000-8000-0000000000d3', 'name', '\"a\"', '\"b\"', ?, ?, ?, ?, '2026-12-08T10:00:00.000Z')",
       [IPHONE, SELF, `${String(Date.parse('2026-12-08T09:00:00.000Z')).padStart(15, '0')}-0000-${IPHONE}`, `${String(Date.parse('2026-12-08T08:00:00.000Z')).padStart(15, '0')}-0000-${SELF}`],
     );
     sync.setStatus({ conflictsThisWeek: 1 });

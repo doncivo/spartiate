@@ -1,7 +1,6 @@
 // PLUS-0324 (lot B) : preuves des éléments d'inventaire de Plus › Sources et synchro › Appareils et synchro (SyncDetailsScreen et ses blocs),
 // chacun dans l'état qui l'affiche.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { LEGACY_SYNC_CATALOGUE } from '../../../tests/fixtures/legacy-schema/catalogue';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { EpochCarryReport } from '../../domain/sync/epochCarryReport';
@@ -9,7 +8,7 @@ import { EMPTY_CARRY_REPORT_BODY } from '../../domain/sync/epochCarryReport';
 import type { EpochId } from '../../domain/sync/format';
 import { asEntityId, type DeviceId, type IsoDateTime } from '../../domain/types';
 import type { DataAccess } from '../../db/repositories';
-import { openTestDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { MemorySyncFolder, createMemorySyncPlatform, type MemorySyncPlatform } from '../../platform/sync';
 import type { SyncDeviceStatus, SyncResetStatus } from '../../platform/sync/types';
 import { AppContainerProvider } from '../app/AppContainerContext';
@@ -34,7 +33,7 @@ let sync: FakeSyncService;
 let platform: MemorySyncPlatform;
 
 beforeEach(async () => {
-  db = await openTestDb(SELF, NOW);
+  db = await openBaseDb(SELF, NOW);
   sync = createFakeSyncService({ phase: 'idle', lastSyncAt: '2026-12-09T08:00:00.000Z' as IsoDateTime, folderLabel: 'Spartiate', folderKind: 'icloud', devices: [self, phone] });
   platform = createMemorySyncPlatform({ folder: new MemorySyncFolder('icloud') });
   await platform.folder.choose();
@@ -49,7 +48,7 @@ afterEach(async () => {
 });
 
 function make(data: DataAccess = db.data): AppContainer {
-  return createAppContainer({ catalogue: LEGACY_SYNC_CATALOGUE, clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data, sync, syncPlatform: platform });
+  return createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data, sync, syncPlatform: platform });
 }
 const renderIn = (container: AppContainer, node: React.ReactNode) => render(<AppContainerProvider container={container}>{node}</AppContainerProvider>);
 /** Lecture de la clé (« Réinitialiser », identifiant court) attendue : l'écran a son état final, sans délai. */

@@ -113,7 +113,7 @@ describe('Dossier de synchro : ligne', () => {
     expect(await screen.findByTestId('sync-folder-state')).toHaveTextContent('Le coffre de Windows est indisponible');
   });
 
-  it('plus.dossier-synchro.ligne.erreur-circletasks : dossier de l’autre app refusé', async () => {
+  it('plus.dossier-synchro.ligne.erreur-circletasks : dossier de l’autre app refusé', async () => { // ancien-ok: identifiant de l'inventaire Plus
     const platform = createMemorySyncPlatform();
     const foreign: SyncPlatform = { ...platform, folder: { ...platform.folder, choose: () => Promise.reject(new SyncPlatformError('foreign-folder')) } };
     renderIn(containerFor(foreign, 'windows'), <SyncSettingsSection />);

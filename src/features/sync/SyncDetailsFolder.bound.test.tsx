@@ -15,7 +15,7 @@ import { createFakeSyncService } from './testKit';
 const DEVICE = asEntityId<DeviceId>('60000000-0000-4000-8000-0000000003c6');
 const clock = createManualClock('2026-12-09T08:00:00.000Z');
 const RESET = 'Réinitialiser la synchronisation avec une nouvelle clé';
-const settle = (): Promise<void> => act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+const settle = (): Promise<void> => act(async () => { for (let i = 0; i < 50; i += 1) await Promise.resolve(); });
 
 describe('SyncDetailsFolder : dossier choisi depuis les détails', () => {
   afterEach(() => cleanup());

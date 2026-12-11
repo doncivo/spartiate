@@ -1,6 +1,6 @@
 // Y-01 critères 1, 5, 8, 10, 17 et 19 : section « SYNCHRONISATION » de Réglages, sur l'implémentation mémoire de SyncPlatform.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createManualClock } from '../../domain/clock';
 import { createHlcClock } from '../../domain/hlc';
 import { asEntityId, type DeviceId, type Hlc, type IsoDateTime } from '../../domain/types';
@@ -183,7 +183,8 @@ describe('SyncSettingsSection (Y-01)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Oublier le dossier et la clé' }));
     fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'Oublier' } });
     fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
-    await vi.waitFor(async () => expect((await platform.key.status()).present).toBe(false));
+    await act(async () => { for (let i = 0; i < 50; i += 1) await Promise.resolve(); });
+    expect((await platform.key.status()).present).toBe(false);
   });
 
   it('absente quand la plateforme ne synchronise pas (iPhone avant l’ordre 5, critère 18)', () => {

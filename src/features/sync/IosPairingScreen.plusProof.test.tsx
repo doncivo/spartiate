@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // PLUS-0324 (lot B) : preuves des éléments d'inventaire de l'écran « Associer au PC » de l'iPhone (IosPairingScreen), chacun dans l'état qui l'affiche.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { t } from '../../i18n';
@@ -74,7 +74,8 @@ describe('Associer au PC (iPhone sans clé)', () => {
     open(imported, sync);
     fireEvent.click(await screen.findByRole('button', { name: SCAN }));
     expect(await screen.findByText(t('sync.pairing.ios.receiving'))).toBeInTheDocument();
-    await waitFor(() => expect(sync.calls).toEqual(['manual']));
+    await act(async () => { for (let i = 0; i < 25; i += 1) await Promise.resolve(); }); // microtâches de la promesse du scan, sans délai réel
+    expect(sync.calls).toEqual(['manual']);
     expect(screen.queryByText(t('sync.pairing.ios.done'))).toBeNull();
     expect(screen.getByText(t('sync.pairing.ios.receiving'))).toBeInTheDocument();
     sync.release();
