@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
-import { reviewWeekLabel, tWeeklyReview } from '../../i18n/weeklyReviewText';
+import { reviewLastWeekTitle, reviewWeekLabel, tWeeklyReview } from '../../i18n/weeklyReviewText';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { shareReviewText } from './reviewExport';
@@ -42,7 +42,8 @@ afterEach(async () => {
   await db.close();
 });
 
-const region = () => screen.findByRole('region', { name: tWeeklyReview('title') });
+// FIX-0323 (BL-235) : le titre nomme la semaine affichée (« Semaine dernière (jj/mm – jj/mm) » ou « Semaine du … ») ; plus de h3 répété.
+const region = () => screen.findByRole('region', { name: /^Semaine (dernière|du) / });
 /** PROG-0322 : explications derrière ⓘ, semaines précédentes et export derrière « › ». */
 const info = async (subject: string) => fireEvent.click(await screen.findByRole('button', { name: `Explication : ${subject}` }));
 const more = async () => fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tWeeklyReview('previousTitle')}`) }));
@@ -52,7 +53,7 @@ describe('Progrès › Bilan de la semaine', () => {
     db.clock.set(NOW);
     mount();
     const card = await region();
-    expect(await within(card).findByText(reviewWeekLabel('2026-11-09' as LocalDate, '2026-11-15' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
+    expect(await within(card).findByText(reviewLastWeekTitle('2026-11-09' as LocalDate, '2026-11-15' as LocalDate), { selector: 'h2' })).toBeInTheDocument();
     // PROG-0322 (D-1030) : une ligne « Pas assez de données : <thèmes> », le détail de chaque thème derrière ⓘ.
     expect(within(card).getByText(/^Pas assez de données : séances, records, volume, poids, nutrition/)).toBeInTheDocument();
     await info(tWeeklyReview('insufficientSubject'));
@@ -73,7 +74,7 @@ describe('Progrès › Bilan de la semaine', () => {
     expect(await within(card).findByText('2 séances closes')).toBeInTheDocument();
     expect(within(card).getByText(/^4 records : Développé couché à la barre$/)).toBeInTheDocument();
     // PROG-0322 : chaque phrase garde sa source, lisible derrière ⓘ.
-    await info(tWeeklyReview('title'));
+    await info(reviewLastWeekTitle('2026-11-09' as LocalDate, '2026-11-15' as LocalDate));
     expect(screen.getByText(/2 séances closes · source : séances closes/)).toBeInTheDocument();
     expect(screen.getByText(/4 records : Développé couché à la barre · source : records des séances closes/)).toBeInTheDocument();
     expect(screen.getByText(/source : séries de travail validées/)).toBeInTheDocument();
@@ -123,7 +124,7 @@ describe('Progrès › Bilan de la semaine', () => {
     expect(buttons).toHaveLength(6);
     for (const b of buttons) expect(b.className).toContain('ct-review__week');
     fireEvent.click(within(list).getByRole('button', { name: reviewWeekLabel('2026-11-02' as LocalDate, '2026-11-08' as LocalDate) }));
-    expect(await within(card).findByText(reviewWeekLabel('2026-11-02' as LocalDate, '2026-11-08' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
+    expect(await within(card).findByText(reviewWeekLabel('2026-11-02' as LocalDate, '2026-11-08' as LocalDate), { selector: 'h2' })).toBeInTheDocument();
     expect(within(card).getByText('1 séance close')).toBeInTheDocument();
   });
 
@@ -131,7 +132,7 @@ describe('Progrès › Bilan de la semaine', () => {
     db.clock.set(NOW);
     mount({ firstWeekday: 'sunday' });
     const card = await region();
-    expect(await within(card).findByText(reviewWeekLabel('2026-11-08' as LocalDate, '2026-11-14' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
+    expect(await within(card).findByText(reviewLastWeekTitle('2026-11-08' as LocalDate, '2026-11-14' as LocalDate), { selector: 'h2' })).toBeInTheDocument();
   });
 
   it('« Exporter » : fichier Markdown de la semaine affichée, statut dit', async () => {

@@ -77,6 +77,14 @@
 .ct-nutrition__strategy,
 .ct-nutrition__form,
 .ct-nutrition__add,
+/* FIX-0323 (BL-232) : libellé « Journée complète » et son ⓘ sur une ligne, au-dessus des trois choix. */
+.ct-nutrition__declaration-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-2);
+  font-weight: var(--ct-font-weight-semibold);
+}
+
 .ct-nutrition__declaration,
 .ct-nutrition__done {
   display: flex;
@@ -509,6 +517,20 @@ html.ct-scanning-food body > *:not(.ct-nutrition-scan) {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+/* FIX-0323 (BL-232) : ligne du réglage et son ⓘ côte à côte ; le bouton prend la place restante. */
+.ct-strategy__line {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-2);
+  min-width: 0;
+}
+
+.ct-strategy__line > .ct-strategy__row {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
 }
 
 .ct-strategy__label {

@@ -51,7 +51,7 @@ const INVENTORY: readonly Entry[] = [
   { id: 'P-05', tab: 'Séances', platform: 'both', checks: [{ role: 'button', name: 'Explication : Prescriptions respectées' }] },
   { id: 'P-06', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Volume par muscle' }, { role: 'button', name: 'Explication : Volume par muscle' }] },
   { id: 'P-07', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Volume par muscle' }] },
-  { id: 'P-08', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: 'Cette semaine' }, { role: 'heading', name: /^Semaine du / }] },
+  { id: 'P-08', tab: 'Séances', platform: 'both', checks: [{ role: 'region', name: /^Semaine dernière \(/ }, { role: 'heading', name: /^Semaine dernière \(\d{2}\/\d{2} – \d{2}\/\d{2}\)$/ }] /* FIX-0323 (BL-235) */ },
   { id: 'P-09', tab: 'Séances', platform: 'both', checks: [{ role: 'heading', name: 'Recommandations' }] },
   { id: 'P-10', tab: 'Séances', platform: 'both', checks: [{ role: 'button', name: /^Semaines précédentes/ }, { elsewhere: 'src/features/app/SectionNoticeProgress.refonte.test.tsx', needle: "row('Semaines précédentes')" }] },
   { id: 'P-11', tab: 'Séances', platform: 'both', checks: [{ elsewhere: 'src/features/app/SectionNoticeProgress.refonte.test.tsx', needle: "row('Semaines précédentes')" }] },

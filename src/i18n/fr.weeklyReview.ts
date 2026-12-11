@@ -17,6 +17,9 @@ export const weeklyReviewFr = {
   previousTitle: 'Semaines précédentes',
   backToLatest: 'Revenir à la semaine passée',
   weekLabel: 'Semaine du {from} au {to}',
+  /** FIX-0323 (BL-235, D-1059) : titre du bloc quand il montre la dernière semaine complète (jamais « Cette semaine »). */
+  lastWeekTitle: 'Semaine dernière ({from} – {to})',
+  lastWeekTitleBare: 'Semaine dernière',
   export: 'Exporter',
   exportShared: 'Bilan partagé.',
   exportCancelled: 'Partage annulé.',

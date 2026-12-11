@@ -40,7 +40,7 @@ const ruleOf = (selector: string): string => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 };
-const norm = (text: string | null | undefined): string => (text ?? '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = (text: string | null | undefined): string => (text ?? '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);

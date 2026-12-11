@@ -286,6 +286,8 @@ export const trainingFr = {
   sessionClockOverCap: 'plus de 24 h',
   // ERGO-01b P1 (D-238) : séance du jour désignée par le programme suivi, lancée en un tap.
   sessionTodayEyebrow: 'Séance du jour',
+  /** FIX-0323 (BL-236, D-1059) : séance proposée dont le jour prévu n'est pas aujourd'hui. */
+  sessionNextPlanned: 'Prochaine séance : {name} (prévue {weekday})',
   sessionTodayMeta: '{n} exercices',
   sessionTodayMetaOne: '{n} exercice',
   sessionTodayExercises: 'Exercices de la séance du jour',

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -22,6 +22,12 @@ const mount = () =>
     </AppContainerProvider>,
   );
 
+// Le bloc lit le catalogue des exercices par import dynamique (weeklyReviewData.ts) : lu une fois avant les cas, le premier cas ne paie pas
+// le chargement à froid (même méthode que NutritionScreen.test.tsx).
+beforeAll(async () => {
+  await Promise.all([import('../../../content/exercises/exercises.json'), import('../../../content/exercises/muscles.json')]);
+});
+
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-11-18T18:00:00.000Z');
 });
@@ -33,8 +39,9 @@ afterEach(async () => {
 describe('BL-235 : semaine affichée nommée', () => {
   it('dernière semaine complète : titre « Semaine dernière (09/11 – 15/11) », ni « Cette semaine » ni dates répétées', async () => {
     mount();
-    const card = await screen.findByRole('region', { name: 'Semaine dernière (09/11 – 15/11)' });
-    const title = within(card).getByRole('heading', { level: 2 });
+    const card = await screen.findByRole('region', { name: /^Semaine dernière/ });
+    const title = await within(card).findByRole('heading', { level: 2, name: 'Semaine dernière (09/11 – 15/11)' });
+    expect(card).toHaveAccessibleName('Semaine dernière (09/11 – 15/11)');
     expect(title.textContent).toBe('Semaine dernière (09/11 – 15/11)');
     expect(screen.queryByText('Cette semaine')).toBeNull();
     expect(within(card).queryByText(/^Semaine du 9 au 15 novembre$/)).toBeNull();
@@ -42,7 +49,8 @@ describe('BL-235 : semaine affichée nommée', () => {
 
   it('semaine plus ancienne choisie : le titre la nomme par ses dates, « Revenir à la semaine passée » ramène « Semaine dernière »', async () => {
     mount();
-    const card = await screen.findByRole('region', { name: 'Semaine dernière (09/11 – 15/11)' });
+    const card = await screen.findByRole('region', { name: /^Semaine dernière/ });
+    await within(card).findByRole('heading', { level: 2, name: 'Semaine dernière (09/11 – 15/11)' });
     fireEvent.click(await within(card).findByRole('button', { name: /^Semaines précédentes/ }));
     fireEvent.click(within(card).getByRole('button', { name: 'Semaine du 2 au 8 novembre' }));
     const older = await screen.findByRole('region', { name: 'Semaine du 2 au 8 novembre' });

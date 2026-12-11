@@ -30,7 +30,8 @@ export function NutritionScreen() {
   return (
     <div className="ct-nutrition-shell" data-layout={layout}>
       <section className="ct-nutrition" aria-labelledby="ct-nutrition-title">
-        <h1 id="ct-nutrition-title" className="ct-nutrition__title">
+        {/* FIX-0323 (BL-231) : sur PC, la barre supérieure porte déjà « Nutrition » ; le titre reste pour les lecteurs d'écran seulement. */}
+        <h1 id="ct-nutrition-title" className={layout === 'pc' ? 'ct-visually-hidden' : 'ct-nutrition__title'}>
           {tNutrition('title')}
         </h1>
         <SegmentedControl
