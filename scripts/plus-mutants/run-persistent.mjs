@@ -3,7 +3,7 @@
 // processus principal qui transforme les modules ; les workers les reçoivent par RPC). Après chaque mutant : état remis à « aucun »
 // puis module invalidé (graphe Vite de tous les projets et cache de transformation de Vitest), le suivant part d'un code sain.
 // Mêmes verdicts que run-one.mjs : ROUGE / NON ROUGE / ABSENT / ERREUR ; un fichier qui ne se charge pas n'est jamais un ROUGE.
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { createVitest } from 'vitest/node';
@@ -41,6 +41,7 @@ export async function openPersistent(opt = {}) {
       vitest.invalidateFile(target);
     }
     const failed = [];
+    const failFiles = new Set();
     let crash = false;
     let compile = false;
     let absent = false;
@@ -55,15 +56,16 @@ export async function openPersistent(opt = {}) {
       }
       for (const t of mod.children.allTests('failed')) {
         failed.push(t.fullName);
+        failFiles.add(relative(process.cwd(), mod.moduleId).split('\\').join('/'));
         const d = (t.result().errors ?? []).map((x) => String(x.message ?? '')).join(' ');
         if (/TypeError|Cannot read prop|is not a function/.test(d)) crash = true;
       }
     }
     const ms = Date.now() - t1;
     const files = mods.length;
-    if (absent) return { verdict: 'ABSENT', tests: [], files, ms, crash: false };
-    if (compile) return { verdict: 'ERREUR', tests: failed, files, ms, crash };
-    return { verdict: failed.length > 0 ? 'ROUGE' : 'NON ROUGE', tests: failed, files, ms, crash };
+    if (absent) return { verdict: 'ABSENT', tests: [], failFiles: [], files, ms, crash: false };
+    if (compile) return { verdict: 'ERREUR', tests: failed, failFiles: [...failFiles], files, ms, crash };
+    return { verdict: failed.length > 0 ? 'ROUGE' : 'NON ROUGE', tests: failed, failFiles: [...failFiles], files, ms, crash };
   }
 
   return { run, close: () => vitest.close(), startMs: Date.now() - t0 };
