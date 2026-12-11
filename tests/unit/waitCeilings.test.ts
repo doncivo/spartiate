@@ -21,7 +21,6 @@ const FIXED_DELAYS: Readonly<Record<string, string>> = {
   'src/features/nutrition/search/Plate.test.tsx': 'latence simulée de la fausse source (pas une attente)',
   'src/features/nutrition/supplements/SupplementsUnmount.fix0272.test.tsx': 'absence d’un rejet non géré après démontage : aucun signal à attendre, base fausse sans pilote à vider',
   'src/features/settings/PlusAdvanced.sync.test.tsx': 'laisse passer un rendu (50 ms) avant de constater que la zone Avancé ne montre rien de plus : aucun signal à attendre, absence d’un élément',
-  'src/features/sync/SyncDetailsFolder.bound.test.tsx': 'laisse passer le cycle de synchro simulé (50 ms) avant de constater l’absence du bouton « Réinitialiser » : aucun signal à attendre, absence d’un élément',
   'src/features/progress/constancyData.test.ts': 'absence d’un rejet non géré : aucun signal à attendre, base fausse sans pilote à vider',
 };
 
