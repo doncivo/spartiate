@@ -3,9 +3,10 @@
 // l'association, Réglages › Synchronisation, Détails et le bandeau A-09 offrent l'action utile et aucune action inutile ou dangereuse
 // (« Réinitialiser » sans clé, « Synchroniser » sans clé, QR sur l'iPhone…). Moteur et plateforme réels (mémoire) quand l'état se produit
 // par un vrai cycle ; faux service seulement pour les phases qui demandent un second appareil actif (réinitialisation, oubli).
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../../../tests/setup/settle';
+import { PlusAdvanced } from '../settings/PlusAdvanced';
 import { SyncSettingsSection } from './SyncSettingsSection';
 import {
   BANNER_MISMATCH,
@@ -44,7 +45,10 @@ afterEach(async () => {
 });
 
 interface Expectation {
+  /** « Sources et synchro » tel que Plus le monte. */
   readonly settings: Action[];
+  /** Zone « Avancé » de Plus : « Oublier le dossier iCloud Drive » et « Réinitialiser la synchronisation » (PLUS-0324). */
+  readonly advanced: Action[];
   readonly details: Action[];
   readonly banner?: string | null;
 }
@@ -59,8 +63,8 @@ interface Scenario {
 }
 
 const ASSOCIATED: Record<Os, Expectation> = {
-  windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: null },
-  ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: null },
+  windows: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['showQr', 'syncNow'], banner: null },
+  ios: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['syncNow'], banner: null },
 };
 
 /** Base dont la lecture de  échoue (« database is locked », constat de la 0.2.1 sur l'iPhone). */
@@ -82,8 +86,8 @@ const SCENARIOS: Scenario[] = [
     title: 'aucun dossier choisi : seul le choix du dossier (iPhone : et l’écran d’association, qui commence par le dossier)',
     build: async (os) => harness(await current().world.device(os, SELF, false), os),
     expected: {
-      windows: { settings: ['choose'], details: [], banner: null },
-      ios: { settings: ['associatePhone', 'choose'], details: [], banner: null },
+      windows: { settings: ['choose'], advanced: [], details: [], banner: null },
+      ios: { settings: ['associatePhone', 'choose'], advanced: [], details: [], banner: null },
     },
     sameAfterRestart: true,
   },
@@ -93,7 +97,7 @@ const SCENARIOS: Scenario[] = [
     build: chooseEmptyFolder,
     expected: {
       windows: ASSOCIATED.windows,
-      ios: { settings: ['associatePhone', 'forgetFolder', 'startNew'], details: ['associatePhone'], banner: BANNER_NEEDS('ios') },
+      ios: { settings: ['associatePhone', 'startNew'], advanced: ['forgetFolder'], details: ['associatePhone'], banner: BANNER_NEEDS('ios') },
     },
   },
   {
@@ -101,8 +105,8 @@ const SCENARIOS: Scenario[] = [
     title: 'dossier avec les données du PC, pas de clé : association seulement, ni synchroniser ni réinitialiser ni QR',
     build: (os) => dataNoKey(os),
     expected: {
-      windows: { settings: ['associatePc', 'forgetFolder'], details: ['associatePc'], banner: BANNER_NEEDS('windows') },
-      ios: { settings: ['associatePhone', 'forgetFolder', 'startNew'], details: ['associatePhone'], banner: BANNER_NEEDS('ios') },
+      windows: { settings: [], advanced: ['forgetFolder'], details: ['associatePc'], banner: BANNER_NEEDS('windows') },
+      ios: { settings: ['associatePhone', 'startNew'], advanced: ['forgetFolder'], details: ['associatePhone'], banner: BANNER_NEEDS('ios') },
     },
     sameAfterRestart: true,
   },
@@ -111,8 +115,8 @@ const SCENARIOS: Scenario[] = [
     title: 'clé présente mais différente de celle du dossier (key-mismatch) : association, jamais réinitialiser',
     build: (os) => keyMismatch(os),
     expected: {
-      windows: { settings: ['associatePc', 'details', 'forgetFolder', 'syncNow'], details: ['associatePc', 'syncNow'], banner: BANNER_MISMATCH },
-      ios: { settings: ['associatePhone', 'details', 'forgetFolder', 'syncNow'], details: ['associatePhone', 'syncNow'], banner: BANNER_MISMATCH },
+      windows: { settings: [], advanced: ['forgetFolder'], details: ['associatePc', 'syncNow'], banner: BANNER_MISMATCH },
+      ios: { settings: ['associatePhone'], advanced: ['forgetFolder'], details: ['associatePhone', 'syncNow'], banner: BANNER_MISMATCH },
     },
   },
   {
@@ -133,7 +137,7 @@ const SCENARIOS: Scenario[] = [
     },
     expected: {
       // PC : « Associer l’iPhone » reste offert alors que le coffre est illisible (défaut D3, pairingDefects.test.tsx).
-      ios: { settings: ['forgetFolder', 'rereadFolder'], details: ['syncNow'], banner: 'Le Trousseau de l’iPhone est indisponible : déverrouille l’iPhone, la synchro reprendra' },
+      ios: { settings: ['rereadFolder'], advanced: ['forgetFolder'], details: ['syncNow'], banner: 'Le Trousseau de l’iPhone est indisponible : déverrouille l’iPhone, la synchro reprendra' },
     },
   },
   {
@@ -146,7 +150,7 @@ const SCENARIOS: Scenario[] = [
     },
     expected: {
       // PC : « Associer l’iPhone » reste offert, coffre illisible (défaut D3, pairingDefects.test.tsx).
-      ios: { settings: ['forgetFolder', 'rereadFolder'], details: ['syncNow'], banner: 'Le Trousseau de l’iPhone est indisponible : déverrouille l’iPhone, la synchro reprendra' },
+      ios: { settings: ['rereadFolder'], advanced: ['forgetFolder'], details: ['syncNow'], banner: 'Le Trousseau de l’iPhone est indisponible : déverrouille l’iPhone, la synchro reprendra' },
     },
   },
   {
@@ -159,8 +163,8 @@ const SCENARIOS: Scenario[] = [
       return harness(platform, os, { fake: { phase: 'idle' } });
     },
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'retryJoin', 'showQr', 'syncNow'], details: ['reset', 'retryJoin', 'showQr', 'syncNow'] },
-      ios: { settings: ['details', 'forgetFolder', 'retryJoin', 'syncNow'], details: ['reset', 'retryJoin', 'syncNow'] },
+      windows: { settings: ['retryJoin'], advanced: ['forgetFolder', 'reset'], details: ['retryJoin', 'showQr', 'syncNow'] },
+      ios: { settings: ['retryJoin'], advanced: ['forgetFolder', 'reset'], details: ['retryJoin', 'syncNow'] },
     },
   },
   {
@@ -172,8 +176,8 @@ const SCENARIOS: Scenario[] = [
       return harness(platform, os, { data: lockedData() });
     },
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'] },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'] },
+      windows: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['showQr', 'syncNow'] },
+      ios: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['syncNow'] },
     },
   },
   {
@@ -186,9 +190,9 @@ const SCENARIOS: Scenario[] = [
       return harness(failing, os, { fake: { phase: 'error', errorCode: 'folder-unreachable' } });
     },
     expected: {
-      windows: { settings: ['forgetFolder', 'rereadFolder'], details: ['reset', 'showQr', 'syncNow'], banner: 'Dossier de synchro introuvable : tes modifications seront envoyées au retour' },
+      windows: { settings: ['rereadFolder'], advanced: ['forgetFolder', 'reset'], details: ['showQr', 'syncNow'], banner: 'Dossier de synchro introuvable : tes modifications seront envoyées au retour' },
       // Revue de la PR #17 : Détails (où mène le bandeau) offre aussi « Choisir le dossier » pour le signet perdu de l'iPhone.
-      ios: { settings: ['choose', 'forgetFolder', 'rereadFolder'], details: ['choose', 'reset', 'syncNow'], banner: 'Dossier iCloud Drive inaccessible : choisis de nouveau le dossier iCloud Drive / Spartiate' },
+      ios: { settings: ['choose', 'rereadFolder'], advanced: ['forgetFolder', 'reset'], details: ['choose', 'syncNow'], banner: 'Dossier iCloud Drive inaccessible : choisis de nouveau le dossier iCloud Drive / Spartiate' },
     },
   },
   {
@@ -196,8 +200,8 @@ const SCENARIOS: Scenario[] = [
     title: 'réinitialisation faite sur l’autre appareil (reset-required) : association de nouveau, jamais réinitialiser',
     build: (os) => fakePhase(os, { phase: 'reset-required', errorCode: null }),
     expected: {
-      windows: { settings: ['associatePc', 'details', 'forgetFolder', 'syncNow'], details: ['associatePc', 'syncNow'], banner: 'Cet appareil doit être associé de nouveau' },
-      ios: { settings: ['associatePhone', 'details', 'forgetFolder', 'syncNow'], details: ['associatePhone', 'syncNow'], banner: 'Cet appareil doit être associé de nouveau' },
+      windows: { settings: [], advanced: ['forgetFolder'], details: ['associatePc', 'syncNow'], banner: 'Cet appareil doit être associé de nouveau' },
+      ios: { settings: ['associatePhone'], advanced: ['forgetFolder'], details: ['associatePhone', 'syncNow'], banner: 'Cet appareil doit être associé de nouveau' },
     },
   },
   {
@@ -206,7 +210,7 @@ const SCENARIOS: Scenario[] = [
     build: (os) => fakePhase(os, { phase: 'forgotten', errorCode: null }),
     expected: {
       // PC : « Associer l’iPhone » reste offert à un appareil oublié (défaut D1, pairingDefects.test.tsx).
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['rejoin', 'syncNow'], banner: 'Cet appareil a été oublié : associe-le de nouveau' },
+      ios: { settings: [], advanced: ['forgetFolder'], details: ['rejoin', 'syncNow'], banner: 'Cet appareil a été oublié : associe-le de nouveau' },
     },
   },
   {
@@ -214,8 +218,8 @@ const SCENARIOS: Scenario[] = [
     title: 'erreur passagère (io) : relire par « Synchroniser », rien de destructeur proposé en plus',
     build: (os) => fakePhase(os, { phase: 'error', errorCode: 'io' }),
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
+      windows: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['showQr', 'syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
+      ios: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['syncNow'], banner: 'La synchronisation a échoué : nouvel essai au prochain cycle' },
     },
   },
   {
@@ -223,8 +227,8 @@ const SCENARIOS: Scenario[] = [
     title: 'en attente d’iCloud (cloud-pending) : aucune alarme, état normal',
     build: (os) => fakePhase(os, { phase: 'waiting-icloud', errorCode: 'cloud-pending' }),
     expected: {
-      windows: { settings: ['details', 'forgetFolder', 'showQr', 'syncNow'], details: ['reset', 'showQr', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
-      ios: { settings: ['details', 'forgetFolder', 'syncNow'], details: ['reset', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
+      windows: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['showQr', 'syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
+      ios: { settings: [], advanced: ['forgetFolder', 'reset'], details: ['syncNow'], banner: 'iCloud ne répond pas : tes modifications seront envoyées au retour' },
     },
   },
 ];
@@ -237,7 +241,8 @@ describe('matrice de l’association : état × plateforme × écran (Y-IOS-02)'
       const where = os === 'ios' ? 'iPhone' : 'PC';
       it(`Y-IOS-02 ${scenario.id} ${scenario.title} — ${where}`, async () => {
         const h = await scenario.build(os);
-        expect(await observe(h)).toMatchObject(expected);
+        const seen = await observe(h);
+        expect(seen).toMatchObject(expected);
         h.integration.dispose();
       });
       if (scenario.sameAfterRestart) {
@@ -270,7 +275,8 @@ describe('Y-IOS-02 retour au premier plan : l’action utile reste, rien ne bouc
       await backgroundThenForeground(h);
       const after = await observe(h);
       expect(after).toEqual(before);
-      expect(after.settings).toContain(os === 'ios' ? 'associatePhone' : 'associatePc');
+      // iPhone : l'association est dans « Sources et synchro » ; PC : dans Appareils et synchro.
+      expect(os === 'ios' ? after.settings : after.details).toContain(os === 'ios' ? 'associatePhone' : 'associatePc');
       h.integration.dispose();
     });
     it(`Y-IOS-02 F03 Trousseau déverrouillé pendant l’arrière-plan (E06) : retour au premier plan, l’état redevient normal — ${where}`, async () => {
@@ -278,28 +284,58 @@ describe('Y-IOS-02 retour au premier plan : l’action utile reste, rien ne bouc
       await associate(platform, os, await current().world.qr());
       platform.testing.setVaultAvailable(false);
       const h = await harness(platform, os, { realDocument: true });
-      expect((await observe(h)).settings).toEqual(['forgetFolder', 'rereadFolder']);
+      const locked = await observe(h);
+      expect(locked.settings).toEqual(['rereadFolder']);
+      expect(locked.advanced).toEqual(['forgetFolder']);
       platform.testing.setVaultAvailable(true);
       await backgroundThenForeground(h);
       const seen = await observe(h);
       expect(seen.settings).toEqual(ASSOCIATED[os].settings);
+      expect(seen.advanced).toEqual(ASSOCIATED[os].advanced);
       expect(seen.banner).toBeNull();
       h.integration.dispose();
     });
     it(`Y-IOS-02 F04 « Oublier le dossier et la clé », puis le même dossier : à associer, jamais une clé recréée — ${where}`, async () => {
       const h = await keyEqual(os);
-      renderIn(h.container, <SyncSettingsSection />);
+      // Composition réelle (PC : Sources et Avancé montés ensemble) : l'oubli vit dans la zone Avancé.
+      renderIn(
+        h.container,
+        <>
+          <SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget="hidden" />
+          <PlusAdvanced />
+        </>,
+      );
       await settle(current().db.driver);
-      fireEvent.click(screen.getByRole('button', { name: ACTIONS.forgetFolder }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+      fireEvent.click(within(screen.getByRole('region', { name: 'Avancé' })).getByRole('button', { name: 'Oublier le dossier et la clé' }));
+      // PLUS-0324 (D-1022) : le mot OUBLIER est à taper avant l'action.
+      fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
       await settle(current().db.driver);
       expect(visibleActions()).toEqual(os === 'ios' ? ['associatePhone', 'choose'] : ['choose']);
       fireEvent.click(screen.getByRole('button', { name: ACTIONS.choose }));
       await settle(current().db.driver);
-      expect(visibleActions()).toEqual(os === 'ios' ? ['associatePhone', 'forgetFolder', 'startNew'] : ['associatePc', 'forgetFolder']);
+      expect(visibleActions()).toEqual(os === 'ios' ? ['associatePhone', 'forgetFolder', 'startNew'] : ['forgetFolder']);
       expect((await h.platform.key.status()).present).toBe(false);
       cleanup();
       h.integration.dispose();
     });
   }
+});
+
+describe('PLUS-0324 : PC, « Sources et synchro » et la zone Avancé sont montés ensemble', () => {
+  it('clé arrivée après le dernier cycle : un seul cycle « key-arrived », pas un par instance', async () => {
+    const h = await fakePhase('windows', { phase: 'needs-pairing', errorCode: null });
+    const syncNow = vi.spyOn(h.container.sync as NonNullable<typeof h.container.sync>, 'syncNow');
+    renderIn(
+      h.container,
+      <>
+        <SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget="hidden" />
+        <PlusAdvanced />
+      </>,
+    );
+    await settle(current().db.driver);
+    expect(syncNow.mock.calls.filter(([reason]) => reason === 'key-arrived')).toHaveLength(1);
+    cleanup();
+    h.integration.dispose();
+  });
 });

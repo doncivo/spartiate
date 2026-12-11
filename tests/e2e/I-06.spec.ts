@@ -111,7 +111,10 @@ test.describe('I-06 — mise à jour N vers N+1 (iPhone, base préremplie, versi
     await expect(page.locator('.app-shell')).toHaveAttribute('data-db-status', 'ready', { timeout: APP_READY_TIMEOUT_MS });
     await expect(page.getByTestId('db-failure-detail')).toHaveCount(0);
     await page.getByRole('navigation').getByText('Plus', { exact: true }).click();
+    // PLUS-0324 : « Version 0.3.0 » est dans l'écran À propos (la ligne de l'accueil porte « À propos : 0.3.0 »)
+    await page.getByRole('button', { name: /^À propos/ }).click();
     await expect(page.getByText('Version 0.3.0', { exact: true })).toBeVisible({ timeout: APP_READY_TIMEOUT_MS });
+    await page.getByRole('button', { name: 'Retour', exact: true }).click();
     // Données affichées après la mise à jour : le profil et la pesée d'avant sont relus.
     await page.getByRole('button', { name: /^Profil et poids/ }).click();
     await expect(page.getByLabel('Taille (cm)')).toHaveValue('181', { timeout: APP_READY_TIMEOUT_MS });

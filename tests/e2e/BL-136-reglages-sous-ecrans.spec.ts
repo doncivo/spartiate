@@ -22,11 +22,11 @@ const PALETTE_SCREENS = [
   { command: 'Plus : journaux', title: 'Journaux' },
 ] as const;
 /** Sous-écrans de Plus ouverts par leur ligne de la liste (iPhone), avec leur titre. */
-// Journaux n'a pas de ligne dans Plus : il s'ouvre depuis « À propos et diagnostic » (même chemin que I-04 et lot-f-qa).
-const PLUS_ROWS: readonly { readonly row: RegExp; readonly then?: string; readonly title: string }[] = [
+// PLUS-0324 : Export et import s'ouvre depuis Données ; Journaux depuis À propos (openPlusEntry suit le chemin, comme I-04 et lot-f-qa).
+const PLUS_ROWS: readonly { readonly row: RegExp; readonly then?: string; readonly via?: boolean; readonly title: string }[] = [
   { row: /^Profil et poids/, title: 'Profil et poids' },
-  { row: /^Export et import/, title: 'Export et import' },
-  { row: /^À propos et diagnostic/, then: 'Ouvrir l’écran des journaux', title: 'Journaux' },
+  { row: /^Export et import/, via: true, title: 'Export et import' },
+  { row: /^À propos/, then: 'Ouvrir l’écran des journaux', title: 'Journaux' },
 ];
 
 /** Mesure le débordement ; échoue (NaN) si la zone centrale est absente, jamais une mesure à vide. */
@@ -82,12 +82,12 @@ test.describe('iPhone, agent utilisateur iPhone : sous-écrans de Plus', () => {
     expect(await page.evaluate(() => navigator.userAgent)).toContain('iPhone');
   });
 
-  for (const { row, then, title } of PLUS_ROWS) {
+  for (const { row, then, via, title } of PLUS_ROWS) {
     test(`${title} : s'ouvre depuis Plus, sans débordement horizontal`, async ({ page }) => {
       await openToday(page);
       await page.getByRole('navigation').getByText('Plus', { exact: true }).click();
-      // « À propos et diagnostic » n'est pas une ligne à ouvrir sur l'iPhone (contenu déjà dans Plus) : openPlusEntry ne clique que si elle existe.
-      if (then) await openPlusEntry(page, row);
+      // « À propos et diagnostic » n'est pas une ligne à ouvrir sur l'iPhone (contenu déjà dans Plus) : openPlusEntry échoue si une ligne du chemin manque.
+      if (then || via) await openPlusEntry(page, row);
       else await page.getByRole('button', { name: row }).first().click();
       if (then) await page.getByRole('button', { name: then }).click();
       // Écran chargé à la demande : son titre est le signal à attendre avant de mesurer.

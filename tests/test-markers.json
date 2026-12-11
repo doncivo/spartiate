@@ -2,9 +2,9 @@
   "version": 1,
   "totaux": {
     "skipProjet": 22,
-    "skipCondition": 1,
-    "pause": 15,
-    "plafond": 41,
+    "skipCondition": 2,
+    "pause": 16,
+    "plafond": 43,
     "interdit": 0
   },
   "fichiers": {
@@ -52,6 +52,13 @@
     },
     "src/features/security/appLockScreenFailure.test.tsx": {
       "pause": 1
+    },
+    "src/features/settings/PlusAdvanced.sync.test.tsx": {
+      "pause": 1
+    },
+    "src/features/settings/PlusScreen.inventory.test.tsx": {
+      "skipCondition": 1,
+      "plafond": 2
     },
     "src/features/settings/logs/logsUnavailable.test.tsx": {
       "plafond": 1

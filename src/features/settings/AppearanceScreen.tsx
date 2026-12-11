@@ -26,7 +26,7 @@ export function formatAppearanceParts(theme: ThemeChoice, firstWeekday: FirstWee
  * Écran « Apparence et formats » (M12, P-03), ouvert depuis Réglages › GÉNÉRAL. Non dessiné : sections et lignes de Reglages.html,
  * contrôles segmentés comme `SpaceSegmented`. Sections SEMAINE, LANGUE (lecture seule) et HEURE ; le thème (P-02) s'y ajoute en tête.
  */
-export function AppearanceScreen() {
+export function AppearanceScreen({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const layout = useLayout();
   const navigate = useNavigationStore((s) => s.navigate);
   const load = useFeatureStore(settingsStore, (s) => s.load);
@@ -47,12 +47,17 @@ export function AppearanceScreen() {
   return (
     <div className="ct-appearance-shell" data-layout={layout}>
       <div className="ct-appearance">
-        <div className="ct-appearance__topRow">
-          <button type="button" className="ct-appearance__back" aria-label={t('appearance.back')} onClick={() => navigate({ tab: 'more', screen: 'home' })}>
-            <Icon icon={ArrowLeft} size="lg" />
-          </button>
-        </div>
-        <h1 className="ct-appearance__title">{t('appearance.title')}</h1>
+        {/* PLUS-0324 : dans Plus › Réglages (`embedded`), l'en-tête et le retour sont ceux de l'écran de Plus. */}
+        {!embedded && (
+          <>
+            <div className="ct-appearance__topRow">
+              <button type="button" className="ct-appearance__back" aria-label={t('appearance.back')} onClick={() => navigate({ tab: 'more', screen: 'home' })}>
+                <Icon icon={ArrowLeft} size="lg" />
+              </button>
+            </div>
+            <h1 className="ct-appearance__title">{t('appearance.title')}</h1>
+          </>
+        )}
         {errorKey && (
           <p className="ct-appearance__error" role="alert">
             {t(errorKey)}

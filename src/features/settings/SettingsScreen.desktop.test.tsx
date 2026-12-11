@@ -26,8 +26,8 @@ describe('SettingsScreen PC (D-02, D-03)', () => {
       </AppContainerProvider>,
     );
   // ERGO-02 : sur PC, un réglage s'ouvre dans le panneau de droite après un clic sur son entrée de la liste.
-  const GENERAL = /^Fuseau et démarrage/;
-  const ABOUT = /^À propos et diagnostic/;
+  const GENERAL = /^Réglages/;
+  const ABOUT = /^À propos/;
   const open = async (name: RegExp): Promise<void> => {
     fireEvent.click(await screen.findByRole('button', { name }));
   };

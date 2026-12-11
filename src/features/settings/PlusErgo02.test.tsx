@@ -56,33 +56,40 @@ describe('ERGO-02 — Plus et Appareils et synchro (aperçu 13/11)', () => {
 
   describe('iPhone (440 px)', () => {
     beforeEach(() => mockViewport(440));
-    const group = (title: string): HTMLElement => screen.getByRole('heading', { level: 2, name: title }).nextElementSibling as HTMLElement;
+    const goto = (id: 'sources' | 'data' | 'about'): void => useNavigationStore.getState().navigate({ tab: 'more', screen: id });
 
-    it('quatre groupes dans l’ordre : MOI, SOURCES, APP, DONNÉES', async () => {
+    it('PLUS-0324 : carte État de l’app puis six lignes dans l’ordre, plus de groupes MOI, SOURCES, APP, DONNÉES', async () => {
       renderIn(<SettingsScreen />);
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['MOI', 'SOURCES', 'APP', 'DONNÉES']);
+      expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['État de l’app', 'Avancé']);
     });
 
-    it('MOI : Profil et poids ; SOURCES : Appareils et synchro avec son état ; APP : thème, semaine, heure, fuseau ; DONNÉES : export, repartir de zéro', async () => {
+    it('Profil et poids ; Synchro avec son état (carte et Sources) ; Réglages : thème, semaine, heure ; Données : export ; Avancé : repartir de zéro', async () => {
       renderIn(<SettingsScreen />);
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      expect(within(group('MOI')).getByRole('button', { name: /^Profil et poids/ })).toBeInTheDocument();
-      const sync = await within(group('SOURCES')).findByRole('button', { name: /^Appareils et synchro : À jour/ });
-      fireEvent.click(sync);
+      expect(screen.getByRole('button', { name: /^Profil et poids/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^Sources et synchro : À jour/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Réglages : Sombre · Lundi · 24 h/ })).toBeInTheDocument();
+      expect(within(screen.getByRole('region', { name: 'Avancé' })).getByRole('button', { name: /^Repartir de zéro/ })).toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: /^Synchro : À jour/ }));
       expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'sync' });
-      const app = group('APP');
-      for (const name of ['Thème : Sombre', 'Début de semaine : Lundi', 'Format de l’heure : 24 h']) expect(within(app).getByRole('button', { name })).toBeInTheDocument();
-      expect(within(app).getByText('Europe/Paris (automatique)')).toBeInTheDocument();
-      const data = group('DONNÉES');
-      expect(within(data).getByRole('button', { name: 'Export et import' })).toBeInTheDocument();
-      expect(within(data).getByRole('button', { name: /^Repartir de zéro/ })).toBeInTheDocument();
+      cleanup();
+      useNavigationStore.setState(INITIAL_NAVIGATION);
+      goto('data');
+      renderIn(<SettingsScreen />);
+      expect(await screen.findByRole('button', { name: 'Export et import' })).toBeInTheDocument();
+    });
+
+    it('Appareils et synchro est sous Sources et synchro', async () => {
+      goto('sources');
+      renderIn(<SettingsScreen />);
+      expect(await screen.findByRole('button', { name: /^Appareils et synchro : À jour/ })).toBeInTheDocument();
     });
 
     it('À propos reste atteignable (version, journal) et aucune entrée ne disparaît', async () => {
+      goto('about');
       renderIn(<SettingsScreen />);
-      await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      expect(screen.getByText(/^Version/)).toBeInTheDocument();
+      expect(await screen.findByText(/^Version/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Ouvrir l’écran des journaux' })).toBeInTheDocument();
     });
   });
@@ -91,29 +98,29 @@ describe('ERGO-02 — Plus et Appareils et synchro (aperçu 13/11)', () => {
     beforeEach(() => mockViewport(1440));
     const list = () => screen.getByRole('group', { name: 'Réglages' });
 
-    it('la liste porte les quatre groupes ; le panneau de droite ouvre Profil et poids au départ', async () => {
+    it('la liste porte la carte d’état puis les six lignes ; le panneau de droite ouvre Profil et poids au départ', async () => {
       renderIn(<SettingsScreen />);
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      expect(within(list()).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['MOI', 'SOURCES', 'APP', 'DONNÉES']);
+      expect(within(list()).getAllByRole('button')).toHaveLength(6);
       expect(screen.getByRole('region', { name: 'Profil et poids' })).toBeInTheDocument();
       expect(within(list()).getByRole('button', { name: /^Profil et poids/ })).toHaveAttribute('aria-current', 'true');
     });
 
-    it('un clic ouvre le réglage dans le panneau, sans changer de route', async () => {
+    it('un clic ouvre l’écran dans le panneau, sans changer de route', async () => {
       renderIn(<SettingsScreen />);
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      fireEvent.click(within(list()).getByRole('button', { name: /^Apparence/ }));
-      const panel = await screen.findByRole('region', { name: 'Apparence' });
-      expect(await within(panel).findByRole('heading', { level: 1, name: /^Apparence/ })).toBeInTheDocument();
-      expect(within(list()).getByRole('button', { name: /^Apparence/ })).toHaveAttribute('aria-current', 'true');
+      fireEvent.click(within(list()).getByRole('button', { name: /^Réglages/ }));
+      const panel = await screen.findByRole('region', { name: 'Réglages' });
+      expect(await within(panel).findByRole('heading', { level: 1, name: /^Réglages/ })).toBeInTheDocument();
+      expect(within(list()).getByRole('button', { name: /^Réglages/ })).toHaveAttribute('aria-current', 'true');
       expect(useNavigationStore.getState().route).toEqual(INITIAL_NAVIGATION.route);
     });
 
-    it('chaque entrée montre sa valeur actuelle (apparence, synchro)', async () => {
+    it('chaque ligne montre sa valeur actuelle (réglages, synchro)', async () => {
       renderIn(<SettingsScreen />);
       await screen.findByRole('heading', { level: 1, name: 'Plus' });
-      expect(within(list()).getByRole('button', { name: 'Apparence : Sombre' })).toBeInTheDocument();
-      expect(within(list()).getByRole('button', { name: /^Appareils et synchro : À jour/ })).toBeInTheDocument();
+      expect(within(list()).getByRole('button', { name: /^Réglages : Sombre/ })).toBeInTheDocument();
+      expect(await within(list()).findByRole('button', { name: /^Sources et synchro : À jour/ })).toBeInTheDocument();
     });
 
     it('clavier : flèche bas / haut déplace le focus dans la liste', async () => {

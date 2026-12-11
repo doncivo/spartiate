@@ -60,6 +60,7 @@ test('Y-IOS-02 QA : PC + iPhone de bout en bout, échecs d’association puis r�
   opened.push(phone);
   const page = phone.page;
   await reglages(page).click();
+  await page.getByRole('button', { name: /^Sources et synchro/ }).click(); // PLUS-0324 : l'association est sous « Sources et synchro »
   const associate = page.getByRole('button', { name: ASSOCIATE_PC });
   await expect(associate).toBeVisible({ timeout: APP_READY_TIMEOUT_MS });
   await expect(page.getByRole('button', { name: 'Choisir le dossier de synchronisation' })).toBeVisible();
@@ -138,12 +139,13 @@ test('Y-IOS-02 QA : PC + iPhone de bout en bout, échecs d’association puis r�
   await expect(page.locator('.ct-status-banner').filter({ hasText: BANNER })).toHaveCount(0);
   await expectFitsViewport(page, 'Réglages › Synchronisation, associé');
 
-  // Détails : « Synchroniser », « Réinitialiser » (la clé est là) ; la tâche du PC arrive.
+  // Détails : « Synchroniser » (la clé est là) ; la tâche du PC arrive.
   await openSyncDetails(page);
   await expect(page.getByRole('button', { name: ASSOCIATE_PC })).toHaveCount(0);
   await expect(page.getByRole('img', { name: /QR/ })).toHaveCount(0);
   await syncNow(page);
-  await expect(page.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' })).toBeVisible();
+  // PLUS-0324 (D-1018) : « Réinitialiser la synchronisation » vit dans la zone Avancé de Plus, plus dans les détails (garde : PlusScreen.inventory.test.tsx).
+  await expect(page.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' })).toHaveCount(0);
   await expect(page.getByTestId('sync-key-id')).toBeVisible();
   await expectFitsViewport(page, 'Détails de la synchronisation, associé');
 

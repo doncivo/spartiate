@@ -43,6 +43,11 @@ describe('SettingsScreen (T-06)', () => {
       </AppContainerProvider>,
     );
 
+  /** iPhone : chaque ligne de Plus est une route `more` (PLUS-0324). */
+  const goto = (id: 'settings' | 'data' | 'about'): void => useNavigationStore.getState().navigate({ tab: 'more', screen: id });
+  const iosContainer = (): AppContainer =>
+    createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'web', os: 'ios' } });
+
   /** Base neuve (profil et pesées) : le résumé de la carte profil lit ces deux tables. */
   async function renderOnBaseDb(seed: (base: TestDb) => Promise<void>): Promise<TestDb> {
     const base = await openBaseDb(DEVICE);
@@ -65,17 +70,19 @@ describe('SettingsScreen (T-06)', () => {
     await db.close();
   });
 
-  it('T-11 : la ligne « Fuseau horaire » affiche le fuseau courant suivi de « (automatique) » (critère 5)', () => {
+  it('T-11 : la ligne « Fuseau horaire » (Plus › Réglages) affiche le fuseau courant suivi de « (automatique) » (critère 5)', async () => {
     useAppStore.setState({ timeZone: 'Europe/Paris' });
-    renderScreen();
-    expect(screen.getByRole('heading', { level: 2, name: 'APP' })).toBeInTheDocument();
-    expect(screen.getByText('Fuseau horaire')).toBeInTheDocument();
+    goto('settings');
+    renderScreen(iosContainer());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
+    expect(await screen.findByText('Fuseau horaire')).toBeInTheDocument();
     expect(screen.getByText('Europe/Paris (automatique)')).toBeInTheDocument();
   });
 
   it('T-11 : le fuseau suit le store quand il change (critère 6)', async () => {
     useAppStore.setState({ timeZone: 'Europe/Paris' });
-    renderScreen();
+    goto('settings');
+    renderScreen(iosContainer());
     useAppStore.getState().setTimeZone('Africa/Tunis');
     expect(await screen.findByText('Africa/Tunis (automatique)')).toBeInTheDocument();
   });
@@ -84,15 +91,18 @@ describe('SettingsScreen (T-06)', () => {
     renderScreen(containerWith(failing('get')));
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de lire les réglages.');
   });
-  it('Plus iPhone (ERGO-02) : titre, puis MOI (profil), SOURCES, APP, DONNÉES dans l’ordre ; plus de groupe IPHONE ni À PROPOS', async () => {
+  it('Plus iPhone (PLUS-0324) : titre, carte « État de l’app », six lignes dans l’ordre, zone Avancé ; plus de groupes', async () => {
     renderScreen();
     expect(screen.getByRole('heading', { level: 1, name: 'Plus' })).toBeInTheDocument();
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles).toEqual(['MOI', 'SOURCES', 'APP', 'DONNÉES']);
-    for (const old of ['GÉNÉRAL', 'DONNÉES ET SÉCURITÉ', 'SYNCHRONISATION', 'IPHONE', 'PRÉFÉRENCES', 'À PROPOS']) expect(screen.queryByText(old)).toBeNull();
-    const profile = screen.getByRole('button', { name: /Profil et poids/ });
-    const me = screen.getByRole('heading', { name: 'MOI' });
-    expect(me.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['État de l’app', 'Avancé']);
+    for (const old of ['MOI', 'SOURCES', 'APP', 'DONNÉES', 'GÉNÉRAL', 'DONNÉES ET SÉCURITÉ', 'SYNCHRONISATION', 'IPHONE', 'PRÉFÉRENCES', 'À PROPOS']) expect(screen.queryByText(old)).toBeNull();
+    const rows = ['Profil et poids', 'Matériel', 'Sources et synchro', 'Réglages', 'Données', 'À propos'];
+    let before: Element = screen.getByRole('region', { name: 'État de l’app' });
+    for (const name of rows) {
+      const button = screen.getByRole('button', { name: new RegExp(`^${name}`) });
+      expect(before.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING, name).not.toBe(0);
+      before = button;
+    }
     expect(screen.queryByRole('group', { name: 'Sections des réglages' })).toBeNull();
     expect(document.querySelector('.ct-settings__rule')).toBeNull();
   });
@@ -106,6 +116,7 @@ describe('SettingsScreen (T-06)', () => {
     });
     expect(withAuth.authenticator.supported).toBe(true);
     expect((globalThis as { __ctShowAppLockRow?: boolean }).__ctShowAppLockRow).toBeUndefined();
+    goto('settings');
     renderScreen(withAuth);
     const lockSwitch = await screen.findByRole('switch', { name: t('security.settings.rowFaceId') });
     expect(lockSwitch.getAttribute('aria-checked')).toBe('false');
@@ -113,6 +124,7 @@ describe('SettingsScreen (T-06)', () => {
   });
 
   it('IOS-029a C-a4 — sans authentification prise en charge (PC, navigateur), aucune ligne de verrou', async () => {
+    goto('settings');
     renderScreen(container);
     await screen.findByRole('heading', { level: 1 });
     expect(container.authenticator.supported).toBe(false);
@@ -134,7 +146,8 @@ describe('SettingsScreen (T-06)', () => {
       authenticator: guardAuthenticator(createFakeAuthenticator()),
     });
     try {
-      renderScreen(withAuth);
+      goto('settings');
+    renderScreen(withAuth);
       const lockSwitch = await screen.findByRole('switch', { name: t('security.settings.rowFaceId') });
       fireEvent.click(lockSwitch);
       expect(enable).toHaveBeenCalledTimes(1);
@@ -175,30 +188,29 @@ describe('SettingsScreen (T-06)', () => {
     await base.close();
   });
 
-  it('DONNÉES : « Export et import » mène à son écran ; PRÉFÉRENCES : thème, début de semaine, heure mènent à Apparence', async () => {
+  it('Données : « Export et import » mène à son écran ; Réglages : thème, premier jour et heure sont réglables sur place (PLUS-0324)', async () => {
+    goto('data');
     renderScreen();
-    const data = screen.getByRole('heading', { name: 'DONNÉES' }).nextElementSibling as HTMLElement;
-    fireEvent.click(within(data).getByRole('button', { name: 'Export et import' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Export et import' }));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'exportimport' });
+    cleanup();
     useNavigationStore.setState(INITIAL_NAVIGATION);
-    for (const name of ['Thème : Sombre', 'Début de semaine : Lundi', 'Format de l’heure : 24 h']) {
-      fireEvent.click(screen.getByRole('button', { name }));
-      expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'appearance' });
-      useNavigationStore.setState(INITIAL_NAVIGATION);
-    }
+    goto('settings');
+    renderScreen();
+    for (const label of ['Thème', 'Premier jour', 'Format']) expect(await screen.findByText(label)).toBeInTheDocument();
   });
 
-  it('Version et « Logs » (diagnostic et journal) restent accessibles, dans le groupe APP (ERGO-02)', async () => {
+  it('À propos : Version et « Journaux » (diagnostic et journal) restent accessibles', async () => {
+    goto('about');
     renderScreen();
-    const app = screen.getByRole('heading', { name: 'APP' }).nextElementSibling as HTMLElement;
-    expect(within(app).getByText(/^Version/)).toBeInTheDocument();
-    expect(within(app).getByRole('button', { name: 'Ouvrir l’écran des journaux' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Version/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ouvrir l’écran des journaux' })).toBeInTheDocument();
   });
 
-  it('C-119 : « Licences » dans le groupe APP ouvre l’écran des licences', async () => {
+  it('C-119 : « Licences » (Plus › À propos) ouvre l’écran des licences', async () => {
+    goto('about');
     renderScreen();
-    const app = screen.getByRole('heading', { name: 'APP' }).nextElementSibling as HTMLElement;
-    fireEvent.click(within(app).getByRole('button', { name: 'Licences' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Licences' }));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'licenses' });
   });
 });

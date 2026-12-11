@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { asEntityId, type DeviceId, type IsoDateTime } from '../../domain/types';
 import { openTestDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { t } from '../../i18n';
 import { syncResetFr } from '../../i18n/fr.syncReset';
+import { tSyncRefonte } from '../../i18n/syncRefonteText';
 import native from '../../i18n/native/fr.json';
 import { createMemorySyncPlatform } from '../../platform/sync/memory';
 import type { SyncDeviceStatus, SyncResetStatus } from '../../platform/sync/types';
@@ -70,8 +72,8 @@ const keyRead = (): Promise<void> =>
   });
 
 describe('action et avertissement (critère 1)', () => {
-  it('« Réinitialiser la synchronisation » présent ; la boîte explique tout, « Annuler » a le focus, Échap annule sans rien lancer', async () => {
-    renderIn(<SyncDetailsScreen />);
+  it('« Réinitialiser la synchronisation » présent ; la boîte explique tout, le mot RÉINITIALISER est à taper, Échap annule sans rien lancer', async () => {
+    renderIn(<SyncDetailsReset />);
     await keyRead();
     const button = screen.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' });
     fireEvent.click(button);
@@ -80,10 +82,26 @@ describe('action et avertissement (critère 1)', () => {
     for (const part of ['nouvelle clé et une nouvelle clé de secours', 'associés de nouveau (QR ou clé de secours) ou oubliés', 'conservées et fusionnées', 'L’ancienne clé de secours ne servira plus', 'ne lira plus rien de ce qui sera écrit après', 'copie gardée par un appareil perdu', '30 jours dans « Supprimés récemment » d’iCloud']) {
       expect(body, part).toContain(part);
     }
-    expect(document.activeElement?.textContent).toBe('Annuler');
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('RÉINITIALISER'));
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(sync.resets).toBe(0);
+  });
+
+  it('PLUS-0324 (D-1022) : « Continuer » reste inactif tant que RÉINITIALISER n’est pas tapé (casse et accents ignorés) ; l’écran Appareils et synchro n’a plus le bouton', async () => {
+    renderIn(<SyncDetailsReset part="action" />);
+    await keyRead();
+    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' }));
+    const go = screen.getByRole('button', { name: 'Continuer' });
+    expect(go).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('RÉINITIALISER'), { target: { value: 'reinit' } });
+    expect(go).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('RÉINITIALISER'), { target: { value: ' reinitialiser ' } });
+    expect(go).toBeEnabled();
+    cleanup();
+    renderIn(<SyncDetailsScreen />);
+    await keyRead();
+    expect(screen.queryByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' })).toBeNull();
   });
 
   it('« Continuer » lance la réinitialisation ; issues dites (role=status) : annulée, Synchronise d’abord (appareil nommé, « Synchroniser »), lancée', async () => {
@@ -91,6 +109,7 @@ describe('action et avertissement (critère 1)', () => {
     await keyRead();
     const go = async (): Promise<void> => {
       fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' }));
+      fireEvent.change(screen.getByPlaceholderText('RÉINITIALISER'), { target: { value: 'RÉINITIALISER' } });
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
       });
@@ -242,5 +261,29 @@ describe('ADR 0011 §18 points 14 à 17 (revue et décision de l’architecte)',
     expect(within(list).getByText('Jamais synchronisé')).toBeTruthy();
     expect(within(list).queryByText(/PC|iPhone/)).toBeNull();
     expect(within(list).queryByRole('button')).toBeNull();
+  });
+});
+
+describe('PLUS-0324 : éléments d’inventaire de la réinitialisation, cités en entier', () => {
+  it('plus.reinitialiser-synchro.section.corps-fin, boite-texte : la carte annonce le coût, la boîte donne tout le texte', async () => {
+    renderIn(<SyncDetailsReset />);
+    await keyRead();
+    expect(document.body).toHaveTextContent(tSyncRefonte('resetBodyAfter'));
+    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' }));
+    expect(screen.getByRole('alertdialog', { name: 'Réinitialiser la synchronisation ?' })).toHaveTextContent(t('sync.reset.dialogBody'));
+  });
+
+  it('plus.reinitialiser-synchro.section.cle-afficher : pendant la transition, « Afficher la nouvelle clé de secours »', async () => {
+    sync.setStatus({ reset: state({ waiting: [IPHONE] }) });
+    renderIn(<SyncDetailsReset />);
+    await keyRead();
+    expect(screen.getByText(t('sync.reset.recoveryAction'))).toBeTruthy();
+  });
+
+  it('plus.reinitialiser-synchro.section.requise-inconnu : réinitialisation par un appareil inconnu, rien n’est perdu', async () => {
+    sync.setStatus({ phase: 'reset-required', reset: state({ role: 'required', step: 'required', by: null as unknown as DeviceId }) });
+    renderIn(<SyncDetailsReset />);
+    await keyRead();
+    expect(within(slot()).getByText(t('sync.reset.requiredDetailUnknown'))).toBeTruthy();
   });
 });

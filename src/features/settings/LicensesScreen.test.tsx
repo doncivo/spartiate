@@ -44,7 +44,7 @@ describe('LicensesScreen (C-119)', () => {
   });
 
   it('est servi à la demande par l’écran Plus (aucun écran de plus dans le départ)', () => {
-    const settings = readFileSync(join(import.meta.dirname, 'SettingsScreen.tsx'), 'utf8');
+    const settings = readFileSync(join(import.meta.dirname, 'PlusSections.tsx'), 'utf8');
     expect(settings).toContain("import('./LicensesScreen')");
     expect(readFileSync(join(import.meta.dirname, '..', 'app', 'screenNames.ts'), 'utf8')).not.toContain("'licensesscreen'");
   });

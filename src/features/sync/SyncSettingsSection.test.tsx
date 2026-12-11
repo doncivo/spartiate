@@ -122,6 +122,10 @@ describe('SyncSettingsSection (Y-01)', () => {
     expect(document.activeElement).toHaveTextContent('Annuler');
     const kid = (await platform.key.status()).kid;
     fireEvent.click(screen.getByRole('button', { name: 'Oublier le dossier' }));
+    // PLUS-0324 (D-1022) : le mot OUBLIER est à taper ; le bouton reste inactif avant.
+    expect(await screen.findByRole('button', { name: 'Oublier' })).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('OUBLIER'), { target: { value: 'oublier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Non configurée')).toBeInTheDocument();
     expect(await platform.key.status()).toEqual({ present: true, kid, nextKid: null, importFailure: null, pairedBy: null, imported: false });
     fireEvent.click(screen.getByRole('button', { name: 'Choisir le dossier de synchronisation' }));
@@ -135,6 +139,8 @@ describe('SyncSettingsSection (Y-01)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+    fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Non configurée')).toBeInTheDocument();
     expect(platform.testing.consentPrompts()).toBe(1);
     expect((await platform.key.status()).present).toBe(false);
@@ -147,9 +153,38 @@ describe('SyncSettingsSection (Y-01)', () => {
     platform.testing.setConsent(false);
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier de synchronisation' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier et la clé' }));
+    fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'OUBLIER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
     expect(await screen.findByText('Action annulée')).toHaveAttribute('role', 'status');
     expect((await platform.folder.info()).configured).toBe(true);
     expect((await platform.key.status()).present).toBe(true);
+  });
+
+  it('PLUS-0324 (D-1018, D-1022) : zone Avancé (forget="only") : deux boutons rouges, le mot OUBLIER est à taper, rien ne part avant', async () => {
+    const platform = createMemorySyncPlatform();
+    await platform.folder.choose();
+    await platform.bindDevice(DEVICE);
+    await platform.key.create();
+    const container = createAppContainer({ hlc: createHlcClock({ clock, deviceId: DEVICE }), data: {} as DataAccess });
+    render(
+      <AppContainerProvider container={container}>
+        <SyncSettingsSection platform={platform} heading={false} showStatus={false} showPairing={false} forget="only" />
+      </AppContainerProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Oublier le dossier iCloud Drive' }));
+    const confirm = await screen.findByRole('button', { name: 'Oublier' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText('OUBLIER'), { target: { value: 'oubli' } });
+    expect(confirm).toBeDisabled();
+    expect((await platform.folder.info()).configured).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect((await platform.folder.info()).configured).toBe(true);
+    expect(screen.getByRole('button', { name: 'Oublier le dossier et la clé' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier le dossier et la clé' }));
+    fireEvent.change(await screen.findByPlaceholderText('OUBLIER'), { target: { value: 'Oublier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oublier' }));
+    await act(async () => { for (let i = 0; i < 50; i += 1) await Promise.resolve(); });
+    expect((await platform.key.status()).present).toBe(false);
   });
 
   it('absente quand la plateforme ne synchronise pas (iPhone avant l’ordre 5, critère 18)', () => {

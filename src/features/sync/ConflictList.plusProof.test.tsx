@@ -1,0 +1,99 @@
+// PLUS-0324 (lot A) : preuves strictes du journal des conflits : valeur appliquée, restauration en cours, lecture impossible, lignes illisibles.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createHlcClock } from '../../domain/hlc';
+import type { DeviceId, Hlc, IsoDateTime } from '../../domain/types';
+import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
+import { t } from '../../i18n';
+import { tSyncRefonte } from '../../i18n/syncRefonteText';
+import type { SyncDeviceStatus } from '../../platform/sync/types';
+import { AppContainerProvider } from '../app/AppContainerContext';
+import { createAppContainer, type AppContainer } from '../app/container';
+import { ConflictList } from './ConflictList';
+import { conflictSideMeta } from './conflictText';
+import { createFakeSyncService, type FakeSyncService } from './testKit';
+
+const SELF = '60000000-0000-4000-8000-0000000003a7' as DeviceId;
+const IPHONE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5' as DeviceId;
+const NOW = '2026-12-09T16:00:00.000Z';
+const hlcAt = (iso: string, device: string): Hlc => `${String(Date.parse(iso)).padStart(15, '0')}-0000-${device}` as Hlc;
+const devices: SyncDeviceStatus[] = [
+  { deviceId: SELF, platform: 'windows', self: true, lastReadAt: NOW as IsoDateTime, status: 'active' },
+  { deviceId: IPHONE, platform: 'ios', self: false, lastReadAt: NOW as IsoDateTime, status: 'active' },
+];
+let db: TestDb;
+let container: AppContainer;
+let sync: FakeSyncService;
+let n = 0;
+
+beforeEach(async () => {
+  db = await openBaseDb(SELF, NOW);
+  sync = createFakeSyncService({ phase: 'idle', lastSyncAt: NOW as IsoDateTime, devices, conflictsThisWeek: 1 });
+  container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: SELF }), data: db.data, sync });
+});
+afterEach(async () => {
+  cleanup();
+  await db.close();
+});
+
+const renderIt = () => render(<AppContainerProvider container={container}><ConflictList /></AppContainerProvider>);
+
+async function task(): Promise<string> {
+  n += 1;
+  const id = `${String(n).padStart(8, '0')}-0000-4000-8000-0000000003a7`;
+  const at = '2026-12-09T08:00:00.000Z';
+  await db.driver.execute('INSERT INTO routine (id, name, mode, created_at, updated_at, deleted_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)', [id, 'Haut du corps', 'libre', at, at, SELF, hlcAt(at, SELF)]);
+  return id;
+}
+const KEPT_AT = new Date(2026, 11, 9, 18, 4).toISOString();
+async function conflict(rowId: string, field: string, kept: unknown, discarded: unknown): Promise<void> {
+  await db.driver.execute(
+    `INSERT INTO conflict_log (table_name, row_id, field, kept_value, discarded_value, kept_device, discarded_device, kept_hlc, discarded_hlc, detected_at)
+     VALUES ('routine', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [rowId, field, JSON.stringify(kept), JSON.stringify(discarded), IPHONE, SELF, hlcAt(KEPT_AT, IPHONE), hlcAt(new Date(2026, 11, 9, 17, 58).toISOString(), SELF), '2026-12-09T10:00:00.000Z'],
+  );
+}
+
+describe('Journal des conflits (lot A)', () => {
+  it('plus.synchro.conflits.appliquee : la valeur gardée dit « Appliquée · appareil · heure »', async () => {
+    const id = await task();
+    await conflict(id, 'name', 'Haut du corps', 'Bas du corps');
+    renderIt();
+    const side = conflictSideMeta({ device: IPHONE, at: KEPT_AT as IsoDateTime }, devices, db.clock.nowMs());
+    expect(await screen.findByText(tSyncRefonte('applied', { side }))).toBeInTheDocument();
+  });
+
+  it('plus.synchro.conflits.restauration-en-cours : pendant « Rétablir », le bouton dit « Restauration… »', async () => {
+    const id = await task();
+    await conflict(id, 'name', 'Haut du corps', 'Bas du corps');
+    renderIt();
+    const realTransaction = db.driver.transaction.bind(db.driver);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    db.driver.transaction = ((fn: Parameters<typeof realTransaction>[0]) => gate.then(() => realTransaction(fn))) as typeof db.driver.transaction;
+    fireEvent.click(await screen.findByRole('button', { name: /Rétablir la valeur écartée/ }));
+    expect(await screen.findByText(t('sync.conflicts.restoring'))).toBeInTheDocument();
+    db.driver.transaction = realTransaction as typeof db.driver.transaction;
+    await act(async () => {
+      release();
+      await gate;
+    });
+  });
+
+  it('plus.synchro.conflits.chargement-echec : un journal illisible est dit à l’écran', async () => {
+    (db.data.repos.syncConflicts as { listLog: unknown }).listLog = () => Promise.reject(new Error('lecture impossible'));
+    renderIt();
+    expect(await screen.findByText(t('sync.conflicts.loadFailed'))).toBeInTheDocument();
+  });
+
+  it('plus.synchro.conflits.illisibles : plusieurs lignes illisibles sont signalées', async () => {
+    const id = await task();
+    await conflict(id, 'name', 'Haut du corps', 'Bas du corps');
+    for (const at of ['2026-12-01T10:00:00.000Z', '2026-12-02T10:00:00.000Z']) {
+      await db.driver.execute("INSERT INTO conflict_log (table_name, row_id, field, kept_value, discarded_value, detected_at) VALUES ('routine', ?, 'name', '{altéré', '\"x\"', ?)", [id, at]);
+    }
+    renderIt();
+    expect(await screen.findByText(t('sync.conflicts.unreadableMany', { count: 2 }))).toBeInTheDocument();
+    expect(within(await screen.findByRole('list', { name: t('sync.conflicts.listLabel') })).getAllByRole('listitem')).toHaveLength(1);
+  });
+});
