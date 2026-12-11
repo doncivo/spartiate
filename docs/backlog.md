@@ -616,10 +616,10 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-234 | constat 4 (D-1059) | Bilan : une seule phrase de couverture | à faire (0.32.3, nutrition, S) |
 | BL-235 | constat 5 (D-1059) | Progrès › Séances : semaine affichée nommée (semaine dernière avec dates) ou semaine en cours | à faire (0.32.3, progrès, S) |
 | BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | à faire (0.32.3, app, S) |
-| BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | à faire (0.32.3, entraînement, S) |
-| BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md) |
-| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à trancher par Ali (Q-65) |
-| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | à trancher par Ali (Q-64) |
+| BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | constat d'Ali à faire (docs/constats-ali.md, examen 7 vérifié dans l'app) ; test de la charge d'aperçu en décharge ensuite |
+| BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md, examen 8 vérifié dans l'app) ; correctif seulement si la dose est remplie |
+| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à faire (0.33.0, progrès, S) ; D-1065, seuils à valider par Ali avant le code (Q-67) |
+| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | à faire (0.33.0, nutrition, S) ; D-1064 |
 | BL-241 | décision 11 (D-1061) | Pas synchronisés vers le PC : total du jour et moyenne 7 jours dans Aujourd'hui et Progrès › Récup ; relecture sync-icloud | à faire (0.36.x, récupération et synchro, M) |
 | BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
-| BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | reporté : construction avant le 21/12, installation à partir du lundi 21/12 (D-1063, Q-66) |
+| BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |

@@ -74,6 +74,7 @@ limite de signature de SideStore.
 | 0.33.1 | EAU-0331 | Table publiée nouvelle (migration, catalogue de synchro, relecture sync-icloud), « + verre », cible et verre dans Plan, 7 jours dans Bilan, import Santé conditionnel | nutrition, db, sync | L |
 | 0.33.1 | COURBE-0331 | Courbes e1RM, meilleure série, volume ; records ; périodes ; historique sous la courbe ; accès depuis la séance | training, progress | L |
 | 0.33.2 | PDF-0332 | Bilan mensuel PDF généré sur l'appareil ; dépendance ou écrivain maison à trancher par architect (ADR) ; enregistrement par Fichiers / Enregistrer sous | progress, platform | L |
+| 0.33.0 | CONSTATS-0330 | Bilan : jour en cours à part, hors couverture et balance (BL-240, D-1064) ; Force : soulevé de terre roumain à la barre aux ischios après validation des seuils (BL-239, D-1065, Q-67) | nutrition, progress, domain | S |
 | chaque version | REL-0.33.x | Version, CHANGELOG, planchers de tests, captures CI, constats d'Ali | release | S |
 
-Total estimé : 2 M + 3 L + 3 S ≈ 1,65 M jetons sur trois versions, après 0.32.4.
+Total estimé : 2 M + 3 L + 4 S ≈ 1,70 M jetons sur trois versions, après 0.32.4.

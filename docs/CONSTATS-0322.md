@@ -1,7 +1,7 @@
 # Constats d'Ali sur la 0.32.2, PC (10/12/2026) — correctifs et examens
 
 Décisions : D-1059 à D-1062 ; registre : BL-231 à BL-242 (docs/backlog.md, section 11) ; questions Q-64 et Q-65
-(docs/decisions-a-prendre.md). Aucune valeur personnelle recopiée ici.
+tranchées par Ali le 11/12 : A et A (D-1064, D-1065 ; seuils du roumain à valider, Q-67) ; BL-239 et BL-240 au lot 0.33. Aucune valeur personnelle recopiée ici.
 
 ## Correctifs d'affichage, livrés avec la 0.32.3 (D-1059)
 

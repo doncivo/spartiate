@@ -1,5 +1,9 @@
 # Étude Apple Watch avec SideStore et compte Apple gratuit (D-1057, D-1063, BL-229, BL-243)
 
+**Essai annulé par Ali le 11/12 (Q-66 : B, D-1066)** : aucune app de laboratoire construite ni installée, H-52 reste UNVERIFIED, la Watch
+reste écartée avec le compte gratuit jusqu'à la question du lundi 4 janvier 2027 (option C, compte développeur). Le reste du document
+est gardé pour mémoire.
+
 Étude sans code, 10/12/2026. **Décision d'Ali du 10/12 : option B (D-1063)**, essai avec une app de laboratoire vide ; aucune
 installation avant le lundi 21/12, faite avec guidage. Le développement réel de la Watch attend le résultat de l'essai.
 
