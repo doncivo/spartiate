@@ -554,15 +554,15 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 |---|---|---|---|
 | BL-190 | demande d'Ali du 07/12 (D-1012) | Inventaire de chaque écran refondu (Aujourd'hui, Progrès, Nutrition, Entraînement dont Journal et séance, Plus) et garde statique « rien ne disparaît » | à faire (0.32.0, docs et qualité, M) |
 | BL-191 | demande d'Ali du 07/12 (D-1013) | Règles de texte : ⓘ, état vide d'une ligne, listes à 0 masquées, onglets dans 440 px, consignes par plateforme ; composants communs | à faire (0.32.0, ui, M) |
-| BL-192 | lot 1, défaut 1 (D-1014) | Séance restée ouverte > 24 h : bandeau Terminer · Abandonner sur Aujourd'hui et Entraînement, chrono borné | à faire (0.32.0, entraînement, M) |
-| BL-193 | lot 1, défaut 2 (D-1015) | Poids : chaque affichage dit « tendance » ou « dernière pesée le … » | à faire (0.32.0, nutrition et app, S) |
-| BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | à faire (0.32.0, entraînement et synchro, M) |
-| BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | à faire (0.32.0, nutrition, S) |
-| BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | à faire (0.32.0, réglages, S) |
-| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.4, réglages et synchro, S) |
-| BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | à faire (0.32.1, app, L) |
-| BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | à faire (0.32.2, progrès, L) |
-| BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | à faire (0.32.2, nutrition, L) |
+| BL-192 | lot 1, défaut 1 (D-1014) | Séance restée ouverte > 24 h : bandeau Terminer · Abandonner sur Aujourd'hui et Entraînement, chrono borné | fait (FIX-0320a, #312, publié en 0.32.0 ; D-1047) |
+| BL-193 | lot 1, défaut 2 (D-1015) | Poids : chaque affichage dit « tendance » ou « dernière pesée le … » | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | fait (FIX-0320c, #311, publié en 0.32.0 ; D-1047) |
+| BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
+| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.3, réglages et synchro, S) — part de Plus reportée : PLUS-0324 #324, D-1046, D-1047 |
+| BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | fait (TODAY-0321, #317, publié en 0.32.2 ; D-1047) |
+| BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | fait (PROG-0322, #319, publié en 0.32.2 ; D-1047) |
+| BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | fait (NUTRI-0322, #321, publié en 0.32.2 ; D-1047) |
 | BL-201 | lot 5 (D-1020) | Entraînement en 4 onglets (Programme, Journal, Cardio, Bibliothèque), Cardio compact (ressenti en 10 boutons, aide derrière ⓘ) | à faire (0.32.3, entraînement, M) |
 | BL-202 | lot 5 (D-1021) | Séance compacte : en-tête, lignes de série, appui long, glisser pour supprimer, menu ⋯, repli et ouverture automatique de l'exercice suivant | à faire (0.32.3, entraînement, L) |
 | BL-203 | lot 6 (D-1022) | Plus : carte État de l'app, 6 lignes avec résumé, zone Avancé, Face ID et SideStore masqués sur PC | à faire (0.32.4, réglages, L) |
@@ -579,14 +579,47 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 
 ## 9. Fonctions nouvelles après la refonte (lot 0.33, demande d'Ali du 07/12)
 
-Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la publication de 0.32.4.
+Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la publication de la refonte de Plus (0.32.3) ; une seule publication 0.33.0 (D-1047, amende D-1023).
 
 | ID | Origine | Description (une ligne) | Statut |
 |---|---|---|---|
 | BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | à faire (0.33.0, entraînement, M) |
 | BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
-| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.1, nutrition et synchro, L) |
-| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.1, entraînement, L) |
-| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.2, progrès, L) |
-| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.2, architecture, S) |
+| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.0, nutrition et synchro, L) |
+| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.0, entraînement, L) |
+| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.0, progrès, L) |
+| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.0, architecture, S) |
 | BL-212 | écarté (D-1029) | Widgets et app Apple Watch : réévaluation le 04/01/2027 avec D-412 | reporté : réévaluation le lundi 4 janvier 2027 (D-1029) |
+
+## 10. Lot 0.34 (décisions d'Ali du 10/12, docs/LOT-0.34.0.md)
+
+| ID | Origine | Description (une ligne) | Statut |
+|----|---------|-------------------------|--------|
+| BL-221 | point 1 (D-1049) | Programmes connus en contenu : 5/3/1, GZCL, nSuns, PPL hypertrophie, Haut/Bas hypertrophie, StrongLifts 5×5 ; extension additive du schéma ; relecture d'Ali avant publication | à faire (0.34.0, entraînement, L) |
+| BL-222 | point 2 (D-1050) | Lien vidéo par exercice (196 liens relus par Ali), ouvert dans le navigateur, modifiable depuis la fiche, bouton sur la fiche et en séance | à faire (0.34.0, entraînement, M) |
+| BL-223 | point 3 (D-1051) | Myo-reps, rest-pause, gauche/droite séparés ; 1RM, volume, records ; migration et relecture sync-icloud | à faire (0.34.0, entraînement et synchro, L) |
+| BL-224 | point 4 (D-1052) | Carte du corps : récupération du jour (Aujourd'hui), volume de la semaine face à la cible (Progrès) ; Équilibre des mouvements sur 4 semaines | à faire (0.34.0, progrès, L) |
+| BL-225 | point 5 (D-1053) | Séance effort maximal après la décharge : séries progressives, AMRAP, 1RM du cycle suivant recalé | à faire (0.34.0, entraînement, M) |
+| BL-226 | point 6 (D-1054) | « Copier le résumé de la semaine » : séances seules, sans donnée corporelle ni réseau | à faire (0.34.0, entraînement, S) |
+| BL-227 | point 7 (D-1055) | Export CSV des séances, une ligne par série | à faire (0.34.0, réglages, S) |
+| BL-228 | point 8 (D-1056) | Succès (constance, records) et note par exercice avec ⓘ | à faire (0.34.0, progrès, L) |
+| BL-229 | étude (D-1057) | Apple Watch avec SideStore et compte gratuit : étude docs/WATCH-0340.md | fait (DOC-1010b, docs/WATCH-0340.md ; option B choisie par Ali le 10/12, D-1063 : essai de laboratoire BL-243, annulé le 11/12, D-1066) |
+| BL-230 | écarté (D-1058) | Social, classements, coach humain, analyse vidéo de la technique par IA, Strava, Garmin, écriture dans Apple Santé | écarté par Ali (D-1058) |
+
+## 11. Constats d'Ali sur la 0.32.2, PC (10/12, docs/CONSTATS-0322.md)
+
+| ID | Origine | Description (une ligne) | Statut |
+|----|---------|-------------------------|--------|
+| BL-231 | constat 1 (D-1059) | Un seul titre sur Nutrition et Entraînement | à faire (0.32.3, ui, S) |
+| BL-232 | constat 2 (D-1059) | ⓘ isolés de Nutrition › Plan et › Journal rattachés à leur libellé ou retirés | à faire (0.32.3, nutrition, S) |
+| BL-233 | constat 3 (D-1059) | Macros du Journal : restant « X g restants sur N » ou consommé « X / N g », trois macros | à faire (0.32.3, nutrition, S) |
+| BL-234 | constat 4 (D-1059) | Bilan : une seule phrase de couverture | à faire (0.32.3, nutrition, S) |
+| BL-235 | constat 5 (D-1059) | Progrès › Séances : semaine affichée nommée (semaine dernière avec dates) ou semaine en cours | à faire (0.32.3, progrès, S) |
+| BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | à faire (0.32.3, app, S) |
+| BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | constat d'Ali à faire (docs/constats-ali.md, examen 7 vérifié dans l'app) ; test de la charge d'aperçu en décharge ensuite |
+| BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md, examen 8 vérifié dans l'app) ; correctif seulement si la dose est remplie |
+| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à faire (0.33.0, progrès, S) ; D-1065, seuils à valider par Ali avant le code (Q-67) |
+| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | à faire (0.33.0, nutrition, S) ; D-1064 |
+| BL-241 | décision 11 (D-1061) | Pas synchronisés vers le PC : total du jour et moyenne 7 jours dans Aujourd'hui et Progrès › Récup ; relecture sync-icloud | à faire (0.36.x, récupération et synchro, M) |
+| BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
+| BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |
