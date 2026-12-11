@@ -17,12 +17,18 @@ describe('plannedWeekdayNotToday', () => {
 
   it('le champ du jour de la semaine passe avant le nom', () => {
     expect(plannedWeekdayNotToday({ name: 'Mardi — Bas du corps', weekday: 1 }, THURSDAY)).toBe(1);
-    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 6 }, THURSDAY)).toBe(6);
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 3 }, THURSDAY)).toBe(3);
   });
 
   it('jour prévu = aujourd’hui : null (le nom reste tel quel)', () => {
     expect(plannedWeekdayNotToday({ name: 'Mardi — Bas du corps' }, TUESDAY)).toBeNull();
     expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 4 }, THURSDAY)).toBeNull();
+  });
+
+  it('jour prévu à venir dans la semaine (samedi ou dimanche un jeudi) : null, seul un jour passé est dit (D-1059)', () => {
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 6 }, THURSDAY)).toBeNull();
+    expect(plannedWeekdayNotToday({ name: 'Samedi — Haut du corps' }, THURSDAY)).toBeNull();
+    expect(plannedWeekdayNotToday({ name: 'Dimanche — Repos actif' }, THURSDAY)).toBeNull();
   });
 
   it('aucun jour de la semaine (ni champ ni nom) : null', () => {
