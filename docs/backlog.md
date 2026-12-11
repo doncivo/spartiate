@@ -610,12 +610,12 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 
 | ID | Origine | Description (une ligne) | Statut |
 |----|---------|-------------------------|--------|
-| BL-231 | constat 1 (D-1059) | Un seul titre sur Nutrition et Entraînement | à faire (0.32.3, ui, S) |
-| BL-232 | constat 2 (D-1059) | ⓘ isolés de Nutrition › Plan et › Journal rattachés à leur libellé ou retirés | à faire (0.32.3, nutrition, S) |
-| BL-233 | constat 3 (D-1059) | Macros du Journal : restant « X g restants sur N » ou consommé « X / N g », trois macros | à faire (0.32.3, nutrition, S) |
-| BL-234 | constat 4 (D-1059) | Bilan : une seule phrase de couverture | à faire (0.32.3, nutrition, S) |
-| BL-235 | constat 5 (D-1059) | Progrès › Séances : semaine affichée nommée (semaine dernière avec dates) ou semaine en cours | à faire (0.32.3, progrès, S) |
-| BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | à faire (0.32.3, app, S) |
+| BL-231 | constat 1 (D-1059) | Un seul titre sur Nutrition et Entraînement | fait (0.32.3, #333) |
+| BL-232 | constat 2 (D-1059) | ⓘ isolés de Nutrition › Plan et › Journal rattachés à leur libellé ou retirés | fait (0.32.3, #333) |
+| BL-233 | constat 3 (D-1059) | Macros du Journal : restant « X g restants sur N » ou consommé « X / N g », trois macros | fait (0.32.3, #333) |
+| BL-234 | constat 4 (D-1059) | Bilan : une seule phrase de couverture | fait (0.32.3, #333) |
+| BL-235 | constat 5 (D-1059) | Progrès › Séances : semaine affichée nommée (semaine dernière avec dates) ou semaine en cours | fait (0.32.3, #333) |
+| BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | fait (0.32.3, #333) |
 | BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | constat d'Ali à faire (docs/constats-ali.md, examen 7 vérifié dans l'app) ; test de la charge d'aperçu en décharge ensuite |
 | BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md, examen 8 vérifié dans l'app) ; correctif seulement si la dose est remplie |
 | BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à faire (0.33.0, progrès, S) ; D-1065, seuils à valider par Ali avant le code (Q-67) |
