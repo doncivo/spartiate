@@ -77,20 +77,20 @@
 .ct-nutrition__strategy,
 .ct-nutrition__form,
 .ct-nutrition__add,
-/* FIX-0323 (BL-232) : libellé « Journée complète » et son ⓘ sur une ligne, au-dessus des trois choix. */
-.ct-nutrition__declaration-head {
-  display: flex;
-  align-items: center;
-  gap: var(--ct-space-2);
-  font-weight: var(--ct-font-weight-semibold);
-}
-
 .ct-nutrition__declaration,
 .ct-nutrition__done {
   display: flex;
   flex-direction: column;
   gap: var(--ct-space-3);
   min-width: 0;
+}
+
+/* FIX-0323 (BL-232) : libellé « Journée complète » et son ⓘ sur une ligne, au-dessus des trois choix. */
+.ct-nutrition__declaration-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-2);
+  font-weight: var(--ct-font-weight-semibold);
 }
 
 .ct-nutrition__card,
