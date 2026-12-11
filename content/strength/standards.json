@@ -134,6 +134,13 @@
         "glutes"
       ],
       "totalLoad": false
+    },
+    {
+      "key": "romanian-deadlift",
+      "groups": [
+        "hamstrings"
+      ],
+      "totalLoad": false
     }
   ]
 }

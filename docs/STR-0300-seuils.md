@@ -77,7 +77,7 @@ Avancé.
 
 Ajouté aux ischios par Ali le 11/12 (Q-65 : A), variante à la barre seule (`romanian-deadlift-barbell`). Même méthode : ancre
 Intermédiaire **1,20** (environ 73 % du soulevé de terre, 1,65), échelle « barre », coefficient femme 0,75 (bas du corps).
-**Statut : validé par Ali le 11/12/2026 (Q-67 : A, D-1068), codé dans le lot 0.33 (BL-239).**
+**Statut : validé par Ali le 11/12/2026 (Q-67 : A, D-1068), codé dans le lot 0.33 (BL-239, CONSTATS-0330 ; version du score 2).**
 
 | Mouvement | Groupe | Sexe | Débutant | Novice | Intermédiaire | Avancé | Élite |
 |---|---|---|---:|---:|---:|---:|---:|
