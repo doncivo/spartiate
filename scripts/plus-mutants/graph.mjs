@@ -49,3 +49,15 @@ export function buildSelector() {
     return [...seen].filter((f) => /\.test\.tsx?$/.test(f) && scopes.some((s) => f.startsWith(s))).sort();
   };
 }
+
+/** Tests de l'écran : ceux qui portent le nom du composant à côté de lui (`<Composant>.*.test.tsx`) ; à défaut, toute la sélection du graphe. */
+export function buildNearSelector() {
+  const sel = buildSelector();
+  return (mut) => {
+    const all = sel(mut);
+    const dir = mut.slice(0, mut.lastIndexOf('/') + 1);
+    const base = mut.split('/').pop().replace(/\.tsx?$/, '');
+    const near = all.filter((t) => t.startsWith(`${dir}${base}.`));
+    return near.length > 0 ? near : all;
+  };
+}

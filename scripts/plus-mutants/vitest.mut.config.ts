@@ -8,8 +8,11 @@ import base from '../../vitest.config.ts';
 //   TRACE_SPECS: JSON [{ mut, lits: [littéral entre guillemets, ...] }] ; mode « trace » (sans mutation) : chaque appel `f('clé'`
 //                est enveloppé pour noter dans TRACE_OUT quel fichier de test l'exécute (sélection dynamique, voir run-all.mjs).
 const norm = (id: string): string => id.split(String.fromCharCode(92)).join('/');
-const mutFile = process.env['MUT_FILE'] ?? '';
-const pairs = JSON.parse(process.env['MUT_PAIRS'] ?? '[]') as [string, string][];
+// État courant du mutant : `globalThis.__plusMut` (instance Vitest persistante, run-persistent.mjs : la config est chargée dans le
+// processus principal, qui est aussi celui qui transforme les modules) ; à défaut, les variables d'environnement (run-one.mjs).
+type Mut = { file: string; pairs: [string, string][] };
+const envMut: Mut = { file: process.env['MUT_FILE'] ?? '', pairs: JSON.parse(process.env['MUT_PAIRS'] ?? '[]') as [string, string][] };
+const current = (): Mut => (globalThis as { __plusMut?: Mut }).__plusMut ?? envMut;
 const only = process.env['MUT_TESTS'] === undefined ? null : (JSON.parse(process.env['MUT_TESTS']) as string[]);
 const trace = process.env['TRACE_SPECS'] === undefined ? null : (JSON.parse(process.env['TRACE_SPECS']) as { mut: string; lits: string[] }[]);
 
@@ -40,6 +43,7 @@ export default mergeConfig(
             for (const lit of spec.lits) out = out.replace(new RegExp(`(\\w\\(\\s*)${esc(lit)}`, 'g'), (_m, pre: string) => `${pre}__plusHit(${JSON.stringify(`${spec.mut}|${lit}`)}, ${lit})`);
             return { code: helper + out, map: null };
           }
+          const { file: mutFile, pairs } = current();
           if (mutFile === '' || !id.endsWith(mutFile)) return null;
           let out = code;
           for (const [a, b] of pairs) {
