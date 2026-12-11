@@ -249,9 +249,9 @@ describe('figé pendant une semaine de décharge (D-742)', () => {
 });
 
 describe('seuils validés dans config.ts (Q-42, D-744)', () => {
-  it('5 niveaux dans l’ordre ; version du score 1', () => {
+  it('5 niveaux dans l’ordre ; version du score 2 (roumain aux ischios, D-1068)', () => {
     expect([...STRENGTH_LEVELS]).toEqual(['beginner', 'novice', 'intermediate', 'advanced', 'elite']);
-    expect(STRENGTH_SCORE_VERSION).toBe(1);
+    expect(STRENGTH_SCORE_VERSION).toBe(2);
   });
   it('chaque mouvement : 5 seuils finis, positifs, strictement croissants, pour chaque sexe', () => {
     for (const [key, bySex] of Object.entries(STRENGTH_LIFT_THRESHOLDS)) {

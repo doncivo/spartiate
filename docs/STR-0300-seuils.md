@@ -73,11 +73,11 @@ Homme de 80 kg, développé couché 75 kg × 6 : e1RM = 75 × (1 + 6/30) = 90 kg
 (104) : 60 + 20 × 10 / 24 = 68,3 → **68, Intermédiaire**. Le même e1RM à 64 kg de poids de corps : 90 × (80/64)^(2/3) = 104,4 kg → 80,
 Avancé.
 
-## Soulevé de terre roumain à la barre (D-1065, à valider par Ali : Q-67)
+## Soulevé de terre roumain à la barre (D-1065, validé : D-1068)
 
 Ajouté aux ischios par Ali le 11/12 (Q-65 : A), variante à la barre seule (`romanian-deadlift-barbell`). Même méthode : ancre
 Intermédiaire **1,20** (environ 73 % du soulevé de terre, 1,65), échelle « barre », coefficient femme 0,75 (bas du corps).
-**Statut : proposé, non codé tant qu'Ali n'a pas validé le tableau.**
+**Statut : validé par Ali le 11/12/2026 (Q-67 : A, D-1068), codé dans le lot 0.33 (BL-239, CONSTATS-0330 ; version du score 2).**
 
 | Mouvement | Groupe | Sexe | Débutant | Novice | Intermédiaire | Avancé | Élite |
 |---|---|---|---:|---:|---:|---:|---:|
