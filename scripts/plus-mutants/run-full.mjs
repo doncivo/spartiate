@@ -32,6 +32,9 @@ const recycle = process.env['RECYCLE'] === undefined ? null : Number(process.env
 let played = 0;
 const p = await openPersistent({ workers: 1 });
 const play = async (phase, g, tests) => {
+  // La garde PlusScreen.inventory.test.tsx lit plus-mutants.tsv (la table que cette passe écrit) : elle n'est jamais juge d'un mutant
+  // (11/12 : table partielle poussée, la garde rouge sans mutant a donné 40 faux ROUGE en p2, retirés et rejoués).
+  tests = tests.filter((t) => !t.endsWith('PlusScreen.inventory.test.tsx'));
   let r;
   const dog = new Promise((res) => setTimeout(() => res('TIMEOUT'), 10 * 60_000).unref());
   const t0 = Date.now();
