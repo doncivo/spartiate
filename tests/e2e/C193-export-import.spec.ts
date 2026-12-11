@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installFakeFiles, savedFiles, setPickBytes } from './helpers/files';
 import { openToday } from './helpers/today';
+import { openPlusEntry } from './helpers/settings';
 
 /**
  * C-193 (PRD § 23.1, « export / import ») : trois pesées synthétiques, export de l'archive (service de fichiers simulé), import de la même
@@ -24,7 +25,7 @@ const insertWeight = async (page: Page, date: string, kg: number): Promise<void>
 
 const openExportImport = async (page: Page): Promise<void> => {
   await nav(page, 'Plus').click();
-  await page.getByRole('button', { name: /^Export et import/ }).first().click();
+  await openPlusEntry(page, /^Export et import/);
   await expect(page.getByRole('heading', { level: 1, name: 'Export et import' })).toBeVisible();
 };
 

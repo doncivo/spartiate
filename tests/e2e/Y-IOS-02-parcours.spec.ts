@@ -60,6 +60,7 @@ test('Y-IOS-02 QA : PC + iPhone de bout en bout, échecs d’association puis r�
   opened.push(phone);
   const page = phone.page;
   await reglages(page).click();
+  await page.getByRole('button', { name: /^Sources et synchro/ }).click(); // PLUS-0324 : l'association est sous « Sources et synchro »
   const associate = page.getByRole('button', { name: ASSOCIATE_PC });
   await expect(associate).toBeVisible({ timeout: APP_READY_TIMEOUT_MS });
   await expect(page.getByRole('button', { name: 'Choisir le dossier de synchronisation' })).toBeVisible();

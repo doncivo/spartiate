@@ -424,12 +424,14 @@
 /* SYNC-0314 (constat d'Ali du 30/11) : `body` coupe les mots n'importe où (overflow-wrap: anywhere) ; une valeur longue gardait toute sa
    largeur (flex-shrink: 0 sur PC), écrasait le libellé à une lettre par ligne et débordait sur le panneau. Le libellé garde ses mots et sa
    largeur ; la valeur rétrécit, passe à la ligne entre les mots et s'arrête à deux lignes (texte complet dans le nom accessible). */
-.ct-settings__listItem > span:first-child {
+.ct-settings__listItem > span:first-child,
+.ct-settings__list .ct-settings__rowButton > :first-child {
   flex-shrink: 0;
   overflow-wrap: normal;
 }
 
-.ct-settings__listItem > .ct-settings__value {
+.ct-settings__listItem > .ct-settings__value,
+.ct-settings__list .ct-settings__rowButton > .ct-settings__value {
   flex-shrink: 1;
   min-width: 0;
   text-align: right;

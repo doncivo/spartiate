@@ -36,7 +36,7 @@ export const settingsSectionHeading = (page: Page, testInfo: TestInfo, key: Sett
 
 /** Chemins (lignes à ouvrir, dans l'ordre) des écrans que les specs désignaient par leur ancien nom de ligne. */
 const PLUS_PATHS: ReadonlyArray<readonly [string, readonly string[]]> = [
-  ['Sauvegarde', ['Données', 'Sauvegarde']],
+  ['Sauvegarde', ['Données']], // la sauvegarde est la ligne « Sauvegarde automatique » de l'écran Données (pas un bouton)
   ['Export et import', ['Données', 'Export et import']],
   ['À propos', ['À propos']],
   ['Appareils et synchro', ['Sources et synchro', 'Appareils et synchro']],
