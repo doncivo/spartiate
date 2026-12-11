@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
-import { reviewWeekLabel, tWeeklyReview } from '../../i18n/weeklyReviewText';
+import { reviewLastWeekTitle, reviewWeekLabel, tWeeklyReview } from '../../i18n/weeklyReviewText';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { WeeklyReview, type WeeklyReviewProps } from './WeeklyReview';
@@ -35,7 +35,7 @@ afterEach(async () => {
 describe('BILAN-029 qa : Progrès › Bilan de la semaine', () => {
   it('export en échec : le message le dit (jamais silencieux)', async () => {
     mount({ share: vi.fn(async () => Promise.reject(new Error('disque'))) });
-    const card = await screen.findByRole('region', { name: tWeeklyReview('title') });
+    const card = await screen.findByRole('region', { name: /^Semaine dernière/ });
     await more();
     fireEvent.click(await within(card).findByRole('button', { name: tWeeklyReview('export') }));
     expect(await within(card).findByText(tWeeklyReview('exportFailed'))).toBeInTheDocument();
@@ -43,13 +43,13 @@ describe('BILAN-029 qa : Progrès › Bilan de la semaine', () => {
 
   it('semaine précédente choisie puis « Revenir à la semaine passée »', async () => {
     mount();
-    const card = await screen.findByRole('region', { name: tWeeklyReview('title') });
+    const card = await screen.findByRole('region', { name: /^Semaine dernière/ });
     const older = reviewWeekLabel('2026-10-12' as LocalDate, '2026-10-18' as LocalDate);
     await more();
     fireEvent.click(await within(card).findByRole('button', { name: older }));
     expect(within(card).getByRole('button', { name: older })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(card).getByRole('button', { name: tWeeklyReview('backToLatest') }));
-    expect(within(card).getByText(reviewWeekLabel('2026-11-09' as LocalDate, '2026-11-15' as LocalDate), { selector: 'h3' })).toBeInTheDocument();
+    expect(within(card).getByText(reviewLastWeekTitle('2026-11-09' as LocalDate, '2026-11-15' as LocalDate), { selector: 'h2' })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: tWeeklyReview('backToLatest') })).toBeNull();
   });
 

@@ -220,7 +220,9 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
               {macros.map(([label, left, goal]) => (
                 <div key={label} className="ct-nutrition__macro">
                   <dt>{label}</dt>
-                  <dd className="ct-nutrition__num">{tNutrition('macroRemaining', { left: orDash(left), target: orDash(goal ?? null, formatInt) })}</dd>
+                  <dd className="ct-nutrition__num">
+                    {left !== null && left < 0 ? tNutrition('macroOver', { over: orDash(-left), target: orDash(goal ?? null, formatInt) }) : tNutrition('macroRemaining', { left: orDash(left), target: orDash(goal ?? null, formatInt) })}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -240,6 +242,11 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
             {coverage?.title}
           </p>
           <div className="ct-nutrition__declaration">
+            {/* FIX-0323 (BL-232) : libellé visible et son ⓘ, au-dessus des trois choix (le ⓘ n'est plus seul sous les choix). */}
+            <div className="ct-nutrition__declaration-head">
+              <span>{tNutrition('dayDeclLabel')}</span>
+              <InfoTip subject={tNutrition('dayDeclLabel')} text={[tNutrition('dayDeclHint'), ...(coverage?.tip ?? [])].join(' ')} />
+            </div>
             <SegmentedControl<DeclarationChoice>
               label={tNutrition('dayDeclLabel')}
               value={wantedDecl[date] ?? declaration ?? 'none'}
@@ -250,7 +257,6 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
                 { value: 'incomplete', label: tNutrition('dayDeclIncomplete') },
               ]}
             />
-            <InfoTip subject={tNutrition('dayDeclLabel')} text={[tNutrition('dayDeclHint'), ...(coverage?.tip ?? [])].join(' ')} />
           </div>
         </>
       )}

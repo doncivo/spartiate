@@ -176,6 +176,12 @@ export function reviewWeekLabel(weekStart: LocalDate, weekEnd: LocalDate): strin
   return tWeeklyReview('weekLabel', { from, to: dayText(weekEnd, years) });
 }
 
+/** FIX-0323 (BL-235) : « Semaine dernière (09/11 – 15/11) », jour et mois sur deux chiffres. */
+export function reviewLastWeekTitle(weekStart: LocalDate, weekEnd: LocalDate): string {
+  const dayMonth = (day: LocalDate): string => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  return tWeeklyReview('lastWeekTitle', { from: dayMonth(weekStart), to: dayMonth(weekEnd) });
+}
+
 export function reviewFileName(weekStart: LocalDate): string {
   return tWeeklyReview('fileName', { date: weekStart });
 }

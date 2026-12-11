@@ -2,7 +2,7 @@ import { tPlural } from '../../../i18n/plural';
 import { useEffect, useState } from 'react';
 import { summarizeSets, type RoutineDay, type WorkoutWithSets } from '../../../domain/training';
 import { cycleWeekMarker, type CycleWeekMarker } from '../../../domain/training/cycleWeek';
-import { programDayFor } from '../../../domain/training/programDay';
+import { plannedWeekdayNotToday, programDayFor } from '../../../domain/training/programDay';
 import { formatExerciseLoad, formatWeekdayDate, tTraining } from '../../../i18n/trainingText';
 import { isStaleSession, staleCloseAt } from '../../../domain/training/staleSession';
 import { Button, ConfirmDialog, useLayout } from '../../../ui';
@@ -280,6 +280,11 @@ export function TodaySessionCard() {
     const { day, preview } = program;
     const n = day.exercises.length;
     const more = n - SHOWN;
+    // FIX-0323 (BL-236, D-1059) : jour prévu autre qu'aujourd'hui (séance d'un jour passé de l'ancien cycle) : « Prochaine séance : Bas du corps
+    // (prévue mardi) » au lieu de « Mardi — Bas du corps » un jeudi.
+    const planned = plannedWeekdayNotToday(day, localDayOf(clock.nowMs()));
+    const weekdays = tTraining('weekdayNames').split('|');
+    const dayTitle = planned === null ? day.name : tTraining('sessionNextPlanned', { name: withoutLeadingDay(day.name, weekdays), weekday: weekdays[planned - 1] ?? '' });
     const loadOf = (id: string, kg: number | null): string | null => (kg === null ? null : formatExerciseLoad(kg, preview?.held.get(id) ?? null));
     const targetOf = (l: RoutineDay['exercises'][number]): string => tTraining(l.repMin === l.repMax ? 'sessionTargetSame' : 'sessionTarget', { sets: l.sets, min: l.repMin, max: l.repMax });
     const meta =
@@ -292,7 +297,7 @@ export function TodaySessionCard() {
         <CycleMarker marker={marker} />
         <div className="ct-session-card__body">
           <div className="ct-session-card__head">
-            <p className="ct-session-card__name">{day.name}</p>
+            <p className="ct-session-card__name">{dayTitle}</p>
             <p className="ct-today__muted ct-session-card__meta">{meta}</p>
           </div>
           {pc ? (

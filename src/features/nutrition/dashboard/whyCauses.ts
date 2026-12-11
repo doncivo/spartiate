@@ -47,6 +47,11 @@ export function buildCauses(input: CauseInput): Cause[] {
       return;
     }
     const known = causes[at] as Cause;
+    // FIX-0323 (BL-234, D-1059) : la phrase de couverture du Bilan dit déjà la règle du check-in ; elle reste seule, sans redite.
+    if (cause.key === 'coverage') {
+      causes[at] = { ...known, fixes: [...known.fixes, ...cause.fixes.filter((f) => !known.fixes.includes(f))] };
+      return;
+    }
     // Même cause : la raison du check-in se range dans `extra` quand son texte apporte autre chose (rien ne disparaît).
     const extra = cause.text !== known.text && !(known.extra ?? '').includes(cause.text) ? [known.extra, cause.text].filter(Boolean).join(' ') : known.extra;
     causes[at] = { ...known, ...(extra ? { extra } : {}), fixes: [...known.fixes, ...cause.fixes.filter((f) => !known.fixes.includes(f))] };
