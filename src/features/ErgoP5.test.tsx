@@ -50,7 +50,7 @@ describe('ERGO-01b P5 : doublon retiré, accès gardé', () => {
   });
 
   it('« Tester le minuteur (60 s) » est dans Logs, plus dans Plus › À propos', async () => {
-    mount(<SettingsScreen />, { tab: 'more', screen: 'home' });
+    mount(<SettingsScreen />, { tab: 'more', screen: 'about' }); // PLUS-0324 : Journaux est sous À propos
     expect(await screen.findByRole('button', { name: 'Ouvrir l’écran des journaux' })).toBeInTheDocument();
     expect(screen.queryByText('Tester le minuteur (60 s)')).toBeNull();
     cleanup();

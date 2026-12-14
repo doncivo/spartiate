@@ -72,6 +72,24 @@ describe('Matériel : listes de poids', () => {
     });
   });
 
+  describe('PLUS-0324 : la plage « 4 à 20 kg » n’est affichée que si la liste est continue', () => {
+    const rowValue = (): string => (screen.getByText('Kettlebells', { selector: 'dt' }).nextElementSibling as HTMLElement).textContent ?? '';
+    it('4 ; 8 ; 20 (trous) : la liste est affichée, pas « 4 à 20 kg »', async () => {
+      await editCopy();
+      fireEvent.change(screen.getByLabelText(/^Kettlebells/), { target: { value: '4 ; 8 ; 20' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+      await screen.findByRole('heading', { name: 'Salle complète (copie)' });
+      expect(rowValue()).toMatch(/^4 ; 8 ; 20 kg/);
+    });
+    it('4 ; 8 ; 12 ; 16 ; 20 (écart constant) : plage « 4 à 20 kg »', async () => {
+      await editCopy();
+      fireEvent.change(screen.getByLabelText(/^Kettlebells/), { target: { value: '4 ; 8 ; 12 ; 16 ; 20' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+      await screen.findByRole('heading', { name: 'Salle complète (copie)' });
+      expect(rowValue()).toMatch(/^4 à 20 kg/);
+    });
+  });
+
   describe('C-081 : nombre de disques modifiable, poids en double refusé', () => {
     it('« 20 × 4 ; 10 » : quatre disques de 20 kg par côté, un de 10 ; relu tel quel à la modification suivante', async () => {
       await editCopy();

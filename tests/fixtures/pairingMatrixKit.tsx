@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createHlcClock } from '../../src/domain/hlc';
 import type { IsoDateTime } from '../../src/domain/types';
@@ -9,6 +9,7 @@ import { useAppStatusStore } from '../../src/features/app/appStatus';
 import { createAppContainer, type AppContainer } from '../../src/features/app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../src/features/app/navigation';
 import { startSyncIntegration, type SyncIntegration } from '../../src/features/sync/startSync';
+import { PlusAdvanced } from '../../src/features/settings/PlusAdvanced';
 import { SyncDetailsScreen } from '../../src/features/sync/SyncDetailsScreen';
 import { SyncSettingsSection } from '../../src/features/sync/SyncSettingsSection';
 import { createFakeSyncService, type FakeSyncService } from '../../src/features/sync/testKit';
@@ -34,7 +35,7 @@ export type Os = 'ios' | 'windows';
 /** Actions de l'association et de la synchro, par leur libellé accessible (un libellé = une action pour l'utilisateur). */
 export const ACTIONS = {
   choose: 'Choisir le dossier de synchronisation',
-  forgetFolder: 'Oublier le dossier de synchronisation',
+  forgetFolder: 'Oublier le dossier iCloud Drive',
   rereadFolder: 'Relire l’état du dossier de synchronisation',
   details: 'Détails',
   syncNow: 'Synchroniser',
@@ -166,7 +167,10 @@ export async function backgroundThenForeground(h: Harness): Promise<void> {
 export const renderIn = (container: AppContainer, node: React.ReactNode) => render(<AppContainerProvider container={container}>{node}</AppContainerProvider>);
 
 export interface Seen {
+  /** « Sources et synchro » tel que Plus le monte (sans état, sans association, oubli masqué ; PLUS-0324). */
   readonly settings: Action[];
+  /** Actions de la seule zone « Avancé » (oublier le dossier, réinitialiser). */
+  readonly advanced: Action[];
   readonly details: Action[];
   readonly banner: string | null;
 }
@@ -197,15 +201,19 @@ async function settleIdle(driver: TestDb['driver']): Promise<void> {
 
 export async function observe(h: Harness): Promise<Seen> {
   const { db } = current();
-  renderIn(h.container, <SyncSettingsSection />);
+  renderIn(h.container, <SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget="hidden" />);
   await settleIdle(db.driver);
   const settings = visibleActions();
+  cleanup();
+  renderIn(h.container, <PlusAdvanced />);
+  await settleIdle(db.driver);
+  const advanced = (Object.keys(ACTIONS) as Action[]).filter((key) => within(screen.getByRole('region', { name: 'Avancé' })).queryAllByRole('button', { name: ACTIONS[key] }).length > 0).sort();
   cleanup();
   renderIn(h.container, <SyncDetailsScreen />);
   await settleIdle(db.driver);
   const details = visibleActions();
   cleanup();
-  return { settings, details, banner: bannerText() };
+  return { settings, advanced, details, banner: bannerText() };
 }
 
 // --- états -----------------------------------------------------------------------------------------------------------------------------

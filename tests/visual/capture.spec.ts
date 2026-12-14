@@ -69,13 +69,11 @@ const goProgressTab = (tab: string, body?: string) => async (page: Page): Promis
   await page.getByRole('tablist', { name: 'Progrès' }).getByRole('tab', { name: tab }).click();
   if (body) await page.getByRole('tablist', { name: 'Corps' }).getByRole('tab', { name: body }).click();
 };
-/** Applique réellement le thème clair par Plus › Apparence (le thème vient du réglage de l'app, pas du système), puis revient à Aujourd'hui. */
+/** Applique réellement le thème clair par Plus › Réglages (le thème vient du réglage de l'app, pas du système), puis revient à Aujourd'hui. */
 const goLight = async (page: Page): Promise<void> => {
   await goTab('Plus')(page);
-  // ERGO-02 : sur PC, Plus est une liste et un panneau ; « Apparence » ouvre les réglages du thème à droite. iPhone : ligne « Thème : … ».
-  const pcEntry = page.getByRole('group', { name: 'Réglages' }).getByRole('button', { name: /^Apparence/ });
-  if ((await pcEntry.count()) > 0) await pcEntry.first().click();
-  else await page.getByRole('button', { name: /Thème/ }).first().click();
+  // PLUS-0324 : la ligne « Réglages : Sombre · … » ouvre le thème (panneau de droite sur PC, écran sur iPhone).
+  await page.getByRole('button', { name: /^Réglages/ }).first().click();
   await page.getByRole('radio', { name: 'Clair' }).click();
   await page.waitForFunction(() => document.documentElement.dataset['theme'] === 'light');
   await goTab('Aujourd’hui')(page);
@@ -392,6 +390,9 @@ const openFirstExercise = async (page: Page): Promise<void> => {
 };
 const goPlusSync = async (page: Page): Promise<void> => {
   await goTab('Plus')(page);
+  // PLUS-0324 : Sources et synchro › Appareils et synchro.
+  const sources = page.getByRole('button', { name: /^Sources et synchro/ });
+  if ((await sources.count()) > 0) await sources.first().click();
   const sync = page.getByRole('button', { name: /^Appareils et synchro/ });
   if ((await sync.count()) > 0) await sync.first().click();
 };

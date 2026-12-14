@@ -200,7 +200,7 @@ export function SyncDetailsScreen({ slots = {} }: { readonly slots?: SyncDetails
         </span>
       </div>
       {slots.conflicts ?? <SyncDetailsConflicts />}
-      {slots.reset ?? <SyncDetailsReset />}
+      {slots.reset ?? <SyncDetailsReset part="status" />}
       </div>
       {pc && addDevice(tSyncRefonte('addIphone'), 'ct-sync__aside')}
       </div>

@@ -10,6 +10,7 @@ import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { UndoToast } from '../app/UndoToast';
+import { SyncDetailsReset } from './SyncDetailsReset';
 import { SyncDetailsScreen } from './SyncDetailsScreen';
 import { createFakeSyncService, type FakeSyncService } from './testKit';
 
@@ -221,8 +222,16 @@ describe('UI-REFONTE-04 — Synchronisation', () => {
     expect(item).toHaveAccessibleName('Conflit : Envoyer la facture, heure prévue');
   });
 
-  it('repartir de zéro : titre rouge, bloc qui annonce le coût, bouton pleine largeur ; plus de ligne « Nouvelle clé et nouvelle clé de secours » (critère 6)', async () => {
+  it('repartir de zéro (PLUS-0324 : dans la zone Avancé de Plus) : bloc qui annonce le coût, bouton pleine largeur ; absent des détails ; plus de ligne « Nouvelle clé et nouvelle clé de secours » (critère 6)', async () => {
     renderScreen();
+    await keyRead();
+    expect(document.querySelector('.ct-sync__resetCard')).toBeNull();
+    cleanup();
+    render(
+      <AppContainerProvider container={container}>
+        <SyncDetailsReset part="action" />
+      </AppContainerProvider>,
+    );
     await keyRead();
     const card = document.querySelector('.ct-sync__resetCard') as HTMLElement;
     expect(card).not.toBeNull();
