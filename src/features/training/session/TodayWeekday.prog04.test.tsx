@@ -90,13 +90,14 @@ describe('PROG-04 : séance du jour selon le jour de la semaine', () => {
     expect(screen.getByRole('menuitem', { name: 'Autre séance…' })).toBeInTheDocument();
   });
 
-  it('sans jour rattaché : rotation inchangée (« Mardi — Bas du corps » le jeudi)', async () => {
+  // FIX-0323 (BL-236, D-1059) : test qui figeait BL-236 réécrit ; la rotation est inchangée, son jour prévu passé est dit.
+  it('sans jour rattaché : rotation inchangée, « Prochaine séance : Bas du corps (prévue mardi) » le jeudi', async () => {
     await follow([null, null, null, null, null]);
     await mondayClosed();
     db.clock.advance(3 * 86_400_000);
     mountCard();
     const card = await screen.findByRole('region', { name: 'Séance du jour' });
-    expect(await within(card).findByText('Mardi — Bas du corps')).toBeInTheDocument();
+    expect(await within(card).findByText('Prochaine séance : Bas du corps (prévue mardi)')).toBeInTheDocument();
   });
 });
 
@@ -146,7 +147,8 @@ describe('TODAY-0321 : ligne de repos sans doublon', () => {
     mountCard();
     const card = await screen.findByRole('region', { name: 'Séance du jour' });
     expect(within(card).queryByText(/Repos/)).toBeNull();
-    expect(within(card).queryByText(/Prochaine séance/i)).toBeNull();
+    // Ligne de repos « Prochaine séance <jour> : … » absente (la séance proposée peut dire « Prochaine séance : … (prévue …) », FIX-0323).
+    expect(within(card).queryByText(/Prochaine séance [a-z]+ :/i)).toBeNull();
   });
 });
 

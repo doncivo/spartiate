@@ -58,11 +58,14 @@ function StrategyRow({ label, value, open, onToggle, children, hint, missing = f
   const id = useId();
   return (
     <div className="ct-strategy__item">
-      <button type="button" className="ct-strategy__row" aria-expanded={open} aria-controls={open ? id : undefined} aria-label={`${label} : ${value}`} onClick={onToggle}>
-        <span className="ct-strategy__label">{label}</span>
-        <span className={missing ? 'ct-strategy__value ct-nutrition__to-fill' : 'ct-strategy__value'}>{value}</span>
-      </button>
-      {hint === undefined ? null : <InfoTip subject={label} text={hint} />}
+      {/* FIX-0323 (BL-232) : le ⓘ est sur la ligne de son libellé, jamais seul dessous. */}
+      <div className="ct-strategy__line">
+        <button type="button" className="ct-strategy__row" aria-expanded={open} aria-controls={open ? id : undefined} aria-label={`${label} : ${value}`} onClick={onToggle}>
+          <span className="ct-strategy__label">{label}</span>
+          <span className={missing ? 'ct-strategy__value ct-nutrition__to-fill' : 'ct-strategy__value'}>{value}</span>
+        </button>
+        {hint === undefined ? null : <InfoTip subject={label} text={hint} />}
+      </div>
       {open ? (
         <div id={id} className="ct-strategy__editor">
           {children}

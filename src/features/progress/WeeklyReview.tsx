@@ -4,7 +4,7 @@ import { addDays } from '../../domain/localDate';
 import { recommendationsOf } from '../../domain/review/weeklyRecommendations';
 import { weeklyReview } from '../../domain/review/weeklyReview';
 import type { FirstWeekday } from '../../domain/week';
-import { recommendationRuleLine, recommendationText, reviewFileName, reviewMarkdown, reviewSourceLine, reviewText, reviewThemeName, reviewWeekLabel, tWeeklyReview, type WeeklyReviewPlainKey } from '../../i18n/weeklyReviewText';
+import { recommendationRuleLine, recommendationText, reviewFileName, reviewMarkdown, reviewSourceLine, reviewText, reviewLastWeekTitle, reviewThemeName, reviewWeekLabel, tWeeklyReview, type WeeklyReviewPlainKey } from '../../i18n/weeklyReviewText';
 import { DisclosureRow } from '../../ui/DisclosureRow';
 import { InfoTip } from '../../ui/InfoTip';
 import './progressBlocks.css';
@@ -81,7 +81,8 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText 
     }
   };
 
-  const title = tWeeklyReview('title');
+  // FIX-0323 (BL-235, D-1059) : le titre nomme la semaine affichée ; la dernière semaine complète est « Semaine dernière (jj/mm – jj/mm) ».
+  const title = review === null ? tWeeklyReview('lastWeekTitleBare') : selected === 0 ? reviewLastWeekTitle(review.weekStart, review.weekEnd) : reviewWeekLabel(review.weekStart, review.weekEnd);
   const facts = review === null ? [] : review.sentences.filter((s) => s.kind !== 'insufficient');
   const missing = review === null ? [] : review.sentences.filter((s) => s.kind === 'insufficient');
   const given = recommendations.filter((r) => r.kind !== 'none');
@@ -115,7 +116,6 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText 
         </div>
       ) : review === null ? null : (
         <>
-          <h3 className="ct-review__week-title">{reviewWeekLabel(review.weekStart, review.weekEnd)}</h3>
           {facts.length > 0 ? (
             <ul className="ct-review__list">
               {facts.map((s) => (

@@ -73,6 +73,21 @@ Homme de 80 kg, développé couché 75 kg × 6 : e1RM = 75 × (1 + 6/30) = 90 kg
 (104) : 60 + 20 × 10 / 24 = 68,3 → **68, Intermédiaire**. Le même e1RM à 64 kg de poids de corps : 90 × (80/64)^(2/3) = 104,4 kg → 80,
 Avancé.
 
+## Soulevé de terre roumain à la barre (D-1065, à valider par Ali : Q-67)
+
+Ajouté aux ischios par Ali le 11/12 (Q-65 : A), variante à la barre seule (`romanian-deadlift-barbell`). Même méthode : ancre
+Intermédiaire **1,20** (environ 73 % du soulevé de terre, 1,65), échelle « barre », coefficient femme 0,75 (bas du corps).
+**Statut : proposé, non codé tant qu'Ali n'a pas validé le tableau.**
+
+| Mouvement | Groupe | Sexe | Débutant | Novice | Intermédiaire | Avancé | Élite |
+|---|---|---|---:|---:|---:|---:|---:|
+| Soulevé de terre roumain à la barre | Ischios | homme | 48 | 72 | 96 | 125 | 158,5 |
+| Soulevé de terre roumain à la barre | Ischios | femme | 36 | 54 | 72 | 93,5 | 119 |
+
+Le groupe Ischios garde le meilleur score entre soulevé de terre et soulevé de terre roumain. Exemple (valeurs inventées) : homme de
+80 kg, roumain 90 kg × 8 : e1RM = 90 × (1 + 8/30) = 114 kg ; entre Intermédiaire (96) et Avancé (125) : 60 + 20 × 18 / 29 = 72,4 →
+**72, Intermédiaire**.
+
 ## Limites
 
 - Les ancres et les coefficients sont des choix ronds, non mesurés sur une population : le score situe une progression personnelle, il

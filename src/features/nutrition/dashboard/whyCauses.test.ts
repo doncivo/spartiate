@@ -73,7 +73,9 @@ describe('buildCauses (NUTRI-0322) : une cause n’est dite qu’une fois, rien 
     expect(buildCauses({ ...base, checkInReasons: ['no-weight'] })[0]?.text).toBe(tNutrition('reasonNoWeight'));
     expect(buildCauses({ ...base, checkInReasons: ['insufficient-coverage'] })[0]?.text).toBe(tNutrition('reasonCoverage'));
     expect(buildCauses({ ...base, checkInReasons: ['no-goal-rate'] })[0]?.text).toBe(tNutrition('reasonNoGoalRate'));
+    // FIX-0323 (BL-234, D-1059) : couverture du Bilan et du check-in réunies en une seule phrase, qui dit les deux règles ; aucune redite.
     const merged = buildCauses({ ...base, coverageSufficient: false, checkInReasons: ['insufficient-coverage'] })[0];
-    expect(merged?.extra).toBe(tNutrition('reasonCoverage'));
+    expect(merged?.text).toBe(tNutrition('coverageInsufficient'));
+    expect(merged?.extra).toBeUndefined();
   });
 });

@@ -86,3 +86,15 @@ export function routineTrainingDays(days: readonly ProgramDayLike[]): Weekday[] 
   const set = [...new Set(days.filter((d) => d.exercises.length > 0).filter(hasWeekday).map((d) => d.weekday as Weekday))].sort((a, b) => a - b);
   return set.length === 0 ? null : set;
 }
+
+/**
+ * FIX-0323 (BL-236, D-1059) : jour de la semaine prévu d'un jour de routine (champ `weekday`, sinon nom qui commence par « Mardi »…),
+ * seulement s'il est passé dans la semaine de `today` (lundi premier jour) ; `null` sinon (jour prévu aujourd'hui ou à venir, ou aucun jour de la semaine). Sert à dire « Prochaine
+ * séance : … (prévue mardi) » quand la rotation propose un jour dont la date prévue n'est pas aujourd'hui.
+ */
+export function plannedWeekdayNotToday(day: { readonly name: string; readonly weekday?: number | null }, today: LocalDate): Weekday | null {
+  const field = day.weekday;
+  const planned = typeof field === 'number' && Number.isInteger(field) && field >= 1 && field <= 7 ? (field as Weekday) : weekdayFromDayName(day.name);
+  // D-1059 : seulement un jour PASSÉ de la semaine en cours (lundi = 1 … dimanche = 7) ; aujourd'hui ou à venir : null.
+  return planned === null || planned >= weekdayOf(today) ? null : planned;
+}

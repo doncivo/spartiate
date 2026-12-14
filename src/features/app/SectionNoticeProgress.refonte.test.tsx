@@ -284,7 +284,7 @@ async function openTab(tab: Tab, body?: Body): Promise<void> {
 const info = (subject: string): string => `ⓘ ${subject}`;
 const row = (title: string): string => `› ${title}`;
 const P = {
-  review: info('Cette semaine'),
+  review: info('Semaine dernière (02/11 – 08/11)'), // FIX-0323 (BL-235) : le titre nomme la semaine affichée.
   insufficient: info('Pas assez de données'),
   recommendations: info('Recommandations'),
   previous: row('Semaines précédentes'),
@@ -394,7 +394,7 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   } }],
   [/^progres\.global\.onglets\.(recup|seances|force|corps)$/, { s: 'full', tab: 'Séances' }],
   // Bilan et Activité ne sont plus des onglets : leur contenu est un bloc de Séances et de Récup.
-  [/^progres\.global\.onglets\.bilan$/, { s: 'full', tab: 'Séances', check: async () => (await roleCheck('region', 'Cette semaine')()) && screen.queryByRole('tab', { name: 'Bilan' }) === null }],
+  [/^progres\.global\.onglets\.bilan$/, { s: 'full', tab: 'Séances', check: async () => (await roleCheck('region', /^Semaine dernière \(02\/11 – 08\/11\)$/)()) && screen.queryByRole('tab', { name: 'Bilan' }) === null }],
   [/^progres\.global\.onglets\.activite$/, { s: 'full', tab: 'Récup', check: async () => (await roleCheck('region', 'Activité')()) && screen.queryByRole('tab', { name: 'Activité' }) === null }],
   [/^progres\.global\.onglets\.clavier$/, { s: 'full', tab: 'Séances', check: async () => {
     const tab = await screen.findByRole('tab', { name: 'Séances' });
@@ -526,7 +526,9 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.seances\.volume\.inconnus$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
   [/^progres\.seances\.volume\./, { s: 'full', tab: 'Séances' }],
   // Séances › Cette semaine (ancien Bilan)
-  [/^progres\.bilan\.bloc$/, { s: 'full', tab: 'Séances', check: roleCheck('region', 'Cette semaine') }],
+  [/^progres\.bilan\.bloc$/, { s: 'full', tab: 'Séances', check: roleCheck('region', /^Semaine dernière \(02\/11 – 08\/11\)$/) }],
+  // FIX-0323 (BL-235, D-1059) : la semaine affichée est nommée par le titre du bloc (« Semaine dernière (jj/mm – jj/mm) ») ; « Semaine du … au … » reste le nom d'une semaine plus ancienne.
+  [/^progres\.bilan\.semaine$/, { s: 'full', tab: 'Séances', check: roleCheck('heading', /^Semaine dernière \(02\/11 – 08\/11\)$/) }],
   [/^progres\.bilan\.chargement$/, { s: 'loading', tab: 'Séances' }],
   [/^progres\.bilan\.(echec|reessayer)$/, { s: 'failed', tab: 'Séances' }],
   [/^progres\.bilan\.explication$/, { s: 'full', tab: 'Séances', path: [P.review] }],

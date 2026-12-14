@@ -73,7 +73,8 @@ export function TrainingScreen({ session }: { readonly session?: SessionPlatform
   return (
     <div className="ct-training-shell" data-layout={layout}>
       <section className="ct-training" aria-labelledby="ct-training-title">
-        <h1 id="ct-training-title" className="ct-training__title">
+        {/* FIX-0323 (BL-231) : sur PC, la barre supérieure porte déjà « Entraînement » ; le titre reste pour les lecteurs d'écran seulement. */}
+        <h1 id="ct-training-title" className={layout === 'pc' ? 'ct-visually-hidden' : 'ct-training__title'}>
           {tTraining('title')}
         </h1>
         <TodaySessionCard />

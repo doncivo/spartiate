@@ -66,7 +66,9 @@ export const nutritionFr = {
   protein: 'Protéines',
   carbs: 'Glucides',
   fat: 'Lipides',
-  macroRemaining: '{left} / {target} g',
+  /** FIX-0323 (BL-233, D-1059) : une seule règle pour les trois macros du Journal, le restant, comme les kcal du même bloc. */
+  macroRemaining: '{left} g restants sur {target}',
+  macroOver: '{over} g en trop sur {target}',
   macroShortP: 'P',
   macroShortC: 'G',
   macroShortF: 'L',
@@ -333,7 +335,8 @@ export const nutritionFr = {
   confidenceHigh: 'Confiance : élevée',
   coverageTitle: 'Couverture',
   coverageSufficient: '✓ Couverture suffisante',
-  coverageInsufficient: 'Couverture insuffisante : il faut 4 jours complets et 2 pesées sur 7 jours pour ajuster les cibles.',
+  /** FIX-0323 (BL-234, D-1059) : une seule phrase, après « Couverture : », qui dit la règle du Bilan et celle du check-in. */
+  coverageInsufficient: 'insuffisante, il faut 4 jours complets et 2 pesées sur 7 jours pour la dépense, sur 2 semaines consécutives pour ajuster les cibles.',
   checkInNext: 'Check-in : {day}',
   openCheckIn: 'Check-in de la semaine',
 
