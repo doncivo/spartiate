@@ -5,7 +5,7 @@ import console from 'node:console';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildSelector } from './graph.mjs';
 
-const all = JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8'));
+const all = JSON.parse(readFileSync('docs/refonte/inventaire/plus-mutants.specs.json', 'utf8'));
 const rec = new Map();
 for (const l of readFileSync('.codex-tmp/full.jsonl', 'utf8').split('\n').filter(Boolean)) {
   const r = JSON.parse(l);
@@ -48,12 +48,15 @@ for (const s of all) {
       res = p1.verdict;
       src = { tests: p1.tests, failFiles: [] };
     }
+    // 7e relecture : ROUGE obtenu seulement par un plantage (TypeError…) = mutant non détecté.
+    if (res === 'ROUGE' && (src.crash || p3?.crash)) res = 'PLANTAGE';
     const fin = surv.get(first);
     if (fin !== undefined) {
-      res = fin.verdict === 'ROUGE' ? 'ROUGE' : 'SURVIVANT';
+      res = fin.verdict !== 'ROUGE' ? 'SURVIVANT' : fin.crash ? 'PLANTAGE' : 'ROUGE';
       src = { tests: fin.tests, failFiles: fin.failFiles?.length ? fin.failFiles : wide(s.mut) };
     }
-    row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(src.tests.join(' || ')), res, src.failFiles.join(',')];
+    const cited = [...src.tests].sort((a, b) => Number(b.includes(s.id)) - Number(a.includes(s.id)));
+    row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(cited.join(' || ')), res, src.failFiles.join(',')];
   }
   stats[row[5]] = (stats[row[5]] ?? 0) + 1;
   out.push(row.join('\t'));

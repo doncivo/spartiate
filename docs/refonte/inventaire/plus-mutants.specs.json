@@ -1,0 +1,4324 @@
+[
+  {
+    "id": "plus.accueil-iphone.ecran.ecran",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "<div className=\"ct-plus-home\">",
+    "to": "<div className=\"ct-plus-home\" hidden>"
+  },
+  {
+    "id": "plus.accueil-iphone.ecran.titre",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "'settings.title'",
+    "to": "'settings.title__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.ecran.erreur-reglages",
+    "mut": "src/features/settings/settingsStore.ts",
+    "from": "'settings.loadError'",
+    "to": "'settings.loadError__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.ecran.erreur-reglages-enregistrement",
+    "mut": "src/features/settings/settingsStore.ts",
+    "from": "'settings.saveError'",
+    "to": "'settings.saveError__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.titre",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tBody('row')",
+    "to": "tBody('row__MUT')"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-et-poids",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'row'",
+    "to": "'row__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-resume",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'profileHeight'",
+    "to": "'profileHeight__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-resume-poids",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'profileWeight'",
+    "to": "'profileWeight__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-resume-aujourdhui",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'profileWeightToday'",
+    "to": "'profileWeightToday__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-resume-date",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'profileWeightOn'",
+    "to": "'profileWeightOn__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-moi.profil-resume-vide",
+    "mut": "src/features/settings/ProfileCard.tsx",
+    "from": "'profileSummaryEmpty'",
+    "to": "'profileSummaryEmpty__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.titre",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowSources')",
+    "to": "tPlusHome('rowSources__MUT')"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.apple-sante",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'row'",
+    "to": "'row__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.apple-sante-valeur",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "if (!blocked) return healthFr.rowValue;",
+    "to": "if (!blocked) return '';"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.apple-sante-valeur-raccourcis",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "healthFr.rowValueViaShortcuts :",
+    "to": "'' :"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.apple-sante-valeur-raccourcis-heure",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "healthFr.rowValueViaShortcutsAt.replace('{time}', formatLocalTime(lastImport, timeZone))",
+    "to": "''"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.appareils-et-synchro",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'navSync'",
+    "to": "'navSync__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.appareils-et-synchro-valeur",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.status.upToDate'",
+    "to": "'sync.status.upToDate__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.appareils-et-synchro-valeur-incomplete",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.status.waitingIcloudLongShort'",
+    "to": "'sync.status.waitingIcloudLongShort__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.appareils-et-synchro-valeur-icloud-arrete",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.status.icloudStoppedShort'",
+    "to": "'sync.status.icloudStoppedShort__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-sources.section-dossier",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget=\"hidden\" />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.titre",
+    "ecarte": "Titre de groupe « APP » supprimé par D-1044 : aucun texte ni composant ne le remplace (son contenu est réparti entre Réglages, État de l’app et À propos, portés par d’autres éléments de l’inventaire)."
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.theme",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.theme'",
+    "to": "'appearance.theme__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.debut-semaine",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.firstDay'",
+    "to": "'appearance.firstDay__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.format-heure",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.timeFormat'",
+    "to": "'appearance.timeFormat__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.fuseau",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.timeZone'",
+    "to": "'settings.timeZone__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.fuseau-valeur",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.timeZoneAuto'",
+    "to": "'settings.timeZoneAuto__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.fuseau-inconnu",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.timeZoneUnknown'",
+    "to": "'settings.timeZoneUnknown__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.demarrer-avec-windows",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.launchAtStartup'",
+    "to": "'settings.launchAtStartup__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.signature-sidestore",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "<SigningAboutRow />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.face-id",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<SecuritySection />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.a-propos",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<AboutSection heading={false} />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-app.licences",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'navLicenses'",
+    "to": "'navLicenses__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-donnees.titre",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowData')",
+    "to": "tPlusHome('rowData__MUT')"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-donnees.export-import",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'row'",
+    "to": "'row__MUT'"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-donnees.sauvegarde",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<BackupRow />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-iphone.groupe-donnees.repartir-de-zero",
+    "mut": "src/features/settings/PlusAdvanced.tsx",
+    "from": "'resetRow'",
+    "to": "'resetRow__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.ecran",
+    "mut": "src/features/settings/SettingsScreenPc.tsx",
+    "from": "className=\"ct-settings__list\"",
+    "to": "className=\"ct-settings__list\" hidden"
+  },
+  {
+    "id": "plus.accueil-pc.liste.titre",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "'settings.title'",
+    "to": "'settings.title__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.erreur-reglages",
+    "mut": "src/features/settings/settingsStore.ts",
+    "from": "'settings.loadError'",
+    "to": "'settings.loadError__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.groupe-liste",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "'listLabel'",
+    "to": "'listLabel__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.clavier-fleches",
+    "mut": "src/features/settings/SettingsScreenPc.tsx",
+    "from": "if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;",
+    "to": "return;"
+  },
+  {
+    "id": "plus.accueil-pc.liste.ligne-selectionnee",
+    "mut": "src/features/settings/LinkRow.tsx",
+    "from": "aria-current={current ? 'true' : undefined}",
+    "to": "aria-current={undefined}"
+  },
+  {
+    "id": "plus.accueil-pc.liste.titre-moi",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tBody('row')",
+    "to": "tBody('row__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.profil",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tBody('row')",
+    "to": "tBody('row__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.profil-non-renseigne",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "'valueMissing'",
+    "to": "'valueMissing__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.titre-sources",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowSources')",
+    "to": "tPlusHome('rowSources__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.synchro",
+    "mut": "src/features/settings/SettingsScreenPc.tsx",
+    "from": "'navSync'",
+    "to": "'navSync__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.titre-app",
+    "ecarte": "Titre de groupe « APP » supprimé par D-1044 : aucun texte ni composant ne le remplace (son contenu est réparti entre Réglages, État de l’app et À propos, portés par d’autres éléments de l’inventaire)."
+  },
+  {
+    "id": "plus.accueil-pc.liste.apparence",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowSettings')",
+    "to": "tPlusHome('rowSettings__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.fuseau-demarrage",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "t('settings.timeZone')",
+    "to": "t('settings.timeZone__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.raccourcis-clavier",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'navKeyboard'",
+    "to": "'navKeyboard__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.a-propos",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowAbout')",
+    "to": "tPlusHome('rowAbout__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.a-propos-version-inconnue",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "t('app.versionUnknown')",
+    "to": "t('app.versionUnknown__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.licences",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'navLicenses'",
+    "to": "'navLicenses__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.titre-donnees",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('rowData')",
+    "to": "tPlusHome('rowData__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.export",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "tExportImport('row')",
+    "to": "tExportImport('row__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.sauvegarde",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "tPlusHome('stateBackup')",
+    "to": "tPlusHome('stateBackup__MUT')"
+  },
+  {
+    "id": "plus.accueil-pc.liste.journaux",
+    "mut": "src/features/settings/SettingsScreenPc.tsx",
+    "from": "'navLogs'",
+    "to": "'navLogs__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.liste.repartir-de-zero",
+    "mut": "src/features/settings/PlusAdvanced.tsx",
+    "from": "'resetRow'",
+    "to": "'resetRow__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau",
+    "mut": "src/features/settings/SettingsScreenPc.tsx",
+    "from": "role=\"region\" aria-label={LABEL[selected]()}",
+    "to": "role=\"group\" aria-label={LABEL[selected]()}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-profil",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "return <BodyScreen />;",
+    "to": "return null;"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-synchro-dossier",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<SyncSettingsSection heading={false} showStatus={false} showPairing={false} forget=\"hidden\" />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-synchro-details",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "return <SyncDetailsScreen />;",
+    "to": "return null;"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-apparence",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<AppearanceScreen embedded />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-general",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<GeneralRows />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.fuseau",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.timeZone'",
+    "to": "'settings.timeZone__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.fuseau-aide",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'timeZoneHint'",
+    "to": "'timeZoneHint__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.fuseau-valeur",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.timeZoneUnknown'",
+    "to": "'settings.timeZoneUnknown__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.demarrer-avec-windows",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'settings.launchAtStartup'",
+    "to": "'settings.launchAtStartup__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.demarrer-avec-windows-aide",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "'launchHint'",
+    "to": "'launchHint__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.demarrage-erreur",
+    "mut": "src/features/settings/settingsStore.ts",
+    "from": "'settings.autostartError'",
+    "to": "'settings.autostartError__MUT'"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-raccourcis",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<ShortcutsSettingsSection heading={false} />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-a-propos",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<AboutSection heading={false} />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-export",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "return <ExportImportScreen />;",
+    "to": "return null;"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-sauvegarde",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "<BackupRow />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-journaux",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "return <LogsScreen />;",
+    "to": "return null;"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-licences",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "case 'licenses':\n    case 'sidestore':",
+    "to": "case 'sidestore':"
+  },
+  {
+    "id": "plus.accueil-pc.panneau.panneau-reset",
+    "mut": "src/features/settings/PlusSections.tsx",
+    "from": "return <ResetDataScreen />;",
+    "to": "return null;"
+  },
+  {
+    "id": "plus.raccourcis.section.titre-section",
+    "mut": "src/features/shortcuts/ShortcutsSettingsSection.tsx",
+    "from": "'settings.section'",
+    "to": "'settings.section__MUT'"
+  },
+  {
+    "id": "plus.raccourcis.section.tous-les-raccourcis",
+    "mut": "src/features/shortcuts/ShortcutsSettingsSection.tsx",
+    "from": "'allShortcuts'",
+    "to": "'allShortcuts__MUT'"
+  },
+  {
+    "id": "plus.raccourcis.section.tous-les-raccourcis-label",
+    "mut": "src/features/shortcuts/ShortcutsSettingsSection.tsx",
+    "from": "'openHelpLabel'",
+    "to": "'openHelpLabel__MUT'"
+  },
+  {
+    "id": "plus.profil.entete.ecran",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "export function BodyScreen() {",
+    "to": "export function BodyScreen() { return null;"
+  },
+  {
+    "id": "plus.profil.entete.retour",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.profil.entete.titre",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.profil.entete.revoir-mes-reglages",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'reviewSettings'",
+    "to": "'reviewSettings__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.titre",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'sectionWeight'",
+    "to": "'sectionWeight__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.dernier-poids",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightUnit'",
+    "to": "'weightUnit__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.dernier-poids-aucun",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightLatestNone'",
+    "to": "'weightLatestNone__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.tendance",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "tBody('weightTrendLearning'",
+    "to": "'MUT ' + tBody('weightTrendLearning'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.profil.poids.tendance-compte",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightTrendCount'",
+    "to": "'weightTrendCount__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.courbe",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightChart'",
+    "to": "'weightChart__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.saisie-kg",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightKg'",
+    "to": "'weightKg__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.saisie-date",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightDate'",
+    "to": "'weightDate__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.enregistrer-pesee",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'saveWeight'",
+    "to": "'saveWeight__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.pesee-enregistree",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightSaved'",
+    "to": "'weightSaved__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.erreur-kg-plage",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorKgRange'",
+    "to": "'errorKgRange__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.erreur-kg-format",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorKgFormat'",
+    "to": "'errorKgFormat__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.erreur-date-future",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorDateFuture'",
+    "to": "'errorDateFuture__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.erreur-date-format",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorDateFormat'",
+    "to": "'errorDateFormat__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.erreur-enregistrement",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorSave'",
+    "to": "'errorSave__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.liste-vide",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightEmpty'",
+    "to": "'weightEmpty__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.liste-pesees",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightLine'",
+    "to": "'weightLine__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.badge-sante",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightSourceHealth'",
+    "to": "'weightSourceHealth__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.badge-manuel",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightSourceManual'",
+    "to": "'weightSourceManual__MUT'"
+  },
+  {
+    "id": "plus.profil.poids.supprimer-pesee",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'weightDelete'",
+    "to": "'weightDelete__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.titre",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'sectionProfile'",
+    "to": "'sectionProfile__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.attente-synchro",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'waitingFirstSync'",
+    "to": "'waitingFirstSync__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.attente-synchro-aide",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'waitingHint'",
+    "to": "'waitingHint__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.sexe",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'sex'",
+    "to": "'sex__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.non-renseigne",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'unset'",
+    "to": "'unset__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.annee-naissance",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'birthYear'",
+    "to": "'birthYear__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.taille",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'heightCm'",
+    "to": "'heightCm__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.objectif",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'goal'",
+    "to": "'goal__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.experience",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'experience'",
+    "to": "'experience__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.aide-profil",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'profileHint'",
+    "to": "'profileHint__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.enregistrer-profil",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'saveProfile'",
+    "to": "'saveProfile__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.profil-enregistre",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'profileSaved'",
+    "to": "'profileSaved__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.erreur-annee",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorBirthYear'",
+    "to": "'errorBirthYear__MUT'"
+  },
+  {
+    "id": "plus.profil.profil.erreur-taille",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "'errorHeight'",
+    "to": "'errorHeight__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.section",
+    "mut": "src/features/settings/BodyScreen.tsx",
+    "from": "<InjuriesSection />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.blessures.section.titre",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.avis",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'notice'",
+    "to": "'notice__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.muscle",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'muscle'",
+    "to": "'muscle__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.muscle-aucun",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'muscleNone'",
+    "to": "'muscleNone__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.mouvements",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'painLabel'",
+    "to": "'painLabel__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.mouvement-bascule",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "tInjuries('painToggle'",
+    "to": "'MUT ' + tInjuries('painToggle'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.blessures.section.date-debut",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'startedOn'",
+    "to": "'startedOn__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.note",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'note'",
+    "to": "'note__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.enregistrer",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'save'",
+    "to": "'save__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.enregistree",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'saved'",
+    "to": "'saved__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-muscles",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorMuscles'",
+    "to": "'errorMuscles__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-enregistrement",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorSave'",
+    "to": "'errorSave__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-date-requise",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorDateRequired'",
+    "to": "'errorDateRequired__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-cible",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorTarget'",
+    "to": "'errorTarget__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-date",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorDate'",
+    "to": "'errorDate__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.erreur-note",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'errorNote'",
+    "to": "'errorNote__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.vide",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'empty'",
+    "to": "'empty__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.actives-titre",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'activeTitle'",
+    "to": "'activeTitle__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.active-depuis",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'since'",
+    "to": "'since__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.marquer-guerie",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'markHealed'",
+    "to": "'markHealed__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.passees-titre",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'pastTitle'",
+    "to": "'pastTitle__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.guerie-le",
+    "mut": "src/features/settings/injuries/InjuriesSection.tsx",
+    "from": "'healedOn'",
+    "to": "'healedOn__MUT'"
+  },
+  {
+    "id": "plus.blessures.section.check-in-nutrition",
+    "mut": "src/features/app/TodayCheckinBody.tsx",
+    "from": "<InjuryCheckinCard onChanged={onChanged} />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.materiel.ligne.profils-materiel",
+    "mut": "src/features/settings/PlusHome.tsx",
+    "from": "'rowEquipment'",
+    "to": "'rowEquipment__MUT'"
+  },
+  {
+    "id": "plus.apparence.entete.ecran",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "export function AppearanceScreen({ embedded = false }: { readonly embedded?: boolean } = {}) {",
+    "to": "export function AppearanceScreen({ embedded = false }: { readonly embedded?: boolean } = {}) { return null;"
+  },
+  {
+    "id": "plus.apparence.entete.retour",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.back'",
+    "to": "'appearance.back__MUT'"
+  },
+  {
+    "id": "plus.apparence.entete.titre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.title'",
+    "to": "'appearance.title__MUT'"
+  },
+  {
+    "id": "plus.apparence.entete.erreur",
+    "mut": "src/features/settings/settingsStore.ts",
+    "from": "'settings.saveError'",
+    "to": "'settings.saveError__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.titre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.sectionTheme'",
+    "to": "'appearance.sectionTheme__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.libelle",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.theme'",
+    "to": "'appearance.theme__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.choix",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.themeLabel'",
+    "to": "'appearance.themeLabel__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.clair",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.themeLight'",
+    "to": "'appearance.themeLight__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.sombre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.themeDark'",
+    "to": "'appearance.themeDark__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.systeme",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.themeSystem'",
+    "to": "'appearance.themeSystem__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.aide",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.themeHint'",
+    "to": "'appearance.themeHint__MUT'"
+  },
+  {
+    "id": "plus.apparence.theme.annonce",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.announceDark'",
+    "to": "'appearance.announceDark__MUT'"
+  },
+  {
+    "id": "plus.apparence.semaine.titre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.sectionWeek'",
+    "to": "'appearance.sectionWeek__MUT'"
+  },
+  {
+    "id": "plus.apparence.semaine.libelle",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.firstDay'",
+    "to": "'appearance.firstDay__MUT'"
+  },
+  {
+    "id": "plus.apparence.semaine.choix",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.firstDayLabel'",
+    "to": "'appearance.firstDayLabel__MUT'"
+  },
+  {
+    "id": "plus.apparence.semaine.aide",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.weekHint'",
+    "to": "'appearance.weekHint__MUT'"
+  },
+  {
+    "id": "plus.apparence.langue.titre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.sectionLanguage'",
+    "to": "'appearance.sectionLanguage__MUT'"
+  },
+  {
+    "id": "plus.apparence.langue.ligne",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.language'",
+    "to": "'appearance.language__MUT'"
+  },
+  {
+    "id": "plus.apparence.langue.valeur",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.languageValue'",
+    "to": "'appearance.languageValue__MUT'"
+  },
+  {
+    "id": "plus.apparence.langue.aide",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.languageHint'",
+    "to": "'appearance.languageHint__MUT'"
+  },
+  {
+    "id": "plus.apparence.heure.titre",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.sectionTime'",
+    "to": "'appearance.sectionTime__MUT'"
+  },
+  {
+    "id": "plus.apparence.heure.libelle",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.timeFormat'",
+    "to": "'appearance.timeFormat__MUT'"
+  },
+  {
+    "id": "plus.apparence.heure.choix",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.timeFormatLabel'",
+    "to": "'appearance.timeFormatLabel__MUT'"
+  },
+  {
+    "id": "plus.apparence.heure.exemple",
+    "mut": "src/features/settings/AppearanceScreen.tsx",
+    "from": "'appearance.timeExample'",
+    "to": "'appearance.timeExample__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.interrupteur",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.rowFaceId'",
+    "to": "'security.settings.rowFaceId__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.libelle-biometrie",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.rowBiometry'",
+    "to": "'security.settings.rowBiometry__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.libelle-code",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.rowPasscode'",
+    "to": "'security.settings.rowPasscode__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.repli",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.fallback'",
+    "to": "'security.settings.fallback__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.non-active",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.notEnabled'",
+    "to": "'security.settings.notEnabled__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.non-desactive",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.notDisabled'",
+    "to": "'security.settings.notDisabled__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.aucun-code",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.noPasscode'",
+    "to": "'security.settings.noPasscode__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.non-pris-en-charge",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.unsupported'",
+    "to": "'security.settings.unsupported__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.echec-enregistrement",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.saveFailed'",
+    "to": "'security.settings.saveFailed__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.cache-echec",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.shieldFailed'",
+    "to": "'security.settings.shieldFailed__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.note-reverrouillage",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.relockNote'",
+    "to": "'security.settings.relockNote__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ligne.note-notifications",
+    "mut": "src/features/settings/SecuritySection.tsx",
+    "from": "'security.settings.notificationsNote'",
+    "to": "'security.settings.notificationsNote__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ecran-verrou.titre",
+    "mut": "src/features/security/LockScreen.tsx",
+    "from": "'security.lock.title'",
+    "to": "'security.lock.title__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ecran-verrou.deverrouiller",
+    "mut": "src/features/security/LockScreen.tsx",
+    "from": "'security.lock.unlock'",
+    "to": "'security.lock.unlock__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ecran-verrou.desactiver",
+    "mut": "src/features/security/LockScreen.tsx",
+    "from": "'security.lock.disable'",
+    "to": "'security.lock.disable__MUT'"
+  },
+  {
+    "id": "plus.verrouillage.ecran-verrou.desactiver-confirmation",
+    "mut": "src/features/security/LockScreen.tsx",
+    "from": "'security.lock.disableConfirmTitle'",
+    "to": "'security.lock.disableConfirmTitle__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.expire-le",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.expires'",
+    "to": "'signing.about.expires__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.delai-jours",
+    "mut": "src/features/signing/signingText.ts",
+    "from": "'signing.about.remainingDays'",
+    "to": "'signing.about.remainingDays__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.delai-heures",
+    "mut": "src/features/signing/signingText.ts",
+    "from": "'signing.about.remainingHours'",
+    "to": "'signing.about.remainingHours__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.delai-minutes",
+    "mut": "src/features/signing/signingText.ts",
+    "from": "'signing.about.remainingMinutes'",
+    "to": "'signing.about.remainingMinutes__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.lecture",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.reading'",
+    "to": "'signing.about.reading__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.expiree",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.expired'",
+    "to": "'signing.about.expired__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.inconnue",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.unknown'",
+    "to": "'signing.about.unknown__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.echec-lecture",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.unknownAt'",
+    "to": "'signing.about.unknownAt__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.code-absent",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.codeMissing'",
+    "to": "'signing.about.codeMissing__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.code-illisible",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.codeUnreadable'",
+    "to": "'signing.about.codeUnreadable__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.alerte-prevue",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.alertAt'",
+    "to": "'signing.about.alertAt__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.alerte-bientot",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.alertSoon'",
+    "to": "'signing.about.alertSoon__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.notifications-refusees",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.notificationsDenied'",
+    "to": "'signing.about.notificationsDenied__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.notifications-non-autorisees",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.notificationsUndetermined'",
+    "to": "'signing.about.notificationsUndetermined__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.alerte-echec",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.alertFailed'",
+    "to": "'signing.about.alertFailed__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.autoriser",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "'signing.about.allow'",
+    "to": "'signing.about.allow__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.voir-procedure",
+    "mut": "src/features/signing/SigningAbout.tsx",
+    "from": "{sideStoreFr.link}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.signature.ligne.notification-alerte",
+    "mut": "src/features/signing/signingText.ts",
+    "from": "'signing.alertTitle'",
+    "to": "'signing.alertTitle__MUT'"
+  },
+  {
+    "id": "plus.signature.ligne.bandeau-bientot",
+    "mut": "src/features/signing/signingText.ts",
+    "from": "'signing.bannerSoon'",
+    "to": "'signing.bannerSoon__MUT'"
+  },
+  {
+    "id": "plus.sidestore.ecran.ecran",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "export function SideStoreScreen() {",
+    "to": "export function SideStoreScreen() { return null;"
+  },
+  {
+    "id": "plus.sidestore.ecran.retour",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "aria-label={sideStoreFr.back}",
+    "to": "aria-label={''}"
+  },
+  {
+    "id": "plus.sidestore.ecran.titre",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "{sideStoreFr.title}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.sidestore.ecran.intro",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "{sideStoreFr.intro}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.sidestore.ecran.etape-1",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "sideStoreFr.steps.map(",
+    "to": "sideStoreFr.steps.filter((_s, i) => i !== 0).map("
+  },
+  {
+    "id": "plus.sidestore.ecran.etape-2",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "sideStoreFr.steps.map(",
+    "to": "sideStoreFr.steps.filter((_s, i) => i !== 1).map("
+  },
+  {
+    "id": "plus.sidestore.ecran.etape-3",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "sideStoreFr.steps.map(",
+    "to": "sideStoreFr.steps.filter((_s, i) => i !== 2).map("
+  },
+  {
+    "id": "plus.sidestore.ecran.etape-4",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "sideStoreFr.steps.map(",
+    "to": "sideStoreFr.steps.filter((_s, i) => i !== 3).map("
+  },
+  {
+    "id": "plus.sidestore.ecran.echec",
+    "mut": "src/features/settings/SideStoreScreen.tsx",
+    "from": "{sideStoreFr.failure}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.a-propos.version.titre-section",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.sectionAbout'",
+    "to": "'settings.sectionAbout__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.version",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'app.version'",
+    "to": "'app.version__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.version-inconnue",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'app.versionUnknown'",
+    "to": "'app.versionUnknown__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journaux",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'rowLabel'",
+    "to": "'rowLabel__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journaux-label",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'rowOpenLabel'",
+    "to": "'rowOpenLabel__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.exclusion-sauvegarde",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'backupExclusionFailed'",
+    "to": "'backupExclusionFailed__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journal-ecriture",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'writeError'",
+    "to": "'writeError__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journal-lecture",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'readError'",
+    "to": "'readError__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journal-indisponible",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'unavailable'",
+    "to": "'unavailable__MUT'"
+  },
+  {
+    "id": "plus.a-propos.version.journal-code",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "tLogs('errorCode'",
+    "to": "'MUT ' + tLogs('errorCode'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.rechercher",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.checkUpdates'",
+    "to": "'settings.checkUpdates__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.recherche-en-cours",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.checkingUpdates'",
+    "to": "'settings.checkingUpdates__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.a-jour",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.upToDate'",
+    "to": "'settings.upToDate__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.echec-verification",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.updateCheckFailed'",
+    "to": "'settings.updateCheckFailed__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.non-configure",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'updater.notConfigured'",
+    "to": "'updater.notConfigured__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.derniere-version",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.latestRelease'",
+    "to": "'settings.latestRelease__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.ouvrir",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.latestReleaseOpen'",
+    "to": "'settings.latestReleaseOpen__MUT'"
+  },
+  {
+    "id": "plus.a-propos.mise-a-jour.ouvrir-echec",
+    "mut": "src/features/settings/AboutSection.tsx",
+    "from": "'settings.openReleaseError'",
+    "to": "'settings.openReleaseError__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.disponible",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.available'",
+    "to": "'updater.available__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.notes",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.viewNotes'",
+    "to": "'updater.viewNotes__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.installer",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.installRestart'",
+    "to": "'updater.installRestart__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.plus-tard",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.later'",
+    "to": "'updater.later__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.telechargement",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.downloading'",
+    "to": "'updater.downloading__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.signature-refusee",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.signatureRefused'",
+    "to": "'updater.signatureRefused__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.echec-installation",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.installFailed'",
+    "to": "'updater.installFailed__MUT'"
+  },
+  {
+    "id": "plus.mise-a-jour.bandeau.echec-verification",
+    "mut": "src/features/updater/UpdateBanner.tsx",
+    "from": "'updater.checkFailed'",
+    "to": "'updater.checkFailed__MUT'"
+  },
+  {
+    "id": "plus.licences.ecran.ecran",
+    "mut": "src/features/settings/LicensesScreen.tsx",
+    "from": "export function LicensesScreen() {",
+    "to": "export function LicensesScreen() { return null;"
+  },
+  {
+    "id": "plus.licences.ecran.retour",
+    "mut": "src/features/settings/LicensesScreen.tsx",
+    "from": "aria-label={licencesFr.back}",
+    "to": "aria-label={''}"
+  },
+  {
+    "id": "plus.licences.ecran.titre",
+    "mut": "src/features/settings/LicensesScreen.tsx",
+    "from": "{licencesFr.title}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.licences.ecran.intro",
+    "mut": "src/features/settings/LicensesScreen.tsx",
+    "from": "{licencesFr.intro}",
+    "to": "{''}"
+  },
+  {
+    "id": "plus.licences.ecran.liste",
+    "mut": "src/features/settings/LicensesScreen.tsx",
+    "from": "licencesFr.items.map(",
+    "to": "licencesFr.items.slice(0, 0).map("
+  },
+  {
+    "id": "plus.journaux.entete.ecran",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "export function LogsScreen({ journal: injected, version }: LogsScreenProps = {}) {",
+    "to": "export function LogsScreen({ journal: injected, version }: LogsScreenProps = {}) { return null;"
+  },
+  {
+    "id": "plus.journaux.entete.retour",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.titre",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.erreur-ecriture",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'writeError'",
+    "to": "'writeError__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.erreur-lecture",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'readError'",
+    "to": "'readError__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.erreur-effacement",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'clearError'",
+    "to": "'clearError__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.indisponible",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'unavailable'",
+    "to": "'unavailable__MUT'"
+  },
+  {
+    "id": "plus.journaux.entete.reessayer",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'files.retry'",
+    "to": "'files.retry__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.export-indisponible",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'exportUnavailable'",
+    "to": "'exportUnavailable__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.exporter",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'export'",
+    "to": "'export__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.export-fait",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'exportDone'",
+    "to": "'exportDone__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.export-echec",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'exportError'",
+    "to": "'exportError__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.effacer",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'clear'",
+    "to": "'clear__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.effacer-confirmation",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'clearTitle'",
+    "to": "'clearTitle__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.effacer-message",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'clearMessage'",
+    "to": "'clearMessage__MUT'"
+  },
+  {
+    "id": "plus.journaux.actions.effacer-confirmer",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'clearConfirm'",
+    "to": "'clearConfirm__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.filtres",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'filtersLabel'",
+    "to": "'filtersLabel__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.filtre-tout",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'filterAll'",
+    "to": "'filterAll__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.filtre-synchro",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'filterSync'",
+    "to": "'filterSync__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.filtre-notifications",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'filterNotifications'",
+    "to": "'filterNotifications__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.filtre-erreurs",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'filterErrors'",
+    "to": "'filterErrors__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.chargement",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'loading'",
+    "to": "'loading__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.vide",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'empty'",
+    "to": "'empty__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.liste",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'listLabel'",
+    "to": "'listLabel__MUT'"
+  },
+  {
+    "id": "plus.journaux.liste.repetitions",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'repeated'",
+    "to": "'repeated__MUT'"
+  },
+  {
+    "id": "plus.journaux.outils.outils",
+    "mut": "src/features/settings/logs/LogsScreen.tsx",
+    "from": "'toolsOpen'",
+    "to": "'toolsOpen__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.libelle",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'row'",
+    "to": "'row__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.aide-iphone",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'rowHint'",
+    "to": "'rowHint__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.aide-pc",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'rowHintPc'",
+    "to": "'rowHintPc__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.restant",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "role=\"timer\"",
+    "to": "role=\"timer__MUT\""
+  },
+  {
+    "id": "plus.test-minuterie.ligne.demarrer",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'start'",
+    "to": "'start__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.arreter",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'stop'",
+    "to": "'stop__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.terminee",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'finished'",
+    "to": "'finished__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.echec",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'failed'",
+    "to": "'failed__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.arret-echec",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'stopFailed'",
+    "to": "'stopFailed__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.pc-seulement",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'pcOnly'",
+    "to": "'pcOnly__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.notif-planifiee",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'notificationScheduled'",
+    "to": "'notificationScheduled__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.notif-refusee",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'notificationDenied'",
+    "to": "'notificationDenied__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.notif-echec",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'notificationFailed'",
+    "to": "'notificationFailed__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.live-demarree",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'liveStarted'",
+    "to": "'liveStarted__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.live-echec",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'liveFailed'",
+    "to": "'liveFailed__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.live-indisponible",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'liveUnavailable'",
+    "to": "'liveUnavailable__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.live-desactivee",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'liveReasonDisabled'",
+    "to": "'liveReasonDisabled__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.live-inconnue",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'liveReasonUnknown'",
+    "to": "'liveReasonUnknown__MUT'"
+  },
+  {
+    "id": "plus.test-minuterie.ligne.erreur-native",
+    "mut": "src/features/settings/TimerTestRow.tsx",
+    "from": "'nativeError'",
+    "to": "'nativeError__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.libelle",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'row'",
+    "to": "'row__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.aide",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'rowHint'",
+    "to": "'rowHint__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.lancer",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'start'",
+    "to": "'start__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.en-cours",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'running'",
+    "to": "'running__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.invite",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'prompt'",
+    "to": "'prompt__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.reponse",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'answered'",
+    "to": "'answered__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.reponse-sans-duree",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'answeredNoTime'",
+    "to": "'answeredNoTime__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.detail",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'detail'",
+    "to": "'detail__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.erreur",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'error'",
+    "to": "'error__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.erreur-native",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'nativeError'",
+    "to": "'nativeError__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.echec",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'failed'",
+    "to": "'failed__MUT'"
+  },
+  {
+    "id": "plus.test-apple-intelligence.ligne.non-pris-en-charge",
+    "mut": "src/features/settings/AppleIntelligenceTestRow.tsx",
+    "from": "'unsupported'",
+    "to": "'unsupported__MUT'"
+  },
+  {
+    "id": "plus.export-import.entete.ecran",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "export function ExportImportScreen() {",
+    "to": "export function ExportImportScreen() { return null;"
+  },
+  {
+    "id": "plus.export-import.entete.retour",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.export-import.entete.titre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.titre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'sectionExport'",
+    "to": "'sectionExport__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.aide",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportHint'",
+    "to": "'exportHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.avertissement",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportWarning'",
+    "to": "'exportWarning__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.exporter",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportButton'",
+    "to": "'exportButton__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.aide-complet",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportFullHint'",
+    "to": "'exportFullHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.exporter-complet",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportFullButton'",
+    "to": "'exportFullButton__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.enregistre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportSaved'",
+    "to": "'exportSaved__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.complet-enregistre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportFullSaved'",
+    "to": "'exportFullSaved__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.non-reimportable",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportNotReimportable'",
+    "to": "'exportNotReimportable__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.trop-gros",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportTooLarge'",
+    "to": "'exportTooLarge__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.indisponible",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportUnavailable'",
+    "to": "'exportUnavailable__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.echec",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportFailed'",
+    "to": "'exportFailed__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.titre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'sectionImport'",
+    "to": "'sectionImport__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.aide",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'importHint'",
+    "to": "'importHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.choisir",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'pickButton'",
+    "to": "'pickButton__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.refuse",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'refused'",
+    "to": "'refused__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.refuse-non-prouve",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'refusedUnproven'",
+    "to": "'refusedUnproven__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.refuse-avant-reset",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'refusedBeforeReset'",
+    "to": "'refusedBeforeReset__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.apercu",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewTitle'",
+    "to": "'previewTitle__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.apercu-fichier",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewFile'",
+    "to": "'previewFile__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.apercu-date",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewDate'",
+    "to": "'previewDate__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.mode",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'modeLabel'",
+    "to": "'modeLabel__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.mode-fusion",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'modeMerge'",
+    "to": "'modeMerge__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.mode-remplacement",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'modeReplace'",
+    "to": "'modeReplace__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.aide-fusion",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'mergeHint'",
+    "to": "'mergeHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.aide-remplacement",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'replaceHint'",
+    "to": "'replaceHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.compte-ajouts",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewAdd'",
+    "to": "'previewAdd__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.compte-modifs",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewModify'",
+    "to": "'previewModify__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.compte-suppressions",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewDelete'",
+    "to": "'previewDelete__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.compte-inchanges",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'previewUnchanged'",
+    "to": "'previewUnchanged__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.confirmer",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'confirm'",
+    "to": "'confirm__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.annuler",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'cancel'",
+    "to": "'cancel__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.remplacement-confirmation",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "tExportImport('replaceTitle'",
+    "to": "'MUT ' + tExportImport('replaceTitle'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.export-import.import.remplacement-texte",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'replaceDescription'",
+    "to": "'replaceDescription__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.remplacement-bouton",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'replaceConfirm'",
+    "to": "'replaceConfirm__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.importe",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'importDone'",
+    "to": "'importDone__MUT'"
+  },
+  {
+    "id": "plus.export-import.import.import-echec",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'importFailed'",
+    "to": "'importFailed__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.libelle",
+    "mut": "src/features/settings/BackupRow.tsx",
+    "from": "'backup.row'",
+    "to": "'backup.row__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.resume",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryToday'",
+    "to": "'backup.summaryToday__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.resume-hier",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryYesterday'",
+    "to": "'backup.summaryYesterday__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.resume-autre",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryOther'",
+    "to": "'backup.summaryOther__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.resume-aucune",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryNone'",
+    "to": "'backup.summaryNone__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.resume-echec",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryFailed'",
+    "to": "'backup.summaryFailed__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.code",
+    "mut": "src/features/settings/BackupRow.tsx",
+    "from": "'backup.errorCode'",
+    "to": "'backup.errorCode__MUT'"
+  },
+  {
+    "id": "plus.sauvegarde.ligne.restaurer",
+    "mut": "src/features/settings/BackupRow.tsx",
+    "from": "'backup.restore'",
+    "to": "'backup.restore__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.feuille",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.sheetTitle'",
+    "to": "'backup.sheetTitle__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.titre",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.sheetTitle'",
+    "to": "'backup.sheetTitle__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.intro",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.sheetIntro'",
+    "to": "'backup.sheetIntro__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.avertissement-synchro",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backupWarning'",
+    "to": "'backupWarning__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.sauvegarder",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.backupNow'",
+    "to": "'backup.backupNow__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.sauvegarde-en-cours",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.backupNowBusy'",
+    "to": "'backup.backupNowBusy__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.afficher-dossier",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.reveal'",
+    "to": "'backup.reveal__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.sauvegarde-faite",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.backupNowDone'",
+    "to": "'backup.backupNowDone__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.sauvegarde-echec",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.backupFailed'",
+    "to": "'backup.backupFailed__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.chargement",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.loading'",
+    "to": "'backup.loading__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-chargement",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.loadError'",
+    "to": "'backup.loadError__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.vide-titre",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.emptyTitle'",
+    "to": "'backup.emptyTitle__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.vide-texte",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.emptyText'",
+    "to": "'backup.emptyText__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.liste",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.listLabel'",
+    "to": "'backup.listLabel__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.version",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.versionLabel'",
+    "to": "'backup.versionLabel__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.version-taille",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.versionDetails'",
+    "to": "'backup.versionDetails__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.etiquette-pre-migration",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.kindPreMigration'",
+    "to": "'backup.kindPreMigration__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.etiquette-pre-restauration",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.kindPreRestore'",
+    "to": "'backup.kindPreRestore__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.confirmation",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.confirmTitle'",
+    "to": "'backup.confirmTitle__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.confirmation-texte",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.confirmText'",
+    "to": "'backup.confirmText__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.confirmation-bouton",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.confirm'",
+    "to": "'backup.confirm__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.restauration-en-cours",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.busy'",
+    "to": "'backup.busy__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.restauration-faite",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.done'",
+    "to": "'backup.done__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.marqueur-echec",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.markerFailed'",
+    "to": "'backup.markerFailed__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.voir-synchro",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'seeSync'",
+    "to": "'seeSync__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-fermee",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.errorClosed'",
+    "to": "'backup.errorClosed__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-synchro-occupee",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'errorSyncBusy'",
+    "to": "'errorSyncBusy__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-occupee",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'errorBusy'",
+    "to": "'errorBusy__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-base-ouverte",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'errorDbOpen'",
+    "to": "'errorDbOpen__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.erreur-avant-reset",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'errorBeforeReset'",
+    "to": "'errorBeforeReset__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.redemarrer",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.restart'",
+    "to": "'backup.restart__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.reessayer",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'retry'",
+    "to": "'retry__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.emplacement",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.location'",
+    "to": "'backup.location__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.emplacement-iphone",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'folderIos'",
+    "to": "'folderIos__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.aide",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.help'",
+    "to": "'backup.help__MUT'"
+  },
+  {
+    "id": "plus.restaurer.feuille.fermer",
+    "mut": "src/features/settings/BackupSheet.tsx",
+    "from": "'backup.close'",
+    "to": "'backup.close__MUT'"
+  },
+  {
+    "id": "plus.restauration-synchro.choix.fenetre",
+    "mut": "src/features/sync/RestoreChoiceDialog.tsx",
+    "from": "tRestore('title')",
+    "to": "tRestore('title__MUT')"
+  },
+  {
+    "id": "plus.restauration-synchro.choix.appliquer-partout",
+    "mut": "src/features/sync/RestoreChoiceDialog.tsx",
+    "from": "'applyEverywhere'",
+    "to": "'applyEverywhere__MUT'"
+  },
+  {
+    "id": "plus.restauration-synchro.choix.garder",
+    "mut": "src/features/sync/RestoreChoiceDialog.tsx",
+    "from": "'keepSynced'",
+    "to": "'keepSynced__MUT'"
+  },
+  {
+    "id": "plus.restauration-synchro.choix.plus-tard",
+    "mut": "src/features/sync/RestoreChoiceDialog.tsx",
+    "from": "tRestore('later')",
+    "to": "tRestore('later__MUT')"
+  },
+  {
+    "id": "plus.marqueur-restauration.reprise.message",
+    "mut": "src/features/sync/RestoreMarkerResume.tsx",
+    "from": "\"backup.markerFailed\"",
+    "to": "\"backup.markerFailed__MUT\""
+  },
+  {
+    "id": "plus.marqueur-restauration.reprise.reessayer",
+    "mut": "src/features/sync/RestoreMarkerResume.tsx",
+    "from": "\"retry\"",
+    "to": "\"retry__MUT\""
+  },
+  {
+    "id": "plus.marqueur-restauration.reprise.reprendre",
+    "mut": "src/features/sync/RestoreMarkerResume.tsx",
+    "from": "\"resumeSync\"",
+    "to": "\"resumeSync__MUT\""
+  },
+  {
+    "id": "plus.marqueur-restauration.reprise.reprendre-confirmation",
+    "mut": "src/features/sync/RestoreMarkerResume.tsx",
+    "from": "\"resumeSyncTitle\"",
+    "to": "\"resumeSyncTitle__MUT\""
+  },
+  {
+    "id": "plus.marqueur-restauration.reprise.reprendre-texte",
+    "mut": "src/features/sync/RestoreMarkerResume.tsx",
+    "from": "\"resumeSyncText\"",
+    "to": "\"resumeSyncText__MUT\""
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.ecran",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "export function ResetDataScreen({ onDone = reloadApp, syncWaitMs = SYNC_WAIT_MS }: { readonly onDone?: () => void; readonly syncWaitMs?: number } = {}) {",
+    "to": "export function ResetDataScreen({ onDone = reloadApp, syncWaitMs = SYNC_WAIT_MS }: { readonly onDone?: () => void; readonly syncWaitMs?: number } = {}) { return null;"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.retour",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.titre",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.intro",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'intro'",
+    "to": "'intro__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-titre",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedTitle'",
+    "to": "'wipedTitle__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-profil",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedProfile'",
+    "to": "'wipedProfile__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-entrainement",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedTraining'",
+    "to": "'wipedTraining__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-complements",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedSupplements'",
+    "to": "'wipedSupplements__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-cardio",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedCardio'",
+    "to": "'wipedCardio__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-nutrition",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedNutrition'",
+    "to": "'wipedNutrition__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-corps",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedBody'",
+    "to": "'wipedBody__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-recuperation",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedRecovery'",
+    "to": "'wipedRecovery__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.efface-technique",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'wipedTechnical'",
+    "to": "'wipedTechnical__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-titre",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptTitle'",
+    "to": "'keptTitle__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-reglages",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptSettings'",
+    "to": "'keptSettings__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-synchro",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptSync'",
+    "to": "'keptSync__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-contenu",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptContent'",
+    "to": "'keptContent__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-exclusions",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptExclusions'",
+    "to": "'keptExclusions__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.garde-sante",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'keptHealth'",
+    "to": "'keptHealth__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.deux-appareils",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'bothDevices'",
+    "to": "'bothDevices__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.irreversible",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'irreversible'",
+    "to": "'irreversible__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.confirmation-effacer",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'confirmLabel'",
+    "to": "'confirmLabel__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.confirmation-placeholder",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'confirmPlaceholder'",
+    "to": "'confirmPlaceholder__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.tout-effacer",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'submit'",
+    "to": "'submit__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.en-cours",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'busy'",
+    "to": "'busy__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.refus-seance",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'refusedSession'",
+    "to": "'refusedSession__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.refus-version",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'refusedUnsupported'",
+    "to": "'refusedUnsupported__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.echec",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'failed'",
+    "to": "'failed__MUT'"
+  },
+  {
+    "id": "plus.repartir-de-zero.ecran.fait",
+    "mut": "src/features/settings/ResetDataScreen.tsx",
+    "from": "'done'",
+    "to": "'done__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.titre-section",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.sectionTitle'",
+    "to": "'sync.folder.sectionTitle__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.chargement",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.rowLabel'",
+    "to": "'sync.folder.rowLabel__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.non-configure",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.notConfigured'",
+    "to": "'sync.folder.notConfigured__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.echec-reintegration",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "data-testid=\"sync-reintegration-failure\"",
+    "to": "data-testid=\"sync-reintegration-failure__MUT\""
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.libelle-dossier",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.folder.icloudLabel'",
+    "to": "'sync.folder.icloudLabel__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.dossier-choisi",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.chosen'",
+    "to": "'sync.folder.chosen__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.cle-absente",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.needsPairing'",
+    "to": "'sync.key.needsPairing__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.cle-absente-iphone",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.needsPairingIos'",
+    "to": "'sync.key.needsPairingIos__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.hors-icloud",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.notIcloud'",
+    "to": "'sync.folder.notIcloud__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.choisir",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.choose'",
+    "to": "'sync.folder.choose__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.choisir-en-cours",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.choosing'",
+    "to": "'sync.folder.choosing__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.oublier",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.forget'",
+    "to": "'sync.folder.forget__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.oublier-titre",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.forgetTitle'",
+    "to": "'sync.folder.forgetTitle__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.oublier-texte",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.forgetDescription'",
+    "to": "'sync.folder.forgetDescription__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.oublier-dossier",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.forgetFolder'",
+    "to": "'sync.folder.forgetFolder__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.oublier-dossier-et-cle",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.forgetFolderAndKey'",
+    "to": "'sync.folder.forgetFolderAndKey__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.reessayer",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.retry'",
+    "to": "'sync.folder.retry__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorGeneric'",
+    "to": "'sync.folder.errorGeneric__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-inutilisable",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorUnsafe'",
+    "to": "'sync.folder.errorUnsafe__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-introuvable",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorUnreachable'",
+    "to": "'sync.folder.errorUnreachable__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-inaccessible-iphone",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorUnreachableIos'",
+    "to": "'sync.folder.errorUnreachableIos__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-trop-gros",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorTooLarge'",
+    "to": "'sync.folder.errorTooLarge__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-icloud-windows",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorProviderStopped'",
+    "to": "'sync.folder.errorProviderStopped__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-coffre",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorVault'",
+    "to": "'sync.folder.errorVault__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-trousseau",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorVaultIos'",
+    "to": "'sync.folder.errorVaultIos__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-annule",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorDenied'",
+    "to": "'sync.folder.errorDenied__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-trop-de-tentatives",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorRateLimited'",
+    "to": "'sync.folder.errorRateLimited__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-circletasks",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.folder.errorForeign'",
+    "to": "'sync.folder.errorForeign__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.ligne.erreur-cle-differente",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.mismatch'",
+    "to": "'sync.key.mismatch__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.ligne",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNew'",
+    "to": "'sync.key.startNew__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.aide",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNewHint'",
+    "to": "'sync.key.startNewHint__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.commencer",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNewAction'",
+    "to": "'sync.key.startNewAction__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.confirmation",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNewTitle'",
+    "to": "'sync.key.startNewTitle__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.confirmation-texte",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNewDescription'",
+    "to": "'sync.key.startNewDescription__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.confirmation-bouton",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.key.startNewConfirm'",
+    "to": "'sync.key.startNewConfirm__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.nouvelle-synchro.refus",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "data-testid=\"sync-start-notice\"",
+    "to": "data-testid=\"sync-start-notice__MUT\""
+  },
+  {
+    "id": "plus.dossier-synchro.association.associer-iphone",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "<IosPairingRow platform={platform} onOpen={() => setIosPairing(true)} />",
+    "to": "null"
+  },
+  {
+    "id": "plus.dossier-synchro.association.associer-pc",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.pairing.importLabel'",
+    "to": "'sync.pairing.importLabel__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.association.associer-pc-action",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.pairing.importAction'",
+    "to": "'sync.pairing.importAction__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.association.associer-ouverture",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "'sync.pairing.opening'",
+    "to": "'sync.pairing.opening__MUT'"
+  },
+  {
+    "id": "plus.dossier-synchro.association.associer-echec",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "data-testid=\"sync-pairing-notice\"",
+    "to": "data-testid=\"sync-pairing-notice__MUT\""
+  },
+  {
+    "id": "plus.dossier-synchro.association.afficher-code",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "<SyncDetailsPairing showOnly withProgress={false} />",
+    "to": "null"
+  },
+  {
+    "id": "plus.dossier-synchro.association.progression",
+    "mut": "src/features/sync/SyncSettingsSection.tsx",
+    "from": "<JoinProgress />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.synchro.entete.ecran",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "export function SyncDetailsScreen({ slots = {} }: { readonly slots?: SyncDetailsSlots }) {",
+    "to": "export function SyncDetailsScreen({ slots = {} }: { readonly slots?: SyncDetailsSlots }) { return null;"
+  },
+  {
+    "id": "plus.synchro.entete.retour",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.synchro.entete.retour-label",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.back'",
+    "to": "'sync.status.back__MUT'"
+  },
+  {
+    "id": "plus.synchro.entete.titre",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.title'",
+    "to": "'sync.status.title__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.carte",
+    "mut": "src/features/sync/SyncStatusLine.tsx",
+    "from": "data-testid=\"sync-status-text\"",
+    "to": "data-testid=\"sync-status-text__MUT\""
+  },
+  {
+    "id": "plus.synchro.etat.a-jour",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.status.upToDate'",
+    "to": "'sync.status.upToDate__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.annonce",
+    "mut": "src/features/sync/SyncStatusLine.tsx",
+    "from": "'sync.status.upToDateAnnounce'",
+    "to": "'sync.status.upToDateAnnounce__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.dossier-repli",
+    "mut": "src/features/sync/SyncStatusLine.tsx",
+    "from": "'sync.status.folderFallback'",
+    "to": "'sync.status.folderFallback__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.synchroniser",
+    "mut": "src/features/sync/SyncNowButton.tsx",
+    "from": "'sync.status.syncNow'",
+    "to": "'sync.status.syncNow__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.synchronisation-en-cours",
+    "mut": "src/features/sync/SyncNowButton.tsx",
+    "from": "'sync.status.syncing'",
+    "to": "'sync.status.syncing__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.details",
+    "mut": "src/features/sync/SyncStatusLine.tsx",
+    "from": "'sync.status.details'",
+    "to": "'sync.status.details__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.progression",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.progress'",
+    "to": "'sync.status.progress__MUT'"
+  },
+  {
+    "id": "plus.synchro.etat.identifiant-cle",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.keyId'",
+    "to": "'sync.status.keyId__MUT'"
+  },
+  {
+    "id": "plus.synchro.dossier.ligne",
+    "mut": "src/features/sync/SyncDetailsFolder.tsx",
+    "from": "'sync.folder.rowLabel'",
+    "to": "'sync.folder.rowLabel__MUT'"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.bloc",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "<SyncDetailsOwnDeletionHost />",
+    "to": "null"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.message",
+    "mut": "src/features/sync/SyncDetailsOwnDeletion.tsx",
+    "from": "tOwnDeletion(f.orphan ? 'orphan' : 'own',",
+    "to": "(f.orphan ? '' : 'MUT ') + tOwnDeletion(f.orphan ? 'orphan' : 'own',",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.orphelin",
+    "mut": "src/features/sync/SyncDetailsOwnDeletion.tsx",
+    "from": "tOwnDeletion(f.orphan ? 'orphan' : 'own',",
+    "to": "(f.orphan ? 'MUT ' : '') + tOwnDeletion(f.orphan ? 'orphan' : 'own',",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.dernier-essai",
+    "mut": "src/features/sync/SyncDetailsOwnDeletion.tsx",
+    "from": "tOwnDeletion('lastTry'",
+    "to": "'MUT ' + tOwnDeletion('lastTry'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.dossier",
+    "mut": "src/features/sync/SyncDetailsOwnDeletion.tsx",
+    "from": "tOwnDeletion('folder'",
+    "to": "'MUT ' + tOwnDeletion('folder'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.suppression-propre.reessayer",
+    "mut": "src/features/sync/SyncDetailsOwnDeletion.tsx",
+    "from": "tOwnDeletion('retry'",
+    "to": "'MUT ' + tOwnDeletion('retry'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.ajouter.titre-iphone",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'addDevice'",
+    "to": "'addDevice__MUT'"
+  },
+  {
+    "id": "plus.synchro.ajouter.titre-pc",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'addIphone'",
+    "to": "'addIphone__MUT'"
+  },
+  {
+    "id": "plus.synchro.version.titre",
+    "mut": "src/features/sync/SyncDetailsVersion.tsx",
+    "from": "'sync.version.section'",
+    "to": "'sync.version.section__MUT'"
+  },
+  {
+    "id": "plus.synchro.version.echec-detail",
+    "mut": "src/features/sync/SyncDetailsVersion.tsx",
+    "from": "'sync.version.failedDetail'",
+    "to": "'sync.version.failedDetail__MUT'"
+  },
+  {
+    "id": "plus.synchro.version.echec-dernier-essai",
+    "mut": "src/features/sync/SyncDetailsVersion.tsx",
+    "from": "'sync.version.failedLastTry'",
+    "to": "'sync.version.failedLastTry__MUT'"
+  },
+  {
+    "id": "plus.synchro.version.echec-reessai",
+    "mut": "src/features/sync/SyncDetailsVersion.tsx",
+    "from": "'sync.version.failedRetry'",
+    "to": "'sync.version.failedRetry__MUT'"
+  },
+  {
+    "id": "plus.synchro.version.lecture-suspendue",
+    "mut": "src/features/sync/SyncDetailsVersion.tsx",
+    "from": "'sync.version.readSuspended'",
+    "to": "'sync.version.readSuspended__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.titre",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.sectionDevices'",
+    "to": "'sync.status.sectionDevices__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.erreur-noms",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.nameReadFailed'",
+    "to": "'sync.status.nameReadFailed__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.appareil",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "status.devices.map(",
+    "to": "status.devices.slice(0, 0).map("
+  },
+  {
+    "id": "plus.synchro.appareils.renommer",
+    "mut": "src/features/sync/SyncDeviceName.tsx",
+    "from": "'sync.status.renameDevice'",
+    "to": "'sync.status.renameDevice__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.renommer-champ",
+    "mut": "src/features/sync/SyncDeviceName.tsx",
+    "from": "'sync.status.nameLabel'",
+    "to": "'sync.status.nameLabel__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.renommer-enregistrer",
+    "mut": "src/features/sync/SyncDeviceName.tsx",
+    "from": "'sync.status.nameSave'",
+    "to": "'sync.status.nameSave__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.renommer-annuler",
+    "mut": "src/features/sync/SyncDeviceName.tsx",
+    "from": "'common.cancel'",
+    "to": "'common.cancel__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.cet-appareil",
+    "mut": "src/features/sync/SyncDeviceName.tsx",
+    "from": "'sync.status.thisDeviceName'",
+    "to": "'sync.status.thisDeviceName__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.derniere-synchro",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.lastSync'",
+    "to": "'sync.status.lastSync__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.derniere-synchro-partielle",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.lastSyncPartial'",
+    "to": "'sync.status.lastSyncPartial__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.derniere-lecture",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.lastRead'",
+    "to": "'sync.status.lastRead__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.jamais-lu",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.neverRead'",
+    "to": "'sync.status.neverRead__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.pastille",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.forget.unseenState'",
+    "to": "'sync.forget.unseenState__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oublier-appareil",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.action'",
+    "to": "'sync.forget.action__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oublier-appareil-titre",
+    "mut": "src/features/sync/ForgetDeviceDialog.tsx",
+    "from": "'sync.forget.dialogTitle'",
+    "to": "'sync.forget.dialogTitle__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oublier-appareil-texte",
+    "mut": "src/features/sync/ForgetDeviceDialog.tsx",
+    "from": "'sync.forget.dialogBody'",
+    "to": "'sync.forget.dialogBody__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oublier-appareil-continuer",
+    "mut": "src/features/sync/ForgetDeviceDialog.tsx",
+    "from": "'sync.forget.continue'",
+    "to": "'sync.forget.continue__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oubli-en-cours",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.pending'",
+    "to": "'sync.forget.pending__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oubli-fait",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.done'",
+    "to": "'sync.forget.done__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.oubli-annule",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.cancelled'",
+    "to": "'sync.forget.cancelled__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.revenu",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.revivedLine'",
+    "to": "'sync.forget.revivedLine__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.sans-cle-pc",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.devicesNeedPairing'",
+    "to": "'sync.status.devicesNeedPairing__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.sans-cle-iphone",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.devicesNeedPairingIos'",
+    "to": "'sync.status.devicesNeedPairingIos__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.aucun",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.devicesNone'",
+    "to": "'sync.status.devicesNone__MUT'"
+  },
+  {
+    "id": "plus.synchro.appareils.noms-locaux",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.namesLocal'",
+    "to": "'sync.status.namesLocal__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.titre",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.section'",
+    "to": "'sync.forget.section__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.cet-appareil-oublie",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.selfForgotten'",
+    "to": "'sync.forget.selfForgotten__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.cet-appareil-oublie-detail",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.selfForgottenDetail'",
+    "to": "'sync.forget.selfForgottenDetail__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.rejoindre",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.rejoin'",
+    "to": "'sync.forget.rejoin__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.rejoindre-confirmation",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.rejoinTitle'",
+    "to": "'sync.forget.rejoinTitle__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.rejoindre-texte",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.rejoinBody'",
+    "to": "'sync.forget.rejoinBody__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.echec-heure",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.failedAt'",
+    "to": "'sync.forget.failedAt__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.reessayer",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.retry'",
+    "to": "'sync.forget.retry__MUT'"
+  },
+  {
+    "id": "plus.synchro.oubli.annuler-demande",
+    "mut": "src/features/sync/SyncDetailsForget.tsx",
+    "from": "'sync.forget.cancelRequest'",
+    "to": "'sync.forget.cancelRequest__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.titre",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.sectionWarnings'",
+    "to": "'sync.status.sectionWarnings__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.etat-illisible",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'status.syncStateUnreadable'",
+    "to": "'status.syncStateUnreadable__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.lecture-partielle",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.warnPartialRead'",
+    "to": "'sync.status.warnPartialRead__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.liste",
+    "mut": "src/features/sync/syncText.ts",
+    "from": "'sync.status.warnNonceBudget'",
+    "to": "'sync.status.warnNonceBudget__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.secours",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "<SyncDetailsRescue />",
+    "to": "{null}"
+  },
+  {
+    "id": "plus.synchro.avertissements.demarrer-ici",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'startHere'",
+    "to": "'startHere__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.demarrer-ici-confirmation",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'startHereTitle'",
+    "to": "'startHereTitle__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.demarrer-ici-texte",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'startHereBody'",
+    "to": "'startHereBody__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.reprise-complete",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'fullResume'",
+    "to": "'fullResume__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.reprise-complete-confirmation",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'fullResumeTitle'",
+    "to": "'fullResumeTitle__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.reprise-complete-texte",
+    "mut": "src/features/sync/SyncDetailsRescue.tsx",
+    "from": "'fullResumeBody'",
+    "to": "'fullResumeBody__MUT'"
+  },
+  {
+    "id": "plus.synchro.avertissements.dedup",
+    "mut": "src/features/sync/SyncDetailsDedup.tsx",
+    "from": "'dedupFailed'",
+    "to": "'dedupFailed__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.titre",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.chargement-echec",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'loadFailed'",
+    "to": "'loadFailed__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.reessayer",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'retry'",
+    "to": "'retry__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.echec",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'failed'",
+    "to": "'failed__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.vu",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'seen'",
+    "to": "'seen__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.vu-echec",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'seenFailed'",
+    "to": "'seenFailed__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.historique",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'epochAt'",
+    "to": "'epochAt__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.non-vu",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'unseen'",
+    "to": "'unseen__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.vu-le",
+    "mut": "src/features/sync/SyncDetailsCarryReport.tsx",
+    "from": "'seenOn'",
+    "to": "'seenOn__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.feuille",
+    "mut": "src/features/sync/CarryReportSheet.tsx",
+    "from": "tCarry('summary'",
+    "to": "'MUT ' + tCarry('summary'",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.feuille-fermer",
+    "mut": "src/features/sync/CarryReportSheet.tsx",
+    "from": "'close'",
+    "to": "'close__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.feuille-endommage",
+    "mut": "src/features/sync/CarryReportSheet.tsx",
+    "from": "'damaged'",
+    "to": "'damaged__MUT'"
+  },
+  {
+    "id": "plus.synchro.compte-rendu.feuille-voir-plus",
+    "mut": "src/features/sync/CarryReportSheet.tsx",
+    "from": "'showMore'",
+    "to": "'showMore__MUT'"
+  },
+  {
+    "id": "plus.synchro.en-attente.titre",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.sectionPending'",
+    "to": "'sync.status.sectionPending__MUT'"
+  },
+  {
+    "id": "plus.synchro.en-attente.compte",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.pendingMany'",
+    "to": "'sync.status.pendingMany__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.titre",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.sectionConflicts'",
+    "to": "'sync.status.sectionConflicts__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.aide",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'conflictsHelp'",
+    "to": "'conflictsHelp__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.aucun",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.noConflicts'",
+    "to": "'sync.status.noConflicts__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.compte",
+    "mut": "src/features/sync/SyncDetailsScreen.tsx",
+    "from": "'sync.status.conflictsMany'",
+    "to": "'sync.status.conflictsMany__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.liste",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.listLabel'",
+    "to": "'sync.conflicts.listLabel__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.appliquee",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'applied'",
+    "to": "'applied__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.restaurer",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.restore'",
+    "to": "'sync.conflicts.restore__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.restauration-en-cours",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.restoring'",
+    "to": "'sync.conflicts.restoring__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.voir-plus",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.showMore'",
+    "to": "'sync.conflicts.showMore__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.chargement-echec",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.loadFailed'",
+    "to": "'sync.conflicts.loadFailed__MUT'"
+  },
+  {
+    "id": "plus.synchro.conflits.illisibles",
+    "mut": "src/features/sync/ConflictList.tsx",
+    "from": "'sync.conflicts.unreadableMany'",
+    "to": "'sync.conflicts.unreadableMany__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.titre",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.section'",
+    "to": "'sync.reset.section__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.requise",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.requiredDetail'",
+    "to": "'sync.reset.requiredDetail__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.requise-inconnu",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.requiredDetailUnknown'",
+    "to": "'sync.reset.requiredDetailUnknown__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.etape",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.steps.resumed'",
+    "to": "'sync.reset.steps.resumed__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.fermer",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.dismiss'",
+    "to": "'sync.reset.dismiss__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.echec",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.failedAt'",
+    "to": "'sync.reset.failedAt__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.reessayer",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.retry'",
+    "to": "'sync.reset.retry__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.corps",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'resetBodyBefore'",
+    "to": "'resetBodyBefore__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.corps-gras",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'resetBodyStrong'",
+    "to": "'resetBodyStrong__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.corps-fin",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'resetBodyAfter'",
+    "to": "'resetBodyAfter__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.bouton",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.action'",
+    "to": "'sync.reset.action__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.bouton-label",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.actionLabel'",
+    "to": "'sync.reset.actionLabel__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.en-cours",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.running'",
+    "to": "'sync.reset.running__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.boite",
+    "mut": "src/features/sync/ResetSyncDialog.tsx",
+    "from": "'sync.reset.dialogTitle'",
+    "to": "'sync.reset.dialogTitle__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.boite-texte",
+    "mut": "src/features/sync/ResetSyncDialog.tsx",
+    "from": "'sync.reset.dialogBody'",
+    "to": "'sync.reset.dialogBody__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.boite-continuer",
+    "mut": "src/features/sync/ResetSyncDialog.tsx",
+    "from": "'sync.reset.continue'",
+    "to": "'sync.reset.continue__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.annulee",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.cancelled'",
+    "to": "'sync.reset.cancelled__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.retard",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.lagging'",
+    "to": "'sync.reset.lagging__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.synchroniser-d-abord",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.syncFirst'",
+    "to": "'sync.reset.syncFirst__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.demarree",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.started'",
+    "to": "'sync.reset.started__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.attente-titre",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.waitingTitle'",
+    "to": "'sync.reset.waitingTitle__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.attente-aide",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.waitingHint'",
+    "to": "'sync.reset.waitingHint__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.attente-derniere",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.waitingLastSync'",
+    "to": "'sync.reset.waitingLastSync__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.attente-jamais",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.waitingNever'",
+    "to": "'sync.reset.waitingNever__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.cle-titre",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.recoveryTitle'",
+    "to": "'sync.reset.recoveryTitle__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.cle-texte",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.recoveryBody'",
+    "to": "'sync.reset.recoveryBody__MUT'"
+  },
+  {
+    "id": "plus.reinitialiser-synchro.section.cle-afficher",
+    "mut": "src/features/sync/SyncDetailsReset.tsx",
+    "from": "'sync.reset.recoveryAction'",
+    "to": "'sync.reset.recoveryAction__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.cle-illisible",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.keyUnreadable'",
+    "to": "'sync.pairing.keyUnreadable__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.relire",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.keyReread'",
+    "to": "'sync.pairing.keyReread__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.libelle",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.rowLabel'",
+    "to": "'sync.pairing.rowLabel__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.afficher",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.show'",
+    "to": "'sync.pairing.show__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.importer",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.importAction'",
+    "to": "'sync.pairing.importAction__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.associe",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.paired'",
+    "to": "'sync.pairing.paired__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.associe-ici",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.thisDevicePaired'",
+    "to": "'sync.pairing.thisDevicePaired__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.associe-synchro-echec",
+    "mut": "src/features/sync/SyncDetailsPairing.tsx",
+    "from": "'sync.pairing.pairedSyncFailed'",
+    "to": "'sync.pairing.pairedSyncFailed__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.associer-au-pc",
+    "mut": "src/features/sync/IosPairingRow.tsx",
+    "from": "'sync.pairing.ios.open'",
+    "to": "'sync.pairing.ios.open__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.camera-refusee",
+    "mut": "src/features/sync/IosPairingRow.tsx",
+    "from": "'sync.pairing.ios.cameraDenied'",
+    "to": "'sync.pairing.ios.cameraDenied__MUT'"
+  },
+  {
+    "id": "plus.association.ligne.ouvrir-reglages",
+    "mut": "src/features/sync/IosPairingRow.tsx",
+    "from": "'sync.pairing.ios.openSettings'",
+    "to": "'sync.pairing.ios.openSettings__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.titre",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.title'",
+    "to": "'sync.pairing.ios.title__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.aide",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.hint'",
+    "to": "'sync.pairing.ios.hint__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.etape-dossier",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.stepFolder'",
+    "to": "'sync.pairing.ios.stepFolder__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.etape-camera",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.stepCamera'",
+    "to": "'sync.pairing.ios.stepCamera__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.etape-cle",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.stepKey'",
+    "to": "'sync.pairing.ios.stepKey__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.dossier-dabord",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.folderFirst'",
+    "to": "'sync.pairing.ios.folderFirst__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.choisir-dossier",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.chooseFolder'",
+    "to": "'sync.pairing.ios.chooseFolder__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.camera-explication",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.cameraExplain'",
+    "to": "'sync.pairing.ios.cameraExplain__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.scanner",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.scan'",
+    "to": "'sync.pairing.ios.scan__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.viser",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.aim'",
+    "to": "'sync.pairing.ios.aim__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.annuler-scan",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.cancel'",
+    "to": "'sync.pairing.ios.cancel__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.reception",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.receiving'",
+    "to": "'sync.pairing.ios.receiving__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.fait",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.done'",
+    "to": "'sync.pairing.ios.done__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.cle-de-secours",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.recovery'",
+    "to": "'sync.pairing.ios.recovery__MUT'"
+  },
+  {
+    "id": "plus.association-iphone.ecran.fermer",
+    "mut": "src/features/sync/IosPairingScreen.tsx",
+    "from": "'sync.pairing.ios.close'",
+    "to": "'sync.pairing.ios.close__MUT'"
+  },
+  {
+    "id": "plus.association-fenetre-pc.fenetre.fenetre",
+    "mut": "src/features/sync/pairing-window/PairingView.tsx",
+    "from": "export function PairingView({ platform, texts = pairingTexts(), now = Date.now, slot: injected, print = () => window.print(), loadQr = defaultLoadQr, onImportMode }: PairingViewProps) {",
+    "to": "export function PairingView({ platform, texts = pairingTexts(), now = Date.now, slot: injected, print = () => window.print(), loadQr = defaultLoadQr, onImportMode }: PairingViewProps) { return null;"
+  },
+  {
+    "id": "plus.association-fenetre-pc.fenetre.saisie-cle",
+    "mut": "src/features/sync/pairing-window/RecoveryKeyEntry.tsx",
+    "from": "export function RecoveryKeyEntry({ platform, texts = pairingTexts(), now = Date.now, closeAfterMs }: RecoveryKeyEntryProps) {",
+    "to": "export function RecoveryKeyEntry({ platform, texts = pairingTexts(), now = Date.now, closeAfterMs }: RecoveryKeyEntryProps) { return null;"
+  },
+  {
+    "id": "plus.jonction.progression.progression",
+    "mut": "src/features/sync/JoinProgress.tsx",
+    "from": "'sync.pairing.joinProgress'",
+    "to": "'sync.pairing.joinProgress__MUT'"
+  },
+  {
+    "id": "plus.jonction.progression.attente",
+    "mut": "src/features/sync/JoinProgress.tsx",
+    "from": "'sync.pairing.joinWaiting'",
+    "to": "'sync.pairing.joinWaiting__MUT'"
+  },
+  {
+    "id": "plus.jonction.progression.echec",
+    "mut": "src/features/sync/JoinProgress.tsx",
+    "from": "'sync.pairing.joinFailed'",
+    "to": "'sync.pairing.joinFailed__MUT'"
+  },
+  {
+    "id": "plus.jonction.progression.echec-horloge",
+    "mut": "src/features/sync/JoinProgress.tsx",
+    "from": "'sync.pairing.joinFailedClock'",
+    "to": "'sync.pairing.joinFailedClock__MUT'"
+  },
+  {
+    "id": "plus.jonction.progression.reessayer",
+    "mut": "src/features/sync/JoinProgress.tsx",
+    "from": "'sync.pairing.retry'",
+    "to": "'sync.pairing.retry__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.ecran",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "export function AppleHealthScreen({\n  healthKit = platformHealthKit,\n  shortcutReader,\n  shortcutFallback,\n}: {\n  readonly healthKit?: HealthKit;\n  readonly shortcutReader?: ShortcutFilesReader;\n  readonly shortcutFallback?: ShortcutFilesReader;\n}) {",
+    "to": "export function AppleHealthScreen({\n  healthKit = platformHealthKit,\n  shortcutReader,\n  shortcutFallback,\n}: {\n  readonly healthKit?: HealthKit;\n  readonly shortcutReader?: ShortcutFilesReader;\n  readonly shortcutFallback?: ShortcutFilesReader;\n}) { return null;"
+  },
+  {
+    "id": "plus.apple-sante.entete.retour",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'back'",
+    "to": "'back__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.titre",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.intro",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'intro'",
+    "to": "'intro__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.verification",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'checking'",
+    "to": "'checking__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.non-pris-en-charge",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'unsupported'",
+    "to": "'unsupported__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.indisponible",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'unavailable'",
+    "to": "'unavailable__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.erreur-disponibilite",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'availabilityError'",
+    "to": "'availabilityError__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.autoriser",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'authorize'",
+    "to": "'authorize__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.refuse",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'denied'",
+    "to": "'denied__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.erreur-demande",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'requestError'",
+    "to": "'requestError__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.bloque-sidestore",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'sideStoreBlocked'",
+    "to": "'sideStoreBlocked__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.detail-technique",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'technicalDetail'",
+    "to": "'technicalDetail__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.entete.demande-note",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'askedNote'",
+    "to": "'askedNote__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.titre",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutTitle'",
+    "to": "'shortcutTitle__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.aide",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutHint'",
+    "to": "'shortcutHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.importer",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutImport'",
+    "to": "'shortcutImport__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.import-en-cours",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutImporting'",
+    "to": "'shortcutImporting__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.echec",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutFailed'",
+    "to": "'shortcutFailed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.raccourci-poids.resultat",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'shortcutDoneMany'",
+    "to": "'shortcutDoneMany__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.poids-titre",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'sectionWeight'",
+    "to": "'sectionWeight__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.poids-valeur",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'weightValue'",
+    "to": "'weightValue__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.poids-meta",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'weightMeta'",
+    "to": "'weightMeta__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.utiliser-pesee",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'useWeight'",
+    "to": "'useWeight__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pesee-utilisee",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'weightUsed'",
+    "to": "'weightUsed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pesee-echec",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'weightUsedFailed'",
+    "to": "'weightUsedFailed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.poids-vide",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'weightEmpty'",
+    "to": "'weightEmpty__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pas-titre",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'sectionSteps'",
+    "to": "'sectionSteps__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pas-valeur",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'stepsValue'",
+    "to": "'stepsValue__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pas-meta",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'stepsMeta'",
+    "to": "'stepsMeta__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.pas-vide",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'stepsEmpty'",
+    "to": "'stepsEmpty__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.vide-note",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'emptyNote'",
+    "to": "'emptyNote__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.lecture-refusee",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'readDenied'",
+    "to": "'readDenied__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.lecture-indisponible",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'readUnavailable'",
+    "to": "'readUnavailable__MUT'"
+  },
+  {
+    "id": "plus.apple-sante.lectures.reessayer",
+    "mut": "src/features/settings/AppleHealthScreen.tsx",
+    "from": "'retry'",
+    "to": "'retry__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.titre",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recTitle'",
+    "to": "'recTitle__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.pc-seulement",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recPcOnly'",
+    "to": "'recPcOnly__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.aide",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recHint'",
+    "to": "'recHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.aide-choix",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recPickHint'",
+    "to": "'recPickHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.type-hrv",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recTypeHrv'",
+    "to": "'recTypeHrv__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.type-fc",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recTypeRestingHr'",
+    "to": "'recTypeRestingHr__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.type-sommeil",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recTypeSleep'",
+    "to": "'recTypeSleep__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.type-pas",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recTypeSteps'",
+    "to": "'recTypeSteps__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.jamais",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recNever'",
+    "to": "'recNever__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.dernier",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recLast'",
+    "to": "'recLast__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.compteurs",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recCounts'",
+    "to": "'recCounts__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.importer",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recImportNow'",
+    "to": "'recImportNow__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.choisir-fichiers",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recPickFiles'",
+    "to": "'recPickFiles__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.guide",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recGuide'",
+    "to": "'recGuide__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.absent",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recAbsent'",
+    "to": "'recAbsent__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.illisible",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recUnreadable'",
+    "to": "'recUnreadable__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.inacheve",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recUnterminated'",
+    "to": "'recUnterminated__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-recuperation.import.echec",
+    "mut": "src/features/settings/RecoveryImportSection.tsx",
+    "from": "'recFailed'",
+    "to": "'recFailed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.titre",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyTitle'",
+    "to": "'bodyTitle__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.pc-seulement",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyPcOnly'",
+    "to": "'bodyPcOnly__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.aide",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyHint'",
+    "to": "'bodyHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.regle",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyRule'",
+    "to": "'bodyRule__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.dernier-echec",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyFailedLast'",
+    "to": "'bodyFailedLast__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.fichier",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyFileCounts'",
+    "to": "'bodyFileCounts__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.nutrition",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyNutritionTitle'",
+    "to": "'bodyNutritionTitle__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.importer",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyImportNow'",
+    "to": "'bodyImportNow__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.choisir-fichiers",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyPickFiles'",
+    "to": "'bodyPickFiles__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.guide",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyGuide'",
+    "to": "'bodyGuide__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.jamais",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyNever'",
+    "to": "'bodyNever__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-corps.import.echec",
+    "mut": "src/features/settings/HealthBodyImportSection.tsx",
+    "from": "'bodyFailed'",
+    "to": "'bodyFailed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.titre",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.pc-info",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'pcInfo'",
+    "to": "'pcInfo__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.intro",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'intro'",
+    "to": "'intro__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.proposition",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'proposalTitle'",
+    "to": "'proposalTitle__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.proposition-valeur",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'proposalValue'",
+    "to": "'proposalValue__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.proposition-aide",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'proposalHelp'",
+    "to": "'proposalHelp__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.proposition-aucune",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'proposalNone'",
+    "to": "'proposalNone__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.proposition-inconnue",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'proposalUnknown'",
+    "to": "'proposalUnknown__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.rappel-coucher",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'bedtimeLabel'",
+    "to": "'bedtimeLabel__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.rappel-coucher-aide",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'bedtimeHint'",
+    "to": "'bedtimeHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.matin",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'morningLabel'",
+    "to": "'morningLabel__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.matin-aide",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'morningHint'",
+    "to": "'morningHint__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.refusees",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'permissionDenied'",
+    "to": "'permissionDenied__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.indisponibles",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'unavailable'",
+    "to": "'unavailable__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.echec",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'failed'",
+    "to": "'failed__MUT'"
+  },
+  {
+    "id": "plus.apple-sante-notifications.section.lecture-echec",
+    "mut": "src/features/settings/RecoveryNotificationsSection.tsx",
+    "from": "'loadError'",
+    "to": "'loadError__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.titre",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'title'",
+    "to": "'title__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.aucune",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'none'",
+    "to": "'none__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.derniere",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "daysSince, 'lastOne', 'lastMany')",
+    "to": "daysSince, 'lastOne', 'lastMany') + (daysSince > 1 ? ' MUT' : '')",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.prochaine",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "daysUntil, 'nextOne', 'nextMany')",
+    "to": "daysUntil, 'nextOne', 'nextMany') + (daysUntil > 1 ? ' MUT' : '')",
+    "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rythme",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "options={MEASUREMENT_RHYTHMS_DAYS.map(",
+    "to": "options={MEASUREMENT_RHYTHMS_DAYS.slice(0, 0).map("
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rappel",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'reminderLabel'",
+    "to": "'reminderLabel__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rappel-aide",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'reminderHint'",
+    "to": "'reminderHint__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rappel-pc",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'reminderPc'",
+    "to": "'reminderPc__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rappel-permission",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'reminderPermission'",
+    "to": "'reminderPermission__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.rappel-echec",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'reminderFailed'",
+    "to": "'reminderFailed__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.lecture-echec",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'readFailed'",
+    "to": "'readFailed__MUT'"
+  },
+  {
+    "id": "plus.rythme-mesures.rythme.enregistrement-echec",
+    "mut": "src/features/settings/measurementRhythm/MeasurementRhythmSettings.tsx",
+    "from": "'saveFailed'",
+    "to": "'saveFailed__MUT'"
+  },
+  {
+    "id": "plus.cible.carte-etat.derniere-sauvegarde",
+    "mut": "src/i18n/formatBackup.ts",
+    "from": "'backup.summaryToday'",
+    "to": "'backup.summaryToday__MUT'"
+  }
+]

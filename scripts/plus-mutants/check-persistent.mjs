@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { buildNearSelector } from './graph.mjs';
 import { openPersistent } from './run-persistent.mjs';
 
-const specs = JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8'));
+const specs = JSON.parse(readFileSync('docs/refonte/inventaire/plus-mutants.specs.json', 'utf8'));
 const testsOf = buildNearSelector();
 const byId = (id) => specs.find((s) => s.id === id);
 const p = await openPersistent({ workers: Number(process.argv[2] ?? 2) });

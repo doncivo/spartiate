@@ -30,6 +30,11 @@ describe('PLUS-0324 survivants : BodyScreen', () => {
     await db.close();
   });
 
+  it('plus.profil.poids.tendance : avec une seule pesée, la tendance dit « tendance en apprentissage · 1 / 14 pesées »', async () => {
+    const section = await screen.findByRole('region', { name: 'POIDS' });
+    expect(await within(section).findByText('tendance en apprentissage · 1 / 14 pesées')).toHaveClass('ct-body__hint');
+  });
+
   it('plus.profil.entete.titre : le titre de l’écran est « Profil et poids »', async () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Profil et poids' })).toBeInTheDocument();
   });

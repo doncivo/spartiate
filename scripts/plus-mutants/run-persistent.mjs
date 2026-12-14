@@ -19,7 +19,7 @@ export async function openPersistent(opt = {}) {
     watch: false,
     run: true,
     config: resolve(CONFIG),
-    bail: 1,
+    bail: opt.bail ?? 1,
     maxWorkers: opt.workers ?? 2,
     coverage: { enabled: false },
     reporters: [],

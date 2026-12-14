@@ -8,7 +8,7 @@ import process from 'node:process';
 import { runMutant } from './run-one.mjs';
 
 const n = Number(process.argv[2] ?? 20);
-const specs = JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8'));
+const specs = JSON.parse(readFileSync('docs/refonte/inventaire/plus-mutants.specs.json', 'utf8'));
 const byId = new Map(specs.map((s) => [s.id, s]));
 const rows = readFileSync('.codex-tmp/full.jsonl', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const first = new Map();

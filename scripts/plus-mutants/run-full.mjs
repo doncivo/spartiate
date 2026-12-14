@@ -1,4 +1,4 @@
-// PLUS-0324 (méthode 7) : passe complète sur UNE instance persistante, part k de N des mutants distincts de .codex-tmp/specs.json.
+// PLUS-0324 (méthode 7) : passe complète sur UNE instance persistante, part k de N des mutants distincts de docs/refonte/inventaire/plus-mutants.specs.json.
 // Usage : node scripts/plus-mutants/run-full.mjs <k> <N> ; reprise : relancer (les lignes déjà écrites dans .codex-tmp/full.jsonl sont sautées).
 //   p1 : sélection voisine (<Composant>.*.test.tsx), bail 1.
 //   p2 : les NON ROUGE de p1 rejoués avec la sélection LARGE (graphe d'import) ; survivant réel = encore NON ROUGE.
@@ -14,7 +14,7 @@ import { openPersistent } from './run-persistent.mjs';
 
 const [k, N] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? 1)];
 const OUT = '.codex-tmp/full.jsonl';
-const specs = JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8')).filter((s) => s.mut);
+const specs = JSON.parse(readFileSync('docs/refonte/inventaire/plus-mutants.specs.json', 'utf8')).filter((s) => s.mut);
 const groups = new Map();
 for (const s of specs) {
   const g = [s.mut, s.from, s.to].join('\u0001');
