@@ -4,7 +4,7 @@ import { tLogs } from '../../i18n/logsText';
 import { logDesktopFailure } from '../../platform';
 import { Button } from '../../ui';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
-import { useNavigationStore } from '../app/navigation';
+import { usePlusOpen } from './PlusNav';
 import { updaterStore } from '../updater';
 import { useLogJournal, useLogStatus } from './logs/useLogJournal';
 
@@ -23,7 +23,7 @@ export function AboutSection({ heading = true }: { readonly heading?: boolean } 
   const check = useFeatureStore(updaterStore, (s) => s.check);
   const version = container.appVersion.version;
   const [openFailed, setOpenFailed] = useState(false);
-  const navigate = useNavigationStore((s) => s.navigate);
+  const open = usePlusOpen();
   const { journal, unavailable: journalUnavailable } = useLogJournal();
   const logStatus = useLogStatus(journal);
   const logFailureCode = logStatus.writeError ?? logStatus.readError ?? journalUnavailable;
@@ -77,7 +77,7 @@ export function AboutSection({ heading = true }: { readonly heading?: boolean } 
           )}
         </span>
         <span className="ct-settings__actions">
-          <Button variant="secondary" ariaLabel={tLogs('rowOpenLabel')} onClick={() => navigate({ tab: 'more', screen: 'logs' })} className="ct-settings__link">
+          <Button variant="secondary" ariaLabel={tLogs('rowOpenLabel')} onClick={() => open('logs')} className="ct-settings__link">
             {tLogs('rowLabel')}
           </Button>
           {desktop && updaterConfigured && (

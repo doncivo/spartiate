@@ -140,6 +140,25 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
     await handleSyncPaired(container);
   };
 
+  /**
+   * Clé importée : « Réception… » reste à l'écran jusqu'à la fin réelle de la suite d'association (mêmes appels que `paired()`, écrans
+   * prévenus, cycle de synchro lancé), puis l'écran passe à « terminé ». La progression de l'arrivée est déjà montrée pendant l'attente.
+   */
+  const receive = async (): Promise<void> => {
+    // Le message d'échec précédent est déjà effacé par `scan()` avant le scan.
+    try {
+      await handleSyncPaired(container);
+    } finally {
+      if (mounted.current) setStage('done');
+    }
+  };
+  useEffect(() => {
+    if (stage !== 'receiving') return;
+    void receive();
+    // `receive` ne dépend que de `container` : l'effet suit la seule entrée dans l'étape.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage]);
+
   const scan = async (): Promise<void> => {
     if (!platform.key.scanAndImport) return;
     setMessage(null);
@@ -151,8 +170,8 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
     switch (outcome.kind) {
       case 'imported':
         setCamera('granted');
+        // L'étape « réception » est rendue d'abord et reste affichée jusqu'à la fin de `receive()` (effet ci-dessus).
         setStage('receiving');
-        await paired();
         return;
       case 'cancelled':
         setStage('camera');
@@ -273,7 +292,14 @@ export function IosPairingScreen({ platform, onClose, document: injected }: IosP
                 </Button>
               </>
             )}
-            {stage === 'receiving' && <p className="ct-ios-pair__text">{t('sync.pairing.ios.receiving')}</p>}
+            {stage === 'receiving' && (
+              <>
+                <p className="ct-ios-pair__text">{t('sync.pairing.ios.receiving')}</p>
+                <div className="ct-ios-pair__progress">
+                  <JoinProgress />
+                </div>
+              </>
+            )}
             {stage === 'done' && (
               <>
                 <p className="ct-ios-pair__text ct-ios-pair__text--ok" role="status">

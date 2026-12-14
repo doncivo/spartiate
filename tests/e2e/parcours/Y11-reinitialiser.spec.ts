@@ -27,6 +27,8 @@ test.afterEach(async () => {
 });
 
 const resetSlot = (page: Page) => page.getByTestId('sync-reset');
+/** PLUS-0324 : le bouton et son issue vivent dans la zone Avancé de Plus (D-1022). */
+const resetAction = (page: Page) => page.getByTestId('sync-reset-action');
 
 /** Clé de secours affichée par la fenêtre `pairing` ouverte depuis « Associer l'iPhone » ou « Afficher la nouvelle clé de secours ». */
 async function recoveryKeyShown(owner: SyncedPage, open: () => Promise<void>): Promise<string> {
@@ -57,7 +59,7 @@ async function twoPcs(browser: Browser, info: ReturnType<typeof test.info>, name
   return [pc, pc2];
 }
 
-/** « Réinitialiser la synchronisation » : boîte de l'app expliquée, « Annuler » par défaut, puis « Continuer ». */
+/** « Réinitialiser la synchronisation » : boîte de l'app expliquée, mot RÉINITIALISER à taper, puis « Continuer ». */
 async function startReset(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' });
   await button.click();
@@ -65,9 +67,11 @@ async function startReset(page: Page): Promise<void> {
   await expect(dialog).toContainText('L’ancienne clé de secours ne servira plus');
   await expect(dialog).toContainText('conservées et fusionnées');
   await expect(dialog).toContainText('30 jours dans « Supprimés récemment » d’iCloud');
-  await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeFocused();
+  // D-1022 : le mot RÉINITIALISER est à taper ; « Continuer » reste inactif avant.
+  await expect(dialog.getByRole('button', { name: 'Continuer' })).toBeDisabled();
+  await dialog.getByPlaceholder('RÉINITIALISER').fill('réinitialiser');
   await dialog.getByRole('button', { name: 'Continuer' }).click();
-  await expect(resetSlot(page).getByText('Nouvelle clé créée.')).toBeVisible({ timeout: APP_READY_TIMEOUT_MS });
+  await expect(resetAction(page).getByText('Nouvelle clé créée.')).toBeVisible({ timeout: APP_READY_TIMEOUT_MS });
 }
 
 test('Y-11 : réinitialiser depuis le PC, le second PC doit être associé de nouveau, il s’associe avec la nouvelle clé, bascule partout', async ({ browser }) => {
@@ -79,7 +83,7 @@ test('Y-11 : réinitialiser depuis le PC, le second PC doit être associé de no
   // Ancienne clé de secours (Y-06), pour vérifier qu'elle ne sert plus.
   const oldKey = await recoveryKeyShown(pc, () => pc.page.getByRole('button', { name: 'Associer l’iPhone : afficher le code d’association' }).click());
 
-  // Critère 1 : explication, « Annuler » par défaut, Échap annule ; puis la réinitialisation est lancée.
+  // Critère 1 : explication, mot à taper, Échap annule ; puis la réinitialisation est lancée.
   await pc.page.getByRole('button', { name: 'Réinitialiser la synchronisation avec une nouvelle clé' }).click();
   await expect(pc.page.getByRole('alertdialog')).toBeVisible();
   await pc.page.keyboard.press('Escape');

@@ -20,6 +20,7 @@ const FIXED_DELAYS: Readonly<Record<string, string>> = {
   'src/db/serializedDriver.test.ts': 'simule la durée d’une transaction pour forcer le chevauchement avec une lecture concurrente (pas une attente)',
   'src/features/nutrition/search/Plate.test.tsx': 'latence simulée de la fausse source (pas une attente)',
   'src/features/nutrition/supplements/SupplementsUnmount.fix0272.test.tsx': 'absence d’un rejet non géré après démontage : aucun signal à attendre, base fausse sans pilote à vider',
+  'src/features/settings/PlusAdvanced.sync.test.tsx': 'laisse passer un rendu (50 ms) avant de constater que la zone Avancé ne montre rien de plus : aucun signal à attendre, absence d’un élément',
   'src/features/progress/constancyData.test.ts': 'absence d’un rejet non géré : aucun signal à attendre, base fausse sans pilote à vider',
 };
 
@@ -29,6 +30,7 @@ const CEILINGS: Readonly<Record<string, string>> = {
   'src/features/app/TodayScreen.inventory.test.tsx': 'waitFor sur l’ordre des blocs à la demande d’Aujourd’hui (TODAY-0321, inOrderEventually) : borne l’attente de l’arrivée du dernier bloc, 4 s, jamais allongé',
   'src/features/cardio/CardioGps.seance0307.test.tsx': 'vi.waitFor sur l’enregistrement du brouillon GPS',
   'src/features/nutrition/NutritionScreen.inventory.test.tsx': 'waitFor de présence d’un texte ou d’une sonde à l’écran (3 s, jamais allongé) ; budget d’un état entier de la garde (60 s, chaque état ouvre plusieurs écrans)',
+  'src/features/settings/PlusScreen.inventory.test.tsx': 'waitFor des textes d’un groupe d’éléments de Plus (PLUS-0324) : une seule attente de 3 s par groupe, 8 s pour le chargement à la demande de Matériel, jamais allongé',
   'src/features/settings/logs/logsUnavailable.test.tsx': 'findByText de l’état « Aucune entrée »',
   ...Object.fromEntries(
     ['accueil', 'bibliotheque', 'cardio', 'cycle-actif', 'cycle-suivi', 'cycle', 'editeur', 'fiche-chiffres', 'fiche', 'import', 'journal-detail', 'journal', 'materiel', 'routines'].map((part) => [

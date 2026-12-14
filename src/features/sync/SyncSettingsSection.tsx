@@ -3,6 +3,8 @@ import { syncErrorFamily } from '../../domain/sync/errorFamily';
 import { t, type PlainMessageKey } from '../../i18n';
 import { openSyncPlatform, syncErrorCodeOf, type SyncErrorCode, type SyncFolderInfo, type SyncPlatform } from '../../platform/sync';
 import { Button, ChoiceDialog, ConfirmDialog } from '../../ui';
+import { TypedConfirmDialog } from '../../ui/TypedConfirmDialog';
+import { tPlusHome } from '../../i18n/plusHomeText';
 import { useAppContainer, useFeatureStore } from '../app/AppContainerContext';
 import { RestoreMarkerResume } from './RestoreMarkerResume';
 import type { AppContainer } from '../app/container';
@@ -70,6 +72,13 @@ export function syncErrorMessageKey(code: SyncErrorCode, ios = false): PlainMess
       return 'sync.folder.errorGeneric';
   }
 }
+
+/** Évènement de la fenêtre : le dossier vient d'être oublié (les instances de la section se relisent). */
+const FOLDER_FORGOTTEN_EVENT = 'spartiate:sync-folder-forgotten';
+/** Un dossier vient d'être choisi et lié (après un « Oublier » éventuel) : la zone Avancé de Plus le sait sans remontage. */
+export const FOLDER_BOUND_EVENT = 'spartiate:sync-folder-bound';
+/** Un seul cycle « key-arrived » par conteneur et par passage de la phase « needs-pairing » : partagé par toutes les instances de la section. */
+const keyArrivedFired = new WeakMap<object, boolean>();
 
 /**
  * Choix du dossier (boîte système), puis clé et liaison de l'appareil (Y-01 critère 10), partagé par Réglages et Détails (QA D2). Clé
@@ -149,12 +158,18 @@ export function SyncSettingsSection({
   heading = true,
   showStatus = true,
   showPairing = true,
+  forget: forgetMode = 'inline',
+  onForgotten,
 }: {
   readonly platform?: SyncPlatform;
   readonly heading?: boolean;
   readonly showStatus?: boolean;
   /** ERGO-02 : faux dans le panneau de Plus PC, où « Ajouter un iPhone » (colonne de droite des détails) porte le seul bouton d'association (afficher le code ou associer cet appareil). */
   readonly showPairing?: boolean;
+  /** PLUS-0324 (D-1018, D-1022) : « Oublier » vit dans la zone Avancé de Plus (`only` : seulement lui) ; `hidden` : absent de la section ; `inline` : comme avant. */
+  readonly forget?: 'inline' | 'hidden' | 'only';
+  /** PLUS-0324 : appelé après un oubli réussi (la zone Avancé retire alors « Réinitialiser » sans attendre un cycle). */
+  readonly onForgotten?: () => void;
 }) {
   const container = useAppContainer();
   // Même plateforme que le service de synchro (conteneur), pour que le cycle voie le dossier et la clé choisis ici.
@@ -164,6 +179,8 @@ export function SyncSettingsSection({
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [forgetOpen, setForgetOpen] = useState(false);
+  /** Choix fait, mot OUBLIER encore à taper (D-1022). */
+  const [forgetPending, setForgetPending] = useState<ForgetChoice | null>(null);
   // Y-07 (exigence d'Ali, revue 2) : un échec de réintégration reste visible même sans dossier de synchro.
   const failure = useFeatureStore(syncStore, (s) => s.status.reintegrationFailure ?? null);
   // Y-06 (branche needsPairing) : « Associer cet appareil », échec d'ouverture gardé jusqu'à la réussite, retour à l'état normal à l'association.
@@ -221,15 +238,27 @@ export function SyncSettingsSection({
       if (document.visibilityState !== 'hidden') setReread((n) => n + 1);
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    // PLUS-0324 : « Oublier » vit dans la zone Avancé, hors de cette section sur PC : l'autre instance relit son état.
+    const onForgottenElsewhere = (): void => setReread((n) => n + 1);
+    window.addEventListener(FOLDER_FORGOTTEN_EVENT, onForgottenElsewhere);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener(FOLDER_FORGOTTEN_EVENT, onForgottenElsewhere);
+    };
   }, [available]);
 
   // Clé lue présente alors que le dernier cycle l'a trouvée absente (association faite depuis) : un cycle relit l'état, la ligne suit.
   const keyArrived = view.kind === 'bound' && !view.needsPairing && phase === 'needs-pairing';
   const sync = container.sync;
+  // Toute instance écoute (à l'accueil de Plus, seule la zone Avancé est montée) ; le garde partagé n'envoie qu'un cycle par passage.
   useEffect(() => {
-    if (keyArrived) void sync?.syncNow('key-arrived');
-  }, [keyArrived, sync]);
+    if (sync === null) return;
+    if (phase !== 'needs-pairing') keyArrivedFired.delete(sync);
+    if (keyArrived && keyArrivedFired.get(sync) !== true) {
+      keyArrivedFired.set(sync, true);
+      void sync.syncNow('key-arrived');
+    }
+  }, [keyArrived, phase, sync]);
 
   if (!available) return null;
   const retry = async (): Promise<void> => {
@@ -251,6 +280,7 @@ export function SyncSettingsSection({
       const chosen = await chooseFolderAndBind(container, platform, ios, (value) => (picked.info = value));
       if (!chosen) return;
       setView({ kind: 'bound', info: chosen.info, needsPairing: chosen.needsPairing });
+      window.dispatchEvent(new Event(FOLDER_BOUND_EVENT));
     } catch (error) {
       // Dossier refusé par le contrôle : rien n'a été lié, « Choisir le dossier » reste proposé ; un dossier lié puis un échec de
       // clé ou de liaison : « Oublier » (revue 6).
@@ -266,6 +296,8 @@ export function SyncSettingsSection({
     try {
       await platform.folder.forget({ eraseKey: choice === 'folder-and-key' });
       setView(await readView(platform));
+      onForgotten?.();
+      window.dispatchEvent(new Event(FOLDER_FORGOTTEN_EVENT));
     } catch (error) {
       const info = view.kind === 'bound' || view.kind === 'error' ? view.info : null;
       setView({ kind: 'error', code: syncErrorCodeOf(error), info, configured: true });
@@ -317,6 +349,36 @@ export function SyncSettingsSection({
     </Button>
   );
 
+  const forgetDialog = forgetPending !== null && (
+    <TypedConfirmDialog
+      title={tPlusHome('forgetTitle')}
+      description={tPlusHome(forgetPending === 'folder' ? 'forgetFolderBody' : 'forgetFolderAndKeyBody')}
+      word="OUBLIER"
+      prompt={tPlusHome('forgetPrompt')}
+      confirmLabel={tPlusHome('forgetConfirm')}
+      onConfirm={() => {
+        const choice = forgetPending;
+        setForgetPending(null);
+        void forget(choice);
+      }}
+      onCancel={() => setForgetPending(null)}
+    />
+  );
+  if (forgetMode === 'only') {
+    const configured = view.kind === 'bound' || (view.kind === 'error' && view.configured);
+    return (
+      <>
+        {configured &&
+          (['folder', 'folder-and-key'] as const).map((choice) => (
+            <button key={choice} type="button" className="ct-settings__row ct-settings__rowButton" data-tone="danger" disabled={busy} onClick={() => setForgetPending(choice)}>
+              <span>{tPlusHome(choice === 'folder' ? 'forgetFolder' : 'forgetFolderAndKey')}</span>
+            </button>
+          ))}
+        {forgetDialog}
+      </>
+    );
+  }
+
   return (
     <>
       {heading && <h2 className="ct-settings__section ct-section-title">{t('sync.folder.sectionTitle')}</h2>}
@@ -363,7 +425,7 @@ export function SyncSettingsSection({
           </span>
           {/* Revue de la PR #14 : dossier à choisir de nouveau (non lié, déjà lié ailleurs) : « Choisir le dossier » à côté de « Oublier ». */}
           {phase === 'error' && syncErrorFamily(errorCode) === 'folder' && chooseButton}
-          {forgetButton}
+          {forgetMode === 'inline' && forgetButton}
         </div>
       )}
       {/* iPhone (ADR 0011 §23 point 7) : « Associer au PC » (dossier d'abord, clé ensuite), jamais la fenêtre `pairing` du PC. */}
@@ -442,7 +504,7 @@ export function SyncSettingsSection({
           {/* iPhone (§22 point 8) : signet perdu ou dossier déplacé : « Choisir le dossier » de nouveau (même dossier : rien n'est perdu) ;
               dossier inutilisable : le texte demande d'en choisir un autre. */}
           {view.configured && asksForFolder(view.code, ios) && chooseButton}
-          {view.configured ? forgetButton : chooseButton}
+          {view.configured ? (forgetMode === 'inline' ? forgetButton : null) : chooseButton}
         </div>
       )}
       {forgetOpen && (
@@ -455,10 +517,14 @@ export function SyncSettingsSection({
             { id: 'folder-and-key' as const, label: t('sync.folder.forgetFolderAndKey') },
           ]}
           optionVariant="danger"
-          onChoose={(choice) => void forget(choice)}
+          onChoose={(choice) => {
+            setForgetOpen(false);
+            setForgetPending(choice);
+          }}
           onCancel={() => setForgetOpen(false)}
         />
       )}
+      {forgetDialog}
     </>
   );
 }

@@ -100,8 +100,13 @@ export async function openSyncDetails(page: Page): Promise<void> {
   const heading = page.getByRole('heading', { name: 'Synchronisation', level: 1 });
   // ERGO-02 : la ligne « Appareils et synchro » de Plus (iPhone) ou l'entrée de la liste (PC) remplace « Détails ».
   const details = page.getByRole('button', { name: /^Appareils et synchro/ });
-  await expect(heading.or(details).first()).toBeVisible();
-  if (!(await heading.isVisible())) await details.first().click();
+  // PLUS-0324 : « Appareils et synchro » est sous la ligne « Sources et synchro ».
+  const sources = page.getByRole('button', { name: /^Sources et synchro/ });
+  await expect(heading.or(details).or(sources).first()).toBeVisible();
+  if (!(await heading.isVisible())) {
+    if (!(await details.first().isVisible())) await sources.first().click();
+    await details.first().click();
+  }
   await expect(heading).toBeVisible();
 }
 

@@ -4,6 +4,7 @@ import type { IdGenerator } from '../../domain/id';
 import { WEIGHTED_VEST_ID } from '../../domain/training/prescribe';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { formatNumber, parseNumber, tTraining, type TrainingTextKey, type TrainingPlainKey } from '../../i18n/trainingText';
+import { EquipmentChecklist } from './EquipmentChecklist';
 import { Button, ConfirmDialog, SectionTitle, SegmentedControl, Switch } from '../../ui';
 import { duplicateEmbeddedProfile } from './content';
 import { PROFILE_KIND_KEY } from './labels';
@@ -24,6 +25,14 @@ const INCREMENT_KEYS = [
 ] as const satisfies readonly (readonly [string, TrainingTextKey])[];
 
 const kg = (n: number): string => tTraining('kg', { n: formatNumber(n) });
+/** « 4 à 20 kg » seulement si la liste a au moins 3 poids à écart constant ; sinon la liste exacte (jamais une plage qui cache des trous). */
+function kettlebellsText(weights: readonly number[]): string {
+  const sorted = [...weights].sort((a, b) => a - b);
+  const step = (sorted[1] ?? 0) - (sorted[0] ?? 0);
+  const continuous = sorted.length >= 3 && sorted.every((w, i) => i === 0 || Math.abs(w - (sorted[i - 1] as number) - step) < 1e-9);
+  if (continuous) return tTraining('equipmentKettlebellRange', { min: formatNumber(sorted[0] as number), max: formatNumber(sorted[sorted.length - 1] as number) });
+  return tTraining('equipmentKettlebellList', { list: sorted.map(formatNumber).join(' ; ') });
+}
 /** EQUIP-0302 (D-674) : gilet lesté du catalogue du matériel (identifiant du moteur). */
 const VEST_ID = WEIGHTED_VEST_ID;
 const vestChecked = (inv: Pick<EquipmentInventory, 'available' | 'forced'>): boolean => inv.available.includes(VEST_ID) || inv.forced.includes(VEST_ID);
@@ -100,7 +109,7 @@ function Inventory({ data, profile }: { readonly data: TrainingData; readonly pr
           <dl className="ct-equipment__rows">
             <Row label={tTraining('dumbbells')} value={inv.dumbbells ? tTraining('equipmentDumbbellRange', { min: formatNumber(inv.dumbbells.minKg), max: formatNumber(inv.dumbbells.maxKg) }) : tTraining('none')} verify={check.has('dumbbells')} />
             {inv.dumbbells ? <Row label={tTraining('equipmentStep')} value={kg(inv.dumbbells.stepKg)} /> : null}
-            <Row label={tTraining('kettlebells')} value={inv.kettlebellsKg.length === 0 ? tTraining('none') : inv.kettlebellsKg.map(formatNumber).join(SEP)} verify={check.has('kettlebells')} />
+            <Row label={tTraining('kettlebells')} value={inv.kettlebellsKg.length === 0 ? tTraining('none') : inv.kettlebellsKg.length === 1 ? kg(inv.kettlebellsKg[0] as number) : kettlebellsText(inv.kettlebellsKg)} verify={check.has('kettlebells')} />
             {vestChecked(inv) ? <Row label={names.get(VEST_ID)?.nameFr ?? VEST_ID} value={profile.origin === 'personal' && profile.vestKg !== null ? kg(profile.vestKg) : tTraining('vestWeightUnset')} /> : null}
           </dl>
         </section>
@@ -370,14 +379,7 @@ function ProfileForm({ data, access, profile, onDone }: EditProps) {
       )}
       <fieldset className="ct-training__fieldset">
         <legend className="ct-training__label">{tTraining('availableEquipment')}</legend>
-        <div className="ct-training__checks">
-          {data.content.equipment.map((item) => (
-            <label key={item.id} className="ct-training__check">
-              <input type="checkbox" checked={available.includes(item.id)} onChange={(e) => setAvailable((now) => (e.target.checked ? [...now.filter((id) => id !== item.id), item.id] : now.filter((id) => id !== item.id)))} />
-              <span>{item.nameFr}</span>
-            </label>
-          ))}
-        </div>
+        <EquipmentChecklist items={data.content.equipment} checked={available} onToggle={(id, on) => setAvailable((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)))} />
       </fieldset>
       {(
         [
@@ -387,14 +389,7 @@ function ProfileForm({ data, access, profile, onDone }: EditProps) {
       ).map(([legend, list, setList]) => (
         <fieldset key={legend} className="ct-training__fieldset">
           <legend className="ct-training__label">{tTraining(legend)}</legend>
-          <div className="ct-training__checks">
-            {data.content.equipment.map((item) => (
-              <label key={item.id} className="ct-training__check">
-                <input type="checkbox" checked={list.includes(item.id)} onChange={(e) => setList((now) => (e.target.checked ? [...now.filter((id) => id !== item.id), item.id] : now.filter((id) => id !== item.id)))} />
-                <span>{item.nameFr}</span>
-              </label>
-            ))}
-          </div>
+          <EquipmentChecklist items={data.content.equipment} checked={list} onToggle={(id, on) => setList((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)))} />
         </fieldset>
       ))}
       {showVest && (

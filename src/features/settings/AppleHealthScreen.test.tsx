@@ -96,6 +96,10 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
   });
 
   describe('ligne dans Plus', () => {
+    // PLUS-0324 : Apple Santé est une ligne de Plus › Sources et synchro (route `sources` sur iPhone).
+    beforeEach(() => {
+      useNavigationStore.getState().navigate({ tab: 'more', screen: 'sources' });
+    });
     it('iPhone : la ligne « Apple Santé » ouvre l’écran, sans prétendre que l’accès est accordé', async () => {
       render(
         <AppContainerProvider container={container}>
@@ -104,7 +108,7 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
       );
       const row = await screen.findByRole('button', { name: /Apple Santé/ });
       expect(row).not.toHaveTextContent(/autorisé|accordé/i);
-      expect(screen.getByRole('heading', { name: 'SOURCES' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Sources et synchro' })).toBeInTheDocument();
       fireEvent.click(row);
       expect(useNavigationStore.getState().route).toEqual({ tab: 'more', screen: 'health' });
     });
@@ -119,7 +123,7 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
           <SettingsScreen />
         </AppContainerProvider>,
       );
-      await screen.findByRole('heading', { level: 1, name: 'Plus' });
+      await screen.findByRole('heading', { level: 1, name: 'Sources et synchro' });
       expect(screen.queryByText(/Apple Santé/)).toBeNull();
     });
   });
@@ -317,6 +321,10 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
   });
 
   describe('clôture I0 (0.1.6) : plus de contradiction avec le message SideStore', () => {
+    // PLUS-0324 : Apple Santé est une ligne de Plus › Sources et synchro (route `sources` sur iPhone).
+    beforeEach(() => {
+      useNavigationStore.getState().navigate({ tab: 'more', screen: 'sources' });
+    });
     const NO_ENTITLEMENT = { domain: 'com.apple.healthkit', code: 4, description: 'Missing com.apple.developer.healthkit entitlement.' };
     const BLOCKED: Plan = { ...GRANTED, permission: 'error', diagnostic: { available: true, usageDescription: true, error: NO_ENTITLEMENT } };
     const INTRO = /Spartiate lit ton poids et tes pas dans Santé/;

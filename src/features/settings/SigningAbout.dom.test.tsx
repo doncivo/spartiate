@@ -50,15 +50,15 @@ describe('À propos : expiration de la signature (I-02)', () => {
       </AppContainerProvider>,
     );
 
-  it('UI-FIX-02 : expiration visible dans le groupe APP de Plus, avant DONNÉES, en un seul exemplaire', async () => {
+  it('UI-FIX-02 (PLUS-0324) : expiration visible dans la carte « État de l’app » de Plus, avant les six lignes, en un seul exemplaire', async () => {
     source.expireAt('2026-10-14T08:00:00Z');
     await replanNotifications(h.container, 'open');
     render(<AppContainerProvider container={h.container}><SettingsScreen /></AppContainerProvider>);
     const expiry = await screen.findByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours');
-    const iphone = screen.getByRole('heading', { name: 'APP' });
-    const preferences = screen.getByRole('heading', { name: 'DONNÉES' });
-    expect(iphone.compareDocumentPosition(expiry) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(expiry.compareDocumentPosition(preferences) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    const card = screen.getByRole('region', { name: 'État de l’app' });
+    const lines = screen.getByRole('button', { name: /^Profil et poids/ });
+    expect(card).toContainElement(expiry);
+    expect(expiry.compareDocumentPosition(lines) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(screen.getAllByText('Expire le mer. 14 oct. à 10:00 · dans 6 jours')).toHaveLength(1);
   });
 
