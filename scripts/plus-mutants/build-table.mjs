@@ -1,8 +1,8 @@
 // PLUS-0324 : écrit docs/refonte/inventaire/plus-mutants.tsv à partir de .codex-tmp/full.jsonl (run-full.mjs) et de specs.json.
 // Colonnes : id, fichier muté, de (JSON), vers (JSON), tests rouges (noms, séparés par « || »), résultat, fichiers de test (virgules).
-// Résultat : ROUGE (rouge ; rouge deux fois avec le même test s'il est dans l'échantillon du contrôle 2) | INSTABLE | EN ATTENTE (contrôle 1 pas encore joué) | SURVIVANT (NON ROUGE aussi en sélection large) | ABSENT | ERREUR | ÉCARTÉ.
+// Résultat : ROUGE (rouge ; pour un survivant ou un INSTABLE, rouge au rejeu en sélection large après ses tests ; rouge deux fois avec le même test s'il est dans l'échantillon du contrôle 2) | INSTABLE | EN ATTENTE (contrôle 1 pas encore joué) | SURVIVANT (NON ROUGE aussi en sélection large) | ABSENT | ERREUR | ÉCARTÉ.
 import console from 'node:console';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildSelector } from './graph.mjs';
 
 const all = JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8'));
@@ -10,6 +10,12 @@ const rec = new Map();
 for (const l of readFileSync('.codex-tmp/full.jsonl', 'utf8').split('\n').filter(Boolean)) {
   const r = JSON.parse(l);
   rec.set(`${r.phase}|${r.id}`, r);
+}
+// Survivants rejoués après leurs tests (run-survivors.mjs, sélection large) : leur verdict final remplace celui des contrôles 1 et 2.
+const surv = new Map();
+for (const l of existsSync('.codex-tmp/surv.jsonl') ? readFileSync('.codex-tmp/surv.jsonl', 'utf8').split('\n').filter(Boolean) : []) {
+  const r = JSON.parse(l);
+  surv.set(r.id, r);
 }
 const wide = buildSelector();
 const clean = (s) => s.replace(/[\t\r\n]+/g, ' ');
@@ -41,6 +47,11 @@ for (const s of all) {
     else {
       res = p1.verdict;
       src = { tests: p1.tests, failFiles: [] };
+    }
+    const fin = surv.get(first);
+    if (fin !== undefined) {
+      res = fin.verdict === 'ROUGE' ? 'ROUGE' : 'SURVIVANT';
+      src = { tests: fin.tests, failFiles: fin.failFiles?.length ? fin.failFiles : wide(s.mut) };
     }
     row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(src.tests.join(' || ')), res, src.failFiles.join(',')];
   }

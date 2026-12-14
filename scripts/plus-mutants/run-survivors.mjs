@@ -12,7 +12,8 @@ const [k, N] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? 1)];
 const OUT = '.codex-tmp/surv.jsonl';
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const specs = new Map(JSON.parse(readFileSync('.codex-tmp/specs.json', 'utf8')).map((s) => [s.id, s]));
-const surv = read('.codex-tmp/full.jsonl').filter((r) => r.phase === 'p2' && r.verdict !== 'ROUGE');
+// Avec eux, les INSTABLE du contrôle 2 (p3 NON ROUGE : ROUGE au contrôle 1 par l'échec fortuit d'un autre test).
+const surv = read('.codex-tmp/full.jsonl').filter((r) => (r.phase === 'p2' || r.phase === 'p3') && r.verdict !== 'ROUGE');
 const done = new Set(read(OUT).map((r) => r.id));
 const mine = surv.filter((_, i) => i % N === k).filter((r) => !done.has(r.id));
 const wide = buildSelector();
@@ -29,7 +30,7 @@ for (const r0 of mine) {
   } catch (e) {
     r = { verdict: 'ERREUR', tests: [String(e?.message ?? e).slice(0, 200)], ms: Date.now() - t0 };
   }
-  appendFileSync(OUT, `${JSON.stringify({ id: r0.id, ids: r0.ids, verdict: r.verdict, ms: r.ms, tests: r.tests, sel: tests.length })}\n`);
+  appendFileSync(OUT, `${JSON.stringify({ id: r0.id, ids: r0.ids, verdict: r.verdict, ms: r.ms, tests: r.tests, failFiles: r.failFiles ?? [], sel: tests.length })}\n`);
   console.log(`${r.verdict}\t${(r.ms / 1000).toFixed(0)}s\t${r0.id}`);
   if (recycle !== null && ++played >= recycle) {
     await p.close();

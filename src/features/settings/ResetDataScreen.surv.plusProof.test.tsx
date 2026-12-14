@@ -54,6 +54,14 @@ describe('Plus › Repartir de zéro : lignes de l’écran (survivants)', () =>
     expect(screen.getByText('Pesées, mensurations, photos (fiches et fichiers), entrées Renpho')).toBeInTheDocument();
   });
 
+  it('plus.repartir-de-zero.ecran.efface-recuperation : la ligne de la récupération effacée est dite en entier', () => {
+    expect(screen.getByText('Récupération : résumés, échantillons importés, facteurs')).toBeInTheDocument();
+  });
+
+  it('plus.repartir-de-zero.ecran.retour : le bouton de retour porte son nom entier', () => {
+    expect(screen.getByRole('button', { name: 'Retour à Plus' })).toBeInTheDocument();
+  });
+
   it('plus.repartir-de-zero.ecran.efface-technique : la ligne technique effacée est dite en entier', () => {
     expect(screen.getByText('Conflits de synchro et comptes rendus de report (ils contiennent des valeurs)')).toBeInTheDocument();
   });
