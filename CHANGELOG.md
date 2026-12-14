@@ -2,6 +2,24 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.32.3
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Refonte de Plus (sortie de la 0.32.2, D-1046) et correctifs d'affichage des constats PC de la 0.32.2 (D-1059).
+
+- **Plus (PLUS-0324)** : carte « État de l'app » en tête, puis six lignes (Profil et poids, Matériel, Sources et synchro, Réglages, Données, À propos) ; zone Avancé en bas, en rouge, avec un mot à taper avant Repartir de zéro (EFFACER), Oublier le dossier iCloud Drive (OUBLIER) et Réinitialiser la synchronisation (RÉINITIALISER). Sur PC, la ligne ouvre son panneau à droite. Rien n'a disparu : chacun des 719 éléments de l'ancien écran est vérifié par un test qui échoue quand son texte change (717 vérifiés, 2 écartés avec leur motif).
+- **Nutrition et Entraînement** : un seul titre (BL-231) ; les ⓘ isolés de Plan et Journal rattachés à leur libellé (BL-232).
+- **Journal de Nutrition** : macros en « X g restants sur N » ou « X / N g », trois macros (BL-233) ; **Bilan** : une seule phrase de couverture (BL-234).
+- **Progrès › Séances** : la semaine affichée est nommée (semaine dernière avec ses dates, ou semaine en cours) (BL-235).
+- **Aujourd'hui** : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé (BL-236).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Plus montre la carte « État de l'app », puis les six lignes ; chaque ligne s'ouvre (PC : panneau à droite).
+- Zone Avancé : « Repartir de zéro » reste inactif tant que EFFACER n'est pas tapé ; **ne confirme pas** (remise à zéro prévue le 20/12, D-1069).
+- Sur l'iPhone, « Signature SideStore » affiche sa date d'expiration ; sur le PC, ni Face ID ni Signature SideStore, mais Raccourcis clavier et Démarrer avec Windows.
+- Nutrition et Entraînement n'ont qu'un titre ; Journal montre les trois macros ; Bilan dit une seule phrase de couverture.
+- Progrès › Séances nomme la semaine affichée ; Aujourd'hui dit « (prévue <jour>) » si la séance prévue est passée.
+
 ## 0.32.2
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Refonte de quatre écrans du lot 0.32 et de la séance, en une seule publication (D-1034, D-1043). Plus reste tel qu'en 0.32.1 : sa refonte sortira en 0.32.3 (D-1046). Aucun élément n'a disparu : chaque texte, bouton et état de l'ancien écran est vérifié par un test (« rien ne disparaît »).
