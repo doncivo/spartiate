@@ -12,7 +12,7 @@ Synchro BL-218 (0.32.1) : cause à la source non prouvée (docs/SYNC-0321.md) ; 
 
 ## Rappels
 
-- **Dimanche 20/12 : remise à zéro complète (D-1069)**, procédure docs/RESET-2012.md : export complet et zip vérifiés sur chaque appareil, photos à part, « Repartir de zéro » iPhone puis PC sans saisie entre les deux, aucun retour arrière ; onboarding puis cycle « Lundi prochain » (21/12).
+- **Dimanche 20/12 : remise à zéro complète (D-1069)**, procédure docs/RESET-2012.md : export complet et zip vérifiés sur chaque appareil, photos à part, « Repartir de zéro » PC puis iPhone, onboarding fermé sur le PC et rempli sur l’iPhone seulement, aucun retour arrière ; cycle « Lundi prochain » (21/12).
 
 - **Lundi 4 janvier 2027 (D-652, BL-170, D-1029)** : réévaluer Siri / App Intents, Camera Control, micronutriments, widgets et Apple Watch (option C, compte développeur, D-1066), une question fermée par sujet.
 
