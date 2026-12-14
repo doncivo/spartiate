@@ -1332,8 +1332,8 @@
   {
     "id": "plus.a-propos.version.journal-code",
     "mut": "src/features/settings/AboutSection.tsx",
-    "from": "tLogs('errorCode'",
-    "to": "'MUT ' + tLogs('errorCode'",
+    "from": "tLogs('errorCode', { code: logFailureCode })",
+    "to": "'MUT ' + tLogs('errorCode', { code: logFailureCode })",
     "note": "PLUS-0324, 7e relecture : mutant « préfixe » (la clé __MUT faisait planter la traduction, faux ROUGE)"
   },
   {

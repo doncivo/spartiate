@@ -55,8 +55,10 @@ for (const s of all) {
       res = fin.verdict !== 'ROUGE' ? 'SURVIVANT' : fin.crash ? 'PLANTAGE' : 'ROUGE';
       src = { tests: fin.tests, failFiles: fin.failFiles?.length ? fin.failFiles : wide(s.mut) };
     }
+    // 8e relecture : les fichiers qui portent l'id sont aussi cités en tête.
+    const carries = (f, id) => existsSync(f) && readFileSync(f, 'utf8').includes(id);
     const cited = [...src.tests].sort((a, b) => Number(b.includes(s.id)) - Number(a.includes(s.id)));
-    row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(cited.join(' || ')), res, src.failFiles.join(',')];
+    row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(cited.join(' || ')), res, [...src.failFiles].sort((a, b) => Number(carries(b, s.id)) - Number(carries(a, s.id))).join(',')];
   }
   stats[row[5]] = (stats[row[5]] ?? 0) + 1;
   out.push(row.join('\t'));
