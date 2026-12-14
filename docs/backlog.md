@@ -559,7 +559,7 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 | BL-194 | lot 1, défaut 3 (D-1016) | Cycles multiples : question fermée de résolution (relecture sync-icloud, table `mesocycle`) | fait (FIX-0320c, #311, publié en 0.32.0 ; D-1047) |
 | BL-195 | lot 1, défaut 4 (D-1017) | Compléments : retours à la ligne cassés au milieu des valeurs | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
 | BL-196 | lot 1, défaut 5 (D-1017) | Plus : « Expire le … » titré « Signature SideStore » | fait (FIX-0320b, #313, publié en 0.32.0 ; D-1047) |
-| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | à faire (0.32.3, réglages et synchro, S) — part de Plus reportée : PLUS-0324 #324, D-1046, D-1047 |
+| BL-197 | lot 1, défaut 6 (D-1018, D-1022) | « Oublier le dossier iCloud Drive » dans la zone Avancé, confirmation à taper | fait (0.32.3, #324) — part de Plus reportée puis livrée : PLUS-0324, D-1046, D-1047 |
 | BL-198 | lot 2 (D-1020) | Aujourd'hui refondu (iPhone et PC), ordre de la maquette, Constance et Pas déplacés, test DOM d'inventaire | fait (TODAY-0321, #317, publié en 0.32.2 ; D-1047) |
 | BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | fait (PROG-0322, #319, publié en 0.32.2 ; D-1047) |
 | BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | fait (NUTRI-0322, #321, publié en 0.32.2 ; D-1047) |
@@ -623,3 +623,5 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-241 | décision 11 (D-1061) | Pas synchronisés vers le PC : total du jour et moyenne 7 jours dans Aujourd'hui et Progrès › Récup ; relecture sync-icloud | à faire (0.36.x, récupération et synchro, M) |
 | BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
 | BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |
+| BL-244 | PLUS-0324, contrôle 2 | Test instable « demarrage-erreur » sous charge (settingsStore.d.plusProof, SettingsScreen.s0.plusProof) : rouge fortuit, rendait 2 mutants INSTABLE | à faire (0.36.x, qualité, S) |
+| BL-245 | PLUS-0324, relecture | « Prochaine séance : … (prévue {weekday}) » ignore le réglage de début de semaine | à faire (0.33.0, entraînement, S) |
