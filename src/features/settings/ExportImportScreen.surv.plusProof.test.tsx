@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildExportArchive, type ExportData } from '../../domain/exportImport/archive';
 import { createHlcClock } from '../../domain/hlc';
-import type { DeviceId } from '../../domain/types';
+import type { DeviceId, LocalDate } from '../../domain/types';
 import { createMemoryFiles, type MemoryFiles } from '../../platform/files';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
@@ -96,5 +96,17 @@ describe('Plus › Export et import : textes de l’écran (survivants)', () => 
     fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
     const preview = await screen.findByRole('region', { name: 'Aperçu de l’import' });
     expect(within(preview).getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+  });
+
+  it('plus.export-import.import.remplacement-confirmation : la confirmation de « Remplacer » s’intitule exactement avec le compte', async () => {
+    await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-09-01' as LocalDate, kg: 90, timezone: 'Europe/Paris' }, '2026-10-05' as LocalDate);
+    files.setPickBytes({ name: 'spartiate-export.zip', bytes: (await buildExportArchive(DATA, { date: '2026-10-05T08:00:00.000Z', sv: 1 })).bytes });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Choisir une archive…' }));
+    const preview = await screen.findByRole('region', { name: 'Aperçu de l’import' });
+    fireEvent.click(within(preview).getByRole('radio', { name: 'Remplacer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer l’import' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remplacer les données de cet appareil ? 1 ligne(s) seront supprimées ici, puis sur tes autres appareils.' });
+    expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(/^Remplacer les données de cet appareil \? 1 ligne\(s\) seront supprimées ici, puis sur tes autres appareils\.$/);
   });
 });
