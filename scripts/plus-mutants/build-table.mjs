@@ -1,6 +1,7 @@
 // PLUS-0324 : écrit docs/refonte/inventaire/plus-mutants.tsv à partir de .codex-tmp/full.jsonl (run-full.mjs) et de specs.json.
 // Colonnes : id, fichier muté, de (JSON), vers (JSON), tests rouges (noms, séparés par « || »), résultat, fichiers de test (virgules).
 // Résultat : ROUGE (rouge ; rouge deux fois avec le même test s'il est dans l'échantillon du contrôle 2) | INSTABLE | EN ATTENTE (contrôle 1 pas encore joué) | SURVIVANT (NON ROUGE aussi en sélection large) | ABSENT | ERREUR | ÉCARTÉ.
+import console from 'node:console';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildSelector } from './graph.mjs';
 
@@ -25,13 +26,22 @@ for (const s of all) {
     const red = p1?.verdict === 'ROUGE' ? p1 : p2?.verdict === 'ROUGE' ? p2 : null;
     let res;
     let src;
-    if (p1 === undefined) (res = 'ERREUR', (src = { tests: ['non joué'], failFiles: [] }));
+    if (p1 === undefined) {
+      res = 'ERREUR';
+      src = { tests: ['non joué'], failFiles: [] };
+    }
     else if (red !== null) {
       src = red;
       // Contrôle 2 par échantillon (Ali, 11/12) : un ROUGE hors échantillon (pas de p3) reste ROUGE ; INSTABLE seulement si le rejeu le dément.
       res = p3 === undefined || (p3.verdict === 'ROUGE' && p3.tests.some((t) => red.tests.includes(t))) ? 'ROUGE' : 'INSTABLE';
-    } else if (p1.verdict === 'NON ROUGE') (res = p2 === undefined ? 'EN ATTENTE' : p2.verdict === 'NON ROUGE' ? 'SURVIVANT' : 'ERREUR', (src = { tests: [], failFiles: wide(s.mut) }));
-    else (res = p1.verdict, (src = { tests: p1.tests, failFiles: [] }));
+    } else if (p1.verdict === 'NON ROUGE') {
+      res = p2 === undefined ? 'EN ATTENTE' : p2.verdict === 'NON ROUGE' ? 'SURVIVANT' : 'ERREUR';
+      src = { tests: [], failFiles: wide(s.mut) };
+    }
+    else {
+      res = p1.verdict;
+      src = { tests: p1.tests, failFiles: [] };
+    }
     row = [s.id, s.mut, JSON.stringify(s.from), JSON.stringify(s.to), clean(src.tests.join(' || ')), res, src.failFiles.join(',')];
   }
   stats[row[5]] = (stats[row[5]] ?? 0) + 1;

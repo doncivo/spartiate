@@ -2,7 +2,7 @@
   "version": 1,
   "totaux": {
     "skipProjet": 22,
-    "skipCondition": 2,
+    "skipCondition": 1,
     "pause": 16,
     "plafond": 43,
     "interdit": 0
@@ -57,7 +57,6 @@
       "pause": 1
     },
     "src/features/settings/PlusScreen.inventory.test.tsx": {
-      "skipCondition": 1,
       "plafond": 2
     },
     "src/features/settings/logs/logsUnavailable.test.tsx": {

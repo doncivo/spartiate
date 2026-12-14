@@ -4,6 +4,8 @@
 //   p2 : les NON ROUGE de p1 rejoués avec la sélection LARGE (graphe d'import) ; survivant réel = encore NON ROUGE.
 //   p3 : les ROUGE rejoués une seconde fois sur les fichiers de leur test en échec ; pas ROUGE deux fois avec le même test = INSTABLE.
 // Une ligne par mutant distinct : { phase, id (premier), ids, verdict, ms, files, tests, failFiles, crash, sel }.
+import { setTimeout } from 'node:timers';
+import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import process from 'node:process';

@@ -1,5 +1,7 @@
 // PLUS-0324 : mesure d'une instance persistante sur une part des mutants de .codex-tmp/specs.json.
 // Usage : node scripts/plus-mutants/measure-persistent.mjs <indices séparés par des virgules> [workers]
+import process from 'node:process';
+import console from 'node:console';
 import { readFileSync } from 'node:fs';
 import { buildNearSelector } from './graph.mjs';
 import { openPersistent } from './run-persistent.mjs';

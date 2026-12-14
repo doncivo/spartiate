@@ -43,7 +43,10 @@ export function buildSelector() {
     const stack = [file];
     while (stack.length > 0) {
       const x = stack.pop();
-      for (const y of rev.get(x) ?? []) if (!seen.has(y)) (seen.add(y), stack.push(y));
+      for (const y of rev.get(x) ?? []) if (!seen.has(y)) {
+        seen.add(y);
+        stack.push(y);
+      }
     }
     const scopes = [...SCOPES, `${posix.dirname(file)}/`];
     return [...seen].filter((f) => /\.test\.tsx?$/.test(f) && scopes.some((s) => f.startsWith(s))).sort();

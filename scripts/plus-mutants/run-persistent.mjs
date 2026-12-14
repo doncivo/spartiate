@@ -3,6 +3,7 @@
 // processus principal qui transforme les modules ; les workers les reçoivent par RPC). Après chaque mutant : état remis à « aucun »
 // puis module invalidé (graphe Vite de tous les projets et cache de transformation de Vitest), le suivant part d'un code sain.
 // Mêmes verdicts que run-one.mjs : ROUGE / NON ROUGE / ABSENT / ERREUR ; un fichier qui ne se charge pas n'est jamais un ROUGE.
+import console from 'node:console';
 import { relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
@@ -45,14 +46,20 @@ export async function openPersistent(opt = {}) {
     let crash = false;
     let compile = false;
     let absent = false;
-    for (const e of res.unhandledErrors ?? []) if (COMPILE.test(String(e?.message ?? e))) (absent ||= /MUTANT ABSENT/.test(String(e?.message ?? e)), (compile = true));
+    for (const e of res.unhandledErrors ?? []) if (COMPILE.test(String(e?.message ?? e))) {
+      absent ||= /MUTANT ABSENT/.test(String(e?.message ?? e));
+      compile = true;
+    }
     // `testModules` cumule les fichiers déjà joués par les mutants précédents : on ne garde que ceux de CE mutant.
     const asked = new Set(m.tests.map(key));
     const mods = res.testModules.filter((x) => asked.has(x.moduleId.split('\\').join('/')));
     for (const mod of mods) {
       for (const e of mod.errors()) {
         const msg = String(e?.message ?? '');
-        if (COMPILE.test(msg)) (compile = true, (absent ||= /MUTANT ABSENT/.test(msg)));
+        if (COMPILE.test(msg)) {
+          compile = true;
+          absent ||= /MUTANT ABSENT/.test(msg);
+        }
       }
       for (const t of mod.children.allTests('failed')) {
         failed.push(t.fullName);

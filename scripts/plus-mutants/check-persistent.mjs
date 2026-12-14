@@ -1,5 +1,7 @@
 // PLUS-0324 : contrôles de justesse de run-persistent.mjs (a : base verte ; b : mutant tué ROUGE ; c : base reverte ; d : survivants NON ROUGE).
 // Usage : node scripts/plus-mutants/check-persistent.mjs [workers]
+import process from 'node:process';
+import console from 'node:console';
 import { readFileSync } from 'node:fs';
 import { buildNearSelector } from './graph.mjs';
 import { openPersistent } from './run-persistent.mjs';
