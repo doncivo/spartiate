@@ -41,6 +41,8 @@ const ExerciseMedia = lazy(() => import('./media/ExerciseMedia'));
 const ProgressionTuning = lazy(() => import('./library/ProgressionTuning'));
 // COURBE-0330 (D-1025) : courbe de l'exercice (1RM estimé, meilleure série, volume, records, périodes), bloc à la demande avec son catalogue.
 const ExerciseCurve = lazy(() => import('./library/ExerciseCurve'));
+/** PLATES-0330 (D-1024) : calculateur de disques de la fiche, à la demande avec son catalogue. */
+const PlatesDisclosure = lazy(() => import('./plates/PlateCalculator').then((m) => ({ default: m.PlatesDisclosure })));
 /** ERGO-02 : chiffres de la fiche (1RM estimé, record, 8 semaines, séances) : bloc à la demande, avec les règles d'estimation du domaine. */
 
 // -----------------------------------------------------------------------------------------------------------------------------------
@@ -331,6 +333,11 @@ function ExerciseDetail({ data, access, exercise, onBack, onOpen, onEdit, onDele
       <section className="ct-sheet__section">
         <SectionTitle level={3}>{tTraining('equipment')}</SectionTitle>
         <p>{exercise.equipment.length === 0 ? tTraining('noEquipment') : exercise.equipment.map((id) => equipmentName.get(id) ?? id).join(', ')}</p>
+        {exercise.metric === 'load-reps' && (
+          <Suspense fallback={null}>
+            <PlatesDisclosure exercise={exercise} profile={data.active} initialKg={null} />
+          </Suspense>
+        )}
       </section>
       {alternatives.length > 0 && (
         <section className="ct-sheet__section">

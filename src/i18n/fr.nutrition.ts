@@ -226,7 +226,6 @@ export const nutritionFr = {
   plateCommit: 'Ajouter l’assiette au journal',
   plateClear: 'Vider l’assiette',
   plateRemove: 'Retirer {name} de l’assiette',
-  plateItem: '{name} · {grams} g',
   plateGramsLabel: 'Quantité de {name} (g)',
   plateTimeLabel: 'Heure de {name}',
   plateGramsInvalid: 'Quantité de {name} : plus de 0 et au plus 10 000 g.',
@@ -268,6 +267,12 @@ export const nutritionFr = {
 
   // Dashboard
   todayCard: 'Aujourd’hui',
+  currentDayTitle: 'Aujourd’hui, en cours',
+  currentDayEmpty: 'Rien de saisi pour l’instant.',
+  currentDayNote: 'Ce jour ne compte ni dans la couverture ni dans la balance.',
+  currentDayTotals: '{kcal} kcal · P {p} g · L {f} g · G {c} g',
+  currentDayEntry: '{time} · {name} · {kcal} kcal',
+  currentDayEntryNoKcal: '{time} · {name}',
   balanceTitle: 'Balance 7 jours',
   balanceValue: '{n} kcal / j',
   balanceAverage: 'Moyenne : {n} kcal / j',

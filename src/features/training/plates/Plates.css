@@ -1,0 +1,77 @@
+/* PLATES-0330 (D-1024) : calculateur de disques, chargé avec lui (séance, proposition, fiche). Tokens seulement. */
+.ct-plates {
+  display: grid;
+  gap: var(--ct-space-2);
+  padding: var(--ct-space-3);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+}
+
+.ct-plates__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ct-space-2);
+}
+
+.ct-plates__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  min-width: 0;
+}
+
+.ct-plates__label {
+  font-size: var(--ct-font-size-sm);
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-plates__input {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 var(--ct-space-2);
+  background: var(--ct-color-surface-input);
+  color: var(--ct-color-text);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  font: inherit;
+  font-size: var(--ct-font-size-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-plates__input:focus-visible,
+.ct-plates__toggle:focus-visible {
+  outline: 2px solid var(--ct-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ct-plates__result {
+  display: grid;
+  gap: var(--ct-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-plates__side {
+  margin: 0;
+  font-family: var(--ct-font-title);
+  font-size: var(--ct-font-size-text-lg);
+}
+
+.ct-plates__note {
+  margin: 0;
+  font-size: var(--ct-font-size-sm);
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-plates__toggle {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ct-color-bronze);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}

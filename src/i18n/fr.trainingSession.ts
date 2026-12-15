@@ -60,18 +60,8 @@ export const trainingSessionFr = {
   failureDone: 'Échec',
   plates: 'Disques',
   platesClose: 'Fermer le calculateur',
-  platesTitle: 'Calculateur de disques',
-  platesTotal: 'Charge totale (kg)',
-  platesBar: 'Barre',
-  platesBarOption: '{name} ({kg} kg)',
-  platesDefaultBar: 'Barre standard',
-  platesSide: 'Par côté : {plates}',
-  plateItem: '{kg} kg',
-  plateItemCount: '{count} × {kg} kg',
-  plateJoin: ' + ',
-  platesBarOnly: 'Barre seule',
-  platesRemainder: 'Charge atteignable : {loaded} kg (reste {rest} kg impossible avec ces disques).',
-  platesBelowBar: 'Charge inférieure au poids de la barre.',
+  // PLATES-0330 (D-1024) : toucher la charge de la série en cours ouvre le calculateur.
+  platesFromLoad: 'Disques pour {load} kg',
   // SESS-01f — Live Activity étendue
   /** BL-118 : titre de la fenêtre PC pendant le repos entre deux séries. */
   restBadge: 'Repos {time} · {app}',
@@ -115,7 +105,6 @@ export const trainingSessionFr = {
   shareRecord: 'Record : {name}, {text}',
   // SEANCE-0292b (§ 17.1 a) : record signalé en séance, à la validation de la série qui l'établit.
   liveRecord: 'Record · {name} : {text}',
-  platesStandard: 'Jeu de disques standard : aucun disque déclaré dans le profil de matériel.',
   // SESS-0302 (D-658, § 13.2) : pause de la séance.
   pause: 'Pause',
   pauseResume: 'Reprendre',

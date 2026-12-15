@@ -112,6 +112,11 @@ export interface SetRowProps {
    */
   readonly gestures?: SessionGestures | null;
   readonly onSwipeRemove?: (patch: Partial<SetEntry> | null) => void;
+  /**
+   * PLATES-0330 (D-1024) : série en cours d'un exercice chargé en disques : la charge saisie se touche et ouvre le calculateur sur elle. Absent :
+   * aucun accès depuis la série.
+   */
+  readonly onPlates?: ((kg: number) => void) | undefined;
 }
 
 /** Texte de la question avant écriture (FIX-ABERR) : contrôle relatif, ou vraisemblance à la première séance (décision d'Ali du 20/11). */
@@ -131,7 +136,7 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
-export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove }: SetRowProps) {
+export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates }: SetRowProps) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
@@ -283,6 +288,8 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     </div>
   );
   const steps = current && !timed;
+  const draftKg = current && onPlates !== undefined ? parseNumber(draft.load) : null;
+  const platesKg = draftKg !== null && draftKg > 0 ? draftKg : null;
   // ERGO-02 (D-261) : deux haltères, le libellé « 2 × 26 kg » suit la saisie et le « − / + » ; la valeur saisie reste celle d'un haltère.
   const pairLoad = held === 2 ? parseNumber(draft.load) : null;
   const field = (key: keyof Draft, labelKey: TrainingPlainKey, mode: 'decimal' | 'numeric', ref?: RefObject<HTMLInputElement>, describedBy?: string) => (
@@ -350,6 +357,11 @@ export function SetRow({ set, number, current = false, loads = null, held = null
             {steps && !distance ? stepper('reps', 'sessionRepsDown', 'sessionRepsUp') : null}
             {field('rir', 'sessionRir', 'numeric')}
           </div>
+          {platesKg !== null && onPlates !== undefined ? (
+            <button type="button" className="ct-training__link ct-session__num" onClick={() => onPlates(platesKg)}>
+              {tSession('platesFromLoad', { load: formatNumber(platesKg) })}
+            </button>
+          ) : null}
           <div className="ct-session__set-actions">
             <label className="ct-session__field ct-session__field--kind">
               <span className="ct-training__label">{tTraining('sessionSetKind')}</span>

@@ -7762,14 +7762,14 @@
       "onglet_actuel": "Séance (écran plein, hors sections)",
       "type": "bloc",
       "description": "Calculateur : total, barre (platesBarOption, platesDefaultBar), résultat par côté (platesSide, platesBarOnly), sous la barre (platesBelowBar), reste (platesRemainder), disques standard (platesStandard) : « Calculateur de disques »",
-      "cle": "fr.trainingSession#platesTitle",
+      "cle": "fr.trainingPlates#title",
       "selecteur": {
         "role": "group",
         "nom": "Calculateur de disques"
       },
       "condition": "calculateur ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ExerciseExtras.tsx:83",
+      "fichier": "src/features/training/plates/PlateCalculator.tsx:55",
       "cible": "Séance › Exercice › Menu ⋯ › Disques › feuille",
       "cle_origine": "trainingSession.platesTitle"
     },

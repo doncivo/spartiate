@@ -583,7 +583,7 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 
 | ID | Origine | Description (une ligne) | Statut |
 |---|---|---|---|
-| BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | à faire (0.33.0, entraînement, M) |
+| BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | fait (PLATES-0330, #340) |
 | BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
 | BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.0, nutrition et synchro, L) |
 | BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | fait (COURBE-0330, #342) |
@@ -618,8 +618,8 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-236 | constat 6 (D-1059) | Aujourd'hui : « Prochaine séance : … (prévue <jour>) » quand le jour prévu est passé | fait (0.32.3, #333) |
 | BL-237 | constat 7 (D-1060) | Charges « à saisir » en décharge : réponse donnée, fait d'Ali attendu (fiche de l'exercice) ; test de la charge d'aperçu en décharge | constat d'Ali à faire (docs/constats-ali.md, examen 7 vérifié dans l'app) ; test de la charge d'aperçu en décharge ensuite |
 | BL-238 | constat 8 (D-1060) | Complément sans dose : réponse donnée, fait d'Ali attendu (champ Dose) ; correctif seulement si la dose est remplie | constat d'Ali à faire (docs/constats-ali.md, examen 8 vérifié dans l'app) ; correctif seulement si la dose est remplie |
-| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | à faire (0.33.0, progrès, S) ; D-1065, seuils à valider par Ali avant le code (Q-67) |
-| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | à faire (0.33.0, nutrition, S) ; D-1064 |
+| BL-239 | constat 9 (D-1060) | Force : groupes « inconnus », liste des 12 exercices comptés ; soulevé de terre roumain et presse selon Q-65 | fait (BL-240 : BILAN-0330, #339) ; fait : soulevé de terre roumain à la barre aux ischios (CONSTATS-0330, #334 en brouillon, D-1065, D-1068, version du score 2) |
+| BL-240 | constat 10 (D-1060) | Bilan : jour en cours à part ou inchangé (Q-64) ; constat du CHANGELOG 0.32.2 réécrit (fait dans DOC-1010b) | fait (BILAN-0330, #339) ; D-1064 |
 | BL-241 | décision 11 (D-1061) | Pas synchronisés vers le PC : total du jour et moyenne 7 jours dans Aujourd'hui et Progrès › Récup ; relecture sync-icloud | à faire (0.36.x, récupération et synchro, M) |
 | BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
 | BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |

@@ -30,6 +30,7 @@ export async function warmTraining(db: TestDb): Promise<void> {
     import('./import/PdfReader'),
     import('./library/ProgressionTuning'),
     import('./library/ExerciseCurve'),
+    import('./plates/PlateCalculator'),
     import('./session/CircuitUi'),
     import('./session/ExerciseExtras'),
     import('./session/ExerciseProgression'),
