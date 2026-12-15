@@ -30,7 +30,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-561 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+563 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -311,7 +311,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (147 : 86 à trancher, 61 à confirmer seulement)
+### synchro et données (148 : 87 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -331,6 +331,7 @@ Gardées sans question (à confirmer seulement) :
 | 9 | D-967 | RECUP-0311 (D-951) : reprise du rythme local à la mise à jour, règle de conflit. | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-996 | MOTEUR-0311 (BL-112, Q-56 A, D-989, amende D-570 et D-900) : déclencheur propre de workout_set.distance_m, migration 0027 (schéma 27). | A garder · B réviser ; effet : moteur, synchro, schéma |
 | 9 | D-999 | SYNC-0312 (BL-189, trou 1) : arbitrage de l'architecte sur l'avenant 41 de l'ADR 0011, accepté et restreint. | A garder · B réviser ; effet : synchro, schéma, données |
+| 9 | D-1133 | VIDEO-0340 : stockage publié du lien choisi (D-1195, D-1198). | A garder · B réviser ; effet : synchro, schéma, données |
 | 8 | D-103 | I6-03 (0.14.0) : migration 0013 (schéma 13), colonnes publiées sans déclencheur. | A garder · B réviser ; effet : synchro, schéma, écran |
 | 8 | D-123 | FIX-0171 (constat 3) : photo, fiche et capture de synchro dans une seule transaction, choix de mise en œuvre révisable par Ali. | A garder · B réviser ; effet : synchro, schéma, données |
 | 8 | D-210 | I6-05 (0.20.0) : modèle des compléments. | A garder · B réviser ; effet : synchro, schéma, écran |
@@ -563,7 +564,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1019 | Maquettes validées par Ali. | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (103 : 48 à trancher, 55 à confirmer seulement)
+### CI et outillage (104 : 48 à trancher, 56 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -675,5 +676,6 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-992 | CI-0311c : le contrôle est une étape bloquante du job « suite verte » (test-counts.mjs check counts scripts/ci/test-counts-baseline.json), après « … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-994 | CI-0311c : lancement manuel de build-windows.yml, l'artefact devient Spartiate-windows-unsigned; sign et publish ne tournent jamais hors tag. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-995 | CI-0311c : la signature en job distinct ne se prouve que par le prochain vrai tag (v0.31.2); retour arrière = annuler le commit « CI-0311c : … | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1132 | VIDEO-0340 : ouvreur des liens vidéo sur le PC et l'iPhone (D-1196, amende D-1131 et ADR 0007). | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->

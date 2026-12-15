@@ -42,6 +42,7 @@ const VOLUMES: Readonly<Record<TrainingTable, number>> = {
   exercise_exclusion: 30,
   injury: 10,
   water_intake: 3_000,
+  exercise_video_link: 200,
 };
 
 const pad = (n: number, w: number): string => String(n).padStart(w, '0');

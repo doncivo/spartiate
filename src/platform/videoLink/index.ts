@@ -2,11 +2,10 @@ import { normalizeVideoLink } from '../../domain/training/videoLink';
 import { detectOs, detectRuntime, type OsFamily, type Runtime } from '../runtime';
 
 /**
- * VIDEO-0340 (D-1050, D-1131) : **un seul point d'appel** pour ouvrir le lien vidéo d'un exercice dans le navigateur du système (aucune vidéo
- * copiée dans l'app, réseau requis). PC Tauri : plugin opener (`openUrl`, chargé à la demande) ; la permission `opener:allow-open-url` reste
- * limitée au dépôt des versions tant que Q-VIDEO-3 (adresses acceptées) n'est pas tranchée : un lien hors périmètre est refusé et dit.
- * iPhone : aucun ouvreur tant que le plugin opener n'y est pas enregistré (D-1131), donc aucun bouton. Navigateur de développement : nouvel
- * onglet `noopener`.
+ * VIDEO-0340 (D-1050, D-1131, D-1196) : **un seul point d'appel** pour ouvrir le lien vidéo d'un exercice dans le navigateur du système (aucune vidéo
+ * copiée dans l'app, réseau requis). PC et iPhone Tauri : plugin officiel opener (`openUrl`, chargé à la demande), permission
+ * `opener:allow-open-url` limitée aux adresses https (capability video-links.json, D-1132) ; sur l'iPhone, `UIApplication.open` (Safari).
+ * Navigateur de développement : nouvel onglet `noopener`.
  */
 export interface VideoLinkOpener {
   /** Ouvre l'adresse ; rejette `VideoLinkError` (`video-link-invalid`, `video-link-open-failed`), jamais un bouton muet. */
@@ -51,9 +50,8 @@ export function createWindowVideoLink(openWindow: (url: string, target: string, 
 }
 
 /** Résolveur par environnement ; `null` : aucun bouton vidéo. */
-export function resolveVideoLinkOpener(runtime: Runtime, os: OsFamily): VideoLinkOpener | null {
+export function resolveVideoLinkOpener(runtime: Runtime, _os: OsFamily): VideoLinkOpener | null {
   if (runtime === 'web') return createWindowVideoLink();
-  if (os === 'ios') return null;
   return createOpenerVideoLink(async (url) => (await import('@tauri-apps/plugin-opener')).openUrl(url));
 }
 

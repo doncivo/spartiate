@@ -51,7 +51,7 @@ describe('ExerciseMedia : bouton vidéo (VIDEO-0340)', () => {
     expect(screen.getByRole('button', { name: 'Voir la vidéo : Exercice d’essai' })).toBeTruthy();
   });
 
-  it('sans lien, lien invalide ou sans ouvreur (iPhone avant D-1131) : aucun bouton ni mention', () => {
+  it('sans lien, lien invalide ou sans ouvreur : aucun bouton ni mention', () => {
     setVideoLinkOpener({ open: vi.fn(async () => undefined) });
     const { rerender } = render(<ExerciseMedia exercise={exercise()} />);
     expect(screen.queryByRole('button', { name: /Voir la vidéo/ })).toBeNull();

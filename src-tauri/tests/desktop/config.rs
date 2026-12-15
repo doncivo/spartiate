@@ -145,9 +145,13 @@ fn desktop_capability_is_scoped_to_windows_and_the_main_window() {
 #[test]
 fn video_links_capability_grants_only_https_opening_to_the_main_window() {
     let capability: Value =
-        serde_json::from_str(include_str!("../../capabilities/video-links.json")).expect("capability valide");
+        serde_json::from_str(include_str!("../../capabilities/video-links.json"))
+            .expect("capability valide");
     assert_eq!(capability["windows"], serde_json::json!(["main"]));
-    assert_eq!(capability["platforms"], serde_json::json!(["windows", "iOS"]));
+    assert_eq!(
+        capability["platforms"],
+        serde_json::json!(["windows", "iOS"])
+    );
     assert_eq!(
         capability["permissions"],
         serde_json::json!([{ "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }] }])

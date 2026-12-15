@@ -15,7 +15,7 @@ export const trainingMediaFr = {
     'Illustration : Everkinetic (Greg Priday et contributeurs), CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0 ; image réduite et passée en niveaux de gris',
   /** BL-010 (CONTENT-0293) : source à auteur par image (wger), CC BY-SA 4.0, image adaptée. */
   attributionWger: 'Illustration : {author} (wger.de), CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0 ; image réduite et passée en niveaux de gris',
-  /** VIDEO-0340 (D-1050, D-1074) : bouton vidéo sur la fiche et en séance ; libellés soumis à Ali (Q-VIDEO-4). */
+  /** VIDEO-0340 (D-1050, D-1074) : bouton vidéo sur la fiche et en séance ; libellés validés par Ali (D-1197). */
   videoOpen: 'Voir la vidéo',
   videoOpenLabel: 'Voir la vidéo : {name}',
   videoNetwork: 'S’ouvre dans le navigateur ; réseau requis.',

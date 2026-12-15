@@ -96,8 +96,9 @@ describe('export / import des liens vidéo (VIDEO-0340)', () => {
       ['identifiant dans l’adresse', patched((r) => (r.values['url'] = 'https://u:p@example.com/v'))],
       ['adresse vide', patched((r) => (r.values['url'] = ''))],
     ];
+    // Une seule base cible : un refus n'écrit rien, elle reste vide d'un cas à l'autre (vérifié après chaque cas).
+    const target = await open(B);
     for (const [label, bad] of cases) {
-      const target = await open(B);
       let refused = false;
       try {
         await apply(target, bad, 'merge', 29);

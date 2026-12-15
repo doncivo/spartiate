@@ -23,3 +23,11 @@ export function normalizeVideoLink(raw: unknown): string | null {
 export function exerciseVideoLink(exercise: { readonly videoUrl?: string | null }): string | null {
   return normalizeVideoLink(exercise.videoUrl ?? null);
 }
+
+/**
+ * Lien effectif d'un exercice (D-1194, D-1195) : celui choisi par Ali (table publiée `exercise_video_link`) s'il est valide, sinon le lien proposé du
+ * contenu (`videoUrl`) ; ni l'un ni l'autre : `null` (aucun bouton).
+ */
+export function effectiveVideoLink(exercise: { readonly videoUrl?: string | null }, chosen: string | null | undefined): string | null {
+  return normalizeVideoLink(chosen ?? null) ?? exerciseVideoLink(exercise);
+}

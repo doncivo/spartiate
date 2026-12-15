@@ -7,8 +7,8 @@ import { Button } from '../../../ui/Button';
 
 /**
  * VIDEO-0340 (D-1050, D-1074) : bouton « Voir la vidéo » sous l'illustration, dans le bloc à la demande `ExerciseMedia` (fiche et séance).
- * Le lien s'ouvre dans le navigateur du système (réseau requis, dit sous le bouton). Sans lien retenu ou sans ouvreur (iPhone avant D-1131) :
- * rien. Échec d'ouverture : message visible, le bouton reste pour réessayer (aucun échec silencieux).
+ * Le lien s'ouvre dans le navigateur du système (réseau requis, dit sous le bouton). Sans lien retenu ou sans ouvreur :
+ * rien. Échec d'ouverture : message visible, le bouton reste pour réessayer (aucun échec silencieux). Textes validés par Ali (D-1197).
  */
 export default function ExerciseVideoLink({ exercise }: { readonly exercise: Exercise }) {
   // Revue : l'échec est rattaché au lien, jamais affiché sous l'exercice suivant si le bloc est réutilisé.
