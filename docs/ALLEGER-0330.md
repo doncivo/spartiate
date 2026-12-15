@@ -1,0 +1,36 @@
+# ALLEGER-0330 — « Alléger la séance » sur la carte Séance du jour
+
+Sources : BL-207, D-1027, D-1032 (Q-60 : seuil 33), D-93 (journée rouge, choix local), D-170 (journée rouge acceptée = charges × 0,95),
+docs/LOT-0.33.0.md section 4. Chapitres : 11 (§ 11.3 contraintes, « −1 série sur les secondaires »), 13 (séance active), 16 (§ 16.7
+récupération en séance). Règle nouvelle : D-1105. Hors périmètre : synchro, migrations, table publiée, Live Activity, notifications.
+Taille M, budget 150 k.
+
+## Passe product-owner : critères
+
+1. Given la Recovery du jour finie et ≤ 33 (`lowRecovery`, D-1032) et une séance du jour prévue (cycle actif), When la carte « Séance du
+   jour » s'affiche, Then elle montre un bouton secondaire « Alléger la séance » et un ⓘ qui dit le score, le seuil et l'effet ; « Lancer
+   la séance » (iPhone) ou « Saisir la séance ici » (PC) reste le bouton principal.
+2. Given une Recovery absente (aucune ligne), nulle (abstention), illisible (lecture en échec) ou non finie, ou supérieure à 33, Then
+   aucune proposition, aucun ⓘ de récupération ; la carte est celle d'avant.
+3. Given la proposition, When Ali touche « Lancer la séance », Then la séance démarre sans allègement (refus) et la journée rouge de la
+   séance garde son bandeau habituel (Accepter / Ignorer, × 0,95 seul, D-170) : rien ne change sans geste.
+4. Given la proposition, When Ali touche « Alléger la séance », Then la séance démarre et son choix est enregistré en local pour CETTE
+   séance (réglage `training.redDay`, non publié, D-93) dans la même transaction que le démarrage : journée rouge acceptée + séance allégée.
+5. Given une séance allégée, Then chaque proposition du moteur a une série de travail de moins par exercice, jamais moins d'une (D-1105),
+   et les charges × 0,95 arrondies au matériel vers le bas, jamais sous la charge minimale (D-170) ; aucune hausse ; exercice assisté :
+   assistance maintenue, une série de moins ; exercice sans charge (poids du corps, chrono, distance) : mêmes valeurs, une série de moins.
+6. Given une séance allégée, Then le bandeau de journée rouge ne re-propose pas × 0,95 (pas de double baisse) : il dit l'état « séance
+   allégée » sans boutons ; à la reprise (fermeture, redémarrage) l'état est relu du réglage.
+7. Given une séance allégée, Then la phrase de chaque proposition le dit (« Séance allégée : une série de moins, charges −5 % … ») ;
+   un exercice à une seule série n'en perd aucune et garde la phrase de journée rouge.
+8. Aujourd'hui reste l'écran de départ : la carte est déjà à la demande ; aucun module ajouté au départ (start-modules.json inchangé), le
+   texte d'explication n'est rendu qu'à l'ouverture de ⓘ.
+9. Fr seul, textes dans src/i18n, aucune couleur en dur, cible ≥ 44 pt (composant `Button`, `InfoTip`).
+
+## D-1105 (règle de réduction des séries)
+
+Une série de travail de moins par exercice, jamais sous une (`lightenedSetCount(n) = n ≤ 1 ? n : n − 1`), appliquée après la décharge
+(décharge puis allègement : 4 → 2 → 1), sur toutes les prescriptions avec référence (historique ou décision) ; un exercice sans historique
+(« À saisir ») n'est pas touché (le moteur ne propose rien). Choix prudent de l'agent, révisable par Ali : le PRD (§ 11.3) dit « −1 série
+sur les secondaires » pour la récupération basse générale ; ici toutes les séries de la séance, sinon une séance de composés seuls ne
+serait pas allégée en séries. Vecteurs : `src/domain/training/lighten.test.ts`.

@@ -142,6 +142,23 @@ describe('bandeau « journée rouge » (§ 16.7)', () => {
     expect(await within(await proposal()).findByText('102,5 kg × 8 · 8 · 8')).toBeInTheDocument();
   });
 
+  // ALLEGER-0330 (D-1027, D-1105) : séance allégée depuis la carte « Séance du jour » : la journée rouge est déjà acceptée, pas de double baisse.
+  it('séance allégée : bandeau sans boutons, une série de moins, × 0,95 une seule fois, gardé à la reprise', async () => {
+    await seedRecovery(20);
+    await db.data.repos.settings.set('training.redDay', { v: 1, workoutId: CURRENT, choice: 'accepted', recovery: 20, lightened: true });
+    const view = openSession();
+    const LIGHT = 'Séance allégée : une série de moins par exercice et charges allégées de 5 % pour cette séance.';
+    expect(await within(await banner()).findByText(LIGHT)).toBeInTheDocument();
+    expect(within(await banner()).queryByRole('button', { name: 'Accepter l’allègement' })).toBeNull();
+    expect(within(await banner()).queryByRole('button', { name: 'Ignorer' })).toBeNull();
+    expect(await within(await proposal()).findByText('95 kg × 10 · 10')).toBeInTheDocument();
+    expect(await infoText('Proposition', await proposal())).toContain('Séance allégée : une série de moins, charges −5 %, arrondies au matériel vers le bas (−5 kg) ; estimation, pas un avis médical.');
+    view.unmount();
+    openSession();
+    expect(await within(await banner()).findByText(LIGHT)).toBeInTheDocument();
+    expect(await within(await proposal()).findByText('95 kg × 10 · 10')).toBeInTheDocument();
+  });
+
   it('choix d’une autre séance : sans effet, la question est reposée', async () => {
     await seedRecovery(20);
     await db.data.repos.settings.set('training.redDay', { v: 1, workoutId: u(1), choice: 'accepted' });
