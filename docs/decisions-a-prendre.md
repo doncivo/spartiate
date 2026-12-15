@@ -14,10 +14,7 @@ Q-63 tranchée par Ali le 10/12 : B (D-1063, essai de laboratoire).
 
 Q-64 à Q-66 tranchées par Ali le 11/12 : A, A, B (D-1064 à D-1066).
 
-**Q-67 (BL-239, D-1065) : seuils du soulevé de terre roumain à la barre (ischios).** Tableau dans docs/STR-0300-seuils.md (section
-« Soulevé de terre roumain »), même méthode que Q-42 : homme 48 · 72 · 96 · 125 · 158,5 ; femme 36 · 54 · 72 · 93,5 · 119 (Débutant à
-Élite, kg de force relative ramenée à 80 kg). A — valider tel quel ; B — changer l'ancre (1,20 aujourd'hui, environ 73 % du soulevé
-de terre) en donnant la valeur. Recommandation : A. Sans réponse : le code n'est pas écrit, le soulevé de terre roumain ne compte pas.
+Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain validés).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
@@ -25,7 +22,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-552 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+553 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -458,12 +455,13 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (81 : 40 à trancher, 41 à confirmer seulement)
+### écrans (82 : 41 à trancher, 41 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
 | 11 | D-645 | CLEAN-0297 (C-085) : 22 traducteurs de plus typés comme catalogText, par leur corps d'origine. | A garder · B réviser ; effet : moteur, synchro, données, chiffre, écran |
 | 8 | D-1030 | Places des 185 éléments sans place évidente dans la spec du 07/12 (inventaires UI-0320, champ decision). | A garder · B réviser ; effet : moteur, synchro, écran |
+| 8 | D-1075 | Calculateur de disques (PLATES-0330, BL-206, met en œuvre D-1024). | A garder · B réviser ; effet : moteur, schéma, chiffre, écran |
 | 6 | D-223 | I6-06 : écrans du cardio (sans maquette : motifs de Progrès › Corps, AGENTS.md). | A garder · B réviser ; effet : schéma, données |
 | 5 | D-144 | FIX-0173 : petites suites. | A garder · B réviser ; effet : synchro, écran |
 | 5 | D-390 | PROGRES-a (0.28.1) : volume affiché sans plage cible (§ 17.1 « vs plage »). | A garder · B réviser (déjà marquée « à trancher ») ; effet : écran |

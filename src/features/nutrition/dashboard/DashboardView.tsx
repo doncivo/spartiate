@@ -8,6 +8,7 @@ import { DisclosureRow } from '../../../ui/DisclosureRow';
 import { EmptyLine } from '../../../ui/EmptyLine';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useNavigationStore } from '../../app/navigation';
+import { ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { BarsChart, TrendChart } from './Charts';
 import { dashboardModel } from './model';
@@ -78,8 +79,35 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
     .filter((x): x is string => x !== null)
     .join(' ');
 
+  const current = model.currentDay;
   return (
     <>
+      {current === null ? null : (
+        <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-current">
+          <h2 id="ct-nutrition-current" className="ct-nutrition__eyebrow ct-section-title">
+            {tNutrition('currentDayTitle')}
+          </h2>
+          {current.entryCount === 0 ? (
+            <EmptyLine>{tNutrition('currentDayEmpty')}</EmptyLine>
+          ) : (
+            <>
+              {current.kcal === null ? null : (
+                <p className="ct-nutrition__num">
+                  {tNutrition('currentDayTotals', { kcal: formatInt(current.kcal), p: orDash(current.proteinG, formatInt), f: orDash(current.fatG, formatInt), c: orDash(current.carbG, formatInt) })}
+                </p>
+              )}
+              <ul className="ct-nutrition__list">
+                {current.entries.map((e, i) => (
+                  <li key={`${e.time}-${i}`} className="ct-nutrition__num">
+                    {e.kcal === null ? tNutrition('currentDayEntryNoKcal', { time: e.time, name: e.name }) : tNutrition('currentDayEntry', { time: e.time, name: e.name, kcal: formatInt(e.kcal) })} <ProvenanceBadge source={e.source} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="ct-nutrition__muted">{tNutrition('currentDayNote')}</p>
+        </section>
+      )}
       <section className="ct-nutrition__card ct-flat" aria-labelledby="ct-nutrition-balance">
         <h2 id="ct-nutrition-balance" className="ct-nutrition__eyebrow ct-section-title">
           {tNutrition('balanceTitle')}

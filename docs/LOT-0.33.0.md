@@ -4,6 +4,9 @@
 développement : calculateur de disques et courbe par exercice, puis eau et bilan PDF, puis séance allégée en dernier. Les versions
 0.33.1 et 0.33.2 et la mention de 0.32.4 ci-dessous sont caduques.
 
+**Mise à jour du 15/12 (D-1071, D-1073)** : la 0.33.0 part dès qu'elle est prête (D-1045), sans fenêtre de date ; BL-245 (début de
+semaine dans « Prochaine séance ») y entre s'il est prêt, sans la bloquer ; plus de limite fixe au nombre d'agents en parallèle.
+
 Décisions : D-1023 à D-1029 (docs/decisions.md) ; registre : BL-206 à BL-212 (docs/backlog.md, section 9) ; question fermée Q-60
 (docs/decisions-a-prendre.md). Aucun code avant la publication de la refonte (lot 0.32, docs/LOT-0.32.0.md, dernière version 0.32.4).
 
@@ -76,7 +79,7 @@ D-1047 (10/12) : le lot sort en UNE publication ; les numéros 0.33.1 et 0.33.2 
 | 0.33.1 | EAU-0331 | Table publiée nouvelle (migration, catalogue de synchro, relecture sync-icloud), « + verre », cible et verre dans Plan, 7 jours dans Bilan, import Santé conditionnel | nutrition, db, sync | L |
 | 0.33.1 | COURBE-0331 | Courbes e1RM, meilleure série, volume ; records ; périodes ; historique sous la courbe ; accès depuis la séance | training, progress | L |
 | 0.33.2 | PDF-0332 | Bilan mensuel PDF généré sur l'appareil ; dépendance ou écrivain maison à trancher par architect (ADR) ; enregistrement par Fichiers / Enregistrer sous | progress, platform | L |
-| 0.33.0 | CONSTATS-0330 | Bilan : jour en cours à part, hors couverture et balance (BL-240, D-1064) ; Force : soulevé de terre roumain à la barre aux ischios après validation des seuils (BL-239, D-1065, Q-67) | nutrition, progress, domain | S |
+| 0.33.0 | CONSTATS-0330 | Bilan : jour en cours à part, hors couverture et balance (BL-240, D-1064) ; Force : soulevé de terre roumain à la barre aux ischios seuils validés (BL-239, D-1065, D-1068) | nutrition, progress, domain | S |
 | chaque version | REL-0.33.x | Version, CHANGELOG, planchers de tests, captures CI, constats d'Ali | release | S |
 
 Total estimé : 2 M + 3 L + 4 S ≈ 1,70 M jetons sur trois versions, après 0.32.4.
