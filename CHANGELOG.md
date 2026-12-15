@@ -2,6 +2,16 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.0
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Première publication du lot 0.34, une publication par fonction (D-1072).
+
+- **Export CSV des séances (CSV-0340, BL-227)** : « Exporter les séances (CSV) » sous l'export complet, dans Plus › Export et import. Tout l'historique, une ligne par série cochée des séances terminées, échauffements compris (colonne « type »), décharges incluses ; 11 colonnes (date, heure, séance, exercice, série, type, répétitions, charge en kg, durée, distance, RIR) ; séparateur « ; », virgule décimale, UTF-8 avec BOM, pour Excel ; fichier `spartiate-series-AAAA-MM-JJ.csv`, enregistré où tu choisis (D-1190 à D-1193, D-1258).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Plus › Export et import › « Exporter les séances (CSV) » : « Fichier des séances enregistré » ; le fichier s'ouvre dans un tableur avec une ligne par série, accents et virgules décimales lisibles.
+
 ## 0.33.0
 
 **Mets à jour le PC et l'iPhone le même jour.** Une migration : ta base passe du schéma 27 au schéma 28 (table nouvelle du suivi de l'eau, ajoutée sans rien modifier ni effacer). Avant la mise à jour, vérifie qu'une sauvegarde récente existe (Plus › Données). Lot 0.33 en une seule publication (D-1047).
