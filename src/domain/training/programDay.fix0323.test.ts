@@ -36,3 +36,30 @@ describe('plannedWeekdayNotToday', () => {
     expect(plannedWeekdayNotToday({ name: 'Haut A', weekday: 9 }, THURSDAY)).toBeNull();
   });
 });
+
+/** SEMAINE-0330 (BL-245) : « passé dans la semaine » suit le réglage « Début de semaine » (lundi, samedi ou dimanche). */
+describe('plannedWeekdayNotToday selon le début de semaine', () => {
+  const SATURDAY = '2026-11-14' as LocalDate;
+  const SUNDAY = '2026-11-15' as LocalDate;
+  const MONDAY = '2026-11-16' as LocalDate;
+
+  it('lundi explicite = défaut (BL-236 inchangé)', () => {
+    expect(plannedWeekdayNotToday({ name: 'Mardi — Bas du corps' }, THURSDAY, 'monday')).toBe(2);
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 7 }, MONDAY, 'monday')).toBeNull();
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 6 }, SUNDAY, 'monday')).toBe(6);
+  });
+
+  it('dimanche : un dimanche est passé dès le lundi, un samedi est à venir le dimanche', () => {
+    expect(plannedWeekdayNotToday({ name: 'Dimanche — Haut du corps' }, MONDAY, 'sunday')).toBe(7);
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 6 }, SUNDAY, 'sunday')).toBeNull();
+    expect(plannedWeekdayNotToday({ name: 'Mardi — Bas du corps' }, THURSDAY, 'sunday')).toBe(2);
+    expect(plannedWeekdayNotToday({ name: 'Dimanche — Haut du corps' }, SUNDAY, 'sunday')).toBeNull();
+  });
+
+  it('samedi : un vendredi est à venir le samedi, un samedi est passé le lundi', () => {
+    expect(plannedWeekdayNotToday({ name: 'Vendredi — Jambes' }, SATURDAY, 'saturday')).toBeNull();
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 6 }, MONDAY, 'saturday')).toBe(6);
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 7 }, MONDAY, 'saturday')).toBe(7);
+    expect(plannedWeekdayNotToday({ name: 'Bas du corps', weekday: 5 }, MONDAY, 'saturday')).toBeNull();
+  });
+});
