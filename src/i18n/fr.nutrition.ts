@@ -226,7 +226,6 @@ export const nutritionFr = {
   plateCommit: 'Ajouter l’assiette au journal',
   plateClear: 'Vider l’assiette',
   plateRemove: 'Retirer {name} de l’assiette',
-  plateItem: '{name} · {grams} g',
   plateGramsLabel: 'Quantité de {name} (g)',
   plateTimeLabel: 'Heure de {name}',
   plateGramsInvalid: 'Quantité de {name} : plus de 0 et au plus 10 000 g.',

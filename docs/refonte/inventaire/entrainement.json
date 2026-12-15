@@ -7762,7 +7762,7 @@
       "onglet_actuel": "Séance (écran plein, hors sections)",
       "type": "bloc",
       "description": "Calculateur : total, barre (platesBarOption, platesDefaultBar), résultat par côté (platesSide, platesBarOnly), sous la barre (platesBelowBar), reste (platesRemainder), disques standard (platesStandard) : « Calculateur de disques »",
-      "cle": "fr.trainingSession#platesTitle",
+      "cle": "fr.trainingPlates#title",
       "selecteur": {
         "role": "group",
         "nom": "Calculateur de disques"

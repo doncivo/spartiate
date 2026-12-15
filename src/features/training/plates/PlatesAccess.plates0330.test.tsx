@@ -107,7 +107,7 @@ describe('PLATES-0330 : accès au calculateur', () => {
     fireEvent.change(await screen.findByLabelText('Rechercher un exercice'), { target: { value: BENCH } });
     fireEvent.click(screen.getAllByRole('button', { name: BENCH })[0] as HTMLElement);
     const sheet = await screen.findByRole('article', { name: BENCH });
-    const tab = within(sheet).queryByRole('tab', { name: 'Instructions' });
+    const tab = within(sheet).queryByRole('radio', { name: 'Instructions' });
     if (tab) fireEvent.click(tab);
     fireEvent.click(await within(sheet).findByRole('button', { name: tPlates('open') }));
     const calc = await within(sheet).findByRole('group', { name: tPlates('title') });

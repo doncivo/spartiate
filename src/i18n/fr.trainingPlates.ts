@@ -1,0 +1,30 @@
+/**
+ * PLATES-0330 (D-1024) : textes du calculateur de disques. Catalogue à part, chargé avec le calculateur (à la demande : séance, proposition,
+ * fiche d'exercice) ; jamais dans le départ.
+ */
+export const trainingPlatesFr = {
+  title: 'Calculateur de disques',
+  open: 'Disques',
+  close: 'Fermer le calculateur',
+  total: 'Charge totale (kg)',
+  bar: 'Barre',
+  barOption: '{name} ({kg} kg)',
+  barOptionDefault: '{name} ({kg} kg par défaut)',
+  barOptionUnknown: '{name} (poids à vide à vérifier)',
+  kindOlympic: 'Barre olympique',
+  kindEz: 'Barre EZ',
+  kindHex: 'Barre hexagonale',
+  kindStraight: 'Barre droite',
+  kindSmith: 'Barre guidée Smith',
+  barDefault: '{name} absente du profil de matériel : {kg} kg par défaut.',
+  side: 'Par côté : {plates}',
+  item: '{kg} kg',
+  itemCount: '{count} × {kg} kg',
+  join: ' + ',
+  barOnly: 'Barre seule',
+  nearest: 'Au plus près : {loaded} kg ({total} kg impossible avec ces disques).',
+  belowBar: 'Charge inférieure au poids de la barre.',
+  barUnknown: 'Poids à vide de la barre guidée : à vérifier en salle. Aucun calcul exact sans lui ; renseigne-le dans le profil de matériel.',
+  toVerify: 'À vérifier en salle : barre ou disques du profil de matériel non confirmés.',
+  standard: 'Jeu de disques standard : aucun disque déclaré dans le profil de matériel.',
+} as const;
