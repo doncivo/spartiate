@@ -7,6 +7,7 @@ import { reopenSigning as reopenReminders, setupSigning as setupReminders, type 
 import { createFakeSyncService } from '../sync/testKit';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { SettingsScreen } from '../settings/SettingsScreen';
+import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
 import { AppLockGate } from './AppLockGate';
 import { resetAppLockStore, useAppLockStore } from './appLockStore';
 import { configureExcursions } from './excursion';
@@ -161,6 +162,7 @@ describe('Réglages > DONNÉES ET SÉCURITÉ (critères 5 et 9, D2)', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    useNavigationStore.setState(INITIAL_NAVIGATION);
   });
 
   async function settings(appLock: unknown) {
@@ -168,11 +170,14 @@ describe('Réglages > DONNÉES ET SÉCURITÉ (critères 5 et 9, D2)', () => {
     await container.data.repos.settings.set('security.appLock', appLock);
     lock = startAppLockFor(container);
     await lock.ready;
+    // PLUS-0324 : le verrou est dans Plus › Réglages (route `settings` sur iPhone), chargé à la demande avec Apparence.
+    useNavigationStore.getState().navigate({ tab: 'more', screen: 'settings' });
     render(
       <AppContainerProvider container={container}>
         <SettingsScreen />
       </AppContainerProvider>,
     );
+    await screen.findByText('Fuseau horaire');
     await flush();
     return container;
   }
@@ -182,7 +187,9 @@ describe('Réglages > DONNÉES ET SÉCURITÉ (critères 5 et 9, D2)', () => {
     const row = screen.getByRole('switch', { name: 'Verrouillage Face ID' });
     expect(row).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByText('Repli sur le code de l’iPhone')).toBeInTheDocument();
-    expect(screen.getByText(/Protège l’app, pas le texte des notifications/)).toBeInTheDocument();
+    // PLUS-0324 (D-1013) : les notes vivent derrière ⓘ.
+    fireEvent.click(screen.getByRole('button', { name: /^Explication : / }));
+    expect(await screen.findByText(/Protège l’app, pas le texte des notifications/)).toBeInTheDocument();
     fake.enqueue('user-cancel');
     fireEvent.click(row);
     await flush();
@@ -220,11 +227,14 @@ describe('Réglages > DONNÉES ET SÉCURITÉ (critères 5 et 9, D2)', () => {
     const container = reopenReminders(h, { platform: { runtime: 'tauri', os: 'windows' } });
     lock = startAppLockFor(container);
     await lock.ready;
+    // PLUS-0324 : le verrou est dans Plus › Réglages (route `settings` sur iPhone), chargé à la demande avec Apparence.
+    useNavigationStore.getState().navigate({ tab: 'more', screen: 'settings' });
     render(
       <AppContainerProvider container={container}>
         <SettingsScreen />
       </AppContainerProvider>,
     );
+    await screen.findByText('Fuseau horaire');
     await flush();
     expect(screen.queryByRole('switch', { name: /Verrouillage/ })).toBeNull();
     expect(useAppLockStore.getState().phase).toBe('unlocked');

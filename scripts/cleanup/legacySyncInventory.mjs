@@ -56,6 +56,8 @@ const NOT_LEGACY_ENTITY = new Set([
   'src/features/training/session/GeneratedSession.tsx',
   'src/features/training/session/ReplaceExercise.tsx',
   'src/domain/routineStats.perf.test.ts',
+  // PLUS-0324 : `projects` est la clé de configuration de Vitest (projets node et dom), pas le dépôt hérité.
+  'scripts/plus-mutants/vitest.mut.config.ts',
 ]);
 const rows = [];
 for (const [path, text] of texts) {

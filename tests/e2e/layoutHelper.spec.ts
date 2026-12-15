@@ -34,6 +34,7 @@ test.describe('expectFitsViewport : le contrôle de mise en page contrôle vraim
     await installFakeBackups(page, [{ name: 'spartiate-daily-20261007.db', kind: 'daily', stamp: '20261007', size: 40_960, at: '2026-10-07T03:12:00' }], { directory: null });
     await openToday(page);
     await page.getByRole('navigation').getByRole('button', { name: 'Plus', exact: true }).tap();
+    await page.getByRole('button', { name: /^Données/ }).tap(); // PLUS-0324 : la sauvegarde est dans l'écran Données
     await page.getByRole('button', { name: 'Restaurer une sauvegarde' }).tap();
     await expect(page.getByRole('dialog', { name: 'Restaurer une sauvegarde' })).toBeVisible();
     await inject(page, '.ct-sheet');

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
 import type { BiometricStatus } from '../../platform/biometric';
 import { Switch } from '../../ui';
+import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useAppLockStore, type AppLockState } from '../security/appLockStore';
 
@@ -69,7 +70,7 @@ export function SecuritySection() {
         </p>
       )}
       <p className="ct-settings__hint">
-        {t('security.settings.relockNote')} {t('security.settings.notificationsNote')}
+        <InfoTip subject={label} text={`${t('security.settings.relockNote')} ${t('security.settings.notificationsNote')}`} />
       </p>
     </>
   );
