@@ -221,6 +221,19 @@ describe('validateContent : jeu minimal', () => {
     expect(run(b).join('\n')).toMatch(/licence ou source renseignée sans média/);
   });
 
+  it('VIDEO-0340 (D-1130) : videoUrl absent, null ou adresse https ; tout autre valeur refusée', () => {
+    for (const ok of [undefined, null, 'https://www.youtube.com/results?search_query=bench+press']) {
+      const b = bundle();
+      if (ok !== undefined) b['exercises'].exercises[0].videoUrl = ok;
+      expect(run(b), String(ok)).toEqual([]);
+    }
+    for (const bad of ['http://youtu.be/abc', 'javascript:alert(1)', '', 'https://a b', 42, `https://example.com/${'a'.repeat(2048)}`]) {
+      const b = bundle();
+      b['exercises'].exercises[0].videoUrl = bad;
+      expect(run(b).join('\n'), String(bad)).toMatch(/videoUrl : null ou adresse https/);
+    }
+  });
+
   it('refuse un programme qui référence un exercice absent', () => {
     const b = bundle();
     b['programs'][0].data.days[0].exercises[0].exerciseId = 'ex-zzz';
