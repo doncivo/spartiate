@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 53,
+  "total": 54,
   "fichiers": {
     "src/db/migrator.test.ts": {
       "recalcul": 2
@@ -74,6 +74,9 @@
     },
     "src/domain/training/generateSession.sess01.test.ts": {
       "recalcul": 1
+    },
+    "src/domain/training/plates.plates0330.test.ts": {
+      "determinisme": 1
     },
     "src/domain/training/prescribe.property.test.ts": {
       "recalcul": 1
