@@ -122,7 +122,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-558 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+559 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -402,7 +402,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (147 : 86 à trancher, 61 à confirmer seulement)
+### synchro et données (148 : 87 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -468,6 +468,7 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
 | 4 | D-912 | CLEAN-0310 : le reste du banc legacy (117 fichiers) est gardé, BL-003 laissé. | A garder · B réviser ; effet : schéma, écran |
 | 4 | D-976 | DATA-0311b (C-150) : fsync du dossier des sauvegardes après chaque copie. | A garder · B réviser ; effet : synchro |
+| 4 | D-1160 | CSV-0340 (BL-227, D-1055) : mise en forme de l'export CSV des séries dans src/domain/exportImport/setsCsv.ts, pure et indépendante de l'export … | A garder · B réviser ; effet : données, écran |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
 | 3 | D-1006 | SYNC-0315 : dossier « en ligne seulement » (constat d'Ali du 30/11, lot 0.31.4). | A garder · B réviser ; effet : moteur |
