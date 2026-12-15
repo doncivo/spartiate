@@ -48,13 +48,13 @@ describe('RESUME-0340 : copier le résumé de la semaine', () => {
     await sessionAt('2026-11-10T08:00:00.000Z', 70, 'Trop ancienne');
     await sessionAt('2026-11-17T08:00:00.000Z', 82.5);
     db.clock.set('2026-11-18T18:00:00.000Z');
-    const copy = vi.fn(async () => true);
+    const copy = vi.fn(async (_text: string) => true);
     mount({ copy });
     const action = await button();
     await vi.waitFor(() => expect(action).toBeEnabled());
     fireEvent.click(action);
     expect(copy).toHaveBeenCalledTimes(1);
-    const text = copy.mock.calls[0]?.[0] as unknown as string;
+    const text = copy.mock.calls[0]?.[0] ?? '';
     expect(text).toContain('Spartiate — mes séances du 12 au 18 novembre 2026');
     expect(text).toContain('Mardi 17 novembre — Haut A');
     expect(text).toContain('- Développé couché à la barre : 82,5 kg × 8 (RIR 2) ; 82,5 kg × 7 (RIR 1)');

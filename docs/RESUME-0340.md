@@ -78,12 +78,27 @@ Séances seules : aucune donnée corporelle (poids, sommeil, HRV, FC, mensuratio
 
 ## Passe qa-test
 
-(à remplir)
+- Tests : `src/domain/review/weekSummary.test.ts` (période, ordre, filtres, décharge, sens de la charge, records, pureté),
+  `src/i18n/weekSummaryText.test.ts` (texte complet à l'octet, période vide, à cheval sur deux années, « 1er », pluriels, séries),
+  `src/i18n/weekSummaryText.privacy.test.ts` (entrée polluée de poids, HRV, FC, sommeil, mensurations, photo, note à tous les niveaux : ni le
+  modèle ni le texte n'en gardent une clé ou une valeur ; garde contre le texte vide), `src/features/progress/WeeklyReview.resume0340.test.tsx`
+  (un geste copie le texte des 7 derniers jours, séance plus ancienne absente, échec dit, aucune ligne en file de synchro).
+- Mutants (fichier modifié, tests relancés, fichier rendu) : M1 `...w` recopié dans la séance → 2 tests rouges (dont la garde corporelle) ;
+  M1b `...s` recopié dans la série → 3 rouges ; M2 échauffements gardés → 1 rouge ; M3 séance ouverte gardée → 1 rouge ; M4 dernier jour exclu
+  → 1 rouge. Aucun mutant survivant.
+- Constat hors ticket : `WeeklyReview.test.tsx` « base vide : semaine passée affichée… » tombe aussi en local sur le code d'`origin/main`
+  (premier test du fichier, chargement froid > 1 s sur ce PC) ; la CI tranche.
+- Bundle : aucun import nouveau dans le départ (bloc du bilan déjà à la demande) ; mesure laissée à la CI (`test:bundle`).
 
 ## Passe code-reviewer
 
-(à remplir)
+- Couches : domaine pur (aucun import React, Tauri, i18n) ; textes dans le catalogue ; lecture par repositories seulement ; aucune écriture.
+- § 22 : aucun appel réseau ; aucune table corporelle ouverte par `weekSummaryData.ts` ; notes jamais lues ; recopie champ par champ (D-1150).
+- Relevé corrigé : un échec de lecture du résumé laissait le bouton inactif sans le dire → message « Résumé indisponible… » (`loadFailed`).
+- Gardes : inventaire `progres.json` (+1 élément, README à jour), `self-computed-tests.mjs --write`, `prudent-review.mjs --write` (section
+  générée de decisions-a-prendre.md seulement). Approuvé pour revue d'Ali, **non publiable avant les réponses Q-RESUME-1 à 7** (PR en brouillon).
 
 ## Preuves rouge puis vert
 
-(à remplir)
+- Rouge : commit « tests rouges » (modules absents, 4 fichiers en échec).
+- Vert : 4 fichiers du ticket et tests voisins du bilan verts en local ; lint et typage propres sur les fichiers touchés.

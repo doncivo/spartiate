@@ -3273,6 +3273,23 @@
       "cle_origine": "weeklyReview.ruleLabel + ruleLightWeek / rulePlannedSessions / ruleSetRange / ruleCompleteDays / ruleTargetGap / ruleSleepDuration"
     },
     {
+      "id": "progres.bilan.copier-resume",
+      "bloc": "Bilan de la semaine",
+      "onglet_actuel": "Bilan",
+      "type": "action",
+      "description": "Bouton « Copier le résumé de la semaine » : texte des séances (exercices, charges, répétitions, RIR, records) copié dans le presse-papiers, sans donnée corporelle (RESUME-0340, D-1054)",
+      "cle": "fr.weekSummary#copy",
+      "selecteur": {
+        "role": "button",
+        "nom": "Copier le résumé de la semaine"
+      },
+      "condition": "bilan lu, texte du résumé prêt",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/WeeklyReview.tsx:185",
+      "cible": "Progrès › Séances › Cette semaine › Copier le résumé de la semaine (Q-RESUME-1 en attente)",
+      "cle_origine": null
+    },
+    {
       "id": "progres.bilan.exporter",
       "bloc": "Bilan de la semaine",
       "onglet_actuel": "Bilan",
