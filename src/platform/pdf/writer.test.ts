@@ -93,6 +93,8 @@ describe('writePdf relu par pdf.js', () => {
           { kind: 'title', text: 'Bilan de novembre 2026' },
           { kind: 'heading', text: 'Poids (tendance)' },
           { kind: 'row', label: 'Tendance au 1er novembre 2026', value: '80,4 kg' },
+          // Séparateur de milliers du formateur français (U+202F) : écrit 0xA0 en WinAnsi, relu comme une espace.
+          { kind: 'row', label: 'Énergie par jour', value: `2${String.fromCharCode(0x202f)}501 kcal` },
           { kind: 'bar', label: 'Pectoraux', value: '62 · Intermédiaire', ratio: 0.62 },
           { kind: 'space' },
           { kind: 'text', text: 'Pas de données ce mois-ci. Côté « récupération » : œdème, été, ça – rien…', muted: true },
@@ -100,8 +102,9 @@ describe('writePdf relu par pdf.js', () => {
       ),
     );
     expect(pages).toHaveLength(1);
-    const all = pages[0]?.join('\n') ?? '';
-    for (const expected of ['Bilan de novembre 2026', 'Poids (tendance)', 'Tendance au 1er novembre 2026', '80,4 kg', 'Pectoraux', '62 · Intermédiaire', 'Côté « récupération » : œdème, été, ça – rien…', 'Page 1 sur 1']) {
+    const all = (pages[0]?.join('\n') ?? '').replace(/\u00a0/g, ' ');
+    expect(all).toContain('2 501 kcal');
+    for (const expected of ['Bilan de novembre 2026', 'Poids (tendance)', 'Tendance au 1er novembre 2026', '80,4 kg', 'Énergie par jour', 'Pectoraux', '62 · Intermédiaire', 'Côté « récupération » : œdème, été, ça – rien…', 'Page 1 sur 1']) {
       expect(all).toContain(expected);
     }
   });

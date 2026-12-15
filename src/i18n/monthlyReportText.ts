@@ -1,5 +1,7 @@
 import type { CatalogTranslator, PlainCatalogKey } from './catalogText';
 import { monthlyReportFr } from './fr.monthlyReport';
+import { formatTime } from '../domain/timeFormat';
+import { getTimeFormat } from './formatPrefs';
 import { INTL_LOCALE, upperFirst } from './units';
 
 /** PDF-0330 : textes du bilan mensuel (catalogue à part, importé seulement par le bloc de Progrès › Séances et le générateur à la demande). */
@@ -15,7 +17,6 @@ export const tMonthlyReport: CatalogTranslator<typeof monthlyReportFr> = transla
 const MONTH = new Intl.DateTimeFormat(INTL_LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DAY = new Intl.DateTimeFormat(INTL_LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const DAY_SHORT = new Intl.DateTimeFormat(INTL_LOCALE, { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-const TIME = new Intl.DateTimeFormat(INTL_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const LOCAL_DAY = new Intl.DateTimeFormat(INTL_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 
 const utc = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
@@ -26,10 +27,11 @@ export const formatReportMonth = (month: string): string => upperFirst(MONTH.for
 export const formatReportDay = (day: string): string => DAY.format(utc(day)).replace(/^1 /, '1er ');
 /** « 03/11 ». */
 export const formatReportShortDay = (day: string): string => DAY_SHORT.format(utc(day));
-/** Date et heure locales de création (24 h). */
+/** Date et heure locales de création ; heure par le formateur unique (`formatTime`, réglage de format d'heure, 24 h par défaut). */
 export const formatReportCreated = (ms: number): { readonly date: string; readonly time: string } => {
   const d = new Date(ms);
-  return { date: LOCAL_DAY.format(d).replace(/^1 /, '1er '), time: TIME.format(d) };
+  const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return { date: LOCAL_DAY.format(d).replace(/^1 /, '1er '), time: formatTime(hhmm, getTimeFormat()) };
 };
 /** Nombre en français, au plus `digits` décimales (« 81,4 », « 0,45 »). */
 export const formatReportNumber = (n: number, digits = 1): string => n.toLocaleString(INTL_LOCALE, { maximumFractionDigits: digits, minimumFractionDigits: 0 });

@@ -13,7 +13,8 @@ import {
   tMonthlyReport,
 } from '../../../i18n/monthlyReportText';
 import { tStrength, type StrengthPlainKey } from '../../../i18n/strengthText';
-import { formatMinutes, formatQuantity } from '../../../i18n/units';
+import type { FormattedNumber } from '../../../i18n/types';
+import { formatLocaleNumber, formatMinutes } from '../../../i18n/units';
 import { writePdf, type PdfBlock } from '../../../platform/pdf/writer';
 
 /**
@@ -155,10 +156,10 @@ export function monthlyReportBlocks(report: MonthlyReport, ctx: RenderContext): 
   const n = report.nutrition;
   if (n.status === 'empty') blocks.push(empty());
   else {
-    const grams = (g: number | null): string => (g === null ? tMonthlyReport('unknown') : tMonthlyReport('nutritionGrams', { n: formatQuantity(Math.round(g)) }));
+    const grams = (g: number | null): string => (g === null ? tMonthlyReport('unknown') : tMonthlyReport('nutritionGrams', { n: formatLocaleNumber(Math.round(g)) as FormattedNumber }));
     blocks.push(
       row(tMonthlyReport('nutritionDays'), String(n.days)),
-      row(tMonthlyReport('nutritionKcal'), tMonthlyReport('nutritionKcalValue', { n: formatQuantity(Math.round(n.kcal)) })),
+      row(tMonthlyReport('nutritionKcal'), tMonthlyReport('nutritionKcalValue', { n: formatLocaleNumber(Math.round(n.kcal)) as FormattedNumber })),
       row(tMonthlyReport('nutritionProtein'), grams(n.proteinG)),
       row(tMonthlyReport('nutritionFat'), grams(n.fatG)),
       row(tMonthlyReport('nutritionCarb'), grams(n.carbG)),
