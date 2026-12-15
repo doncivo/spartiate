@@ -7769,7 +7769,7 @@
       },
       "condition": "calculateur ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ExerciseExtras.tsx:83",
+      "fichier": "src/features/training/plates/PlateCalculator.tsx:55",
       "cible": "Séance › Exercice › Menu ⋯ › Disques › feuille",
       "cle_origine": "trainingSession.platesTitle"
     },
