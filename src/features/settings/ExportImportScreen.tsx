@@ -7,7 +7,10 @@ import { nowIso } from '../../domain/clock';
 import { archiveResetVerdict } from '../../domain/dataReset';
 import { isStrictHlc } from '../../domain/sync/format';
 import { tExportImport, type ExportImportPlainKey } from '../../i18n/exportImportText';
+import type { SetsCsvLabels } from '../../domain/exportImport/setsCsv';
+import { logFailure } from '../../platform';
 import { FileExportError } from '../../platform/files';
+import { saveFile } from '../app/saveFile';
 import { Button, ConfirmDialog, Icon, SegmentedControl, useLayout } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useNavigationStore } from '../app/navigation';
@@ -55,6 +58,25 @@ interface Preview {
 }
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string };
 
+const SETS_CSV_SCOPE = 'sets-csv-export';
+/** CSV-0340 : textes écrits dans le fichier des séries (en-têtes et types de série, D-1190), depuis le catalogue de l'écran. */
+const SETS_CSV_LABELS: SetsCsvLabels = {
+  header: {
+    date: tExportImport('csvDate'),
+    heure: tExportImport('csvTime'),
+    seance: tExportImport('csvWorkout'),
+    exercice: tExportImport('csvExercise'),
+    serie: tExportImport('csvSet'),
+    type: tExportImport('csvKind'),
+    repetitions: tExportImport('csvReps'),
+    charge_kg: tExportImport('csvLoad'),
+    duree_s: tExportImport('csvDuration'),
+    distance_m: tExportImport('csvDistance'),
+    rir: tExportImport('csvRir'),
+  },
+  kind: { warmup: tExportImport('csvKindWarmup'), work: tExportImport('csvKindWork'), drop: tExportImport('csvKindDrop'), partial: tExportImport('csvKindPartial'), timed: tExportImport('csvKindTimed') },
+};
+
 /**
  * Écran « Export et import » (Plus, SPA-005, D-57). Export : archive zip enregistrée par le service de fichiers (boîte « Enregistrer
  * sous » sur PC, feuille de partage sur iPhone). Import : archive choisie, validée en entier, décrite par un aperçu (ajouts,
@@ -84,6 +106,34 @@ export function ExportImportScreen() {
     const { META } = await import('../../sync/meta');
     const raw = await data.repos.sync.getMeta(META.dataResetApplied);
     return isStrictHlc(raw) ? raw : null;
+  }
+
+  const setsFailed = (): void => setMessage({ kind: 'error', text: tExportImport('exportSetsFailed') });
+
+  /**
+   * CSV-0340 (D-1055, D-1190 à D-1193) : fichier des séries, mis en forme par le domaine (module importé au clic seulement) depuis la même
+   * lecture que l'export habituel (séances closes) ; enregistré par `saveFile` (annulation sans message, tout échec dit et inscrit au journal).
+   */
+  async function doExportSets(): Promise<void> {
+    setMessage(null);
+    setBusy(true);
+    try {
+      let file: { readonly name: string; readonly bytes: Uint8Array };
+      try {
+        const csv = await import('../../domain/exportImport/setsCsv');
+        const local = await readLocal(data.repos);
+        file = { name: csv.setsCsvFileName(nowIso(container.clock)), bytes: csv.encodeSetsCsv(csv.buildSetsCsv(csv.setsCsvInput(local), SETS_CSV_LABELS)) };
+      } catch (error) {
+        logFailure(SETS_CSV_SCOPE, error);
+        setsFailed();
+        return;
+      }
+      const outcome = await saveFile(files, { suggestedName: file.name, mime: 'text/csv', data: file.bytes }, SETS_CSV_SCOPE);
+      if (outcome.status === 'saved') setMessage({ kind: 'ok', text: tExportImport('exportSetsSaved') });
+      else if (outcome.status === 'failed') setsFailed();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function doExport(full = false): Promise<void> {
@@ -186,6 +236,10 @@ export function ExportImportScreen() {
         <p className="ct-body__hint">{tExportImport('exportFullHint')}</p>
         <Button variant="secondary" disabled={busy || !files.canSave()} onClick={() => void doExport(true)}>
           {tExportImport('exportFullButton')}
+        </Button>
+        <p className="ct-body__hint">{tExportImport('exportSetsHint')}</p>
+        <Button variant="secondary" disabled={busy || !files.canSave()} onClick={() => void doExportSets()}>
+          {tExportImport('exportSetsButton')}
         </Button>
 
         <h2 className="ct-body__section ct-section-title">{tExportImport('sectionImport')}</h2>
