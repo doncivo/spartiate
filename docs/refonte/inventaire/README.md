@@ -230,7 +230,7 @@ Source : un fichier JSON par écran (relevé du code d'origin/main v0.31.6 le 07
 | Séance (écran plein, hors sections) › records | 1 | 0 | 0 | 0 |
 | Séance (écran plein, hors sections) › partage | 3 | 0 | 0 | 0 |
 
-## Plus (`plus.json`, 719 éléments)
+## Plus (`plus.json`, 723 éléments)
 
 | Bloc actuel | Éléments | Propres à l'iPhone | Propres au PC | Placés par D-1030 |
 |---|---|---|---|---|
@@ -268,7 +268,7 @@ Source : un fichier JSON par écran (relevé du code d'origin/main v0.31.6 le 07
 | Plus › Journaux › Outils de test › Minuterie (TimerTestRow) › Minuterie de test | 19 | 10 | 2 | 0 |
 | Plus › Journaux › Outils de test › Apple Intelligence (AppleIntelligenceTestRow) › Essai Apple Intelligence | 12 | 0 | 0 | 0 |
 | Plus › Export et import (ExportImportScreen) › En-tête | 3 | 0 | 0 | 0 |
-| Plus › Export et import (ExportImportScreen) › Section Export | 12 | 0 | 0 | 0 |
+| Plus › Export et import (ExportImportScreen) › Section Export | 16 | 0 | 0 | 0 |
 | Plus › Export et import (ExportImportScreen) › Section Import | 25 | 0 | 0 | 0 |
 | Plus › DONNÉES › Sauvegarde automatique (BackupRow) › Ligne Sauvegarde automatique | 8 | 0 | 0 | 0 |
 | Plus › Sauvegarde › feuille Restaurer (BackupSheet) › Feuille des sauvegardes | 36 | 1 | 1 | 0 |
