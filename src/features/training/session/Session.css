@@ -615,14 +615,6 @@
   align-items: center;
   cursor: pointer;
 }
-.ct-session__plates {
-  display: grid;
-  gap: var(--ct-space-2);
-  padding: var(--ct-space-3);
-  border: 1px solid var(--ct-color-border);
-  border-radius: var(--ct-radius-md);
-}
-
 /* SESS-01d : fatigue déclarée au démarrage. */
 .ct-session__fatigue-choices {
   display: flex;

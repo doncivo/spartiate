@@ -13,6 +13,7 @@ import { InfoTip } from '../../../ui/InfoTip';
 import { DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
 import { canLighten } from '../../../domain/training/lighten';
 import { SEP } from '../../../i18n/units';
+import { getFirstWeekday } from '../../../i18n/formatPrefs';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
@@ -301,8 +302,8 @@ export function TodaySessionCard() {
     const n = day.exercises.length;
     const more = n - SHOWN;
     // FIX-0323 (BL-236, D-1059) : jour prévu autre qu'aujourd'hui (séance d'un jour passé de l'ancien cycle) : « Prochaine séance : Bas du corps
-    // (prévue mardi) » au lieu de « Mardi — Bas du corps » un jeudi.
-    const planned = plannedWeekdayNotToday(day, localDayOf(clock.nowMs()));
+    // (prévue mardi) » au lieu de « Mardi — Bas du corps » un jeudi. SEMAINE-0330 (BL-245) : « passé » selon le début de semaine réglé.
+    const planned = plannedWeekdayNotToday(day, localDayOf(clock.nowMs()), getFirstWeekday());
     const weekdays = tTraining('weekdayNames').split('|');
     const dayTitle = planned === null ? day.name : tTraining('sessionNextPlanned', { name: withoutLeadingDay(day.name, weekdays), weekday: weekdays[planned - 1] ?? '' });
     const loadOf = (id: string, kg: number | null): string | null => (kg === null ? null : formatExerciseLoad(kg, preview?.held.get(id) ?? null));

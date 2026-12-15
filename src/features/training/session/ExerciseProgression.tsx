@@ -1,5 +1,5 @@
 import { tPlural } from '../../../i18n/plural';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { confidenceBand, confidencePercent, constraintAlerts, explainOption, explainPrescription, explanationNotes, isUnloaded } from '../../../domain/training/explain';
 import { prescribe } from '../../../domain/training/prescribe';
 import { holdForDeclaredFatigue, type DeclaredFatigue } from '../../../domain/training/declaredFatigue';
@@ -22,6 +22,9 @@ import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionL
 import { heldFor, type Held } from '../loadDisplay';
 import { bodyweightNow, configOverridesOf, referencePositionRank, reportUnreadableDecision as reportUnreadable } from './prescriptionContext';
 import './Progression.css';
+
+/** PLATES-0330 (D-1024) : disques de la charge proposée, calculateur à la demande avec son catalogue. */
+const PlatesDisclosure = lazy(() => import('../plates/PlateCalculator').then((m) => ({ default: m.PlatesDisclosure })));
 
 /**
  * Prescription et ressenti d'un exercice dans la séance active (I2-01 PR 2/2 ; § 11.2 point 9, § 11.4, § 11.5, § 13.2 ; D-72). Bloc à la
@@ -415,6 +418,11 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
           <p className="ct-progression__value ct-session__num">{value}</p>
           <InfoTip subject={tProgression('title')} text={reason.join(' ')} />
         </div>
+        {proposed && p.loadKg !== null && exercise !== undefined && (p.metric ?? 'load-reps') === 'load-reps' && held === null ? (
+          <Suspense fallback={null}>
+            <PlatesDisclosure exercise={exercise} profile={equipment} initialKg={p.loadKg} />
+          </Suspense>
+        ) : null}
         {proposed && alerts.length > 0 ? (
           <ul className="ct-progression__alerts" aria-label={tProgression('alertsLabel')}>
             {alerts.map((a) => (
