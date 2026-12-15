@@ -73,10 +73,10 @@ fn h18_the_test_backup_is_accepted_at_the_current_schema_and_listed() {
     assert_eq!(
         check_backup_file(&path, APP_SCHEMA_VERSION)
             .expect("la sauvegarde de test doit être acceptée"),
-        27
+        28
     );
     assert_eq!(
-        APP_SCHEMA_VERSION, 27,
+        APP_SCHEMA_VERSION, 28,
         "le fichier de test est au schéma courant"
     );
     let dir = pc_with_test_backup();
@@ -84,7 +84,7 @@ fn h18_the_test_backup_is_accepted_at_the_current_schema_and_listed() {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].name, NAME);
     assert_eq!(entries[0].kind, "daily");
-    assert_eq!(entries[0].schema_version, Some(27));
+    assert_eq!(entries[0].schema_version, Some(28));
     assert_eq!(
         entries[0].device_id, None,
         "aucune identité d'appareil dans le fichier de test"
@@ -103,7 +103,7 @@ fn h18_restoring_the_test_backup_shows_the_test_values_and_never_queues_them() {
         NO_FAIL,
     )
     .unwrap();
-    assert_eq!(outcome.schema_version, 27);
+    assert_eq!(outcome.schema_version, 28);
     assert_eq!(
         outcome.safety_copy.as_deref(),
         Some("spartiate-pre-restore-20261129T090000Z.db")

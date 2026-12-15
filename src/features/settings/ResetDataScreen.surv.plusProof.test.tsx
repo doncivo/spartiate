@@ -47,7 +47,7 @@ describe('Plus › Repartir de zéro : lignes de l’écran (survivants)', () =>
   });
 
   it('plus.repartir-de-zero.ecran.efface-nutrition : la ligne de la nutrition effacée est dite en entier', () => {
-    expect(screen.getByText('Journal alimentaire, aliments perso, recettes, favoris, cibles et check-ins, journées complètes')).toBeInTheDocument();
+    expect(screen.getByText('Journal alimentaire, aliments perso, recettes, favoris, cibles et check-ins, journées complètes, verres d’eau')).toBeInTheDocument();
   });
 
   it('plus.repartir-de-zero.ecran.efface-corps : la ligne du corps effacé est dite en entier', () => {
