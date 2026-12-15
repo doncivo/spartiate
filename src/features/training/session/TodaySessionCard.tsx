@@ -40,7 +40,7 @@ import './Session.css';
  * demande : rien du moteur dans le départ. Charge inconnue : aucun chiffre ; aperçu illisible : nombre d'exercices seul, sans charge.
  *
  * ALLEGER-0330 (BL-207, D-1027, D-1032, D-1105) : Recovery du jour finie et ≤ 33 : bouton secondaire « Alléger la séance » et ⓘ (score, seuil) ;
- * le geste démarre la séance et écrit, dans la même transaction, le choix local de cette séance (journée rouge acceptée et une série de moins) ;
+ * le geste démarre la séance et écrit, dans la même transaction, le choix local de cette séance (journée rouge acceptée et une série de moins sur les secondaires) ;
  * « Lancer la séance » est le refus. Recovery absente, nulle, illisible ou au-dessus du seuil : rien.
  */
 const SHOWN = 3;

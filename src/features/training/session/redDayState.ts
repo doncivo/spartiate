@@ -14,7 +14,7 @@ import { localDayOf } from '../cycle/currentCycle';
  * - Choix d'Ali : réglage LOCAL `training.redDay` (jamais publié, aucune table ni migration), qui ne vaut que pour cette séance (`workoutId`)
  *   et garde la Recovery vue au moment du choix (une resynchronisation n'en change pas l'effet pendant la séance).
  * - ALLEGER-0330 (D-1027, D-1105) : « Alléger la séance » (carte Séance du jour) écrit, avec le démarrage, un choix ACCEPTÉ marqué `lightened` :
- *   même réglage local, journée rouge acceptée et une série de moins ; le bandeau dit l'état sans reproposer × 0,95 (pas de double baisse).
+ *   même réglage local, journée rouge acceptée et une série de moins sur les secondaires ; le bandeau dit l'état sans reproposer × 0,95 (pas de double baisse).
  */
 
 export interface RedDayChoiceRecord {
