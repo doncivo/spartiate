@@ -692,18 +692,18 @@ describe('validateContent : mouvements de référence du Strength Score (STR-030
 describe('contenu réel : mouvements de référence et clés du Strength Score (STR-0300)', () => {
   const standards = JSON.parse(readFileSync(join(CONTENT, 'strength', 'standards.json'), 'utf8')) as Json;
   const exercises = (JSON.parse(readFileSync(join(CONTENT, 'exercises', 'exercises.json'), 'utf8')) as Json)['exercises'] as Json[];
-  it('12 exercices portent une clé, tous à la barre ou au poids du corps', () => {
+  it('13 exercices portent une clé, tous à la barre ou au poids du corps (roumain à la barre : BL-239, D-1065)', () => {
     const withKey = exercises.filter((x) => x['strengthStandardKey'] !== null).map((x) => `${String(x['id'])}=${String(x['strengthStandardKey'])}`);
     expect(withKey.sort()).toEqual(
-      ['bench-press-barbell=bench', 'chin-up=chin-up', 'deadlift-barbell=deadlift', 'dips=dip', 'front-squat-barbell=front-squat', 'incline-press-barbell=incline-bench', 'overhead-press-barbell=overhead-press', 'pull-up-weighted=pull-up', 'pull-up=pull-up', 'row-barbell=barbell-row', 'squat-barbell=back-squat', 'sumo-deadlift=sumo-deadlift'].sort(),
+      ['bench-press-barbell=bench', 'chin-up=chin-up', 'deadlift-barbell=deadlift', 'dips=dip', 'front-squat-barbell=front-squat', 'incline-press-barbell=incline-bench', 'overhead-press-barbell=overhead-press', 'pull-up-weighted=pull-up', 'pull-up=pull-up', 'romanian-deadlift-barbell=romanian-deadlift', 'row-barbell=barbell-row', 'squat-barbell=back-squat', 'sumo-deadlift=sumo-deadlift'].sort(),
     );
   });
-  it('schéma 2, 8 groupes, 11 mouvements, ni source ni chiffre tiers ; chaque mouvement a ses seuils dans config.ts, et chaque groupe sa référence', () => {
+  it('schéma 2, 8 groupes, 12 mouvements, ni source ni chiffre tiers ; chaque mouvement a ses seuils dans config.ts, et chaque groupe sa référence', () => {
     expect(standards['schemaVersion']).toBe(2);
     expect(Object.keys(standards).sort()).toEqual(['description', 'groups', 'lifts', 'schemaVersion']);
     expect((standards['groups'] as Json[]).map((g) => g['id'])).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes']);
     const lifts = standards['lifts'] as Json[];
-    expect(lifts).toHaveLength(11);
+    expect(lifts).toHaveLength(12);
     for (const l of lifts) expect(Object.keys(l).sort()).toEqual(['groups', 'key', 'totalLoad']);
     expect(lifts.map((l) => l['key']).sort()).toEqual(Object.keys(STRENGTH_LIFT_THRESHOLDS).sort());
     for (const [g, key] of Object.entries(STRENGTH_GROUP_REFERENCE)) expect((lifts.find((l) => l['key'] === key)?.['groups'] as string[] | undefined) ?? [], `${g} → ${key}`).toContain(g);
