@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalDate } from '../types';
-import { movementBalance, sharePercent, type MovementCategory } from './movementBalance';
+import { balanceRatio, balanceWindow, movementBalance, movementCategoryOf, sharePercent, type MovementCategory } from './movementBalance';
 import type { ProgressWorkout } from './progressStats';
 
 /**
@@ -68,5 +68,42 @@ describe('sharePercent', () => {
   });
   it('aucune série : null (pas de faux 50 / 50)', () => {
     expect(sharePercent(0, 0)).toBeNull();
+  });
+});
+
+describe('CARTE-0340 : classement par le pattern du contenu (D-1241)', () => {
+  it('poussée et tirage : push-* et pull-*, comptés en haut', () => {
+    expect(movementCategoryOf({ pattern: 'push-horizontal', group: 'chest' })).toEqual({ pushPull: 'push', upperLower: 'upper' });
+    expect(movementCategoryOf({ pattern: 'push-vertical', group: 'triceps' })).toEqual({ pushPull: 'push', upperLower: 'upper' });
+    expect(movementCategoryOf({ pattern: 'pull-horizontal', group: 'back' })).toEqual({ pushPull: 'pull', upperLower: 'upper' });
+    expect(movementCategoryOf({ pattern: 'pull-vertical', group: 'shoulders' })).toEqual({ pushPull: 'pull', upperLower: 'upper' });
+  });
+  it('bas : squat, fente, charnière (dos compris), hors poussée/tirage', () => {
+    expect(movementCategoryOf({ pattern: 'squat', group: 'quadriceps' })).toEqual({ pushPull: null, upperLower: 'lower' });
+    expect(movementCategoryOf({ pattern: 'lunge', group: 'quadriceps' })).toEqual({ pushPull: null, upperLower: 'lower' });
+    expect(movementCategoryOf({ pattern: 'hinge', group: 'back' })).toEqual({ pushPull: null, upperLower: 'lower' });
+  });
+  it('isolations : par groupe en haut / bas, jamais en poussée / tirage ; sans groupe : hors des deux', () => {
+    expect(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms'].map((group) => movementCategoryOf({ pattern: 'isolation', group }))).toEqual(Array(6).fill({ pushPull: null, upperLower: 'upper' }));
+    expect(['quadriceps', 'hamstrings', 'glutes', 'calves'].map((group) => movementCategoryOf({ pattern: 'isolation', group }))).toEqual(Array(4).fill({ pushPull: null, upperLower: 'lower' }));
+    expect(movementCategoryOf({ pattern: 'isolation', group: 'abs' })).toEqual({ pushPull: null, upperLower: null });
+    expect(movementCategoryOf({ pattern: 'isolation' })).toEqual({ pushPull: null, upperLower: null });
+  });
+  it('gainage et portés : hors des deux rapports', () => {
+    expect(movementCategoryOf({ pattern: 'core', group: 'abs' })).toEqual({ pushPull: null, upperLower: null });
+    expect(movementCategoryOf({ pattern: 'carry', group: 'forearms' })).toEqual({ pushPull: null, upperLower: null });
+  });
+});
+
+describe('CARTE-0340 : fenêtre et lecture (D-1242)', () => {
+  it('4 dernières semaines complètes : du début de la semaine S-4 au début de la semaine en cours (exclu)', () => {
+    expect(balanceWindow(d('2026-12-16'), 'monday')).toEqual({ from: d('2026-11-16'), to: d('2026-12-14') });
+    expect(balanceWindow(d('2026-12-14'), 'monday')).toEqual({ from: d('2026-11-16'), to: d('2026-12-14') });
+    expect(balanceWindow(d('2026-12-16'), 'sunday')).toEqual({ from: d('2026-11-15'), to: d('2026-12-13') });
+  });
+  it('moins de 10 séries classées : pas de rapport ; 10 et plus : comptes et parts', () => {
+    expect(balanceRatio(5, 4)).toBeNull();
+    expect(balanceRatio(6, 4)).toEqual({ a: 6, b: 4, shares: [60, 40] });
+    expect(balanceRatio(10, 0)).toEqual({ a: 10, b: 0, shares: [100, 0] });
   });
 });

@@ -3152,6 +3152,33 @@
       "note": "Carte « État » PC absente de la spec ; proposée dans Plus › État de l’app (synchro restant au bandeau d’Aujourd’hui).",
       "decision": "D-1030",
       "cle_origine": "today.never"
+    },
+    {
+      "id": "aujourdhui.recup.par-muscle",
+      "bloc": "Récupération",
+      "type": "navigation",
+      "description": "Ligne repliable « Par muscle » : carte du corps de la récupération du jour, chargée à l’ouverture (CARTE-0340, D-1243)",
+      "cle": "fr.recovery#muscleMapRow",
+      "selecteur": {
+        "role": "button",
+        "nom": "Par muscle"
+      },
+      "condition": "résumé présent",
+      "plateforme": "les-deux",
+      "fichier": "src/features/recovery/RecoveryToday.tsx",
+      "cible": "Aujourd’hui › Récupération › Par muscle"
+    },
+    {
+      "id": "aujourdhui.recup.par-muscle-sans-seance",
+      "bloc": "Récupération",
+      "type": "etat",
+      "description": "Ligne d’une zone sans séance récente : « Mollets : pas de séance récente » (CARTE-0340, D-1239)",
+      "cle": "fr.bodyMap#zoneNoSession",
+      "selecteur": null,
+      "condition": "résumé présent, zone sans ligne muscle_recovery",
+      "plateforme": "les-deux",
+      "fichier": "src/features/bodymap/TodayMuscleMap.tsx",
+      "cible": "Aujourd’hui › Récupération › Par muscle"
     }
   ]
 }

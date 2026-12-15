@@ -525,6 +525,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.seances\.volume\.muscle\.plage$/, { s: 'full', tab: 'Séances' }],
   [/^progres\.seances\.volume\.inconnus$/, { s: 'full', tab: 'Séances', path: [P.volumeMore] }],
   [/^progres\.seances\.volume\./, { s: 'full', tab: 'Séances' }],
+  // CARTE-0340 (D-1243) : « Équilibre des mouvements » juste après « Volume par muscle ».
+  [/^progres\.seances\.equilibre\./, { s: 'full', tab: 'Séances' }],
   // Séances › Cette semaine (ancien Bilan)
   [/^progres\.bilan\.bloc$/, { s: 'full', tab: 'Séances', check: roleCheck('region', /^Semaine dernière \(02\/11 – 08\/11\)$/) }],
   // FIX-0323 (BL-235, D-1059) : la semaine affichée est nommée par le titre du bloc (« Semaine dernière (jj/mm – jj/mm) ») ; « Semaine du … au … » reste le nom d'une semaine plus ancienne.

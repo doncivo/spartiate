@@ -6271,6 +6271,59 @@
       "fichier": "src/features/bodyProgress/BodyProgress.tsx:563",
       "cible": "Progrès › Corps › Photos › Côte à côte › Fermer",
       "cle_origine": "bodyProgress.compareClose"
+    },
+    {
+      "id": "progres.seances.volume.carte",
+      "bloc": "Volume par muscle",
+      "onglet_actuel": "Séances",
+      "type": "donnee",
+      "description": "Carte du volume en tête du bloc : une ligne par zone, séries de la dernière semaine complète face à la plage (CARTE-0340, D-1240, D-1243)",
+      "cle": [
+        "fr.bodyMap#volumeZoneLine",
+        "fr.bodyMap#volumeZoneLineOne",
+        "fr.bodyMap#volumeZoneNone"
+      ],
+      "selecteur": {
+        "role": "list",
+        "nom": "Carte du volume"
+      },
+      "condition": "lecture réussie, au moins un muscle",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "cible": "Progrès › Séances › Volume par muscle › carte"
+    },
+    {
+      "id": "progres.seances.equilibre.titre",
+      "bloc": "Équilibre des mouvements",
+      "onglet_actuel": "Séances",
+      "type": "titre",
+      "description": "Bloc « Équilibre des mouvements » après « Volume par muscle » (CARTE-0340, D-1052, D-1243)",
+      "cle": "fr.trainingProgress#balanceTitle",
+      "selecteur": {
+        "role": "heading",
+        "nom": "Équilibre des mouvements"
+      },
+      "condition": "lecture réussie",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "cible": "Progrès › Séances › Équilibre des mouvements"
+    },
+    {
+      "id": "progres.seances.equilibre.lignes",
+      "bloc": "Équilibre des mouvements",
+      "onglet_actuel": "Séances",
+      "type": "donnee",
+      "description": "Poussée / tirage et haut / bas sur 4 semaines complètes, chiffres et parts, ou « pas assez de séances pour un rapport » (CARTE-0340, D-1241, D-1242)",
+      "cle": [
+        "fr.trainingProgress#balancePushPull",
+        "fr.trainingProgress#balanceUpperLower",
+        "fr.trainingProgress#balanceTooFew"
+      ],
+      "selecteur": null,
+      "condition": "lecture réussie",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "cible": "Progrès › Séances › Équilibre des mouvements"
     }
   ]
 }
