@@ -141,6 +141,19 @@ fn desktop_capability_is_scoped_to_windows_and_the_main_window() {
     }
 }
 
+/// VIDEO-0340 (D-1196) : liens vidéo ouverts dans le navigateur du système, PC et iPhone, adresses https seulement ; une seule permission.
+#[test]
+fn video_links_capability_grants_only_https_opening_to_the_main_window() {
+    let capability: Value =
+        serde_json::from_str(include_str!("../../capabilities/video-links.json")).expect("capability valide");
+    assert_eq!(capability["windows"], serde_json::json!(["main"]));
+    assert_eq!(capability["platforms"], serde_json::json!(["windows", "iOS"]));
+    assert_eq!(
+        capability["permissions"],
+        serde_json::json!([{ "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }] }])
+    );
+}
+
 #[test]
 fn opener_scope_is_limited_to_the_releases_repository() {
     let capability: Value = serde_json::from_str(DESKTOP_CAPABILITY).expect("capability valide");
@@ -1163,6 +1176,10 @@ fn files_ios_01_4_export_ios_capability_is_exact_and_no_capability_grants_the_pl
             .is_some_and(|p| p.iter().any(|x| x == "iOS"));
         if ios {
             for permission in permissions_of(&text) {
+                // VIDEO-0340 (D-1196) : seule video-links.json accorde opener: sur l'iPhone, et seulement l'ouverture d'une adresse https.
+                if name == "video-links.json" && permission == "opener:allow-open-url" {
+                    continue;
+                }
                 assert!(
                     !["fs:", "dialog:", "opener:"]
                         .iter()

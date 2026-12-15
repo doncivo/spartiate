@@ -801,3 +801,13 @@ describe('STR-0300 : ancienne source des normes retirée', () => {
     expect(r.status).toBe(1);
   });
 });
+
+describe('contenu réel : liens vidéo (VIDEO-0340, D-1194)', () => {
+  it('chacun des 196 exercices porte le lien de recherche YouTube de la règle R1 (nom anglais), contrôlé par validate-content', async () => {
+    const { videoSearchUrl } = await import('./video-links.mjs');
+    const exercises = (JSON.parse(readFileSync(resolve(CONTENT, 'exercises', 'exercises.json'), 'utf8')) as Json)['exercises'] as Json[];
+    expect(exercises).toHaveLength(196);
+    for (const e of exercises) expect(e['videoUrl'], e['id']).toBe(videoSearchUrl(e['aliasesEn'][0]));
+    expect(videoSearchUrl('bench press barbell')).toBe('https://www.youtube.com/results?search_query=bench+press+barbell+exercise+technique');
+  });
+});

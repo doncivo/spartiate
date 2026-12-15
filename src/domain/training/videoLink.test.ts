@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseVideoLink, normalizeVideoLink, VIDEO_LINK_MAX_LENGTH } from './videoLink';
+import { effectiveVideoLink, exerciseVideoLink, normalizeVideoLink, VIDEO_LINK_MAX_LENGTH } from './videoLink';
 
 // VIDEO-0340 (D-1050, D-1130) : un lien vidéo n'est retenu que s'il est une adresse https lisible ; sinon aucun bouton (jamais un bouton qui échoue).
 
@@ -30,5 +30,14 @@ describe('exerciseVideoLink', () => {
     expect(exerciseVideoLink({ videoUrl: 'http://youtu.be/abc' })).toBeNull();
     expect(exerciseVideoLink({ videoUrl: null })).toBeNull();
     expect(exerciseVideoLink({})).toBeNull();
+  });
+});
+
+describe('effectiveVideoLink (D-1194, D-1195)', () => {
+  it('le lien choisi par Ali passe avant le lien proposé du contenu ; sans choix : lien proposé ; ni l’un ni l’autre : null', () => {
+    expect(effectiveVideoLink({ videoUrl: 'https://youtu.be/proposé' }, 'https://youtu.be/choisi')).toBe('https://youtu.be/choisi');
+    expect(effectiveVideoLink({ videoUrl: 'https://youtu.be/proposé' }, null)).toBe('https://youtu.be/proposé');
+    expect(effectiveVideoLink({ videoUrl: 'https://youtu.be/proposé' }, 'http://invalide')).toBe('https://youtu.be/proposé');
+    expect(effectiveVideoLink({}, undefined)).toBeNull();
   });
 });

@@ -35,10 +35,10 @@ describe('videoLink : ouverture dans le navigateur du système', () => {
     expect((error as VideoLinkError).code).toBe('video-link-open-failed');
   });
 
-  it('résolveur : PC Tauri et navigateur ont un ouvreur ; iPhone : aucun tant que l’ouvreur iOS n’est pas branché (D-1131), donc aucun bouton', () => {
+  it('résolveur : PC Tauri, iPhone (plugin opener, D-1196) et navigateur ont un ouvreur : le bouton apparaît partout', () => {
     expect(resolveVideoLinkOpener('tauri', 'windows')).not.toBeNull();
+    expect(resolveVideoLinkOpener('tauri', 'ios')).not.toBeNull();
     expect(resolveVideoLinkOpener('web', 'other')).not.toBeNull();
-    expect(resolveVideoLinkOpener('tauri', 'ios')).toBeNull();
   });
 
   it('un ouvreur injecté (tests) remplace le résolveur ; null retire le bouton', () => {
