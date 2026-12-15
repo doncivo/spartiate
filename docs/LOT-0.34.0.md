@@ -7,8 +7,10 @@ JuggernautAI, Caliber.
 ## Place dans l'ordre global (D-1047, D-1048)
 
 0.32.3 (refonte de Plus) → lot 0.33 (cinq fonctions, docs/LOT-0.33.0.md) → **lot 0.34** → Mensurations (BL-177, BL-179, BL-180) →
-fiabilité (C-113, C-152, BL-157, BL-220). Aucun code du lot 0.34 avant la publication du lot 0.33. Le lot 0.34 sort en **une seule
-publication** (PC et iPhone le même jour), quand les huit fonctions sont prêtes ; PR séparées par module, fusionnées sans tag.
+fiabilité (C-113, C-152, BL-157, BL-220). Aucun code du lot 0.34 avant la publication du lot 0.33. Le lot 0.34 sort en **une
+publication par fonction** (0.34.x, PC et iPhone le même jour), dès que la fonction est prête (D-1072, amende la publication unique ;
+D-1045). Les détails ci-dessous (règles des programmes, bouton vidéo sur la fiche et en séance, pas vers le PC dans le lot
+fiabilité, libellés des correctifs) sont validés par Ali tels quels (D-1074). Agents en parallèle sans limite fixe (D-1071).
 
 ## Ordre de développement
 
