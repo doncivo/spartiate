@@ -3824,7 +3824,7 @@
       },
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:677",
+      "fichier": "src/features/training/LibraryView.tsx:687",
       "cible": "Entraînement › Bibliothèque › + Exercice",
       "cle_origine": "training.newExercise"
     },
@@ -3840,7 +3840,7 @@
       },
       "condition": "après action",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:688",
+      "fichier": "src/features/training/LibraryView.tsx:698",
       "cible": "Entraînement › Bibliothèque › message"
     },
     {
@@ -3856,7 +3856,7 @@
       },
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:80",
+      "fichier": "src/features/training/LibraryView.tsx:83",
       "cible": "Entraînement › Bibliothèque › recherche",
       "cle_origine": "training.search"
     },
@@ -3873,7 +3873,7 @@
       },
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:84",
+      "fichier": "src/features/training/LibraryView.tsx:87",
       "cible": "Entraînement › Bibliothèque › filtre groupe",
       "cle_origine": "training.groupFilter"
     },
@@ -3890,7 +3890,7 @@
       },
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:95",
+      "fichier": "src/features/training/LibraryView.tsx:98",
       "cible": "Entraînement › Bibliothèque › filtre muscle",
       "cle_origine": "training.muscleFilter"
     },
@@ -3907,7 +3907,7 @@
       },
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:110",
+      "fichier": "src/features/training/LibraryView.tsx:113",
       "cible": "Entraînement › Bibliothèque › filtre mouvement",
       "cle_origine": "training.patternFilter"
     },
@@ -3924,7 +3924,7 @@
       },
       "condition": "mode bibliothèque",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:121",
+      "fichier": "src/features/training/LibraryView.tsx:124",
       "cible": "Entraînement › Bibliothèque › compatibles seulement",
       "cle_origine": "training.compatibleOnly"
     },
@@ -3952,7 +3952,7 @@
       "selecteur": null,
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:134",
+      "fichier": "src/features/training/LibraryView.tsx:137",
       "cible": "Entraînement › Bibliothèque › compte",
       "cle_origine": "training.countMany"
     },
@@ -3968,7 +3968,7 @@
       },
       "condition": "filtre sans résultat",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:138",
+      "fichier": "src/features/training/LibraryView.tsx:141",
       "cible": "Entraînement › Bibliothèque › état vide (une ligne)",
       "cle_origine": "training.noMatch"
     },
@@ -3982,7 +3982,7 @@
       "selecteur": null,
       "condition": "liste",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:152",
+      "fichier": "src/features/training/LibraryView.tsx:155",
       "cible": "Entraînement › Bibliothèque › ligne",
       "cle_origine": "training.custom"
     },
@@ -3999,7 +3999,7 @@
       },
       "condition": "clic droit ou clavier",
       "plateforme": "pc",
-      "fichier": "src/features/training/LibraryView.tsx:147",
+      "fichier": "src/features/training/LibraryView.tsx:150",
       "cible": "Entraînement › Bibliothèque › ligne › menu contextuel",
       "cle_origine": "training.openItem"
     },
@@ -4015,7 +4015,7 @@
       },
       "condition": "PC, aucune fiche ouverte",
       "plateforme": "pc",
-      "fichier": "src/features/training/LibraryView.tsx:695",
+      "fichier": "src/features/training/LibraryView.tsx:705",
       "cible": "Entraînement › Bibliothèque › volet fiche (PC)",
       "cle_origine": "training.sheetPick"
     },
@@ -4032,7 +4032,7 @@
       },
       "condition": "fiche ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:356",
+      "fichier": "src/features/training/LibraryView.tsx:364",
       "cible": "Entraînement › Bibliothèque › fiche › retour",
       "cle_origine": "training.backToLibrary"
     },
@@ -4046,7 +4046,7 @@
       "selecteur": null,
       "condition": "fiche",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:360",
+      "fichier": "src/features/training/LibraryView.tsx:368",
       "cible": "Entraînement › Bibliothèque › fiche › titre"
     },
     {
@@ -4059,7 +4059,7 @@
       "selecteur": null,
       "condition": "fiche",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:364",
+      "fichier": "src/features/training/LibraryView.tsx:372",
       "cible": "Entraînement › Bibliothèque › fiche › méta",
       "cle_origine": "training.custom"
     },
@@ -4076,7 +4076,7 @@
       },
       "condition": "fiche, iPhone (PC : deux colonnes)",
       "plateforme": "iphone",
-      "fichier": "src/features/training/LibraryView.tsx:388",
+      "fichier": "src/features/training/LibraryView.tsx:397",
       "cible": "Entraînement › Bibliothèque › fiche › onglets",
       "cle_origine": "training.sheetSections"
     },
@@ -4093,7 +4093,7 @@
       },
       "condition": "fiche, iPhone",
       "plateforme": "iphone",
-      "fichier": "src/features/training/LibraryView.tsx:393",
+      "fichier": "src/features/training/LibraryView.tsx:402",
       "cible": "Entraînement › Bibliothèque › fiche › Infos",
       "cle_origine": "training.sheetTabInfo"
     },
@@ -4110,7 +4110,7 @@
       },
       "condition": "fiche, iPhone",
       "plateforme": "iphone",
-      "fichier": "src/features/training/LibraryView.tsx:394",
+      "fichier": "src/features/training/LibraryView.tsx:403",
       "cible": "Entraînement › Bibliothèque › fiche › Instructions",
       "cle_origine": "training.sheetTabInstructions"
     },
@@ -4127,7 +4127,7 @@
       },
       "condition": "fiche, iPhone",
       "plateforme": "iphone",
-      "fichier": "src/features/training/LibraryView.tsx:395",
+      "fichier": "src/features/training/LibraryView.tsx:404",
       "cible": "Entraînement › Bibliothèque › fiche › Historique",
       "cle_origine": "training.sheetTabHistory"
     },
@@ -4141,7 +4141,7 @@
       "selecteur": null,
       "condition": "fiche, PC",
       "plateforme": "pc",
-      "fichier": "src/features/training/LibraryView.tsx:369",
+      "fichier": "src/features/training/LibraryView.tsx:377",
       "cible": "Entraînement › Bibliothèque › fiche (PC, deux colonnes)",
       "cle_origine": "training.sheetHistory"
     },
@@ -4230,7 +4230,7 @@
       },
       "condition": "fiche",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:260",
+      "fichier": "src/features/training/LibraryView.tsx:268",
       "cible": "Entraînement › Bibliothèque › fiche › muscles",
       "cle_origine": "training.sheetMusclesWorked"
     },
@@ -4244,7 +4244,7 @@
       "selecteur": null,
       "condition": "fiche",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:274",
+      "fichier": "src/features/training/LibraryView.tsx:282",
       "cible": "Entraînement › Bibliothèque › fiche › faits",
       "cle_origine": "training.compatibleYes"
     },
@@ -4258,7 +4258,7 @@
       "selecteur": null,
       "condition": "média disponible",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:290",
+      "fichier": "src/features/training/LibraryView.tsx:298",
       "cible": "Entraînement › Bibliothèque › fiche › illustration",
       "cle_origine": "trainingMedia.mediaAlt"
     },
@@ -4275,7 +4275,7 @@
       },
       "condition": "instructions présentes",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:294",
+      "fichier": "src/features/training/LibraryView.tsx:302",
       "cible": "Entraînement › Bibliothèque › fiche › instructions",
       "cle_origine": "training.instructions"
     },
@@ -4292,7 +4292,7 @@
       },
       "condition": "fiche",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:324",
+      "fichier": "src/features/training/LibraryView.tsx:332",
       "cible": "Entraînement › Bibliothèque › fiche › matériel",
       "cle_origine": "training.equipment"
     },
@@ -4309,7 +4309,7 @@
       },
       "condition": "alternatives présentes",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:329",
+      "fichier": "src/features/training/LibraryView.tsx:337",
       "cible": "Entraînement › Bibliothèque › fiche › alternatives",
       "cle_origine": "training.alternatives"
     },
@@ -4456,7 +4456,7 @@
       },
       "condition": "exercice perso",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:426",
+      "fichier": "src/features/training/LibraryView.tsx:436",
       "cible": "Entraînement › Bibliothèque › fiche › Modifier",
       "cle_origine": "training.edit"
     },
@@ -4473,7 +4473,7 @@
       },
       "condition": "exercice perso",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:429",
+      "fichier": "src/features/training/LibraryView.tsx:439",
       "cible": "Entraînement › Bibliothèque › fiche › Supprimer",
       "cle_origine": "training.delete"
     },
@@ -4490,7 +4490,7 @@
       },
       "condition": "formulaire ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:516",
+      "fichier": "src/features/training/LibraryView.tsx:526",
       "cible": "Entraînement › Bibliothèque › formulaire › titre",
       "cle_origine": "training.customTitleNew"
     },
@@ -4504,7 +4504,7 @@
       "selecteur": null,
       "condition": "formulaire ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:519",
+      "fichier": "src/features/training/LibraryView.tsx:529",
       "cible": "Entraînement › Bibliothèque › formulaire › champs",
       "cle_origine": "training.name"
     },
@@ -4521,7 +4521,7 @@
       },
       "condition": "validation en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:595",
+      "fichier": "src/features/training/LibraryView.tsx:605",
       "cible": "Entraînement › Bibliothèque › formulaire › erreur",
       "cle_origine": "training.errorName"
     },
@@ -4538,7 +4538,7 @@
       },
       "condition": "formulaire ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:601",
+      "fichier": "src/features/training/LibraryView.tsx:611",
       "cible": "Entraînement › Bibliothèque › formulaire › Enregistrer",
       "cle_origine": "training.saveExercise"
     },
@@ -4555,7 +4555,7 @@
       },
       "condition": "formulaire ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/LibraryView.tsx:604",
+      "fichier": "src/features/training/LibraryView.tsx:614",
       "cible": "Entraînement › Bibliothèque › formulaire › Annuler",
       "cle_origine": "training.cancel"
     },
@@ -5628,7 +5628,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:706",
+      "fichier": "src/features/training/session/ActiveSession.tsx:710",
       "cible": "Séance › En-tête › nom de la séance",
       "cle_origine": "training.sessionFree"
     },
@@ -5645,7 +5645,7 @@
       },
       "condition": "séance ouverte, tick 1 s (ActiveSession.tsx:270-277)",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:709",
+      "fichier": "src/features/training/session/ActiveSession.tsx:713",
       "cible": "Séance › En-tête › chrono",
       "note": "Défaut connu : calcul src/domain/training/pause.ts:53-58 (aucune borne), affichage ActiveSession.tsx:708-710, format src/i18n/trainingText.ts:40-46 (heures non bornées).",
       "cle_origine": "training.sessionElapsed"
@@ -5660,7 +5660,7 @@
       "selecteur": null,
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:712",
+      "fichier": "src/features/training/session/ActiveSession.tsx:716",
       "cible": "Séance › En-tête › compteur de séries",
       "cle_origine": "training.sessionSummary"
     },
@@ -5674,7 +5674,7 @@
       "selecteur": null,
       "condition": "un exercice en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:714",
+      "fichier": "src/features/training/session/ActiveSession.tsx:718",
       "cible": "Séance › En-tête › à côté du compteur",
       "a_trancher": true,
       "note": "Absent de la spec de l’en-tête compact : le joindre au compteur (« 12/20 · ex. 3/6 ») ou le porter par l’exercice ouvert.",
@@ -5694,7 +5694,7 @@
       },
       "condition": "séance ouverte (pauseResume en pause)",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:716",
+      "fichier": "src/features/training/session/ActiveSession.tsx:720",
       "cible": "Séance › En-tête › Pause",
       "cle_origine": "trainingSession.pause"
     },
@@ -5711,7 +5711,7 @@
       },
       "condition": "séance en pause",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:721",
+      "fichier": "src/features/training/session/ActiveSession.tsx:725",
       "cible": "Séance › En-tête › Pause (état)",
       "cle_origine": "trainingSession.paused"
     },
@@ -5727,7 +5727,7 @@
       },
       "condition": "séance en pause",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:725",
+      "fichier": "src/features/training/session/ActiveSession.tsx:729",
       "cible": "Séance › En-tête › Pause › ⓘ",
       "cle_origine": "trainingSession.pausedHint"
     },
@@ -5741,7 +5741,7 @@
       "selecteur": null,
       "condition": "écriture en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:475",
+      "fichier": "src/features/training/session/ActiveSession.tsx:479",
       "cible": "Séance › En-tête › ligne d’erreur",
       "cle_origine": "trainingSession.pauseError"
     },
@@ -5758,7 +5758,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:731",
+      "fichier": "src/features/training/session/ActiveSession.tsx:735",
       "cible": "Séance › En-tête › menu Repos par défaut",
       "cle_origine": "training.restDefault"
     },
@@ -5775,7 +5775,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:743",
+      "fichier": "src/features/training/session/ActiveSession.tsx:747",
       "cible": "Séance › En-tête › menu Repos par défaut › Selon l’exercice",
       "cle_origine": "training.restDefaultExercise"
     },
@@ -5791,7 +5791,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:744",
+      "fichier": "src/features/training/session/ActiveSession.tsx:748",
       "cible": "Séance › En-tête › menu Repos par défaut › durées"
     },
     {
@@ -5806,7 +5806,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:751",
+      "fichier": "src/features/training/session/ActiveSession.tsx:755",
       "cible": "Séance › En-tête › menu Repos par défaut › ⓘ (dans le menu)",
       "cle_origine": "training.restDefaultHint"
     },
@@ -5904,7 +5904,7 @@
       "selecteur": null,
       "condition": "écriture en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:159",
+      "fichier": "src/features/training/session/ActiveSession.tsx:162",
       "cible": "Séance › En-tête › ligne d’erreur",
       "cle_origine": "trainingSession.fatigueError"
     },
@@ -5921,7 +5921,7 @@
       },
       "condition": "série validée battant un record",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:758",
+      "fichier": "src/features/training/session/ActiveSession.tsx:762",
       "cible": "Séance › En-tête › bandeau bref de record",
       "a_trancher": true,
       "note": "Absent de la spec : proposé en bandeau bref sous l’en-tête, ou sur la ligne de série validée.",
@@ -5941,7 +5941,7 @@
       },
       "condition": "écriture en échec",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:762",
+      "fichier": "src/features/training/session/ActiveSession.tsx:766",
       "cible": "Séance › sous l’en-tête › ligne d’erreur",
       "cle_origine": "training.sessionWriteError"
     },
@@ -5955,7 +5955,7 @@
       "selecteur": null,
       "condition": "« Terminer » sans série validée",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:431",
+      "fichier": "src/features/training/session/ActiveSession.tsx:435",
       "cible": "Séance › sous l’en-tête › ligne d’erreur",
       "cle_origine": "training.sessionFinishNone"
     },
@@ -6257,7 +6257,7 @@
       "selecteur": null,
       "condition": "iPhone ou écran tactile, séance non verrouillée",
       "plateforme": "iphone",
-      "fichier": "src/features/training/session/ActiveSession.tsx:610",
+      "fichier": "src/features/training/session/ActiveSession.tsx:614",
       "cible": "Séance › Exercice › en-tête › appui long (réordonner)",
       "a_trancher": true,
       "note": "Spec : l’appui long sert au type de série sur les lignes ; sur l’en-tête d’exercice il peut rester « réordonner », à confirmer.",
@@ -6276,7 +6276,7 @@
       },
       "condition": "réordonnancement",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:781",
+      "fichier": "src/features/training/session/ActiveSession.tsx:785",
       "cible": "Séance › annonce lecteur d’écran",
       "cle_origine": "trainingSession.reorderLifted"
     },
@@ -6292,7 +6292,7 @@
       },
       "condition": "aucun exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:785",
+      "fichier": "src/features/training/session/ActiveSession.tsx:789",
       "cible": "Séance › état vide (une ligne)",
       "cle_origine": "training.sessionNoExercise"
     },
@@ -6308,7 +6308,7 @@
       },
       "condition": "par exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:819",
+      "fichier": "src/features/training/session/ActiveSession.tsx:823",
       "cible": "Séance › Exercice › en-tête › nom"
     },
     {
@@ -6321,7 +6321,7 @@
       "selecteur": null,
       "condition": "par exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:824",
+      "fichier": "src/features/training/session/ActiveSession.tsx:828",
       "cible": "Séance › Exercice › en-tête › séries et repos",
       "cle_origine": "training.sessionExerciseMeta"
     },
@@ -6335,7 +6335,7 @@
       "selecteur": null,
       "condition": "toujours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:787",
+      "fichier": "src/features/training/session/ActiveSession.tsx:791",
       "cible": "Séance › Exercice › terminé replié en résumé, suivant ouvert, pas commencés repliés",
       "note": "Nouveau comportement de la spec ; rien à retirer."
     },
@@ -7539,7 +7539,7 @@
       "selecteur": null,
       "condition": "iPhone ou tactile, série à faire",
       "plateforme": "iphone",
-      "fichier": "src/features/training/session/ActiveSession.tsx:864",
+      "fichier": "src/features/training/session/ActiveSession.tsx:868",
       "cible": "Séance › Exercice › Ligne de série › glisser à gauche = supprimer, avec Annuler",
       "cle_origine": "trainingSession.swipeSetTitle"
     },
@@ -7624,7 +7624,7 @@
       },
       "condition": "par exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:871",
+      "fichier": "src/features/training/session/ActiveSession.tsx:875",
       "cible": "Séance › Exercice › Menu ⋯ › + Série",
       "cle_origine": "training.sessionAddSet"
     },
@@ -7641,7 +7641,7 @@
       },
       "condition": "séries de travail restantes",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:875",
+      "fichier": "src/features/training/session/ActiveSession.tsx:887",
       "cible": "Séance › Exercice › Menu ⋯ › Remplacer",
       "cle_origine": "trainingSession.replace"
     },
@@ -7658,7 +7658,7 @@
       },
       "condition": "exercice en cours, saut possible",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:880",
+      "fichier": "src/features/training/session/ActiveSession.tsx:892",
       "cible": "Séance › Exercice › Menu ⋯ › Sauter",
       "cle_origine": "trainingSession.skip"
     },
@@ -7675,7 +7675,7 @@
       },
       "condition": "plusieurs unités, premier exercice de l’unité",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:893",
+      "fichier": "src/features/training/session/ActiveSession.tsx:905",
       "cible": "Séance › Exercice › Menu ⋯ › Monter",
       "a_trancher": true,
       "note": "Absent de la spec : dans le menu ⋯, ou remplacé par la liste des exercices repliés (glisser / Alt+flèche).",
@@ -7695,7 +7695,7 @@
       },
       "condition": "plusieurs unités, premier exercice de l’unité",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:903",
+      "fichier": "src/features/training/session/ActiveSession.tsx:915",
       "cible": "Séance › Exercice › Menu ⋯ › Descendre",
       "a_trancher": true,
       "note": "Absent de la spec : idem Monter.",
@@ -7715,7 +7715,7 @@
       },
       "condition": "par exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:908",
+      "fichier": "src/features/training/session/ActiveSession.tsx:920",
       "cible": "Séance › Exercice › Menu ⋯ › Retirer",
       "cle_origine": "training.sessionRemoveExercise"
     },
@@ -7732,7 +7732,7 @@
       },
       "condition": "par exercice",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:911",
+      "fichier": "src/features/training/session/ActiveSession.tsx:923",
       "cible": "Séance › Exercice › Menu ⋯ › Retirer et ne plus proposer",
       "cle_origine": "trainingSession.removeExclude"
     },
@@ -7749,7 +7749,7 @@
       },
       "condition": "barre, charge × reps",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:915",
+      "fichier": "src/features/training/session/ActiveSession.tsx:927",
       "cible": "Séance › Exercice › Menu ⋯ › Disques",
       "a_trancher": true,
       "note": "Absent de la spec : proposé dans le menu ⋯ (entrée « Disques »).",
@@ -7801,7 +7801,7 @@
       },
       "condition": "« Retirer »",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:1028",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1045",
       "cible": "Séance › Exercice › Menu ⋯ › Retirer › confirmation",
       "cle_origine": "training.sessionRemoveExerciseTitle"
     },
@@ -7818,7 +7818,7 @@
       },
       "condition": "« Retirer et ne plus proposer »",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:1019",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1036",
       "cible": "Séance › Exercice › Menu ⋯ › Retirer et ne plus proposer › confirmation",
       "cle_origine": "trainingSession.removeExcludeTitle"
     },
@@ -8052,7 +8052,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:948",
+      "fichier": "src/features/training/session/ActiveSession.tsx:960",
       "cible": "Séance › Bas de l’écran › + Exercice",
       "cle_origine": "training.sessionAddExercise"
     },
@@ -8069,7 +8069,7 @@
       },
       "condition": "au moins 2 exercices libres",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:952",
+      "fichier": "src/features/training/session/ActiveSession.tsx:964",
       "cible": "Séance › Bas de l’écran › Circuit",
       "cle_origine": "training.sessionGroup"
     },
@@ -8086,7 +8086,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:956",
+      "fichier": "src/features/training/session/ActiveSession.tsx:973",
       "cible": "Séance › Bas de l’écran › Abandonner",
       "cle_origine": "training.sessionAbandon"
     },
@@ -8103,7 +8103,7 @@
       },
       "condition": "« Abandonner »",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:1001",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1018",
       "cible": "Séance › Bas de l’écran › Abandonner › confirmation",
       "cle_origine": "training.sessionAbandonTitle"
     },
@@ -8120,7 +8120,7 @@
       },
       "condition": "séance ouverte",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:960",
+      "fichier": "src/features/training/session/ActiveSession.tsx:977",
       "cible": "Séance › Bas de l’écran › Terminer la séance",
       "cle_origine": "training.sessionFinish"
     },
@@ -8137,7 +8137,7 @@
       },
       "condition": "séries non faites",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:1010",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1027",
       "cible": "Séance › Bas de l’écran › Terminer › confirmation",
       "cle_origine": "training.sessionFinishTitle"
     },
@@ -8154,7 +8154,7 @@
       },
       "condition": "« Ajouter un exercice »",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:689",
+      "fichier": "src/features/training/session/ActiveSession.tsx:693",
       "cible": "Séance › Bas de l’écran › + Exercice › sélecteur",
       "cle_origine": "training.sessionPickerTitle"
     },
@@ -8171,7 +8171,7 @@
       },
       "condition": "sélecteur ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:690",
+      "fichier": "src/features/training/session/ActiveSession.tsx:694",
       "cible": "Séance › Bas de l’écran › + Exercice › Annuler",
       "cle_origine": "training.cancel"
     },
@@ -8187,7 +8187,7 @@
       },
       "condition": "sélecteur ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:696",
+      "fichier": "src/features/training/session/ActiveSession.tsx:700",
       "cible": "Séance › Bas de l’écran › + Exercice › ⓘ",
       "cle_origine": "training.pickerHint"
     },
@@ -8201,7 +8201,7 @@
       "selecteur": null,
       "condition": "sélecteur ouvert",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:697",
+      "fichier": "src/features/training/session/ActiveSession.tsx:701",
       "cible": "Séance › Bas de l’écran › + Exercice › liste",
       "cle_origine": "training.chooseItem"
     },
@@ -8218,7 +8218,7 @@
       },
       "condition": "repos lancé ou fini",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:964",
+      "fichier": "src/features/training/session/ActiveSession.tsx:981",
       "cible": "Séance › barre de repos flottante",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8238,7 +8238,7 @@
       },
       "condition": "repos en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:967",
+      "fichier": "src/features/training/session/ActiveSession.tsx:984",
       "cible": "Séance › barre de repos flottante › progression",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8258,7 +8258,7 @@
       },
       "condition": "repos en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:980",
+      "fichier": "src/features/training/session/ActiveSession.tsx:997",
       "cible": "Séance › barre de repos flottante › temps",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8278,7 +8278,7 @@
       },
       "condition": "repos en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:985",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1002",
       "cible": "Séance › barre de repos flottante › +30 s",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8298,7 +8298,7 @@
       },
       "condition": "repos en cours",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:988",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1005",
       "cible": "Séance › barre de repos flottante › Passer",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8317,7 +8317,7 @@
       },
       "condition": "repos en cours, iPhone",
       "plateforme": "iphone",
-      "fichier": "src/features/training/session/ActiveSession.tsx:1046",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1063",
       "cible": "Séance › barre de repos flottante › ⓘ (iPhone)",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
@@ -8337,7 +8337,7 @@
       },
       "condition": "repos écoulé",
       "plateforme": "les-deux",
-      "fichier": "src/features/training/session/ActiveSession.tsx:994",
+      "fichier": "src/features/training/session/ActiveSession.tsx:1011",
       "cible": "Séance › barre de repos flottante › état",
       "a_trancher": true,
       "note": "Minuteur de repos absent de la spec compacte : proposé en barre flottante en bas d’écran (au-dessus de « Terminer »).",
