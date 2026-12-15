@@ -25,7 +25,7 @@ import { loadExcludedExercises, writeExcluded } from '../exclusionsStore';
 import { moveUnitOrder, sessionUnits, skipUnitOrder, type SessionUnit } from '../../../domain/training/sessionOrder';
 import { restoreAnchor } from '../../../domain/training/setRestore';
 import { setKindPatch, type SetKindChoice } from '../../../domain/training/failureSet';
-import { implementOf } from '../../../domain/training/replacement';
+import { barOptions } from '../../../domain/training/plates';
 import { warmupExerciseIds } from '../../../domain/training/warmup';
 import { loadGrid } from '../../../domain/training/loadGrid';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
@@ -53,6 +53,7 @@ import { SetRow } from './SetRow';
 import { recordText } from './SummaryFigures';
 import { useKeyboardSelect } from './keyboardSelect';
 import { heldFor } from '../loadDisplay';
+import { todayLocal } from '../../../domain/clock';
 import { closeWorkout } from './closeWorkout';
 import { isStaleSession, sessionClockMs, staleCloseAt } from '../../../domain/training/staleSession';
 import { SEP } from '../../../i18n/units';
@@ -85,11 +86,14 @@ const ReplaceExercise = lazy(() => import('./ReplaceExercise').then((m) => ({ de
 /** SESS-01c : image (bloc des médias), notes et calculateur de disques, à la demande. */
 const ExerciseMedia = lazy(() => import('../media/ExerciseMedia'));
 const ExerciseNotes = lazy(() => import('./ExerciseExtras').then((m) => ({ default: m.ExerciseNotes })));
-const PlateCalculator = lazy(() => import('./ExerciseExtras').then((m) => ({ default: m.PlateCalculator })));
+/** PLATES-0330 (D-1024) : calculateur de disques, module à part avec son catalogue (aussi ouvert par la proposition et la fiche). */
+const PlateCalculator = lazy(() => import('../plates/PlateCalculator').then((m) => ({ default: m.PlateCalculator })));
 const RedDayBanner = lazy(() => import('./RecoverySession').then((m) => ({ default: m.RedDayBanner })));
 const RecoverySplitView = lazy(() => import('./RecoverySession').then((m) => ({ default: m.RecoverySplitView })));
 /** SEANCE-0323 : réglages du moteur de l'exercice, ouverts depuis son menu ⋯ (bloc de la fiche, à la demande). */
 const ProgressionTuning = lazy(() => import('../library/ProgressionTuning').then((m) => ({ default: m.ProgressionTuning })));
+// COURBE-0330 (D-1025) : courbe de l'exercice, ouverte par le menu « … » de l'exercice ; bloc à la demande avec son catalogue.
+const ExerciseCurve = lazy(() => import('../library/ExerciseCurve'));
 
 interface RestView {
   readonly endAt: string;
@@ -167,8 +171,11 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   }
   /** SESS-01c : exercice dont le calculateur de disques est ouvert. */
   const [platesFor, setPlatesFor] = useState<string | null>(null);
+  // PLATES-0330 : charge touchée sur la série en cours (null : charge de la série en cours lue à l'ouverture) et rang d'ouverture (remonte le calculateur).
+  const [platesKg, setPlatesKg] = useState<{ readonly kg: number | null; readonly n: number }>({ kg: null, n: 0 });
   /** SEANCE-0323 : exercice dont les réglages du moteur sont ouverts (menu ⋯). */
   const [tuningFor, setTuningFor] = useState<string | null>(null);
+  const [curveFor, setCurveFor] = useState<string | null>(null);
   /**
    * SEANCE-0323 (LOT 5) : exercices ouverts ou repliés à la main ; sans choix, seul l'exercice en cours (unité de la prochaine série) est
    * ouvert. Un exercice replié reste MONTÉ (attribut `hidden`) : saisies, brouillons et proposition ne se perdent jamais au repli.
@@ -836,6 +843,13 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             ? `${meta}${SEP}${tSession('blockProgress', { done: doneWork.length, total: work })}`
             : meta;
         const skip = blockIndex === currentBlock ? skipUnitOrder(workout.sets, block.exerciseId) : null;
+        // PLATES-0330 (D-1024) : exercice chargé en disques (barre, EZ, hexagonale, Smith) : menu ⋯ « Disques » et charge de la série en cours touchable.
+        const platesOk = exercise !== undefined && exercise.metric === 'load-reps' && barOptions(exercise.equipment, null).length > 0;
+        const openPlates = (kg: number | null): void => {
+          setOpen([block.exerciseId], true);
+          setPlatesKg((now) => ({ kg, n: now.n + 1 }));
+          setPlatesFor(block.exerciseId);
+        };
         const items: ContextMenuItem[] = [
           { id: 'add', label: tTraining('sessionAddSet'), disabled: locked, onSelect: () => void write((repo) => repo.addSet(workout.id, block.exerciseId, { setKind: block.sets.at(-1)?.setKind === 'timed' ? 'timed' : 'work' })) },
           ...(block.sets.some((s) => !s.done && s.setKind !== 'warmup') ? [{ id: 'replace', label: tSession('replace'), disabled: locked, onSelect: () => setReplacing(block.exerciseId) }] : []),
@@ -848,13 +862,14 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             : []),
           { id: 'remove', label: tTraining('sessionRemoveExercise'), disabled: locked, danger: true, onSelect: () => setConfirm({ kind: 'exercise', block }) },
           { id: 'exclude', label: tSession('removeExclude'), disabled: locked, danger: true, onSelect: () => setConfirm({ kind: 'exclude', block }) },
-          ...(exercise !== undefined && exercise.metric === 'load-reps' && implementOf(exercise) === 'barbell'
+          ...(platesOk
             ? [
                 {
                   id: 'plates',
                   label: tSession(platesFor === block.exerciseId ? 'platesClose' : 'plates'),
                   onSelect: () => {
                     setOpen([block.exerciseId], true);
+                    setPlatesKg((now) => ({ kg: null, n: now.n + 1 }));
                     setPlatesFor(platesFor === block.exerciseId ? null : block.exerciseId);
                   },
                 },
@@ -868,6 +883,14 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                   onSelect: () => {
                     setOpen([block.exerciseId], true);
                     setTuningFor(tuningFor === block.exerciseId ? null : block.exerciseId);
+                  },
+                },
+                {
+                  id: 'curve',
+                  label: tSession(curveFor === block.exerciseId ? 'curveClose' : 'curve'),
+                  onSelect: () => {
+                    setOpen([block.exerciseId], true);
+                    setCurveFor(curveFor === block.exerciseId ? null : block.exerciseId);
                   },
                 },
               ]
@@ -938,6 +961,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                       onKind={(kind: SetKindChoice) => void write((repo) => repo.updateSet(set.id, setKindPatch(kind, set)))}
                       onRemove={() => void write((repo) => repo.removeSet(set.id))}
                       gestures={gestures}
+                      onPlates={platesOk && set.id === currentSetId && held === null ? openPlates : undefined}
                       onSwipeRemove={(patch) => void swipeRemove(set, set.setKind === 'warmup' ? tSession('swipeWarmupTitle', { name: block.exerciseName }) : tSession('swipeSetTitle', { name: block.exerciseName, n }), patch)}
                     />
                   );
@@ -945,12 +969,17 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               </ol>
               {exercise !== undefined && platesFor === block.exerciseId && (
                 <Suspense fallback={null}>
-                  <PlateCalculator exercise={exercise} profile={data.active} initialKg={plateStart(block.sets)} />
+                  <PlateCalculator key={platesKg.n} exercise={exercise} profile={data.active} initialKg={platesKg.kg ?? plateStart(block.sets)} />
                 </Suspense>
               )}
               {exercise !== undefined && tuningFor === block.exerciseId && (
                 <Suspense fallback={null}>
                   <ProgressionTuning access={access} exercise={exercise} />
+                </Suspense>
+              )}
+              {exercise !== undefined && curveFor === block.exerciseId && (
+                <Suspense fallback={null}>
+                  <ExerciseCurve access={access} exercise={exercise} held={held} today={todayLocal(clock)} />
                 </Suspense>
               )}
             </div>

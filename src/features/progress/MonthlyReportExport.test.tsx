@@ -18,7 +18,11 @@ let files: MemoryFiles;
 beforeAll(async () => {
   // Bloc du générateur et contenus embarqués chargés une fois avant les tests (l'app les charge au clic) : la première transformation
   // par Vitest n'est pas mesurée dans chaque test.
-  await Promise.all([import('./monthlyReport/generate'), import('../../../content/exercises/exercises.json'), import('../../../content/exercises/muscles.json'), import('../../../content/strength/standards.json')]);
+  const [{ generateMonthlyReport }] = await Promise.all([import('./monthlyReport/generate'), import('../../../content/exercises/exercises.json'), import('../../../content/exercises/muscles.json'), import('../../../content/strength/standards.json')]);
+  // Une génération complète sur une base jetable : les modules de dépôts que le générateur charge à la demande sont transformés ici, une fois,
+  // et chaque test garde le délai par défaut de findBy (aucun délai allongé, AGENTS.md).
+  const warm = await openBaseDb(DEVICE, '2026-11-02T08:00:00.000Z');
+  await generateMonthlyReport(warm.data, '2026-10', '2026-11-02' as LocalDate, 'monday', 0);
 });
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-11-02T08:00:00.000Z');
@@ -36,13 +40,6 @@ const mount = (service: FileService = files) =>
       <MonthlyReportExport />
     </AppContainerProvider>,
   );
-
-/**
- * Génération réelle sur la base de test (lecture de tous les dépôts, dont les historiques des mouvements de référence, puis écriture du PDF) :
- * la première génération charge les modules de dépôts à la demande (transformés par Vitest) et dépasse le délai d'une seconde de findBy ;
- * borne explicite, comme logsUnavailable.test.tsx pour une première lecture.
- */
-const GENERATION = { timeout: 10_000 } as const;
 
 const region = () => screen.findByRole('region', { name: tMonthlyReport('blockTitle') });
 const exportButton = () => screen.getByRole('button', { name: tMonthlyReport('export') });
@@ -78,7 +75,7 @@ describe('Progrès › Séances › Bilan mensuel', () => {
     mount();
     await region();
     fireEvent.click(exportButton());
-    expect(await screen.findByText(tMonthlyReport('saved'), {}, GENERATION)).toBeInTheDocument();
+    expect(await screen.findByText(tMonthlyReport('saved'))).toBeInTheDocument();
     expect(files.saved).toHaveLength(1);
     expect(files.saved[0]?.suggestedName).toBe('spartiate-bilan-2026-11.pdf');
     expect(files.saved[0]?.mime).toBe('application/pdf');
@@ -96,7 +93,7 @@ describe('Progrès › Séances › Bilan mensuel', () => {
     const card = await region();
     fireEvent.change(within(card).getByRole('combobox'), { target: { value: '2026-12' } });
     fireEvent.click(exportButton());
-    await screen.findByText(tMonthlyReport('saved'), {}, GENERATION);
+    await screen.findByText(tMonthlyReport('saved'));
     expect(files.saved[0]?.suggestedName).toBe('spartiate-bilan-2026-12.pdf');
     expect(savedText()).toContain('Mois en cours, arrêté au 15 décembre 2026.');
   });
@@ -107,7 +104,7 @@ describe('Progrès › Séances › Bilan mensuel', () => {
     mount();
     await region();
     fireEvent.click(exportButton());
-    expect(await screen.findByRole('button', { name: tMonthlyReport('export') }, GENERATION)).toBeEnabled();
+    expect(await screen.findByRole('button', { name: tMonthlyReport('export') })).toBeEnabled();
     expect(files.saved).toHaveLength(0);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(tMonthlyReport('saved'))).toBeNull();
@@ -119,10 +116,10 @@ describe('Progrès › Séances › Bilan mensuel', () => {
     mount();
     await region();
     fireEvent.click(exportButton());
-    const alert = await screen.findByRole('alert', {}, GENERATION);
+    const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(tMonthlyReport('failedWrite', { code: 'disk-full' }))).toBeInTheDocument();
     fireEvent.click(within(alert).getByRole('button', { name: tMonthlyReport('retry') }));
-    expect(await screen.findByText(tMonthlyReport('saved'), {}, GENERATION)).toBeInTheDocument();
+    expect(await screen.findByText(tMonthlyReport('saved'))).toBeInTheDocument();
     expect(files.saved).toHaveLength(1);
   });
 
@@ -132,7 +129,7 @@ describe('Progrès › Séances › Bilan mensuel', () => {
     mount();
     await region();
     fireEvent.click(exportButton());
-    const alert = await screen.findByRole('alert', {}, GENERATION);
+    const alert = await screen.findByRole('alert');
     expect(within(alert).getByText(tMonthlyReport('failedRead', { code: 'db-closed' }))).toBeInTheDocument();
     expect(files.saved).toHaveLength(0);
   });

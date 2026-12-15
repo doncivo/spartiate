@@ -1,7 +1,7 @@
 import { addDays } from '../../../domain/localDate';
-import { dayTargetFor, imputeKcalDays, imputeWeightDays, type ImputedWeightDay, type KcalImputation, effectiveTarget, isTrendLearning, tdeeConfidence, trendAt, weeklyBalance, weeklyTrendSlope, type DayState, type TdeeConfidence, type TrendPoint, type WeeklyBalance, type Target as DayTarget } from '../../../domain/nutrition';
+import { dayTargetFor, splitCurrentDay, imputeKcalDays, imputeWeightDays, type ImputedWeightDay, type KcalImputation, effectiveTarget, isTrendLearning, tdeeConfidence, trendAt, weeklyBalance, weeklyTrendSlope, type DayState, type TdeeConfidence, type TrendPoint, type WeeklyBalance, type Target as DayTarget } from '../../../domain/nutrition';
 import type { LocalDate, LocalDate as Day } from '../../../domain/types';
-import type { NutritionSnapshot } from '../useCases';
+import type { NutritionSnapshot, TodayEntry } from '../useCases';
 
 /** Fenêtre de la tendance de poids affichée (jours) : au plus 28 jours. */
 export const TREND_WINDOW_DAYS = 28;
@@ -45,7 +45,19 @@ export interface DayBar {
   readonly targetKcal: number | null;
 }
 
+/** D-1064 : jour en cours, à part ; ses saisies viennent du journal. Jamais compté dans la balance ni la couverture. */
+export interface CurrentDayView {
+  readonly date: LocalDate;
+  readonly entryCount: number;
+  readonly kcal: number | null;
+  readonly proteinG: number | null;
+  readonly fatG: number | null;
+  readonly carbG: number | null;
+  readonly entries: readonly TodayEntry[];
+}
+
 export interface DashboardModel {
+  readonly currentDay: CurrentDayView | null;
   readonly balance: WeeklyBalance;
   /** kg / semaine ; `null` si la tendance n'a pas assez de recul. */
   readonly slope: number | null;
@@ -80,7 +92,9 @@ function targetForDay(snapshot: NutritionSnapshot): ((date: Day) => DayTarget) |
 
 /** Modèle pur des graphiques du dashboard : 7 jours d'apports, 28 jours de tendance. Aucune interpolation des jours absents. */
 export function dashboardModel(snapshot: NutritionSnapshot): DashboardModel {
-  const { reference, days, weighIns, trend, tdee } = snapshot;
+  const { reference, weighIns, trend, tdee } = snapshot;
+  // D-1064 : le jour en cours est écarté de tous les calculs de la fenêtre.
+  const { current, closed: days } = splitCurrentDay(snapshot.days, snapshot.today);
   const target = snapshot.target?.target ?? null;
   const weekStart = addDays(reference, -6);
   // Tendance, pesées et axe du graphique vont jusqu'à AUJOURD'HUI (comme la carte Poids d'Aujourd'hui, 0.7.1) ; pente, balance et dépense restent à la veille (`reference`).
@@ -93,6 +107,7 @@ export function dashboardModel(snapshot: NutritionSnapshot): DashboardModel {
   const imputedKcal = imputeKcalDays({ days, startDate: weekStart, endDate: reference });
   const imputedWeightToday = imputeWeightDays({ weighIns: known, startDate: today, endDate: today }).days[0] ?? null;
   return {
+    currentDay: current === null ? null : { date: current.date, entryCount: current.entryCount, kcal: current.kcal, proteinG: current.proteinG, fatG: current.fatG, carbG: current.carbG, entries: snapshot.todayEntries === undefined ? [] : snapshot.todayEntries },
     imputedKcal,
     imputedWeightToday,
     // PROG-01 (D-272) : avec une cible de repos, chaque jour est comparé à la cible de son type.

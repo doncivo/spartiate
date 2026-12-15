@@ -1,5 +1,6 @@
 import { weekdayOf } from '../localDate';
 import type { LocalDate, Weekday } from '../types';
+import { daysFromWeekStart, DEFAULT_FIRST_WEEKDAY, type FirstWeekday } from '../week';
 
 /**
  * ERGO-01b P1 (D-238, D-243) : jour du programme désigné pour la séance du jour. Règle pure, sans date : le jour qui suit, dans l'ordre des
@@ -89,12 +90,13 @@ export function routineTrainingDays(days: readonly ProgramDayLike[]): Weekday[] 
 
 /**
  * FIX-0323 (BL-236, D-1059) : jour de la semaine prévu d'un jour de routine (champ `weekday`, sinon nom qui commence par « Mardi »…),
- * seulement s'il est passé dans la semaine de `today` (lundi premier jour) ; `null` sinon (jour prévu aujourd'hui ou à venir, ou aucun jour de la semaine). Sert à dire « Prochaine
- * séance : … (prévue mardi) » quand la rotation propose un jour dont la date prévue n'est pas aujourd'hui.
+ * seulement s'il est passé dans la semaine de `today` ; `null` sinon (jour prévu aujourd'hui ou à venir, ou aucun jour de la semaine). Sert à dire « Prochaine
+ * séance : … (prévue mardi) » quand la rotation propose un jour dont la date prévue n'est pas aujourd'hui. SEMAINE-0330 (BL-245) : la
+ * semaine commence au jour du réglage « Début de semaine » (`first`, lundi par défaut).
  */
-export function plannedWeekdayNotToday(day: { readonly name: string; readonly weekday?: number | null }, today: LocalDate): Weekday | null {
+export function plannedWeekdayNotToday(day: { readonly name: string; readonly weekday?: number | null }, today: LocalDate, first: FirstWeekday = DEFAULT_FIRST_WEEKDAY): Weekday | null {
   const field = day.weekday;
   const planned = typeof field === 'number' && Number.isInteger(field) && field >= 1 && field <= 7 ? (field as Weekday) : weekdayFromDayName(day.name);
-  // D-1059 : seulement un jour PASSÉ de la semaine en cours (lundi = 1 … dimanche = 7) ; aujourd'hui ou à venir : null.
-  return planned === null || planned >= weekdayOf(today) ? null : planned;
+  // D-1059 : seulement un jour PASSÉ de la semaine en cours, rang compté depuis le premier jour de semaine réglé ; aujourd'hui ou à venir : null.
+  return planned === null || daysFromWeekStart(planned, first) >= daysFromWeekStart(weekdayOf(today), first) ? null : planned;
 }

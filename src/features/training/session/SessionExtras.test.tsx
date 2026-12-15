@@ -4,6 +4,7 @@ import { createHlcClock } from '../../../domain/hlc';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
+import { tPlates } from '../../../i18n/trainingPlatesText';
 import { tSession } from '../../../i18n/trainingSessionText';
 import { tTrainingMedia } from '../../../i18n/trainingMediaText';
 import { tTraining } from '../../../i18n/trainingText';
@@ -55,7 +56,7 @@ const openAndStart = async (): Promise<HTMLElement> => {
   fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }));
   return screen.findByRole('region', { name: BENCH });
 };
-const plateText = (kgs: readonly string[]): string => tSession('platesSide', { plates: kgs.map((kg) => tSession('plateItem', { kg })).join(tSession('plateJoin')) });
+const plateText = (kgs: readonly string[]): string => tPlates('side', { plates: kgs.map((kg) => tPlates('item', { kg })).join(tPlates('join')) });
 
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
@@ -94,11 +95,14 @@ describe('SESS-01c', () => {
     const block = await openAndStart();
     // SEANCE-0323 : « Disques » est dans le menu ⋯ de l'exercice.
     await exerciseAction(BENCH, tSession('plates'));
-    const calc = await within(block).findByRole('group', { name: tSession('platesTitle') });
-    fireEvent.change(within(calc).getByLabelText(tSession('platesTotal')), { target: { value: '100' } });
+    const calc = await within(block).findByRole('group', { name: tPlates('title') });
+    fireEvent.change(within(calc).getByLabelText(tPlates('total')), { target: { value: '100' } });
     expect(within(calc).getByText(plateText(['30', '10']))).toBeInTheDocument();
-    fireEvent.change(within(calc).getByLabelText(tSession('platesBar')), { target: { value: '8' } });
+    // PLATES-0330 : options de barre par rang ; la petite barre droite de 8 kg du profil de salle.
+    const select = within(calc).getByLabelText(tPlates('bar'));
+    const small = within(select).getByRole('option', { name: /\(8 kg\)$/ }) as HTMLOptionElement;
+    fireEvent.change(select, { target: { value: small.value } });
     expect(within(calc).getByText(plateText(['30', '15']))).toBeInTheDocument();
-    expect(within(calc).getByText(tSession('platesRemainder', { loaded: '98', rest: '2' }))).toBeInTheDocument();
+    expect(within(calc).getByText(tPlates('nearest', { loaded: '98', total: '100' }))).toBeInTheDocument();
   });
 });

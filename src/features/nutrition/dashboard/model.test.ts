@@ -127,3 +127,25 @@ describe('C-093 : échelle du graphique de tendance et pesée aberrante', () => 
     expect(pointsOutOfFrame(points, trendScale(points, end))).toBe(2);
   });
 });
+
+describe('BILAN-0330 (D-1064) : jour en cours à part', () => {
+  it("Given aujourd'hui complet à 900 kcal, When on bâtit le modèle, Then currentDay le porte et la balance reste celle des jours clos", () => {
+    const base = snapshot(4);
+    const without = dashboardModel(base);
+    const entries: MealEntryInput[] = [
+      ...[-4, -3, -2, -1].flatMap((i) => ['07:00', '13:00', '19:00'].map((time) => ({ date: d(i), time, kcal: 800, proteinG: 50, fatG: 25, carbG: 100 }) as MealEntryInput)),
+      ...['07:00', '13:00', '19:00'].map((time) => ({ date: TODAY, time, kcal: 300, proteinG: 10, fatG: 5, carbG: 20 }) as MealEntryInput),
+    ];
+    const days = aggregateDays(d(-59), TODAY, entries, { [TODAY]: 'complete' });
+    const m = dashboardModel({ ...base, days });
+    expect(m.currentDay?.date).toBe(TODAY);
+    expect(m.currentDay?.kcal).toBe(900);
+    expect(m.balance).toEqual(without.balance);
+    expect(m.bars.map((b) => b.date)).not.toContain(TODAY);
+  });
+  it("Given aucune saisie aujourd'hui, Then currentDay est présent sans total (null, jamais 0)", () => {
+    const m = dashboardModel(snapshot(4));
+    expect(m.currentDay?.kcal).toBeNull();
+    expect(m.currentDay?.entryCount).toBe(0);
+  });
+});

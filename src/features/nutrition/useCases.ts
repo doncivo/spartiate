@@ -21,6 +21,7 @@ import {
   type CheckInDecision,
   type CheckInOutcome,
   type DayTotals,
+  type EntrySource,
   type MealEntryDraft,
   type Goal,
   type NutritionPrefs,
@@ -49,7 +50,17 @@ import type { NutritionTargetRecord } from '../../db/repositories/nutritionTarge
 /** Jours relus pour les vues (60 : deux fenêtres de 21 jours de dépense et le recul du dashboard). */
 export const SNAPSHOT_DAYS = 60;
 
+/** D-1064 : saisie du jour en cours, pour le bloc « Aujourd'hui, en cours » du Bilan (affichage seul). */
+export interface TodayEntry {
+  readonly time: string;
+  readonly name: string;
+  readonly kcal: number | null;
+  readonly source: EntrySource;
+}
+
 export interface NutritionSnapshot {
+  /** D-1064 : saisies d'aujourd'hui (heure croissante) ; absent : aucune. */
+  readonly todayEntries?: readonly TodayEntry[];
   readonly today: LocalDate;
   /** Veille : dernier jour complet possible, fin des fenêtres de dépense et de couverture. */
   readonly reference: LocalDate;
@@ -107,7 +118,8 @@ export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate
   });
   // PROG-01 : les séances closes ne servent qu'avec une cible de repos (aucune lecture de plus sinon).
   const strength = decisions.some((d) => d.restPlan !== null && d.restPlan !== undefined) ? await strengthDays(access) : new Set<LocalDate>();
-  return { today, reference, days, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference) };
+  const todayEntries: TodayEntry[] = records.filter((r) => r.date === today).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)).map((r) => ({ time: r.time, name: r.foodName, kcal: r.kcal, source: r.source }));
+  return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference) };
 }
 
 /** REPAS-029b : pas importés de `reference − 28` à `reference` (un total par jour, `startAt` = midi UTC) ; `null` si la lecture échoue (dit, jamais 0). */

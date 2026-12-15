@@ -181,18 +181,30 @@ describe('séance compacte : repli et ouverture automatique (SEANCE-0323)', () =
     expect(toggle(BENCH)).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('menu ⋯ de l’exercice, visible même replié : + Série, Remplacer, Monter, Descendre, Retirer, Retirer et ne plus proposer, Disques, Réglages du moteur', async () => {
+  it('menu ⋯ de l’exercice, visible même replié : + Série, Remplacer, Monter, Descendre, Retirer, Retirer et ne plus proposer, Disques, Réglages du moteur, Courbe de l’exercice', async () => {
     await start();
     fireEvent.click(within(region(ROW)).getByRole('button', { name: `Plus d’actions : ${ROW}` }));
     const menu = await screen.findByRole('menu');
     const labels = within(menu)
       .getAllByRole('menuitem')
       .map((m) => m.textContent);
-    expect(labels).toEqual(['Ajouter une série', 'Remplacer', 'Monter', 'Descendre', 'Retirer l’exercice', 'Retirer, ne plus proposer', 'Disques', 'Réglages du moteur']);
+    expect(labels).toEqual(['Ajouter une série', 'Remplacer', 'Monter', 'Descendre', 'Retirer l’exercice', 'Retirer, ne plus proposer', 'Disques', 'Réglages du moteur', 'Courbe de l’exercice']);
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Ajouter une série' }));
     await waitFor(async () => {
       const [row] = await db.driver.select<{ n: number }>("SELECT COUNT(*) AS n FROM workout_set WHERE exercise_id = 'row-barbell' AND deleted_at IS NULL");
       expect(row?.n).toBe(3);
     });
+  });
+
+  it('COURBE-0330 (D-1025) : « Courbe de l’exercice » ouvre la courbe sous l’exercice, puis « Masquer la courbe » la referme', async () => {
+    await start();
+    fireEvent.click(within(region(ROW)).getByRole('button', { name: `Plus d’actions : ${ROW}` }));
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Courbe de l’exercice' }));
+    const curve = await within(region(ROW)).findByRole('region', { name: 'Courbe de l’exercice' });
+    expect(await within(curve).findByText('Aucune séance close de cet exercice.')).toBeInTheDocument();
+    expect(toggle(ROW)).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(within(region(ROW)).getByRole('button', { name: `Plus d’actions : ${ROW}` }));
+    fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Masquer la courbe' }));
+    expect(within(region(ROW)).queryByRole('region', { name: 'Courbe de l’exercice' })).toBeNull();
   });
 });
