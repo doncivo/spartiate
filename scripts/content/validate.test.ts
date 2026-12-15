@@ -639,7 +639,7 @@ describe('validateContent : programmes au schéma 2 (PROG-0340)', () => {
     expect(run(e).join('\n')).toMatch(/amrapTable permis seulement avec progressionSet/);
   });
 
-  it('GZCLP : reprise après le dernier palier publiée (Q-PROG-5 B, D-1229) : T1 test du 5RM, T2 reprise plus lourde ; T3 au cran', () => {
+  it('GZCLP : reprise après le dernier palier publiée (Q-PROG-5 B, D-1227) : T1 test du 5RM, T2 reprise plus lourde ; T3 au cran', () => {
     const a = gzclp();
     delete a['programs'][0].data.progression.tiers.T1.onLastStageFailure;
     expect(run(a).join('\n')).toMatch(/tiers\.T1\.onLastStageFailure : \{ kind: 'retest-5rm', restartShare \} ou \{ kind: 'restart-heavier', overLastFirstStageKg \} attendu/);
@@ -1112,5 +1112,36 @@ describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
     const phul = load('programs', 'phul-4j.json');
     expect(phul['mesocycleWeeks']).toBe(5);
     expect((phul['days'] as Json[]).map((d) => d['name'])).toEqual(['Haut puissance', 'Bas puissance', 'Haut hypertrophie', 'Bas hypertrophie']);
+  });
+});
+
+describe('contenu réel : PHUL et accessoires, valeurs publiées (PROG-0340, D-1224, sources dans docs/PROG-0340-programmes.md)', () => {
+  const rows = (file: string, day: number): string[] => (load('programs', file)['days'][day].exercises as Json[]).map((e) => `${e['exerciseId']} ${e['sets']}×${e['repMin']}-${e['repMax']} +${e['prescription'].incrementKg ?? 'cran'}`);
+  it('PHUL : exercices, séries × reps et +2,5 kg en haut de plage, comme la version publiée', () => {
+    expect(rows('phul-4j.json', 0)).toEqual([
+      'bench-press-barbell 3×3-5 +2.5', 'incline-press-dumbbell 3×6-10 +2.5', 'row-barbell 3×3-5 +2.5', 'lat-pulldown 3×6-10 +2.5',
+      'overhead-press-barbell 3×5-8 +2.5', 'curl-barbell 2×6-10 +2.5', 'skull-crusher 2×6-10 +2.5',
+    ]);
+    expect(rows('phul-4j.json', 1)).toEqual(['squat-barbell 3×3-5 +2.5', 'deadlift-barbell 3×3-5 +2.5', 'leg-press 4×10-15 +2.5', 'leg-curl-lying 3×6-10 +2.5', 'calf-raise-standing 4×6-10 +2.5']);
+    expect(rows('phul-4j.json', 2)).toEqual([
+      'incline-press-barbell 3×8-12 +2.5', 'fly-flat-dumbbell 3×8-12 +2.5', 'seated-row-cable 3×8-12 +2.5', 'row-dumbbell-one-arm 3×8-12 +2.5',
+      'lateral-raise-dumbbell 3×8-12 +2.5', 'curl-incline-dumbbell 3×8-12 +2.5', 'triceps-pushdown-cable 3×8-12 +2.5',
+    ]);
+    expect(rows('phul-4j.json', 3)).toEqual([
+      'front-squat-barbell 3×8-12 +2.5', 'walking-lunge 3×8-12 +2.5', 'leg-extension-machine 3×10-15 +2.5', 'leg-curl-seated 3×10-15 +2.5',
+      'calf-raise-seated 3×8-12 +2.5', 'calf-raise-leg-press 3×8-12 +2.5',
+    ]);
+  });
+  it('PPL de Reddit : accessoires +2,5 kg en haut de plage, presse à cuisses +5 kg', () => {
+    const acc = (load('programs', 'ppl-reddit-6j.json')['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].kind === 'double-progression').map((e) => `${e['exerciseId']} +${e['prescription'].incrementKg}`));
+    expect([...new Set(acc)].sort()).toEqual([
+      'bench-press-barbell +2.5', 'calf-raise-standing +2.5', 'curl-dumbbell +2.5', 'face-pull +2.5', 'hammer-curl +2.5', 'incline-press-dumbbell +2.5', 'lat-pulldown +2.5',
+      'lateral-raise-dumbbell +2.5', 'leg-curl-machine +2.5', 'leg-press +5', 'overhead-press-barbell +2.5', 'overhead-triceps-extension-cable +2.5', 'romanian-deadlift-barbell +2.5',
+      'seated-row-cable +2.5', 'triceps-pushdown-cable +2.5',
+    ]);
+  });
+  it('double progression : incrementKg facultatif, sinon le cran du matériel (§ 11.3) ; refusé s’il n’est pas > 0', () => {
+    const b = v2({ method: 'double-progression' }, [pline(1, 'ex-a', { prescription: { kind: 'double-progression', incrementKg: 0 } })], { mesocycleWeeks: 5, periodization: PERIODIZATION.map((p) => ({ ...p, note: 'n' })) });
+    expect(run(b).join('\n')).toMatch(/double progression : incrementKg : nombre > 0 attendu s’il est donné/);
   });
 });
