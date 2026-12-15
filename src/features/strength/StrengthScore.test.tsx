@@ -140,7 +140,7 @@ describe('Progrès › Force : Strength Score maison', () => {
     expect(screen.getByText(/e1RM × \(80 \/ poids de corps\)\^\(2\/3\)/)).toBeInTheDocument();
     expect(screen.getByText(/Débutant 20 · Novice 40 · Intermédiaire 60 · Avancé 80 · Élite 100/)).toBeInTheDocument();
     expect(screen.getByText(/figé/)).toBeInTheDocument();
-    expect(screen.getByText('Méthode maison, version 1.')).toBeInTheDocument();
+    expect(screen.getByText('Méthode maison, version 2.')).toBeInTheDocument();
     expect(screen.queryByText(/Normes :/)).toBeNull();
     expect(screen.queryByText(/licence/i)).toBeNull();
   });

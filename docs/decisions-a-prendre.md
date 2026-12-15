@@ -14,10 +14,7 @@ Q-63 tranchée par Ali le 10/12 : B (D-1063, essai de laboratoire).
 
 Q-64 à Q-66 tranchées par Ali le 11/12 : A, A, B (D-1064 à D-1066).
 
-**Q-67 (BL-239, D-1065) : seuils du soulevé de terre roumain à la barre (ischios).** Tableau dans docs/STR-0300-seuils.md (section
-« Soulevé de terre roumain »), même méthode que Q-42 : homme 48 · 72 · 96 · 125 · 158,5 ; femme 36 · 54 · 72 · 93,5 · 119 (Débutant à
-Élite, kg de force relative ramenée à 80 kg). A — valider tel quel ; B — changer l'ancre (1,20 aujourd'hui, environ 73 % du soulevé
-de terre) en donnant la valeur. Recommandation : A. Sans réponse : le code n'est pas écrit, le soulevé de terre roumain ne compte pas.
+Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain validés).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 

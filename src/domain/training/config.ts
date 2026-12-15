@@ -392,7 +392,8 @@ export const DEFAULT_PROGRESS_CONFIG: ProgressConfig = Object.freeze({
 // modification de formule ou de seuil relève `STRENGTH_SCORE_VERSION` (jointe au résultat, citée à l'écran).
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
-export const STRENGTH_SCORE_VERSION = 1;
+/** 2 : soulevé de terre roumain à la barre aux ischios (BL-239, D-1065, D-1068), score publié depuis la 0.32.x. */
+export const STRENGTH_SCORE_VERSION = 2;
 
 /** Groupes du Strength Score, dans l'ordre de l'écran. */
 export const STRENGTH_GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes'] as const;
@@ -445,6 +446,7 @@ export const STRENGTH_THRESHOLD_METHOD: StrengthThresholdMethod = Object.freeze(
     'front-squat': { intermediate: 1.1, body: 'lower' },
     deadlift: { intermediate: 1.65, body: 'lower' },
     'sumo-deadlift': { intermediate: 1.65, body: 'lower' },
+    'romanian-deadlift': { intermediate: 1.2, body: 'lower' },
   } as const),
 });
 
@@ -477,6 +479,8 @@ export const STRENGTH_LIFT_THRESHOLDS: StrengthThresholds = Object.freeze({
   'front-squat': { male: [44, 66, 88, 114.5, 145], female: [33, 49.5, 66, 86, 109] },
   deadlift: { male: [66, 99, 132, 171.5, 218], female: [49.5, 74.5, 99, 128.5, 163.5] },
   'sumo-deadlift': { male: [66, 99, 132, 171.5, 218], female: [49.5, 74.5, 99, 128.5, 163.5] },
+  // Soulevé de terre roumain à la barre, ischios (validé par Ali le 11/12/2026, Q-67, D-1068).
+  'romanian-deadlift': { male: [48, 72, 96, 125, 158.5], female: [36, 54, 72, 93.5, 119] },
 });
 
 /** Mouvement de référence de chaque groupe : celui dont les seuils forment le tableau soumis à Ali (5 niveaux × 8 groupes × sexe). */
