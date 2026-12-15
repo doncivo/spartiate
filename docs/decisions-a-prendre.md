@@ -100,6 +100,22 @@ Q-72 à Q-80 tranchées par Ali le 15/12 : A partout sauf Q-77 B (D-1190 à D-11
 
 **Q-115 (MAX-0340) : statistiques et textes.** A — l'AMRAP compte comme une série de travail (records, volume, constance, 1RM, Strength Score), les séries progressives comme échauffement ; séance marquée « Effort maximal », jamais référence de la double progression ; textes de la fiche ; B — séance entière hors records et volume ; C — comme A, textes à reformuler par Ali. Recommandation : A.
 
+**Succès et note par exercice (SUCCES-0340, BL-228, D-1056, D-1058, PR #360 en brouillon, fiche docs/SUCCES-0340.md).** L'amplitude du mouvement n'est saisie nulle part aujourd'hui (seul indice : le type de série « Partielle »). Aucun code avant la réponse.
+
+**Q-116 (SUCCES-0340) : semaine complète et cycle terminé.** A — semaine complète = la règle de la série actuelle (objectif du programme, 1 séance sans programme, semaine avec pause gelée) ; cycle terminé = clos au bilan (répéter, régénérer ou changer), pas « arrêté » ; un cycle illimité compte un cycle par bloc fini ; B — même semaine ; seul compte un cycle dont toutes les semaines sont complètes ; C — semaine complète = séances prévues et séries proposées toutes faites. Recommandation : A.
+
+**Q-117 (SUCCES-0340) : paliers de constance.** A — 4, 8, 12, 26, 52 semaines d'affilée puis toutes les 52 ; cycles 1, 3, 5, 10 puis tous les 10 ; un succès reste acquis ; B — toutes les 4 semaines, un succès par cycle ; C — paliers de A, perdus quand la série casse. Recommandation : A.
+
+**Q-118 (SUCCES-0340) : paliers de 1RM.** A — chaque multiple de 10 kg du 1RM estimé dès 20 kg (5 kg aux haltères, D-261) ; poids du corps et lestés exclus ; B — paliers ronds sur les seuls mouvements de référence du Strength Score ; C — multiples du poids de corps (donnée corporelle, déconseillé). Recommandation : A.
+
+**Q-119 (SUCCES-0340) : Strength Score.** A — première montée de niveau, au global et dans chacun des 8 groupes ; acquis même si le niveau redescend ; B — global seulement ; C — A, plus un palier tous les 10 points. Recommandation : A.
+
+**Q-120 (SUCCES-0340) : stockage et annonce.** A — recalculés depuis l'historique, sans table ni synchro ; une ligne dans le résumé de fin de séance, aucune notification ; B — A, plus une annonce en séance pour les paliers de 1RM ; C — table publiée (migration, relecture sync-icloud). Recommandation : A.
+
+**Q-121 (SUCCES-0340) : note par exercice.** A — amplitude lue comme la progression du 1RM ; note sur 10 = stabilité 5 × (1 − CV / 0,2) + progression 2,5 + 2,5 × (variation sur 12 semaines / 10 %), chaque partie bornée de 0 à 5, au moins 3 séances valides ; B — vraie amplitude du mouvement : nouvelle saisie par série (migration, synchro) ; C — amplitude = part des séries non « Partielle ». Recommandation : A.
+
+**Q-122 (SUCCES-0340) : affichage et textes ⓘ.** A — bloc « Succès » dans Progrès › Entraînement ; note sur la fiche exercice à côté du 1RM ; textes ⓘ de la fiche ; B — A, plus une ligne sur Aujourd'hui ; C — écran Succès à part, note sur la courbe seulement. Recommandation : A.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
