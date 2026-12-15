@@ -54,7 +54,7 @@ async function seedRecovery(recovery: number | null): Promise<void> {
   };
   await (await db.data.repos.recovery()).saveDay(output);
 }
-const launchButton = () => screen.findByRole('button', { name: 'Saisir la séance ici' }, { timeout: 5000 });
+const launchButton = () => screen.findByRole('button', { name: 'Saisir la séance ici' });
 
 // Aperçu de la carte (moteur, à la demande) préchargé : aucun import froid dans un test.
 beforeAll(async () => {
