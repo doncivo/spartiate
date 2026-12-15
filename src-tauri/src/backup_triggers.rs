@@ -5,7 +5,7 @@
 //! à régénérer avec ce test si la migration 0011 change (jamais, une migration publiée ne se modifie plus) ou si un déclencheur est ajouté.
 
 /// (nom, table, SQL) de chaque déclencheur, triés par nom.
-pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 121] = [
+pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 123] = [
     (
         "search_checklist_ad",
         "checklist",
@@ -4102,6 +4102,73 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'supplement_intake', 
      END"##,
     ),
     (
+        "sync_water_intake_ai",
+        "water_intake",
+        r##"CREATE TRIGGER sync_water_intake_ai AFTER INSERT ON water_intake
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       DELETE FROM sync_tombstone WHERE table_name = 'water_intake' AND row_id = NEW.id;
+       DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*';
+       INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('water_intake', NEW.id, '*');
+     END"##,
+    ),
+    (
+        "sync_water_intake_au",
+        "water_intake",
+        r##"CREATE TRIGGER sync_water_intake_au AFTER UPDATE ON water_intake
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'water_intake', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'water_intake', NEW.id, 'date', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('date', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.date IS NOT NEW.date
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date' AND OLD.date IS NOT NEW.date;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'date' WHERE OLD.date IS NOT NEW.date;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'water_intake', NEW.id, 'time', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('time', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.time IS NOT NEW.time
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time' AND OLD.time IS NOT NEW.time;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'time' WHERE OLD.time IS NOT NEW.time;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'water_intake', NEW.id, 'ml', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('ml', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.ml IS NOT NEW.ml
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml' AND OLD.ml IS NOT NEW.ml;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'ml' WHERE OLD.ml IS NOT NEW.ml;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'water_intake', NEW.id, 'created_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('created_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.created_at IS NOT NEW.created_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'water_intake', NEW.id, 'deleted_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('deleted_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.deleted_at IS NOT NEW.deleted_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
+       DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+       INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+     END"##,
+    ),
+    (
         "sync_workout_ai",
         "workout",
         r##"CREATE TRIGGER sync_workout_ai AFTER INSERT ON workout
@@ -4707,7 +4774,7 @@ pub const SUPERSEDED_TRIGGERS: [(&str, &str, &str, u32, u32); 3] = [
 /// de 1 à `APP_SCHEMA_VERSION`, même vide (migration sans déclencheur) : une version sans entrée, ou un déclencheur d'une base migrée absent
 /// d'ici, fait échouer `backup_versions.rs` (`i5_01_*`, comparaison avec `tests/fixtures/spartiate-migrations.json`). Jamais de version
 /// par défaut : un oubli ferait recréer à la restauration un déclencheur qu'une migration suivante créerait encore (« trigger already exists »).
-pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 27] = [
+pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
     // SPA-001b (migration 0001) : profil et poids.
     (
         1,
@@ -4866,13 +4933,15 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 27] = [
     (26, &["sync_profile_goal_rate_au"]),
     // MOTEUR-0311 (migration 0027) : distance corrigée d'une série d'une séance close (workout_set.distance_m), capturée par son propre déclencheur.
     (27, &["sync_workout_set_distance_au"]),
+    // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
+    (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de
 /// `SPARTIATE_TRIGGERS_BY_VERSION`) n'est jamais admis ni recréé sur l'une d'elles, à aucune version : `sync_settings_*` (valables à partir de la
 /// version 15 dans l'ancien projet) ne reviennent pas sur `settings`, ni `search_routine_*` sur `routine`. Tenue égale aux tables d'une base
 /// migrée par `backup_versions.rs` (une table nouvelle, `recovery_day` par exemple, doit être ajoutée ici).
-pub const SPARTIATE_TABLES: [&str; 47] = [
+pub const SPARTIATE_TABLES: [&str; 48] = [
     "body_weight",
     "cardio_session",
     "cardio_track",
@@ -4918,6 +4987,7 @@ pub const SPARTIATE_TABLES: [&str; 47] = [
     "sync_state",
     "sync_tombstone",
     "sync_unknown",
+    "water_intake",
     "workout",
     "workout_set",
 ];

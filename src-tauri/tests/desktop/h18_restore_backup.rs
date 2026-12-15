@@ -1,6 +1,6 @@
 //! H18-0305 (§ 23.1 c, H-18) : sauvegarde de test SYNTHÉTIQUE que Ali restaure sur son PC pour promouvoir H-18 (parité base Wasm / plugin
 //! natif). Le fichier `tests/fixtures/backup/h18/spartiate-daily-20260101.db` est produit par la base Wasm des tests
-//! (`scripts/release/h18TestBackup.test.ts`, schéma 27, routine « Essai H-18 », poids 77,7 kg). Ces tests prouvent, par le code réel de
+//! (`scripts/release/h18TestBackup.test.ts`, schéma 28, routine « Essai H-18 », poids 77,7 kg). Ces tests prouvent, par le code réel de
 //! restauration (la commande passe par `restore_with_provisional_marker`) : le fichier est accepté, la liste le montre, la restauration
 //! met les valeurs d'essai en place sans file d'envoi ni identité de synchro d'un autre appareil, le marqueur suspend la synchro, et la copie
 //! « Avant restauration » ramène exactement les données d'avant (la base d'essai n'a jamais pu être publiée : aucun cycle sans choix).
@@ -34,7 +34,7 @@ fn fixture() -> PathBuf {
         .join(NAME)
 }
 
-/// Dossier de données d'un PC : la base « réelle » d'Ali (schéma 27, sans les valeurs d'essai, avec une écriture non publiée et un état de
+/// Dossier de données d'un PC : la base « réelle » d'Ali (schéma 28, sans les valeurs d'essai, avec une écriture non publiée et un état de
 /// publication), un dossier de synchro configuré, et la sauvegarde de test posée dans `backups/`.
 fn pc_with_test_backup() -> tempfile::TempDir {
     let dir = scratch();

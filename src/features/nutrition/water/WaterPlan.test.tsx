@@ -44,7 +44,7 @@ describe('EAU-0330 : réglage de l’eau dans Plan', () => {
   it('valeurs par défaut montrées : cible 2 500 ml, verre 250 ml ; rien n’est écrit tant qu’Ali n’a pas enregistré', async () => {
     open();
     const w = await openWater();
-    expect(w.getByLabelText('Cible quotidienne (ml)')).toHaveValue('2500');
+    expect(await w.findByLabelText('Cible quotidienne (ml)')).toHaveValue('2500');
     expect(w.getByLabelText('Taille du verre (ml)')).toHaveValue('250');
     expect(await db.data.repos.settings.get('nutrition.water')).toBeNull();
   });
@@ -52,6 +52,7 @@ describe('EAU-0330 : réglage de l’eau dans Plan', () => {
   it('enregistrer : cible et verre gardés dans le réglage local, confirmés ; relus à la réouverture', async () => {
     open();
     const w = await openWater();
+    await w.findByLabelText('Cible quotidienne (ml)');
     fireEvent.change(w.getByLabelText('Cible quotidienne (ml)'), { target: { value: '3000' } });
     fireEvent.change(w.getByLabelText('Taille du verre (ml)'), { target: { value: '330' } });
     fireEvent.click(w.getByRole('button', { name: 'Enregistrer l’eau' }));
@@ -60,13 +61,14 @@ describe('EAU-0330 : réglage de l’eau dans Plan', () => {
     cleanup();
     open();
     const again = await openWater();
-    expect(again.getByLabelText('Cible quotidienne (ml)')).toHaveValue('3000');
+    expect(await again.findByLabelText('Cible quotidienne (ml)')).toHaveValue('3000');
     expect(again.getByLabelText('Taille du verre (ml)')).toHaveValue('330');
   });
 
   it('valeur hors bornes ou illisible : refusée et dite, aucune écriture', async () => {
     open();
     const w = await openWater();
+    await w.findByLabelText('Cible quotidienne (ml)');
     fireEvent.change(w.getByLabelText('Cible quotidienne (ml)'), { target: { value: '100' } });
     fireEvent.click(w.getByRole('button', { name: 'Enregistrer l’eau' }));
     expect(await w.findByRole('alert')).toHaveTextContent('La cible doit être comprise entre 500 et 10 000 ml.');

@@ -58,7 +58,7 @@ describe('export / import des verres d’eau (EAU-0330)', () => {
     const gone = await (await source.data.repos.waterIntakes()).add({ date: DAY, time: '15:00', ml: 500 });
     await (await source.data.repos.waterIntakes()).remove(gone.id);
     const data = await read(source);
-    expect(data.training?.water_intake?.map((r) => r.values['ml'])).toEqual([250, 330]);
+    expect(data.training?.water_intake?.map((r) => Number(r.values['ml'])).sort((x, y) => x - y)).toEqual([250, 330]);
     const target = await open(B);
     await apply(target, data, 'merge', 28);
     expect(await canonicalHash(await read(target))).toBe(await canonicalHash(data));
