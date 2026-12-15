@@ -1871,6 +1871,30 @@
     "to": "'exportFullSaved__MUT'"
   },
   {
+    "id": "plus.export-import.export.series-aide",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportSetsHint'",
+    "to": "'exportSetsHint__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.exporter-series",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportSetsButton'",
+    "to": "'exportSetsButton__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.series-enregistre",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportSetsSaved'",
+    "to": "'exportSetsSaved__MUT'"
+  },
+  {
+    "id": "plus.export-import.export.series-echec",
+    "mut": "src/features/settings/ExportImportScreen.tsx",
+    "from": "'exportSetsFailed'",
+    "to": "'exportSetsFailed__MUT'"
+  },
+  {
     "id": "plus.export-import.export.non-reimportable",
     "mut": "src/features/settings/ExportImportScreen.tsx",
     "from": "'exportNotReimportable'",
