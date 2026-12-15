@@ -4,6 +4,7 @@ import { exerciseImage } from '../../../domain/training/media';
 import { tTrainingMedia } from '../../../i18n/trainingMediaText';
 import { mediaAttribution, mediaUrl } from './exerciseMediaFiles';
 import { hasPictogram, loadPictogram } from './pictograms';
+import ExerciseVideoLink from './ExerciseVideoLink';
 import './ExerciseMedia.css';
 
 /**
@@ -13,6 +14,16 @@ import './ExerciseMedia.css';
  * photo (CC BY-SA 4.0).
  */
 export default function ExerciseMedia({ exercise }: { readonly exercise: Exercise }) {
+  return (
+    <>
+      <Illustration exercise={exercise} />
+      {/* VIDEO-0340 (D-1074) : même bloc sur la fiche et en séance, donc bouton vidéo aux deux endroits ; absent sans lien. */}
+      <ExerciseVideoLink exercise={exercise} />
+    </>
+  );
+}
+
+function Illustration({ exercise }: { readonly exercise: Exercise }) {
   const image = exerciseImage(exercise.media);
   if (image) return <Photo exercise={exercise} file={image.file} sourceId={image.sourceId} author={image.author} />;
   if (hasPictogram(exercise.id)) return <Pictogram exercise={exercise} />;

@@ -46,3 +46,19 @@
   width: 100%;
   height: auto;
 }
+
+/* VIDEO-0340 (D-1050, D-1074) : bouton vidéo sous l'illustration, mention du réseau, échec visible ; jetons seulement. */
+.ct-exmedia__video {
+  margin-top: var(--ct-space-2);
+}
+
+.ct-exmedia__video-note {
+  margin: var(--ct-space-1) 0 0;
+  font-size: var(--ct-font-size-xs);
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-exmedia__video-error {
+  margin: var(--ct-space-1) 0 0;
+  color: var(--ct-color-danger);
+}
