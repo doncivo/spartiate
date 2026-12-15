@@ -1,0 +1,97 @@
+# CARTE-0340 — carte du corps colorée (deux vues) et « Équilibre des mouvements » (lot 0.34, point 4 ; BL-224, D-1052)
+
+Sources : D-1052 (Ali, 10/12), D-1110 (choix d'un agent posé en question avant d'être codé), docs/LOT-0.34.0.md (point 4). Chapitres :
+16 (§ 16.3 récupération par muscle), 17 (§ 17.1 volume par muscle face à la plage), 18 (§ 18.4 charte, § 18.6 accessibilité).
+Code existant relu : src/domain/recovery/muscleRecovery.ts, src/domain/training/progressStats.ts (`weeklyMuscleVolume`,
+`volumeRangeStatus`, `trailingWeeks`), src/domain/training/config.ts (`DEFAULT_PROGRESS_CONFIG.volumeRange` 10–20, D-448 ;
+`RECOVERY_SPLIT_CONFIG.spareBelowPercent` 50 ; `splitGroups`), src/features/onboarding/BodyMap.tsx et
+src/features/training/library/LibraryBodyMap.tsx (silhouettes face/dos, 11 zones), content/exercises (34 muscles, champ `pattern` des
+196 exercices). Taille L, budget 400 k. Lecture seule : aucune table, aucune migration, rien dans src/sync (pas de relecture sync-icloud).
+
+## Passe product-owner : critères (Given / When / Then)
+
+Fixé par D-1052, le PRD ou le code (aucune question) :
+
+1. **Deux vues, lecture seule.** Récupération du jour par muscle sur Aujourd'hui ; volume de la semaine face à la plage cible dans
+   Progrès ; bloc « Équilibre des mouvements » (poussée/tirage, haut/bas, 4 semaines). Aucune table nouvelle : la récupération se lit par
+   `RecoveryRepository.listMuscles(jour)` et `muscleRecoveryPercentAt` (C-062), le volume par `weeklyMuscleVolume` (séances closes).
+2. **Inconnu ≠ récupéré.** Given un muscle sans ligne `muscle_recovery` du jour, Then sa zone n'est jamais dite « 100 % » : elle est
+   dite « pas de séance récente » (règle de muscleRecovery.ts : « inconnu ≠ 100 % »). Un identifiant hors catalogue est ignoré, jamais deviné.
+3. **Plage cible.** La plage est celle de Progrès : 10 à 20 séries par muscle et par semaine, bornes comprises (D-448, `volumeRange`).
+4. **Séries comptées.** Séries validées des types `work` et `timed` (`volumeSetKinds`, § 17.1) ; échauffement, drop et partielle exclus.
+5. **Jamais la couleur seule (§ 18.6).** Given la carte affichée, Then chaque zone colorée a une ligne de texte lisible au lecteur
+   d'écran (muscle, valeur, palier en mots) ; les silhouettes sont un reflet masqué aux technologies d'assistance (motif D-538 de la
+   bibliothèque). Couleurs par tokens (`--ct-color-ok`, `--ct-color-warn`, `--ct-color-danger`, `--ct-color-bronze`), aucune en dur.
+6. **À la demande.** Given le premier affichage d'Aujourd'hui, Then aucun module de la carte n'est dans le départ :
+   tests/bundle/start-modules.json inchangé, plafond 358 400 octets gzip ; la carte a son hôte et son catalogue de textes.
+7. **Rien ne disparaît.** Aujourd'hui et Progrès gardent tous les éléments de docs/refonte/inventaire/aujourdhui.json et progres.json
+   (gardes `TodayScreen.inventory.test.tsx`, `SectionNoticeProgress.inventory.test.tsx`).
+8. **Calculs purs** dans src/domain, vecteurs inventés ; nombres affichés par `formatLocaleNumber`, textes dans src/i18n.
+
+Non fixé : dessin, paliers, semaine comparée, classement des exercices, fenêtre du rapport, emplacement, textes → questions ci-dessous
+(D-1110). Le ticket s'arrête sur ces points ; la PR reste en brouillon.
+
+## Questions pour Ali
+
+Q-CARTE-1 : Dessin de la carte et muscles affichés. A — reprendre la silhouette face/dos déjà dans l'app (onboarding, bibliothèque) :
+11 zones (pectoraux, dos, épaules, biceps, triceps, avant-bras, abdominaux, quadriceps, ischio-jambiers, fessiers, mollets) ; chaque
+muscle du catalogue rattaché à une zone (grand dorsal, trapèzes, érecteurs, lombaires → dos ; les 6 « deltoïdes / coiffe / épaules » →
+épaules ; brachial → biceps ; brachio-radial, fléchisseurs → avant-bras ; adducteurs → quadriceps ; moyen et petit fessier → fessiers ;
+gastrocnémien, soléaire, tibial antérieur, extenseurs des orteils → mollets ; obliques, carré des lombes, fléchisseurs de hanche →
+abdominaux) ; la liste en texte sous la carte reste par muscle (le détail n'est pas perdu) ; B — nouveau dessin plus fin, une zone par
+muscle principal (environ 20 : deltoïdes avant / arrière séparés, trapèzes, lombaires, adducteurs, obliques…), à dessiner et à relire
+avant intégration ; Recommandation : A (dessin déjà validé, cohérent avec la bibliothèque, liste détaillée dessous).
+
+Q-CARTE-2 : Récupération du jour (Aujourd'hui) : couleur d'une zone et paliers. A — la zone prend le muscle le MOINS récupéré de la zone
+(même règle que « la moins récupérée l'emporte » de § 16.3) ; trois paliers : moins de 50 % « à ménager » (rouge, seuil déjà utilisé
+par la Recovery Split, `spareBelowPercent` 50), 50 à 99 % « en récupération » (bronze), 100 % « récupéré » (vert) ; zone sans ligne :
+« pas de séance récente » (neutre) ; texte par muscle : « Pectoraux : 61 %, en récupération, 100 % jeudi 14:00 » ; B — même règle de
+zone, quatre paliers : 0–49 % / 50–79 % / 80–99 % / 100 % (« à ménager », « en récupération », « presque prêt », « récupéré ») ;
+Recommandation : A (aucun seuil nouveau, même seuil que la séance).
+
+Q-CARTE-3 : Volume (Progrès) : semaine comparée à la plage 10–20 et valeur d'une zone. A — dernière semaine COMPLÈTE, comme la ligne
+de plage déjà affichée sous « Volume par muscle » (D-455) ; trois paliers « sous la plage » (bronze), « dans la plage » (vert),
+« au-dessus de la plage » (rouge) ; zone = son muscle le plus travaillé (pas la somme : un développé militaire ne compte pas deux fois
+pour deltoïdes antérieurs et moyens) ; zone sans série : « aucune série » (neutre) ; texte : « Pectoraux : 12 séries, dans la plage
+(10 à 20) » ; B — semaine EN COURS (le lundi, presque tout est « sous la plage »), mêmes paliers et même valeur de zone ; Recommandation :
+A (la carte et la ligne de plage du même écran disent la même chose).
+
+Q-CARTE-4 : « Équilibre des mouvements » : classement des exercices et unité. A — par le champ `pattern` du contenu, une série validée
+(travail, chrono) compte 1 : poussée = push-horizontal, push-vertical ; tirage = pull-horizontal, pull-vertical ; haut = push-*, pull-*
+et isolation des groupes du haut (pectoraux, dos, épaules, biceps, triceps, avant-bras) ; bas = squat, lunge, hinge et isolation des
+groupes du bas (quadriceps, ischio-jambiers, fessiers, mollets) ; hors des deux rapports : core et carry (abdominaux, portés) ; les
+isolations (curl, extension, élévation latérale) restent hors de poussée/tirage ; B — comme A, mais les isolations rangées par groupe
+dans poussée/tirage (pectoraux, triceps → poussée ; dos, biceps → tirage ; épaules et avant-bras hors) ; C — comme A, en tonnage
+(charge × répétitions) au lieu des séries ; Recommandation : A (règle lisible, déjà portée par le contenu, même unité que le volume).
+
+Q-CARTE-5 : « Équilibre des mouvements » : fenêtre et lecture. A — les 4 dernières semaines complètes (comme l'adhérence,
+`adherenceWeeks` 4) ; deux lignes chiffrées sans jugement : « Poussée 42 séries · Tirage 38 séries (53 % / 47 %) », « Haut 80 séries ·
+Bas 46 séries (63 % / 37 %) » ; moins de 10 séries classées : « pas assez de séances pour un rapport » ; B — mêmes 4 semaines, plus une
+mention « écart marqué » quand un côté dépasse 60 % (seuil à poser en H- non prouvée) ; C — 4 semaines glissantes, semaine en cours
+comprise, lecture A ; Recommandation : A (aucun seuil non prouvé, semaines comparables entre elles).
+
+Q-CARTE-6 : Emplacements. A — Aujourd'hui : dans la carte Récupération, une ligne repliable « Par muscle » qui charge la carte à
+l'ouverture (rien de plus au premier affichage) ; Progrès › Séances : la carte en tête du bloc « Volume par muscle » (liste actuelle
+gardée dessous, elle sert de texte accessible), puis le bloc « Équilibre des mouvements » juste après ; mêmes places sur PC et iPhone ;
+B — Aujourd'hui : bloc propre « Carte du corps » sous Récupération, replié ; Progrès : sous-onglet nouveau « Carte » (carte, volume et
+équilibre) ; Recommandation : A (aucun bloc nouveau sur Aujourd'hui, chargement à l'ouverture, Progrès sans onglet de plus).
+
+## Passe agent du module (training, recovery) : ce qui ne dépend pas des réponses
+
+- src/domain/training/bodyMap.ts : les 11 zones de la silhouette existante (`BODY_ZONES`), `groupByZone` (répartit des lignes par
+  muscle dans les zones selon une table donnée, garde chaque muscle pour le texte, met à part les muscles sans zone, jamais devinés),
+  `tierOf` (palier d'une valeur selon des seuils croissants donnés). La table de rattachement et les seuils attendent Q-CARTE-1 à 3.
+- src/domain/training/movementBalance.ts : `movementBalance` (séries validées des types comptés sur une plage de jours [from, to), par
+  catégorie donnée par l'appelant : poussée / tirage, haut / bas ; séries sans catégorie et d'exercices introuvables comptées à part) et
+  `sharePercent` (parts entières dont la somme fait 100, `null` sans série). Le classement attend Q-CARTE-4, la fenêtre Q-CARTE-5.
+- Aucun écran branché avant les réponses (D-1110) : aucun texte, aucune couleur, aucun module au départ, inventaires inchangés.
+- D-1140 (technique) : calculs de la carte et de l'équilibre dans src/domain/training, règles passées en paramètre.
+
+## Passe qa-test
+
+- Tests rouges : commit « CARTE-0340 : tests rouges » (src/domain/training/bodyMap.test.ts, movementBalance.test.ts ; modules absents).
+- Vert : commit « CARTE-0340 : calculs purs de la carte et de l'équilibre ». Résultats ci-dessous.
+
+## Passe code-reviewer
+
+- À faire après les réponses et le branchement des écrans.
