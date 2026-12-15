@@ -236,7 +236,21 @@
                 "amrap": true
               }
             ],
-            "progressionSet": 3
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 7.5
+              }
+            ]
           }
         },
         {
@@ -392,7 +406,21 @@
                 "amrap": true
               }
             ],
-            "progressionSet": 3
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 5
+              }
+            ]
           }
         },
         {
@@ -548,7 +576,21 @@
                 "amrap": true
               }
             ],
-            "progressionSet": 3
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 7.5
+              }
+            ]
           }
         },
         {
@@ -704,7 +746,21 @@
                 "amrap": true
               }
             ],
-            "progressionSet": 3
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 5
+              }
+            ]
           }
         },
         {

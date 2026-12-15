@@ -4,12 +4,13 @@
  * - 5/3/1 (Wendler) : cycle de 4 semaines en pourcentage de la training max (TM), TM relevée d'un incrément par cycle.
  * - Linéaire (StrongLifts 5×5, PPL de Reddit) : + incrément à chaque réussite ; après `failuresBeforeDeload` échecs consécutifs
  *   (3, D-1049), charge × `deloadFactor` (0,9, soit −10 %).
- * - GZCLP : T1 et T2 descendent d'un palier à chaque échec (T1 5×3 → 6×2 → 10×1, T2 3×10 → 3×8 → 3×6) ; T3 monte quand la dernière
- *   série atteint un seuil (25 reps).
+ * - GZCLP : T1 et T2 descendent d'un palier à chaque échec (T1 5×3 → 6×2 → 10×1, T2 3×10 → 3×8 → 3×6) ; après le dernier palier,
+ *   T1 : test d'un nouveau 5RM et reprise à 85 %, T2 : palier 1 plus lourd (Q-PROG-5 B, D-1227) ; T3 monte quand la dernière série atteint
+ *   un seuil (25 reps).
  * - nSuns : séries en pourcentage de la TM ; hausse de la TM selon les reps de la série de progression (tableau fourni).
  *
- * Les incréments (Q-PROG-2), les tranches nSuns (Q-PROG-3), les charges de départ (Q-PROG-4) et la reprise après le dernier palier GZCLP
- * (Q-PROG-5) ne sont pas tranchés : ce sont des paramètres, aucune constante ici. Les charges rendues sont brutes, au centième de kg ;
+ * Incréments, tranches nSuns et règles de reprise sont publiés par chaque programme et portés par son fichier de contenu (Q-PROG-2, Q-PROG-3,
+ * Q-PROG-5, D-1224, D-1225, D-1227) : ce sont des paramètres, aucune constante ici ; les charges de départ sont saisies par Ali (Q-PROG-4 B). Les charges rendues sont brutes, au centième de kg ;
  * l'arrondi au matériel reste l'étape 7 du § 11.2 (snap).
  */
 
@@ -117,21 +118,41 @@ export interface GzclpState {
   /** Index du palier, 0 = premier. */
   readonly stage: number;
   readonly loadKg: number;
+  /** Dernière charge faite au premier palier (T2 : base de la reprise plus lourde) ; null si inconnue. */
+  readonly lastFirstStageLoadKg: number | null;
 }
-export type GzclpAction = 'increase' | 'next-stage' | 'stages-exhausted';
+/** Reprise publiée après l'échec au dernier palier : T1, test d'un nouveau 5RM puis 85 % ; T2, palier 1 plus lourd (~10 kg). */
+export type GzclpLastStageRule =
+  | { readonly kind: 'retest-5rm'; readonly restartShare: number }
+  | { readonly kind: 'restart-heavier'; readonly overLastFirstStageKg: number };
+export type GzclpAction = 'increase' | 'next-stage' | 'retest-5rm' | 'restart';
 
 /**
- * T1 et T2 : réussite → même palier, + incrément ; échec → palier suivant à la même charge ; échec au dernier palier → état inchangé et
- * `stages-exhausted` (la reprise est Q-PROG-5, non codée).
+ * T1 et T2 (GZCLP publié) : réussite → même palier, + incrément ; échec → palier suivant à la même charge ; échec au dernier palier →
+ * `retest-5rm` (état inchangé : la reprise vient de `gzclpRestartFromFiveRm` après le test) ou `restart` (palier 1, dernière charge
+ * du palier 1 + l'écart publié ; sans elle, la charge courante).
  */
-export function nextGzclp(stages: readonly GzclpStage[], state: GzclpState, success: boolean, incrementKg: number): GzclpState & { readonly action: GzclpAction } {
+export function nextGzclp(stages: readonly GzclpStage[], state: GzclpState, success: boolean, incrementKg: number, onLast: GzclpLastStageRule): GzclpState & { readonly action: GzclpAction } {
   assert(stages.length > 0, 'paliers vides');
   assert(Number.isInteger(state.stage) && state.stage >= 0 && state.stage < stages.length, 'palier hors des paliers');
   assert(finitePositive(state.loadKg), 'charge invalide');
   assert(Number.isFinite(incrementKg) && incrementKg >= 0, 'incrément invalide');
-  if (success) return { stage: state.stage, loadKg: kg(state.loadKg + incrementKg), action: 'increase' };
-  if (state.stage + 1 < stages.length) return { stage: state.stage + 1, loadKg: state.loadKg, action: 'next-stage' };
-  return { stage: state.stage, loadKg: state.loadKg, action: 'stages-exhausted' };
+  const lastFirstStageLoadKg = state.stage === 0 ? state.loadKg : state.lastFirstStageLoadKg;
+  if (success) return { stage: state.stage, loadKg: kg(state.loadKg + incrementKg), lastFirstStageLoadKg, action: 'increase' };
+  if (state.stage + 1 < stages.length) return { stage: state.stage + 1, loadKg: state.loadKg, lastFirstStageLoadKg, action: 'next-stage' };
+  if (onLast.kind === 'retest-5rm') {
+    assert(isShare(onLast.restartShare), 'part de reprise invalide');
+    return { stage: state.stage, loadKg: state.loadKg, lastFirstStageLoadKg, action: 'retest-5rm' };
+  }
+  assert(Number.isFinite(onLast.overLastFirstStageKg) && onLast.overLastFirstStageKg >= 0, 'écart de reprise invalide');
+  return { stage: 0, loadKg: kg((lastFirstStageLoadKg ?? state.loadKg) + onLast.overLastFirstStageKg), lastFirstStageLoadKg, action: 'restart' };
+}
+
+/** T1 après le test d'un nouveau 5RM : palier 1 à `restartShare` (85 %) du 5RM. */
+export function gzclpRestartFromFiveRm(fiveRmKg: number, rule: { readonly kind: 'retest-5rm'; readonly restartShare: number }): GzclpState {
+  assert(finitePositive(fiveRmKg), '5RM invalide');
+  assert(isShare(rule.restartShare), 'part de reprise invalide');
+  return { stage: 0, loadKg: kg(fiveRmKg * rule.restartShare), lastFirstStageLoadKg: null };
 }
 
 /** T3 : + incrément quand la dernière série atteint `increaseAtReps` reps ; sinon charge maintenue. */

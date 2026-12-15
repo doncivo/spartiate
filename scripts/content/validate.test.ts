@@ -1008,6 +1008,7 @@ describe('STR-0300 : ancienne source des normes retirée', () => {
   });
 });
 
+const BIG_LIFTS = new Set(['squat-barbell', 'deadlift-barbell']);
 describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
   const KNOWN: Record<string, string> = {
     'wendler-531-bbb-4j.json': 'wendler-531',
@@ -1057,7 +1058,7 @@ describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
     expect(mains.map((e) => e['exerciseId'])).toEqual(['overhead-press-barbell', 'deadlift-barbell', 'bench-press-barbell', 'squat-barbell']);
     for (const d of prog['days'] as Json[]) {
       const [main, bbb] = d['exercises'] as Json[];
-      expect(main?.['prescription']).toEqual({ kind: 'wendler-main' });
+      expect(main?.['prescription']).toEqual({ kind: 'wendler-main', cycleIncrementKg: BIG_LIFTS.has(String(main?.['exerciseId'])) ? 5 : 2.5 });
       expect(bbb?.['prescription']).toEqual({ kind: 'wendler-supplemental', tmOf: main?.['exerciseId'], percentOfTm: 0.5 });
       expect([bbb?.['sets'], bbb?.['repMin'], bbb?.['repMax']]).toEqual([5, 10, 10]);
     }

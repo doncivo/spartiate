@@ -103,6 +103,7 @@ export const METHOD_LINES = {
 };
 export const GZCLP_TIERS = ['T1', 'T2', 'T3'];
 const isShare = (v) => isNum(v) && v > 0 && v <= 1;
+const isPositive = (v) => isNum(v) && v > 0;
 const isPercentSet = (s) => isObj(s) && isShare(s.percent) && isInt(s.reps) && s.reps >= 1 && typeof s.amrap === 'boolean';
 const isStages = (v) => Array.isArray(v) && v.length > 0 && v.every((s) => isObj(s) && isInt(s.sets) && s.sets >= 1 && isInt(s.reps) && s.reps >= 1);
 
@@ -136,6 +137,11 @@ function validateProgression(p, w, err) {
       for (const tier of GZCLP_TIERS) {
         if (!isObj(t[tier]) || !isStages(t[tier].stages)) err(w, `progression.tiers.${tier}.stages : paliers { sets, reps } entiers attendus`);
         if (isObj(t[tier]) && typeof t[tier].amrapLastSet !== 'boolean') err(w, `progression.tiers.${tier}.amrapLastSet : booléen attendu`);
+        // Reprise publiée après le dernier palier (Q-PROG-5 B, D-1227) : T1 et T2 seulement.
+        const r = isObj(t[tier]) ? t[tier].onLastStageFailure : undefined;
+        if (tier === 'T3') { if (r !== undefined) err(w, 'progression.tiers.T3.onLastStageFailure non attendu (T3 reste au même palier)'); continue; }
+        const ok = isObj(r) && ((r.kind === 'retest-5rm' && isShare(r.restartShare)) || (r.kind === 'restart-heavier' && isNum(r.overLastFirstStageKg) && r.overLastFirstStageKg > 0));
+        if (!ok) err(w, `progression.tiers.${tier}.onLastStageFailure : { kind: 'retest-5rm', restartShare } ou { kind: 'restart-heavier', overLastFirstStageKg } attendu`);
       }
       if (isObj(t.T3) && !(isInt(t.T3.increaseAtReps) && t.T3.increaseAtReps >= 1)) err(w, 'progression.tiers.T3.increaseAtReps : entier ≥ 1 attendu');
     }
@@ -149,6 +155,7 @@ function validateMethodLines(method, p, lines, err) {
     const mains = new Set(lines.filter((l) => l.pres.kind === 'wendler-main').map((l) => l.line.exerciseId));
     for (const { ew, line, pres } of lines) {
       if (pres.kind === 'wendler-main' && line.sets !== 3) err(ew, 'mouvement principal 5/3/1 : 3 séries attendues (semaines du cycle)');
+      if (pres.kind === 'wendler-main' && !isPositive(pres.cycleIncrementKg)) err(ew, 'cycleIncrementKg : nombre > 0 attendu (hausse de la TM par cycle, Q-PROG-2)');
       if (pres.kind === 'wendler-supplemental') {
         if (!mains.has(pres.tmOf)) err(ew, `tmOf : ${String(pres.tmOf)} n’est pas un mouvement principal du programme`);
         if (!isShare(pres.percentOfTm)) err(ew, 'percentOfTm : nombre dans ]0, 1] attendu');
@@ -161,6 +168,7 @@ function validateMethodLines(method, p, lines, err) {
       if (pres.kind !== 'linear') continue;
       if (line.repMin !== line.repMax) err(ew, 'ligne linéaire : repMin = repMax attendu');
       if (typeof pres.amrapLastSet !== 'boolean') err(ew, 'amrapLastSet : booléen attendu');
+      if (!isPositive(pres.incrementKg)) err(ew, 'incrementKg : nombre > 0 attendu (hausse par séance réussie, Q-PROG-2)');
     }
   }
   if (method === 'gzclp') {
@@ -170,6 +178,9 @@ function validateMethodLines(method, p, lines, err) {
       if (isObj(first) && !(line.sets === first.sets && line.repMin === first.reps && line.repMax === first.reps)) {
         err(ew, `ligne ${pres.tier} : palier 1 attendu (${first.sets} × ${first.reps})`);
       }
+      // T1 et T2 : incrément publié par mouvement ; T3 : plus petit cran du matériel (null).
+      if (pres.tier === 'T3' && pres.incrementKg !== null) err(ew, 'ligne T3 : incrementKg doit valoir null (plus petit cran du matériel)');
+      if (pres.tier !== 'T3' && !isPositive(pres.incrementKg)) err(ew, `ligne ${pres.tier} : incrementKg : nombre > 0 attendu (Q-PROG-2)`);
     }
   }
   if (method === 'nsuns') {
@@ -190,6 +201,12 @@ function validateMethodLines(method, p, lines, err) {
         if (pres.tmOf !== line.exerciseId) err(ew, 'progressionSet permis seulement sur le mouvement qui porte sa TM');
         else if (!(isInt(pres.progressionSet) && pres.progressionSet >= 1 && scheme[pres.progressionSet - 1]?.amrap === true)) err(ew, 'progressionSet : série AMRAP attendue (rang compté à partir de 1)');
         else progressionCount.set(line.exerciseId, (progressionCount.get(line.exerciseId) ?? 0) + 1);
+        const table = pres.amrapTable;
+        if (!(Array.isArray(table) && table.length > 0 && table.every((t) => isObj(t) && isInt(t.minReps) && t.minReps >= 0 && isNum(t.incrementKg) && t.incrementKg >= 0))) {
+          err(ew, 'amrapTable : tranches { minReps, incrementKg } attendues sur la série de progression (Q-PROG-3)');
+        }
+      } else if (pres.amrapTable !== undefined) {
+        err(ew, 'amrapTable permis seulement avec progressionSet');
       }
     }
     for (const [id, n] of progressionCount) if (n !== 1) err(lines[0]?.ew.replace(/ jour .*$/, '') ?? 'programs/', `${id} : une série de progression attendue, ${n} trouvée${n > 1 ? 's' : ''}`);
@@ -498,6 +515,7 @@ export function validateContent(c, opts = {}) {
         }
         if (v2 && isObj(pres)) {
           if (pres.kind !== 'double-progression' && ex && ex.metric !== 'load-reps') err(ew, `prescription ${String(pres.kind)} : exercice à charge (load-reps) attendu`);
+          if (pres.kind === 'double-progression' && pres.incrementKg !== undefined && !(isNum(pres.incrementKg) && pres.incrementKg > 0)) err(ew, 'double progression : incrementKg : nombre > 0 attendu s’il est donné (sinon le cran du matériel)');
           v2Lines.push({ ew, line: e, pres });
         }
       });

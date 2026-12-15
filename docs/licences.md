@@ -134,7 +134,8 @@ Ajoutées en dépendances directes **sans nouvelle entrée dans `Cargo.lock`** (
   nSuns 5/3/1 LP (feuille publiée par l'utilisateur Reddit « nSuns », 2016) ; PPL de Reddit (programme publié par l'utilisateur Reddit
   « Metallicadpa », 2016) ; PHUL (Brandon Campbell, « Power Hypertrophy Upper Lower ») ; StrongLifts 5×5 (Mehdi Hadim, stronglifts.com).
   « 5/3/1 » et « StrongLifts » sont des marques de leurs auteurs.
-- Valeurs relevées de mémoire des sources publiées (pas de copie de fichier) : **à vérifier par Ali** à la relecture (docs/PROG-0340-programmes.md, comme H-8).
+- Valeurs vérifiées le 15/12 sur les sources publiées citées par URL dans docs/PROG-0340-programmes.md (sources d'origine inaccessibles signalées,
+  écarts entre sources listés) ; Ali relit ce document avant toute publication (D-1049, D-1123).
 
 # Licences — Strength Score maison (STR-0300, D-675)
 

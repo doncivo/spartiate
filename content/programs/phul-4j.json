@@ -63,7 +63,7 @@
         {
           "position": 1,
           "exerciseId": "bench-press-barbell",
-          "sets": 4,
+          "sets": 3,
           "repMin": 3,
           "repMax": 5,
           "durationSec": null,
@@ -71,7 +71,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -82,16 +83,17 @@
           "repMax": 10,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 120,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 3,
           "exerciseId": "row-barbell",
-          "sets": 4,
+          "sets": 3,
           "repMin": 3,
           "repMax": 5,
           "durationSec": null,
@@ -99,7 +101,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -110,10 +113,11 @@
           "repMax": 10,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 120,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -124,16 +128,17 @@
           "repMax": 8,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 150,
+          "restSec": 120,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 6,
           "exerciseId": "curl-barbell",
-          "sets": 3,
+          "sets": 2,
           "repMin": 6,
           "repMax": 10,
           "durationSec": null,
@@ -141,13 +146,14 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 7,
           "exerciseId": "skull-crusher",
-          "sets": 3,
+          "sets": 2,
           "repMin": 6,
           "repMax": 10,
           "durationSec": null,
@@ -155,7 +161,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         }
       ]
@@ -168,7 +175,7 @@
         {
           "position": 1,
           "exerciseId": "squat-barbell",
-          "sets": 4,
+          "sets": 3,
           "repMin": 3,
           "repMax": 5,
           "durationSec": null,
@@ -176,13 +183,14 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 2,
           "exerciseId": "deadlift-barbell",
-          "sets": 4,
+          "sets": 3,
           "repMin": 3,
           "repMax": 5,
           "durationSec": null,
@@ -190,7 +198,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -201,15 +210,16 @@
           "repMax": 15,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 120,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 4,
-          "exerciseId": "leg-curl-machine",
+          "exerciseId": "leg-curl-lying",
           "sets": 3,
           "repMin": 6,
           "repMax": 10,
@@ -218,7 +228,8 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -229,10 +240,11 @@
           "repMax": 10,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 60,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         }
       ]
@@ -250,15 +262,16 @@
           "repMax": 12,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 120,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 2,
-          "exerciseId": "cable-fly",
+          "exerciseId": "fly-flat-dumbbell",
           "sets": 3,
           "repMin": 8,
           "repMax": 12,
@@ -267,7 +280,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -281,7 +295,8 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -295,7 +310,8 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -309,7 +325,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -323,7 +340,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -337,7 +355,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         }
       ]
@@ -355,10 +374,11 @@
           "repMax": 12,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 150,
+          "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -372,7 +392,8 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -383,24 +404,26 @@
           "repMax": 15,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 90,
+          "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 4,
-          "exerciseId": "leg-curl-machine",
+          "exerciseId": "leg-curl-seated",
           "sets": 3,
           "repMin": 10,
           "repMax": 15,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 90,
+          "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -414,7 +437,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         },
         {
@@ -428,7 +452,8 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression"
+            "kind": "double-progression",
+            "incrementKg": 2.5
           }
         }
       ]

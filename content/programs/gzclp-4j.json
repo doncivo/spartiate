@@ -28,7 +28,11 @@
             "reps": 1
           }
         ],
-        "amrapLastSet": true
+        "amrapLastSet": true,
+        "onLastStageFailure": {
+          "kind": "retest-5rm",
+          "restartShare": 0.85
+        }
       },
       "T2": {
         "stages": [
@@ -45,7 +49,11 @@
             "reps": 6
           }
         ],
-        "amrapLastSet": false
+        "amrapLastSet": false,
+        "onLastStageFailure": {
+          "kind": "restart-heavier",
+          "overLastFirstStageKg": 10
+        }
       },
       "T3": {
         "stages": [
@@ -77,7 +85,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T1"
+            "tier": "T1",
+            "incrementKg": 5
           }
         },
         {
@@ -92,7 +101,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T2"
+            "tier": "T2",
+            "incrementKg": 2.5
           }
         },
         {
@@ -107,7 +117,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T3"
+            "tier": "T3",
+            "incrementKg": null
           }
         }
       ]
@@ -129,7 +140,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T1"
+            "tier": "T1",
+            "incrementKg": 2.5
           }
         },
         {
@@ -144,12 +156,13 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T2"
+            "tier": "T2",
+            "incrementKg": 5
           }
         },
         {
           "position": 3,
-          "exerciseId": "row-dumbbell-one-arm",
+          "exerciseId": "row-barbell",
           "sets": 3,
           "repMin": 15,
           "repMax": 15,
@@ -159,7 +172,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T3"
+            "tier": "T3",
+            "incrementKg": null
           }
         }
       ]
@@ -181,7 +195,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T1"
+            "tier": "T1",
+            "incrementKg": 2.5
           }
         },
         {
@@ -196,7 +211,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T2"
+            "tier": "T2",
+            "incrementKg": 5
           }
         },
         {
@@ -211,7 +227,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T3"
+            "tier": "T3",
+            "incrementKg": null
           }
         }
       ]
@@ -233,7 +250,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T1"
+            "tier": "T1",
+            "incrementKg": 5
           }
         },
         {
@@ -248,12 +266,13 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T2"
+            "tier": "T2",
+            "incrementKg": 2.5
           }
         },
         {
           "position": 3,
-          "exerciseId": "row-dumbbell-one-arm",
+          "exerciseId": "row-barbell",
           "sets": 3,
           "repMin": 15,
           "repMax": 15,
@@ -263,7 +282,8 @@
           "rir": null,
           "prescription": {
             "kind": "gzclp",
-            "tier": "T3"
+            "tier": "T3",
+            "incrementKg": null
           }
         }
       ]

@@ -166,7 +166,7 @@ describe('linéaire : + charge à chaque réussite, −10 % après 3 échecs (D-
   });
 });
 
-describe('GZCLP : paliers T1 et T2 (méthode publiée, Q-PROG-5 B, D-1229)', () => {
+describe('GZCLP : paliers T1 et T2 (méthode publiée, Q-PROG-5 B, D-1227)', () => {
   const T1 = [{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }];
   const T2 = [{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }];
   const RETEST = { kind: 'retest-5rm', restartShare: 0.85 } as const;

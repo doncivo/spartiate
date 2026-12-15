@@ -101,7 +101,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "wendler-main"
+            "kind": "wendler-main",
+            "cycleIncrementKg": 2.5
           }
         },
         {
@@ -152,7 +153,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "wendler-main"
+            "kind": "wendler-main",
+            "cycleIncrementKg": 5
           }
         },
         {
@@ -203,7 +205,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "wendler-main"
+            "kind": "wendler-main",
+            "cycleIncrementKg": 2.5
           }
         },
         {
@@ -254,7 +257,8 @@
           "restSec": 180,
           "rir": null,
           "prescription": {
-            "kind": "wendler-main"
+            "kind": "wendler-main",
+            "cycleIncrementKg": 5
           }
         },
         {
