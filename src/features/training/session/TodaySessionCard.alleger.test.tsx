@@ -83,6 +83,8 @@ describe('« Alléger la séance » sur la carte Séance du jour', () => {
     expect(screen.queryByText(/Recovery du jour/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `Explication : ${LIGHTEN}` }));
     expect(await screen.findByText(new RegExp(`Recovery du jour : ${score} sur 100, seuil 33`))).toBeInTheDocument();
+    // ALLEGER-0330b (D-1105 (3), Ali le 15/12) : l'effet dit est celui de la règle : série en moins sur les secondaires seulement.
+    expect(screen.getByText(/une série de moins sur les exercices secondaires \(isolation\), jamais moins d’une, les principaux gardent leurs séries ; charges −5 % sur tous/)).toBeInTheDocument();
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
   });
 

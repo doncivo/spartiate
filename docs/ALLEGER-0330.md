@@ -82,3 +82,37 @@ serait pas allégée en séries. Vecteurs : `src/domain/training/lighten.test.ts
 - Limite consignée (point ouvert) : les séries prévues de la séance restent celles de la routine ; « Accepter » remplit les séries
   proposées (une de moins), la dernière reste vide, comme pour la décharge (« les autres restent vides, à Ali de décider »).
 - Verdict : approuvé, sous réserve de la CI.
+
+## ALLEGER-0330b — D-1105 (3) révisé par Ali le 15/12
+
+Décision d'Ali : la série en moins s'applique aux exercices SECONDAIRES seulement (§ 11.3) ; les principaux gardent leurs séries et
+prennent les charges × 0,95. Taille S, budget 50 k. Aucun autre choix nouveau : textes alignés sur la règle, rien d'autre.
+
+### Passe product-owner
+
+1. Given une séance allégée, When le moteur propose un exercice principal (`kind` composé ou absent), Then mêmes séries que la
+   référence (4 → 4) et charges × 0,95 (vers le bas, D-170), phrase de la journée rouge.
+2. Given un exercice secondaire (`kind === 'isolation'`), Then une série de moins, jamais sous une (4 → 3, 3 → 2, 1 → 1), après la
+   décharge (4 → 2 → 1), phrase « Séance allégée : une série de moins … ».
+3. Given une séance de composés seuls, Then aucune série en moins. Critère du secondaire : un seul prédicat partagé avec la récupération
+   basse générale (`isSecondaryExercise`), jamais une copie.
+4. Le ⓘ de la carte et le bandeau de la séance disent « une série de moins sur les exercices secondaires ».
+
+### Passe training
+
+- `constraints.ts` : `isSecondaryExercise(kind)` (isolation) utilisé par la récupération basse et par l'allègement dans `reducedTarget` ;
+  `prescribe.ts` (exercices sans charge) : allègement seulement si `isSecondaryExercise(input.exercise.kind)`. Textes : `sessionLightenInfo`
+  (fr.training), `lightenedAccepted` (fr.trainingRecovery). D-1105 (3) réécrit, source « (3) : Ali (15/12) ».
+
+### Passe qa-test
+
+- Tests rouges seuls : e0d22b916 (lighten.test.ts : 8 rouges, principaux, composés seuls, décharge d'un principal, prédicat ; carte : 3
+  rouges, texte de l'ⓘ ; RedDay.test.tsx : 1 rouge, bench principal 95 kg × 10 · 10 · 10 et bandeau). Code : af0702752. Verts après :
+  lighten, redDay, carte, RedDay, progressionText, moteur0281a (95 tests) ; release : prudentReview, testMarkers, waitCeilings,
+  backlogCount, selfComputedTests, inventory (41) ; lint et typecheck verts. Aucun délai allongé.
+
+### Passe code-reviewer
+
+- Un seul critère du secondaire (`isSecondaryExercise`), la récupération basse générale garde le même comportement (vecteurs redDay.test
+  verts). Journée rouge seule inchangée ; un principal allégé est identique à la journée rouge acceptée (testé par égalité). Approuvé,
+  sous réserve de la CI.

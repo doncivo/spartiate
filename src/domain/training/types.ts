@@ -346,7 +346,7 @@ export interface RecoverySnapshot {
   readonly restingHrDelta: number | null;
   /** I5-02 point 2.2 : snapshot issu d'une journée rouge ACCEPTÉE par Ali au lancement (§ 16.7) ; la phrase le dit. Absent : autre source. */
   readonly redDay?: boolean;
-  /** ALLEGER-0330 (D-1105) : journée rouge acceptée depuis « Alléger la séance » : une série de moins par exercice en plus. Sans `redDay` : sans effet. */
+  /** ALLEGER-0330 (D-1105) : journée rouge acceptée depuis « Alléger la séance » : une série de moins par exercice secondaire en plus. Sans `redDay` : sans effet. */
   readonly lightened?: boolean;
 }
 

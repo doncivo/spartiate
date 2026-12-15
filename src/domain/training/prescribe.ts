@@ -1,7 +1,7 @@
 import { ENGINE_VERSION, REASON_ORDER, withExerciseOverrides, type ProgressionConfig } from './config';
 import { confidenceOf } from './confidence';
 import { analyzeHistory, compareInstants, current1rmFromSessions, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
-import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
+import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
@@ -651,8 +651,9 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   const lastWorked = muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked;
   const paused = lastWorked !== null && inactivityCut(daysBetween(lastWorked, input.now, input.utcOffsetMinutes), config) > 0;
   const low = isLowRecovery(input.recovery, config);
-  // ALLEGER-0330 (D-1105) : séance allégée, une série de moins (jamais sous une) sur les valeurs réduites ; dit par « recovery-set-removed ».
-  const lightenedDay = low && input.recovery?.redDay === true && input.recovery.lightened === true;
+  // ALLEGER-0330b (D-1105 (3), Ali le 15/12) : séance allégée, une série de moins (jamais sous une) sur les valeurs réduites d'un exercice
+  // SECONDAIRE seulement ; dit par « recovery-set-removed ».
+  const lightenedDay = low && input.recovery?.redDay === true && input.recovery.lightened === true && isSecondaryExercise(input.exercise.kind);
   const lighter = (values: readonly number[]): readonly number[] => {
     if (!lightenedDay) return values;
     const kept = values.slice(0, lightenedSetCount(values.length));

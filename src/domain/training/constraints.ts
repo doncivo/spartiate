@@ -19,7 +19,8 @@ import type { ExerciseKind, ProposalOption, RecoverySnapshot } from './types';
  *   Journée rouge acceptée par Ali (`redDay`, D-93 révisée par Ali le 12/11, D-170) : charges × 0,95 (`lowRecoveryLoad`), séries et
  *   répétitions de la référence inchangées (aucune série retirée) ; arrondi au matériel vers le bas par l'appelant (`snapDownAtLeastMin`) ;
  *   exercice assisté : l'assistance n'est jamais réduite (la séance ne devient pas plus dure).
- *   Séance allégée (« Alléger la séance », ALLEGER-0330, D-1105) : journée rouge acceptée et une série de moins par exercice, jamais sous une.
+ *   Séance allégée (« Alléger la séance », ALLEGER-0330, D-1105 révisée par Ali le 15/12) : journée rouge acceptée et une série de moins sur les
+ *   exercices secondaires (isolation), jamais sous une ; les principaux gardent leurs séries.
  *   Snapshot absent ou champ nul : aucune modulation, aucune valeur inventée.
  */
 
@@ -98,6 +99,10 @@ export function daysBetween(from: string, to: string, utcOffsetMinutes = 0): num
   return day(to) - day(from);
 }
 
+/** Exercice secondaire (§ 11.3, `ProgressionExercise.kind`) : isolation ; composé ou absent : principal. Seul critère des séries retirées par la
+ * récupération basse et par la séance allégée (ALLEGER-0330b, D-1105 (3), Ali le 15/12). */
+export const isSecondaryExercise = (kind: ExerciseKind | undefined): boolean => kind === 'isolation';
+
 /** Séries de deload : moitié arrondie en dessous, au moins une (D-72 point 9). */
 export const deloadSetCount = (sets: number): number => Math.max(1, Math.floor(sets / 2));
 
@@ -122,7 +127,7 @@ export interface ActiveConstraints {
   readonly lowRecovery: boolean;
   /** Journée rouge acceptée (D-170) : charges × 0,95 sans série retirée, au lieu de la réduction générale de la récupération basse. */
   readonly redDay: boolean;
-  /** ALLEGER-0330 (D-1105) : journée rouge acceptée depuis « Alléger la séance » : une série de moins par exercice, jamais sous une. */
+  /** ALLEGER-0330 (D-1105) : journée rouge acceptée depuis « Alléger la séance » : une série de moins par exercice secondaire (isolation), jamais sous une (D-1105 (3), Ali le 15/12). */
   readonly lightened: boolean;
   /** PROG-01 (D-267) : décharge d'un cycle de 4 ou 6 semaines (séries, facteur de charge) ; absents : deload I2 (D-72 point 9). */
   readonly deloadSets?: number;
@@ -172,9 +177,10 @@ export function reducedTarget(
   if (c.deload) sets = c.deloadSets !== undefined ? Math.max(1, Math.min(sets, c.deloadSets)) : deloadSetCount(sets);
   const beforeRecovery = sets;
   const recoveryCuts = c.lowRecovery && !c.redDay;
-  if (recoveryCuts && kind === 'isolation') sets = Math.max(1, sets - 1);
-  // ALLEGER-0330 (D-1105) : séance allégée, une série de moins sur chaque exercice (assisté compris), après la décharge, jamais sous une.
-  if (c.lightened && c.redDay) sets = lightenedSetCount(sets);
+  if (recoveryCuts && isSecondaryExercise(kind)) sets = Math.max(1, sets - 1);
+  // ALLEGER-0330b (D-1105 (3), Ali le 15/12) : séance allégée, une série de moins sur les SECONDAIRES seulement, après la décharge, jamais sous
+  // une ; les principaux gardent leurs séries (charges × 0,95 pour tous).
+  if (c.lightened && c.redDay && isSecondaryExercise(kind)) sets = lightenedSetCount(sets);
   // Journée rouge (D-170) : même facteur, aucune série retirée ; assistance jamais réduite (la charge saisie est l'assistance).
   const redDayCuts = c.redDay && !assisted;
   // D-273 (constat 6 de Codex) : exercice assisté, la charge saisie est l'assistance ; la réduire alourdirait l'exercice : en décharge, elle est gardée.
