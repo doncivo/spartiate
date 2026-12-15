@@ -18,6 +18,18 @@ Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain
 
 Q-68 à Q-71 tranchées par Ali le 15/12 : B, A, A, A (D-1112 à D-1115).
 
+**Vidéos d'exercices (VIDEO-0340, BL-222, D-1050, PR #353 en brouillon).** 196 exercices ; liste proposée dans docs/VIDEO-0340-liens.md. Aucun lien n'est intégré avant la réponse.
+
+**Q-76 (VIDEO-0340) : lien par défaut des 196 exercices.** A — lien de recherche YouTube construit depuis le nom anglais de l'exercice (liste fournie) ; B — aucun lien par défaut, Ali saisit les siens ; C — vidéos précises choisies par un agent avec accès web, relues une par une (ticket à part). Recommandation : A.
+
+**Q-77 (VIDEO-0340) : stockage du lien modifié par Ali.** A — local à l'appareil, sans synchro ; B — publié en synchro, le même lien sur le PC et l'iPhone (migration, relecture sync-icloud). Recommandation : B.
+
+**Q-78 (VIDEO-0340) : adresses acceptées.** A — toute adresse https ; B — YouTube seulement (youtube.com, youtu.be). La permission d'ouverture de liens de l'app est élargie en conséquence. Recommandation : A.
+
+**Q-79 (VIDEO-0340) : libellés.** « Voir la vidéo » sous l'illustration, « S'ouvre dans le navigateur ; réseau requis. », en cas d'échec « Impossible d'ouvrir la vidéo. Vérifie le réseau puis réessaie. ». A — tels quels ; B — autres libellés (à donner). Recommandation : A.
+
+**Q-80 (VIDEO-0340) : exercices personnalisés.** A — même champ et même saisie de lien ; B — pas de lien vidéo pour eux. Recommandation : A.
+
 **Export CSV des séances (CSV-0340, BL-227, D-1055, PR #351 en brouillon).** Exemple (données inventées, options A) : `date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR` / `2026-12-01;18:05;Haut A;Développé couché;2;travail;8;82,5;;;2` / `2026-12-01;18:05;Haut A;Gainage;1;chronométrée;;;45;;`. Sans réponse : rien n'est publié.
 
 **Q-72 (CSV-0340) : colonnes.** A — les 11 colonnes de l'exemple, dans cet ordre ; B — A plus difficulté et note de séance ; C — date, exercice, répétitions, charge seulement. Recommandation : A.
