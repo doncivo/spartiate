@@ -63,7 +63,7 @@ export function RedDayBanner({ access, workoutId, state, onState }: RedDayBanner
         </>
       ) : (
         <p className="ct-recovery-session__state" role="status">
-          {tTrainingRecovery(state.choice === 'accepted' ? 'redDayAccepted' : 'redDayIgnored')}
+          {tTrainingRecovery(state.choice === 'accepted' ? (state.lightened === true ? 'lightenedAccepted' : 'redDayAccepted') : 'redDayIgnored')}
         </p>
       )}
       {error && (

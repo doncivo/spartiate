@@ -1,4 +1,5 @@
 import { DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
+import { lightenSnapshot } from '../../../domain/training/lighten';
 import { isRedDay, redDaySnapshot, type RedDayChoice } from '../../../domain/training/redDay';
 import type { RecoverySnapshot } from '../../../domain/training/types';
 import type { WorkoutWithSets } from '../../../domain/training/session';
@@ -12,6 +13,8 @@ import { localDayOf } from '../cycle/currentCycle';
  *   ce que la synchro lui a donné, sans recalcul). Lecture impossible, jour sans ligne ou Recovery nulle : aucune offre (jamais de faux positif).
  * - Choix d'Ali : réglage LOCAL `training.redDay` (jamais publié, aucune table ni migration), qui ne vaut que pour cette séance (`workoutId`)
  *   et garde la Recovery vue au moment du choix (une resynchronisation n'en change pas l'effet pendant la séance).
+ * - ALLEGER-0330 (D-1027, D-1105) : « Alléger la séance » (carte Séance du jour) écrit, avec le démarrage, un choix ACCEPTÉ marqué `lightened` :
+ *   même réglage local, journée rouge acceptée et une série de moins ; le bandeau dit l'état sans reproposer × 0,95 (pas de double baisse).
  */
 
 export interface RedDayChoiceRecord {
@@ -20,6 +23,8 @@ export interface RedDayChoiceRecord {
   readonly choice: RedDayChoice;
   /** Recovery vue au moment du choix. */
   readonly recovery: number | null;
+  /** ALLEGER-0330 : séance allégée depuis la carte (seulement avec `accepted`). */
+  readonly lightened?: true;
 }
 
 export interface RedDayState {
@@ -28,6 +33,8 @@ export interface RedDayState {
   /** Bandeau à montrer (journée rouge). */
   readonly offer: boolean;
   readonly choice: RedDayChoice | null;
+  /** ALLEGER-0330 : séance allégée (journée rouge acceptée et une série de moins). */
+  readonly lightened?: boolean;
   /** Entrée du moteur : seulement pour une journée rouge acceptée. */
   readonly snapshot: RecoverySnapshot | null;
 }
@@ -40,12 +47,17 @@ export function parseRedDayChoice(raw: unknown, workoutId: string): RedDayChoice
   const o = raw as { v?: unknown; workoutId?: unknown; choice?: unknown; recovery?: unknown };
   if (o.v !== 1 || o.workoutId !== workoutId || (o.choice !== 'accepted' && o.choice !== 'ignored')) return null;
   const recovery = typeof o.recovery === 'number' && Number.isFinite(o.recovery) ? o.recovery : null;
-  return { v: 1, workoutId, choice: o.choice, recovery };
+  const lightened = o.choice === 'accepted' && (raw as { lightened?: unknown }).lightened === true;
+  return { v: 1, workoutId, choice: o.choice, recovery, ...(lightened ? { lightened: true as const } : {}) };
 }
 
-function stateOf(recovery: number | null, choice: RedDayChoice | null): RedDayState {
+/** ALLEGER-0330 : choix écrit par « Alléger la séance » dans la transaction du démarrage (réglage local `training.redDay`). */
+export const lightenedChoice = (workoutId: string, recovery: number): RedDayChoiceRecord => ({ v: 1, workoutId, choice: 'accepted', recovery, lightened: true });
+
+function stateOf(recovery: number | null, choice: RedDayChoice | null, lightened = false): RedDayState {
   const offer = isRedDay(recovery, DEFAULT_PROGRESSION_CONFIG);
   if (!offer) return NO_RED_DAY;
+  if (lightened && choice === 'accepted') return { recovery, offer, choice, lightened: true, snapshot: lightenSnapshot(recovery, DEFAULT_PROGRESSION_CONFIG) };
   return { recovery, offer, choice, snapshot: redDaySnapshot(recovery, choice, DEFAULT_PROGRESSION_CONFIG) };
 }
 
@@ -58,7 +70,7 @@ export async function loadRedDay(access: DataAccess, workout: Pick<WorkoutWithSe
     access.repos.settings.get('training.redDay').catch(() => null),
   ]);
   const saved = parseRedDayChoice(raw, workout.id);
-  if (saved !== null) return stateOf(saved.recovery, saved.choice);
+  if (saved !== null) return stateOf(saved.recovery, saved.choice, saved.lightened === true);
   return stateOf(day?.summary.recovery ?? null, null);
 }
 

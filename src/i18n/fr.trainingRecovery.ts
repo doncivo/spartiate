@@ -11,6 +11,8 @@ export const trainingRecoveryFr = {
   redDayAccept: 'Accepter l’allègement',
   redDayIgnore: 'Ignorer',
   redDayAccepted: 'Journée rouge : charges allégées de 5 % pour cette séance.',
+  // ALLEGER-0330 (D-1105) : séance allégée depuis la carte Séance du jour ; aucun bouton (pas de double baisse).
+  lightenedAccepted: 'Séance allégée : une série de moins par exercice et charges allégées de 5 % pour cette séance.',
   redDayIgnored: 'Journée rouge ignorée : propositions habituelles pour cette séance.',
   redDayWriteError: 'Choix non enregistré. Réessaie.',
   splitTitle: 'Récupération par muscle',

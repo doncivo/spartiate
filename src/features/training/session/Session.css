@@ -99,6 +99,13 @@
   border-top: var(--ct-line);
 }
 
+/* ALLEGER-0330 : « Alléger la séance » et son ⓘ sur une ligne ; l'explication n'est rendue qu'à l'ouverture. */
+.ct-session-card__lighten {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-2);
+}
+
 /* ERGO-01b P3 : « − / + » de la série en cours, boutons ronds de 44 px au moins (une main, sans clavier). */
 .ct-session__stepper {
   display: flex;
