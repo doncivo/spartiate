@@ -40,6 +40,7 @@ export type * from './bodyProgressRepository';
 export type * from './foodFavoriteRepository';
 export type * from './exerciseExclusionRepository';
 export type * from './injuryRepository';
+export type * from './waterIntakeRepository';
 export type * from './cardioRepository';
 export type * from './dataResetRepository';
 export type * from './supplementRepository';
