@@ -54,7 +54,7 @@ async function textOf(report: MonthlyReport): Promise<{ bytes: Uint8Array; text:
   const bytes = renderMonthlyReportPdf(report, ctx);
   const result = await extractPdfText(bytes, PDF_IMPORT_LIMITS);
   if (!('pages' in result)) throw new Error(`refus : ${JSON.stringify(result)}`);
-  return { bytes, pages: result.pages.length, text: result.pages.flat().join('\n').replace(/[  ]/g, ' ') };
+  return { bytes, pages: result.pages.length, text: result.pages.flat().join('\n').replace(/[\u00a0\u202f]/g, ' ') };
 }
 
 const SECTIONS = ['weightTitle', 'bodyTitle', 'strengthTitle', 'trainingTitle', 'nutritionTitle', 'recoveryTitle', 'recordsTitle'] as const;

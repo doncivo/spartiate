@@ -116,7 +116,8 @@ describe('writePdf relu par pdf.js', () => {
   });
 
   it('Given une barre de part invalide (NaN, < 0, > 1), Then bornée ; le PDF reste lisible', async () => {
-    const pages = await pagesOf(writePdf(spec([{ kind: 'bar', label: 'A', value: '1', ratio: Number.NaN }, { kind: 'bar', label: 'B', value: '2', ratio: 4 }, { kind: 'bar', label: 'C', value: '3', ratio: -1 }])));
-    expect(pages[0]?.join(' ')).toContain('A 1');
+    const pages = await pagesOf(writePdf(spec([{ kind: 'bar', label: 'Pectoraux du mois', value: '1 série', ratio: Number.NaN }, { kind: 'bar', label: 'Dorsaux du mois', value: '2 séries', ratio: 4 }, { kind: 'bar', label: 'Épaules du mois', value: '3 séries', ratio: -1 }])));
+    expect(pages[0]?.join(' ')).toContain('Pectoraux du mois 1 série');
+    expect(pages[0]?.join(' ')).toContain('Épaules du mois 3 séries');
   });
 });

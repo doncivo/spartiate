@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MuscleWeight } from '../training/types';
 import type { ExerciseSession } from '../training/types';
+import { session } from '../../../tests/fixtures/training/progression';
 import type { IsoDateTime, LocalDate } from '../types';
 import { defaultReportMonth, isReportMonth, monthBounds, monthlyReport, reportMonths, type MonthlyReportInput } from './monthlyReport';
 
@@ -9,13 +10,7 @@ import { defaultReportMonth, isReportMonth, monthBounds, monthlyReport, reportMo
 const D = (s: string): LocalDate => s as LocalDate;
 const TODAY = D('2026-12-15');
 
-const session = (endedAt: string, loadKg: number, reps: number): ExerciseSession =>
-  ({
-    workoutId: `w-${endedAt}`,
-    endedAt: endedAt as IsoDateTime,
-    difficulty: null,
-    sets: [{ loadKg, reps, setKind: 'work', rir: null, done: true }],
-  }) as unknown as ExerciseSession;
+const at = (endedAt: string, loadKg: number, reps: number): ExerciseSession => session(0, loadKg, [reps], { endedAt: endedAt as IsoDateTime });
 
 const MUSCLES: Readonly<Record<string, readonly MuscleWeight[]>> = {
   'bench-press-barbell': [
@@ -150,9 +145,10 @@ describe('monthlyReport : valeurs du mois (calculs du domaine)', () => {
   });
 
   it('Strength Score : séances closes après la fin du mois exclues ; sans pesée → inconnu', () => {
-    const lifts = [{ key: 'bench-press', groups: ['chest'] as const, totalLoad: false }];
-    const exercises = [{ id: 'bench-press-barbell', nameFr: 'Développé couché à la barre', key: 'bench-press', history: [session('2026-11-10T18:00:00.000Z', 80, 5), session('2026-12-05T18:00:00.000Z', 120, 5)] }];
-    const base = { strength: { sex: 'male' as const, lifts, exercises } };
+    const lifts = [{ key: 'bench', groups: ['chest'] as const, totalLoad: false }];
+    const thresholds = { bench: { male: [40, 60, 80, 100, 120], female: [20, 30, 40, 50, 60] } } as const;
+    const exercises = [{ id: 'bench-press-barbell', nameFr: 'Développé couché à la barre', key: 'bench', history: [at('2026-11-10T18:00:00.000Z', 80, 5), at('2026-12-05T18:00:00.000Z', 120, 5)] }];
+    const base = { strength: { sex: 'male' as const, lifts, exercises, thresholds } };
     expect(monthlyReport(empty(base)).strength).toEqual({ status: 'unknown', reason: 'noBodyweight' });
     const r = monthlyReport(empty({ ...base, weighIns: [{ date: D('2026-11-01'), kg: 80 }] }));
     expect(r.strength.status).toBe('ready');

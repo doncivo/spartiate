@@ -211,6 +211,8 @@ async function warmBlocks(): Promise<void> {
     import('../recovery/RecoveryProgress'),
     import('../progress/TrainingProgress'),
     import('../progress/WeeklyReview'),
+    import('../progress/MonthlyReportExport'),
+    import('../progress/monthlyReport/generate'),
     import('../strength/StrengthScore'),
     import('../../../content/strength/standards.json'),
     import('../../../content/exercises/exercises.json'),
