@@ -18,6 +18,16 @@ Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain
 
 Q-68 à Q-71 tranchées par Ali le 15/12 : B, A, A, A (D-1112 à D-1115).
 
+**Export CSV des séances (CSV-0340, BL-227, D-1055, PR #351 en brouillon).** Exemple (données inventées, options A) : `date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR` / `2026-12-01;18:05;Haut A;Développé couché;2;travail;8;82,5;;;2` / `2026-12-01;18:05;Haut A;Gainage;1;chronométrée;;;45;;`. Sans réponse : rien n'est publié.
+
+**Q-72 (CSV-0340) : colonnes.** A — les 11 colonnes de l'exemple, dans cet ordre ; B — A plus difficulté et note de séance ; C — date, exercice, répétitions, charge seulement. Recommandation : A.
+
+**Q-73 (CSV-0340) : format pour Excel.** A — séparateur « ; », virgule décimale, UTF-8 avec BOM, dates AAAA-MM-JJ, heures 24 h ; B — « , », point décimal, sans BOM ; C — comme A mais point décimal (comme l'export complet). Charges en kg dans tous les cas. Recommandation : A.
+
+**Q-74 (CSV-0340) : séries retenues.** A — séries cochées des séances terminées, échauffements compris (colonne « type ») ; B — A sans les échauffements ; C — A plus les séries non cochées et une colonne « faite ». Décharges toujours incluses. Recommandation : A.
+
+**Q-75 (CSV-0340) : nom, période, bouton.** A — tout l'historique dans `spartiate-series-AAAA-MM-JJ.csv`, bouton secondaire « Exporter les séances (CSV) » sous l'export complet (Plus › Export et import), phrase « Une ligne par série de tes séances terminées, à ouvrir dans un tableur. » ; B — A plus un choix de période (30 jours, 12 mois, tout) ; C — A avec le nom `spartiate-seances-….csv`. Recommandation : A.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
