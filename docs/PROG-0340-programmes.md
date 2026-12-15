@@ -24,7 +24,7 @@ Sources et écarts :
 
 - Pourcentages des semaines 1 à 3, TM à 90 %, hausse de la TM par cycle (+5 lb développés, +10 lb squat et soulevé de terre, soit +2,5 kg et +5 kg) : https://thefitness.wiki/5-3-1-primer/ (lu le 15/12).
 - Semaine 4 de décharge (36–54 % du 1RM = 40–60 % de la TM, sans AMRAP) et Boring But Big 5 × 10 à 50 % : https://www.liftosaur.com/programs/the531bbb (lu le 15/12).
-- Page de l’auteur (jimwendler.com, « Boring But Big ») : **inaccessible** (404). Écart : liftosaur propose d’autres assistances (tractions et barre au front, curl et relevés de jambes, extension triceps et curl marteau, tractions et roue abdominale) ; le contenu garde tractions, relevés de jambes, rowing haltère et leg curl (Q-PROG-6 A), à confirmer par Ali.
+- Page de l’auteur (jimwendler.com, « Boring But Big ») : **inaccessible** (404). Assistances du document (tractions, relevés de jambes, rowing haltère, leg curl) gardées : tranché par Ali le 15/12 (Q-129 A, D-1285).
 
 ### Développé militaire (lun.)
 
@@ -113,8 +113,8 @@ Méthode : nSuns 5/3/1 LP. TM = 90 % du 1RM. T1 : 9 séries en % de sa TM ; la s
 
 Sources et écarts :
 
-- Séries en % de la TM, jour par jour : https://www.strongrfastr.com/en/api/v1/workout_routines/73093/preview_pdf.html et https://www.liftosaur.com/programs/nsuns (pourcentages du 1RM = TM × 0,9 ; lus le 15/12) : identiques au contenu, sauf le squat avant (liftosaur : 50/60/70 % ; strongrfastr : 35/45/55 %, gardé).
-- Série de progression : la série « 1+ » à 95 % des jours 2 à 5 (liftosaur). Écart : liftosaur fait aussi monter le couché sur une série du jour 1 ; le contenu ne le fait que sur le jour 5, à confirmer par Ali.
+- Séries en % de la TM, jour par jour : https://www.strongrfastr.com/en/api/v1/workout_routines/73093/preview_pdf.html et https://www.liftosaur.com/programs/nsuns (pourcentages du 1RM = TM × 0,9 ; lus le 15/12).
+- Série de progression : la série « 1+ » à 95 % des jours 2 à 5 (liftosaur) ; le couché monte sur le jour 5 seulement et le squat avant reste à 35/45/55 % : version du document tranchée par Ali le 15/12 (Q-128 A, D-1284).
 - Tranches publiées : 0–1 rep +0 ; 2–3 +5 lb ; 4–5 +5 à 10 lb ; 6+ +10 à 15 lb (https://liftvault.com/programs/powerlifting/n-suns-lifting-spreadsheets/, lu le 15/12 ; liftosaur prend le haut : +5, +10, +15 lb). Contenu : bornes basses en kg (Q-PROG-3 A).
 - Feuille d’origine (reddit, Google Sheets) : **inaccessible**.
 
@@ -199,8 +199,9 @@ Méthode : linéaire. **Hausse** : à chaque séance réussie (toutes les série
 
 Sources et écarts :
 
-- Message d’origine (r/Fitness, Metallicadpa, 2015) : **inaccessible** (reddit refusé). Règles relevées sur https://www.liftosaur.com/programs/metallicadpappl (lu le 15/12) : +5 lb (2,5 kg) par séance réussie au couché, au militaire, au rowing et au squat, +10 lb (5 kg) au soulevé de terre ; 3 séances échouées de suite sur un mouvement : −10 % ; accessoires : haut de plage sur toutes les séries → +5 lb (2,5 kg), presse à cuisses +10 lb (5 kg) ; élévations latérales 6 séries (deux supersets de 3).
-- Écart entre sources : https://liftvault.com/programs/bodybuilding/metallicadpa-ppl/ donne +5 kg à tout le bas du corps (squat compris). Le contenu suit liftosaur (squat +2,5 kg), à confirmer par Ali.
+- Source principale : message d’origine (Metallicadpa, r/Fitness, 2015) archivé sur https://thefitness.wiki/reddit-archive/a-linear-progression-based-ppl-program-for-beginners/ (lu le 15/12). Il confirme toute la structure du contenu : tirage (soulevé de terre 1×5+ en alternance avec rowing 4×5, 1×5+ ; tirage vertical 3×8–12 ; tirage assis 3×8–12 ; face pull 5×15–20 ; curl marteau et curl haltères 4×8–12), poussée (couché ou militaire 4×5, 1×5+ en alternance ; l’autre développé 3×8–12 ; incliné haltères 3×8–12 ; extension à la poulie et extension au-dessus de la tête 3×8–12, chacune en superset avec 3×15–20 élévations latérales, soit 6 séries), jambes (squat 2×5, 1×5+ ; roumain, presse, leg curl 3×8–12 ; mollets 5×8–12) ; repos 3 à 5 min sur le premier exercice, 1 à 3 min ensuite.
+- Hausse (même source) : « 2.5kg/5lbs » par séance pour le haut du corps ET pour le squat, « 5kg/10lbs » pour le soulevé de terre ; 3 séances échouées de suite : poids réduit de 10 %. Liftvault (+5 kg au squat) est contredit par l’original ; +2,5 kg au squat tranché par Ali le 15/12 (Q-127 A, D-1283).
+- Accessoires : l’original dit « add weight » à 3 × 12 sans montant ; le montant du contenu (+2,5 kg, presse +5 kg) vient de https://www.liftosaur.com/programs/metallicadpappl (source secondaire).
 
 ### Tirage A (lun.)
 
