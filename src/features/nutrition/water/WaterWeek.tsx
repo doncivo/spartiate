@@ -4,6 +4,7 @@ import { addDays } from '../../../domain/localDate';
 import type { LocalDate } from '../../../domain/types';
 import { formatDayShort, formatInt } from '../../../i18n/nutritionText';
 import { tWater } from '../../../i18n/nutritionWaterText';
+import { SEP } from '../../../i18n/units';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useSyncedData } from '../../sync/remoteChanges';
 import { loadWaterSettings } from './waterUseCases';
@@ -49,9 +50,9 @@ export function WaterWeek({ today }: { readonly today: LocalDate }) {
             {load.week.days.map((day) => (
               <li key={day.date} className="ct-nutrition__num">
                 <span>{formatDayShort(day.date)}</span>
-                {' · '}
+                {SEP}
                 <span>{day.ml === null ? tWater('weekNone') : tWater('weekMl', { ml: formatInt(day.ml) })}</span>
-                {day.reached ? ` · ${tWater('weekReached')}` : ''}
+                {day.reached ? `${SEP}${tWater('weekReached')}` : ''}
               </li>
             ))}
           </ul>

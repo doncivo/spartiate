@@ -731,7 +731,10 @@ fn i1_01_a_tampered_training_trigger_is_refused() {
 fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
     for suffix in ["ai", "au"] {
         let name = format!("sync_water_intake_{suffix}");
-        assert_eq!(trigger_body_for(&name, "water_intake", LATEST_VERSION - 1), None);
+        assert_eq!(
+            trigger_body_for(&name, "water_intake", LATEST_VERSION - 1),
+            None
+        );
         assert!(trigger_body_for(&name, "water_intake", LATEST_VERSION).is_some());
     }
 }
