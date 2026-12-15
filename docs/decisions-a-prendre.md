@@ -16,6 +16,14 @@ Q-64 à Q-66 tranchées par Ali le 11/12 : A, A, B (D-1064 à D-1066).
 
 Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain validés).
 
+**Q-68 (D-1080, COURBE-0330) : séances de décharge dans les records du résumé de séance.** La courbe par exercice exclut les décharges de ses records ; le résumé de fin de séance (`personalRecords`) les compte encore. A — les exclure aussi du résumé (les deux disent la même chose) ; B — garder les deux tels quels. Recommandation : A. Sans réponse : rien ne change.
+
+**Q-69 (D-1105, ALLEGER-0330) : points (1), (2), (4) et (5) d'« Alléger la séance ».** (1) une série de moins, jamais sous une ; (2) appliqué après la décharge (4 → 2 → 1) ; (4) choix gardé sur l'appareil, comme la journée rouge ; (5) texte de la carte et de son ⓘ. A — valider tels quels ; B — réviser, en donnant le point et la règle voulue. Recommandation : A. Sans réponse : rien ne change. Le point (3) est tranché (secondaires seulement, Ali, 15/12).
+
+**Q-70 (ALLEGER-0330) : journée rouge après un refus d'« Alléger la séance ».** Lancer la séance normalement vaut refus ; le bandeau de journée rouge (charges × 0,95) reste alors proposé dans la séance. A — le garder ; B — ne plus rien proposer ce jour-là. Recommandation : A. Sans réponse : rien ne change.
+
+**Q-71 (EAU-0330) : bloc Eau sur Aujourd'hui sans cible nutrition.** Le bloc Eau a sa propre cible (2,5 l) et reste affiché quand aucune cible kcal n'est définie. A — le garder affiché ; B — le masquer tant qu'il n'y a pas de cible nutrition. Recommandation : A. Sans réponse : rien ne change.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->

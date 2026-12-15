@@ -625,3 +625,4 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |
 | BL-244 | PLUS-0324, contrôle 2 | Test instable « demarrage-erreur » sous charge (settingsStore.d.plusProof, SettingsScreen.s0.plusProof) : rouge fortuit, rendait 2 mutants INSTABLE | à faire (0.36.x, qualité, S) |
 | BL-245 | PLUS-0324, relecture | « Prochaine séance : … (prévue {weekday}) » ignore le réglage de début de semaine | fait (SEMAINE-0330, #341) |
+| BL-246 | PDF-0330, CI (run 49505453254) | Plus › Démarrer avec Windows : un basculement pendant le chargement de l’écran peut effacer le message d’échec (load() remet errorKey à null) ; cause lue dans le code, non reproduite | à faire (0.36.x, réglages, S) ; lot fiabilité |
