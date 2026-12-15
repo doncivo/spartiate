@@ -1,0 +1,20 @@
+/* PDF-0330 : Progrès › Séances › Bilan mensuel ; jetons de tokens.css seulement, aucune couleur en dur, cible tactile de 44 px. */
+.ct-tprogress__monthly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  min-width: 0;
+}
+
+.ct-tprogress__monthly select {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 var(--ct-space-2);
+  background: var(--ct-color-surface);
+  color: var(--ct-color-text);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  font: inherit;
+}
