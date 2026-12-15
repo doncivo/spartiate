@@ -19,7 +19,7 @@ const set = (id: string, values: Record<string, string | number | null>): Traini
 });
 const data = (workouts: TrainingRow[], sets: TrainingRow[]): ExportData => ({ profile: null, weights: [], settings: {}, training: { workout: workouts, workout_set: sets } });
 
-const lines = (text: string): string[] => text.replace(/^﻿/, '').split('\r\n');
+const lines = (text: string): string[] => text.replace(/^\uFEFF/, '').split('\r\n');
 
 describe('CSV-0340 : cellule CSV (échappement)', () => {
   const fmt: SetsCsvFormat = { ...SETS_CSV_FORMAT, separator: ';', decimal: ',' };
