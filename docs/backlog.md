@@ -583,12 +583,12 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 
 | ID | Origine | Description (une ligne) | Statut |
 |---|---|---|---|
-| BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | à faire (0.33.0, entraînement, M) |
-| BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
+| BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | fait (PLATES-0330, #340) |
+| BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ ; règle des séries D-1105 | fait (ALLEGER-0330, #344) |
 | BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | fait (EAU-0330, #345) |
-| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.0, entraînement, L) |
-| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.0, progrès, L) |
-| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.0, architecture, S) |
+| BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | fait (COURBE-0330, #342) |
+| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | fait (PDF-0330, #343) |
+| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | fait (PDF-0330, #343) |
 | BL-212 | écarté (D-1029) | Widgets et app Apple Watch : réévaluation le 04/01/2027 avec D-412 | reporté : réévaluation le lundi 4 janvier 2027 (D-1029) |
 
 ## 10. Lot 0.34 (décisions d'Ali du 10/12, docs/LOT-0.34.0.md)
@@ -624,4 +624,4 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-242 | décision 12 (D-1062) | Corps › Mesures refait : carte vide unique, liste compacte, Analyses repliées, rythme dans Plus, poids en bloc séparé | à faire (0.35.x, progrès, L) |
 | BL-243 | décision Watch (D-1063) | App de laboratoire « Spartiate Labo Watch » (CI, source distincte), installation guidée à partir du 21/12, critère H-52 | annulé par Ali (D-1066, Q-66 : B) |
 | BL-244 | PLUS-0324, contrôle 2 | Test instable « demarrage-erreur » sous charge (settingsStore.d.plusProof, SettingsScreen.s0.plusProof) : rouge fortuit, rendait 2 mutants INSTABLE | à faire (0.36.x, qualité, S) |
-| BL-245 | PLUS-0324, relecture | « Prochaine séance : … (prévue {weekday}) » ignore le réglage de début de semaine | à faire (0.33.0, entraînement, S) |
+| BL-245 | PLUS-0324, relecture | « Prochaine séance : … (prévue {weekday}) » ignore le réglage de début de semaine | fait (SEMAINE-0330, #341) |

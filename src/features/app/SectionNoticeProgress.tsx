@@ -20,6 +20,8 @@ const TrackingProgress = lazyScreen<{ readonly cardio?: ReactNode; readonly betw
 /** PROG-0322 : Récup › Tendances sur 30 jours et Ce qui change ta Recovery, deux blocs à la demande placés autour d'Activité (ordre d'Ali). */
 const RecoveryTrends = lazyScreen<object>(() => import('../recovery/RecoveryProgress').then((m) => ({ default: m.RecoveryTrendsCard })), undefined, { onDemand: true });
 const RecoveryFactors = lazyScreen<object>(() => import('../recovery/RecoveryProgress').then((m) => ({ default: m.FactorsProgress })), undefined, { onDemand: true });
+/** PDF-0330 (BL-210, D-1102) : Progrès › Séances › Bilan mensuel, bloc à part avec son catalogue ; le générateur PDF est importé au clic seulement. */
+const MonthlyReportExport = lazyScreen<{ readonly firstWeekday?: FirstWeekday }>(() => import('../progress/MonthlyReportExport').then((m) => ({ default: m.MonthlyReportExport })), undefined, { onDemand: true });
 
 const TAB_TEXT: Record<ProgressTabId, ProgressTabsTextKey> = {
   sessions: 'tab_sessions',
@@ -54,6 +56,7 @@ export function SectionNoticeProgress() {
         <>
           <WeeklyReview firstWeekday={getFirstWeekday()} />
           <TrainingProgress firstWeekday={getFirstWeekday()} />
+          <MonthlyReportExport firstWeekday={getFirstWeekday()} />
         </>
       ) : null}
       {view.tab === 'strength' ? <StrengthScore /> : null}

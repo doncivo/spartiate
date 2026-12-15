@@ -22,7 +22,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-552 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+560 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -47,7 +47,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (144 : 93 à trancher, 51 à confirmer seulement)
+### séance et moteur (146 : 95 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -68,6 +68,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 6 | D-322 | FIX-ASSIST (0.28.0) : exercice assisté, l'assistance est une charge négative (audit Claude 0.27.0, C-001, C-002, C-011; complète D-170 (3), D-273, … | A garder · B réviser ; effet : moteur, chiffre, écran |
 | 6 | D-392 | PROGRES-d (0.28.1) : adhérence sur 4 semaines (I2). | A garder · B réviser (déjà marquée « à trancher ») ; effet : moteur |
 | 6 | D-743 | STR-0300 (BL-174, D-701 Force). | A garder · B réviser ; effet : moteur, synchro, chiffre |
+| 6 | D-1105 | ALLEGER-0330 (0.33.0) : « Alléger la séance » sur la carte Séance du jour, règle de réduction des séries (D-1027, D-1032). | A garder · B réviser ; effet : moteur, chiffre, écran |
 | 5 | D-73 | Décisions I3 par défaut, révisables par Ali (2026-11-08, mission de nuit sans réponse d'Ali). | A garder · B réviser ; effet : moteur, chiffre |
 | 5 | D-102 | I6-03 (0.14.0) : circuits dans la séance. | A garder · B réviser ; effet : moteur, chiffre |
 | 5 | D-184 | RESET-01 : séance en cours, ordre et rechargement. | A garder · B réviser ; effet : synchro, données |
@@ -81,6 +82,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 4 | D-540 | SEANCE-0292b (§ 17.1 a, C-191). | A garder · B réviser ; effet : moteur, chiffre, écran |
 | 4 | D-794 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : moteur, données |
 | 4 | D-997 | MOTEUR-0311 (Q-56 A) : même chemin que la charge. | A garder · B réviser ; effet : moteur, données |
+| 4 | D-1080 | Courbe par exercice (COURBE-0330, BL-209) : sources des valeurs, records, lecture, accès; mise en œuvre de D-1025. | A garder · B réviser ; effet : moteur |
 | 3 | D-278 | FIX-0242 (0.25.0) : unité de dose et nouvel essai d'une séance cardio. | A garder · B réviser ; effet : chiffre, écran |
 | 3 | D-313 | STR-01 (0.26.0) : écran Progrès › Strength Score. | A garder · B réviser ; effet : moteur |
 | 3 | D-338 | FIX-PLANCHER (0.28.0) : check-in relevé au plancher, confirmation en vigueur reprise, case réelle à « Accepter » (C-031 ). | A garder · B réviser ; effet : moteur, chiffre |
@@ -201,7 +203,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-882 | SEANCE-0307 (C-079). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-891 | NUTRI-0307 (C-105, H-27). | à confirmer seulement (aucun effet visible repéré) |
 
-### nutrition (29 : 18 à trancher, 11 à confirmer seulement)
+### nutrition (30 : 19 à trancher, 11 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -210,6 +212,7 @@ Gardées sans question (à confirmer seulement) :
 | 8 | D-78 | I4-05 : Open Food Facts et scan, choix prudents de l'agent (mission de nuit du 2026-11-09), révisables par Ali. | A garder · B réviser ; effet : schéma, chiffre, écran |
 | 8 | D-80 | I4-07 recettes : deux tables publiées, aucun changement de meal_entry ni de food (mission de nuit du 2026-11-09). | A garder · B réviser ; effet : synchro, schéma, chiffre |
 | 7 | D-124 | FIX-0171 (constat 6) : onboarding, brouillon inachevé et assistant terminé séparés. | A garder · B réviser ; effet : schéma, données |
+| 5 | D-1096 | Cible d’eau et taille du verre : réglage local nutrition.water. | A garder · B réviser ; effet : synchro, données |
 | 4 | D-114 | I6-04 : règle nutrition « les deux selon les jours », détails prudents révisables par Ali. | A garder · B réviser ; effet : données |
 | 4 | D-212 | I6-05 : rappels de compléments, révisable par Ali. | A garder · B réviser ; effet : synchro, écran |
 | 3 | D-214 | I6-05 : entrées, révisable par Ali. | A garder · B réviser ; effet : données, écran |
@@ -240,7 +243,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-585 | CONTENT-0293 (C-042). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-894 | NUTRI-0307 (§ 15.3 a et b, BL-117). | à confirmer seulement (aucun effet visible repéré) |
 
-### récupération (50 : 20 à trancher, 30 à confirmer seulement)
+### récupération (51 : 20 à trancher, 31 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -299,8 +302,9 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-851 | SHELL-0306 (C-164). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1098 | H-49 : le raccourci Apple Santé n’envoie pas l’eau; saisie dans l’app seulement. | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (145 : 84 à trancher, 61 à confirmer seulement)
+### synchro et données (147 : 86 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -346,10 +350,12 @@ Gardées sans question (à confirmer seulement) :
 | 6 | D-841 | DATA-0305 (BL-030) : correctif de la double panne reporté au ticket suivant. | A garder · B réviser ; effet : synchro, schéma |
 | 6 | D-846 | DATA-0305b (BL-030, suite de D-628) : double panne de réintégration gardée en mémoire pour la session. | A garder · B réviser ; effet : synchro, chiffre, écran |
 | 6 | D-979 | DATA-0311b (BL-189, trou 1) : avenant 41 de l'ADR 0011 proposé, non codé. | A garder · B réviser ; effet : synchro, schéma |
+| 6 | D-1095 | Verres d’eau : table publiée water_intake (EAU-0330, BL-208, D-1026; migration 0028, schéma 28). | A garder · B réviser ; effet : synchro, schéma |
 | 5 | D-82 | I4-08 (0.9.1, sans migration) : dépense mesurée et cible en vigueur. | A garder · B réviser ; effet : schéma, écran |
 | 5 | D-328 | FIX-A009b (0.28.0) : réintégration d'un champ gardé contre l'horloge de ce champ (perte du jour de la semaine trouvée en relecture de FIX-A009; suite … | A garder · B réviser ; effet : synchro, données |
 | 5 | D-847 | DATA-0305b (C-129) : promesses de la synchro et du bandeau de récupération relues. | A garder · B réviser ; effet : synchro, chiffre, écran |
 | 5 | D-1000 | SYNC-0312 : limites et repli de D-999. | A garder · B réviser ; effet : synchro, données |
+| 5 | D-1097 | Verres d’eau : remise à zéro, export, import. | A garder · B réviser ; effet : schéma, données |
 | 4 | D-143 | FIX-0173 (constat 10) : la base vide se juge sur toutes les données de l'utilisateur. | A garder · B réviser ; effet : moteur, données |
 | 4 | D-276 | FIX-0242 (0.25.0) : revue de l'onboarding face à une synchro reçue pendant la revue. | A garder · B réviser ; effet : synchro |
 | 4 | D-326 | FIX-A008 (0.28.0) : pilote SQLite en échec fermé quand l'annulation d'une transaction ne peut pas être établie (audit Codex 0.26.0, A-008, bloquant; … | A garder · B réviser ; effet : schéma |
@@ -455,12 +461,13 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (81 : 40 à trancher, 41 à confirmer seulement)
+### écrans (83 : 42 à trancher, 41 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
 | 11 | D-645 | CLEAN-0297 (C-085) : 22 traducteurs de plus typés comme catalogText, par leur corps d'origine. | A garder · B réviser ; effet : moteur, synchro, données, chiffre, écran |
 | 8 | D-1030 | Places des 185 éléments sans place évidente dans la spec du 07/12 (inventaires UI-0320, champ decision). | A garder · B réviser ; effet : moteur, synchro, écran |
+| 8 | D-1075 | Calculateur de disques (PLATES-0330, BL-206, met en œuvre D-1024). | A garder · B réviser ; effet : moteur, schéma, chiffre, écran |
 | 6 | D-223 | I6-06 : écrans du cardio (sans maquette : motifs de Progrès › Corps, AGENTS.md). | A garder · B réviser ; effet : schéma, données |
 | 5 | D-144 | FIX-0173 : petites suites. | A garder · B réviser ; effet : synchro, écran |
 | 5 | D-390 | PROGRES-a (0.28.1) : volume affiché sans plage cible (§ 17.1 « vs plage »). | A garder · B réviser (déjà marquée « à trancher ») ; effet : écran |
@@ -499,6 +506,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-872 | WIN-0306 (C-145, lecteur). | A garder · B réviser ; effet : écran |
 | 1 | D-884 | SEANCE-0307 (C-009). | A garder · B réviser ; effet : chiffre |
 | 1 | D-920 | CLEAN-0311 (BL-004, C-132) : catalogues de textes hérités retirés de fr.ts. | A garder · B réviser ; effet : écran |
+| 1 | D-1099 | Eau : affichage. | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
 

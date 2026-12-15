@@ -9,7 +9,11 @@ import { Button, ConfirmDialog, useLayout } from '../../../ui';
 import { MissingValue } from '../../../ui/MissingValue';
 import { EmptyLine } from '../../../ui/EmptyLine';
 import { OverflowMenu } from '../../../ui/OverflowMenu';
+import { InfoTip } from '../../../ui/InfoTip';
+import { DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
+import { canLighten } from '../../../domain/training/lighten';
 import { SEP } from '../../../i18n/units';
+import { getFirstWeekday } from '../../../i18n/formatPrefs';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
@@ -17,6 +21,7 @@ import { closeWorkout } from './closeWorkout';
 import { useLocalDay } from '../../app/useLocalDay';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import type { TodaySessionPreview } from './todaySessionPreview';
+import { lightenedChoice } from './redDayState';
 import '../../app/TodayScreen.css';
 import './Session.css';
 
@@ -33,16 +38,22 @@ import './Session.css';
  * FIX-0223 (D-260, aperçu validé du 12/11) : durée estimée et nombre d'exercices, les trois premiers exercices (ordre `position`) avec la
  * charge que la séance proposera, en bronze, puis « + n exercices ». L'aperçu (moteur de prescription) est un module à part, importé à la
  * demande : rien du moteur dans le départ. Charge inconnue : aucun chiffre ; aperçu illisible : nombre d'exercices seul, sans charge.
+ *
+ * ALLEGER-0330 (BL-207, D-1027, D-1032, D-1105) : Recovery du jour finie et ≤ 33 : bouton secondaire « Alléger la séance » et ⓘ (score, seuil) ;
+ * le geste démarre la séance et écrit, dans la même transaction, le choix local de cette séance (journée rouge acceptée et une série de moins) ;
+ * « Lancer la séance » est le refus. Recovery absente, nulle, illisible ou au-dessus du seuil : rien.
  */
 const SHOWN = 3;
 /** FIX-0243 (constat 7) : tables lues par la carte (séance, séries, cycle, routine, moteur) ; un lot reçu qui en touche une la relit. */
-const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight'] as const;
+const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight', 'recovery_day'] as const;
 
 interface ProgramDay {
   readonly routineId: string;
   readonly day: RoutineDay;
   /** Durée et charges ; null si l'aperçu est illisible. */
   readonly preview: TodaySessionPreview | null;
+  /** ALLEGER-0330 : Recovery du jour si « Alléger la séance » est proposé (finie, ≤ 33) ; null sinon. */
+  readonly lightenRecovery: number | null;
 }
 /** PROG-04 (D-316) : jour sans séance prévue (jours rattachés à un jour de la semaine) ; le prochain jour prévu est annoncé. */
 interface RestDay {
@@ -210,7 +221,13 @@ export function TodaySessionCard() {
         .map((l) => l.id);
       // Semaine de deload du cycle : la séance lancée depuis la routine du cycle propose le deload par défaut (I3-02), l'aperçu aussi.
       const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan })).catch(() => null);
-      return { routineId: routine.id, day: chosen, preview };
+      // ALLEGER-0330 : Recovery du jour ; lecture impossible, absente, nulle ou au-dessus du seuil : aucune proposition.
+      const recovery = await data.repos
+        .recovery()
+        .then((repo) => repo.getDay(localDayOf(clock.nowMs())))
+        .then((d) => d?.summary.recovery ?? null)
+        .catch(() => null);
+      return { routineId: routine.id, day: chosen, preview, lightenRecovery: canLighten(recovery, DEFAULT_PROGRESSION_CONFIG) ? recovery : null };
     }
     return () => {
       live = false;
@@ -264,11 +281,15 @@ export function TodaySessionCard() {
     );
   }
 
-  async function launch(target: ProgramDay): Promise<void> {
+  async function launch(target: ProgramDay, lighten = false): Promise<void> {
     setBusy(true);
     setFailed(false);
     try {
-      await data.transaction(async (repos) => (await repos.workouts()).start({ source: 'routine', routineId: target.routineId, dayId: target.day.id }));
+      await data.transaction(async (repos) => {
+        const started = await (await repos.workouts()).start({ source: 'routine', routineId: target.routineId, dayId: target.day.id });
+        // ALLEGER-0330 : choix local de cette séance, jamais publié (D-93) ; un échec annule aussi le démarrage.
+        if (lighten && target.lightenRecovery !== null) await repos.settings.set('training.redDay', lightenedChoice(started.id, target.lightenRecovery));
+      });
       navigate({ tab: 'training', screen: 'session' });
     } catch {
       setFailed(true);
@@ -281,8 +302,8 @@ export function TodaySessionCard() {
     const n = day.exercises.length;
     const more = n - SHOWN;
     // FIX-0323 (BL-236, D-1059) : jour prévu autre qu'aujourd'hui (séance d'un jour passé de l'ancien cycle) : « Prochaine séance : Bas du corps
-    // (prévue mardi) » au lieu de « Mardi — Bas du corps » un jeudi.
-    const planned = plannedWeekdayNotToday(day, localDayOf(clock.nowMs()));
+    // (prévue mardi) » au lieu de « Mardi — Bas du corps » un jeudi. SEMAINE-0330 (BL-245) : « passé » selon le début de semaine réglé.
+    const planned = plannedWeekdayNotToday(day, localDayOf(clock.nowMs()), getFirstWeekday());
     const weekdays = tTraining('weekdayNames').split('|');
     const dayTitle = planned === null ? day.name : tTraining('sessionNextPlanned', { name: withoutLeadingDay(day.name, weekdays), weekday: weekdays[planned - 1] ?? '' });
     const loadOf = (id: string, kg: number | null): string | null => (kg === null ? null : formatExerciseLoad(kg, preview?.held.get(id) ?? null));
@@ -348,6 +369,17 @@ export function TodaySessionCard() {
         <Button fullWidth disabled={busy} onClick={() => void launch(program)}>
           {pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch')}
         </Button>
+        {program.lightenRecovery === null ? null : (
+          <div className="ct-session-card__lighten">
+            <Button fullWidth variant="secondary" disabled={busy} onClick={() => void launch(program, true)}>
+              {tTraining('sessionLighten')}
+            </Button>
+            <InfoTip
+              subject={tTraining('sessionLighten')}
+              text={tTraining('sessionLightenInfo', { score: Math.round(program.lightenRecovery), threshold: DEFAULT_PROGRESSION_CONFIG.lowRecovery, launch: pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch') })}
+            />
+          </div>
+        )}
       </section>
     );
   }

@@ -1,0 +1,80 @@
+/* COURBE-0330 (D-1025) : courbe d'un exercice. Tokens seulement (§ 18.4) ; bronze pour la courbe et les records ; chiffres tabulaires. */
+.ct-curve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-3);
+  min-width: 0;
+}
+
+.ct-curve .ct-section-title {
+  margin: 0;
+}
+
+.ct-curve__box {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-1);
+  min-width: 0;
+}
+
+.ct-curve__chart {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.ct-curve__axis text {
+  fill: var(--ct-color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-curve__base {
+  stroke: var(--ct-color-border);
+}
+
+.ct-curve__line {
+  fill: none;
+  stroke: var(--ct-color-bronze);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ct-curve__dot {
+  fill: var(--ct-color-bronze);
+}
+
+/* Record : point cerclé (forme, pas la couleur seule). */
+.ct-curve__record {
+  fill: var(--ct-color-surface);
+  stroke: var(--ct-color-bronze);
+  stroke-width: 3;
+}
+
+.ct-curve__table-box {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.ct-curve__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--ct-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-curve__table th,
+.ct-curve__table td {
+  padding: var(--ct-space-2) var(--ct-space-1);
+  border-block-end: 1px solid var(--ct-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.ct-curve__table th {
+  color: var(--ct-color-text-secondary);
+  font-weight: var(--ct-font-weight-semibold);
+}

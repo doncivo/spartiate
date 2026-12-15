@@ -164,7 +164,7 @@ describe('bundle de départ (index.html)', () => {
   // import statique oublié, un barrel ou un effet de bord ajouté (retrait de « sideEffects » dans package.json compris).
   // BUNDLE-01 : fiche de tâche (palier 1) et les six hôtes de la coquille (palier 2), blocs à la demande importés dynamiquement par lazyScreens.tsx.
   // MOTEUR-0307 (D-902) : réglages du moteur de la fiche, importés dynamiquement par LibraryView.tsx.
-  it.each(['src/features/shortcuts/ShortcutsHelp.tsx', 'src/features/updater/UpdateBanner.tsx', 'src/features/settings/SettingsScreen.tsx', 'src/features/sync/RestoreChoiceDialog.tsx', 'src/db/repositories/sql/epochCarryReports.ts', 'src/features/sync/SyncDetailsCarryReport.tsx', 'src/features/sync/carryReportBannerLine.ts', 'src/sync/epochCarryReportBanner.ts', 'src/sync/epochCarryReportAck.ts', 'src/sync/orphanEpoch.ts', 'src/sync/publishRotation.ts', 'src/features/sync/SyncDetailsOwnDeletion.tsx', 'src/db/repositories/sql/occurrenceDedup.ts', 'src/features/training/library/ProgressionTuning.tsx'])('%s est un bloc à la demande, hors du départ', (source) => {
+  it.each(['src/features/shortcuts/ShortcutsHelp.tsx', 'src/features/updater/UpdateBanner.tsx', 'src/features/settings/SettingsScreen.tsx', 'src/features/sync/RestoreChoiceDialog.tsx', 'src/db/repositories/sql/epochCarryReports.ts', 'src/features/sync/SyncDetailsCarryReport.tsx', 'src/features/sync/carryReportBannerLine.ts', 'src/sync/epochCarryReportBanner.ts', 'src/sync/epochCarryReportAck.ts', 'src/sync/orphanEpoch.ts', 'src/sync/publishRotation.ts', 'src/features/sync/SyncDetailsOwnDeletion.tsx', 'src/db/repositories/sql/occurrenceDedup.ts', 'src/features/training/library/ProgressionTuning.tsx', 'src/features/training/library/ExerciseCurve.tsx'])('%s est un bloc à la demande, hors du départ', (source) => {
     const start = new Set(startChunks().map((chunk) => chunk.file));
     const chunk = manifest[source];
     if (!chunk) throw new Error(`bloc ${source} absent du manifeste`);
@@ -737,6 +737,32 @@ describe('bundle de départ (index.html)', () => {
     const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
     for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
     expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').includes(marker))).toBe(true);
+  });
+
+  // PDF-0330 (ADR 0020, D-1100) : le bloc « Bilan mensuel » est à la demande ; le générateur (lecture, modèle, mise en page, écrivain PDF)
+  // est un bloc à part, importé au clic seulement : ni dans le départ, ni dans le bloc de Progrès › Séances.
+  it.each(['src/features/progress/MonthlyReportExport.tsx', 'src/features/progress/monthlyReport/generate.ts'])('PDF-0330 : %s est un bloc à la demande, hors du départ', (source) => {
+    const start = new Set(startChunks().map((chunk) => chunk.file));
+    const chunk = manifest[source];
+    if (!chunk) throw new Error(`bloc ${source} absent du manifeste`);
+    expect(start.has(chunk.file)).toBe(false);
+    expect(Object.values(manifest).some((other) => other.dynamicImports?.includes(source))).toBe(true);
+  });
+
+  it('PDF-0330 : l’écrivain PDF n’est ni dans le départ ni dans le bloc du bouton, et il est présent dans le build', () => {
+    const marker = '/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding';
+    const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
+    for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
+    const button = manifest['src/features/progress/MonthlyReportExport.tsx'];
+    if (!button) throw new Error('bloc MonthlyReportExport absent du manifeste');
+    expect(readFileSync(join(outDir, button.file), 'utf8').includes(marker)).toBe(false);
+    expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').includes(marker))).toBe(true);
+  });
+
+  it('PDF-0330 : les textes du bilan mensuel sont hors du départ', () => {
+    const marker = 'Pas de données ce mois-ci.';
+    const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
+    for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
   });
 
   // Y-04 critère 12, revue 7 : le client du simulateur de dossier (`__ctSyncSim`, route `/rpc`, codage `__ctMap`) n'est installé

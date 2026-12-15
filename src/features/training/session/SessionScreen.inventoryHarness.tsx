@@ -683,7 +683,7 @@ export const SC: Record<string, Scenario> = {
           'seance.exercice-actions.reglages-moteur': has('menuitem', S('trainingTuning#title'), menu),
         },
       },
-      { steps: [menuItem(S('trainingSession#plates'))], probes: { 'seance.disques.bloc': has('group', S('trainingSession#platesTitle'), region(BENCH)) } },
+      { steps: [menuItem(S('trainingSession#plates'))], probes: { 'seance.disques.bloc': has('group', S('trainingPlates#title'), region(BENCH)) } },
       { steps: [openMenu(BENCH), menuItem(S('training#sessionRemoveExercise'))], probes: { 'seance.dialogues.retirer': has('alertdialog', `Retirer « ${BENCH} » de la séance ?`) } },
       { steps: [button(S('training#cancel')), openMenu(BENCH), menuItem(S('trainingSession#removeExclude'))], probes: { 'seance.dialogues.exclure': has('alertdialog', `Retirer « ${BENCH} » et ne plus le proposer ?`) } },
       {

@@ -3,6 +3,7 @@ import { confidenceOf } from './confidence';
 import { analyzeHistory, compareInstants, current1rmFromSessions, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
+import { lightenedSetCount } from './lighten';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
 /**
@@ -650,6 +651,14 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   const lastWorked = muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked;
   const paused = lastWorked !== null && inactivityCut(daysBetween(lastWorked, input.now, input.utcOffsetMinutes), config) > 0;
   const low = isLowRecovery(input.recovery, config);
+  // ALLEGER-0330 (D-1105) : séance allégée, une série de moins (jamais sous une) sur les valeurs réduites ; dit par « recovery-set-removed ».
+  const lightenedDay = low && input.recovery?.redDay === true && input.recovery.lightened === true;
+  const lighter = (values: readonly number[]): readonly number[] => {
+    if (!lightenedDay) return values;
+    const kept = values.slice(0, lightenedSetCount(values.length));
+    if (kept.length < values.length) reasons.add('recovery-set-removed');
+    return kept;
+  };
   // Distance : grille de la charge tenue (haltères, kettlebells du profil), pas celle du lest.
   const grid = distance ? (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? []) : ballastLoads(input.equipment);
   /** Décharge (moitié des séries, lest × 0,8 vers le bas au lest disponible) des valeurs `values` au lest `lest`. */
@@ -681,7 +690,7 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
       reducedReasons();
       const reference = { loadKg: decidedLest, reps: decided, e1rmKg: 0 };
       const at = (headline: PrescriptionHeadline, loadKg: number, values: readonly number[], deload: boolean): Prescription =>
-        finish({ ...empty, status: 'prescribed', headline, sets: values.map((reps) => ({ reps, loadKg })), loadKg, deltaKg: roundKg(loadKg - decidedLest), reference, confidence, ...(deload ? { deload: true, rirTarget: Math.max(target.rir ?? 0, config.deloadRirAtLeast) } : {}) });
+        finish({ ...empty, status: 'prescribed', headline, sets: lighter(values).map((reps) => ({ reps, loadKg })), loadKg, deltaKg: roundKg(loadKg - decidedLest), reference, confidence, ...(deload ? { deload: true, rirTarget: Math.max(target.rir ?? 0, config.deloadRirAtLeast) } : {}) });
       if (input.deload === true) {
         const d = deloaded(decidedLest, decided);
         return at('deload', d.loadKg, d.values, true);
@@ -749,10 +758,10 @@ export function prescribeUnloaded(input: PrescribeInput): Prescription {
   reducedReasons();
   if (input.deload === true) {
     const d = deloaded(lest, refValues);
-    return result('deload', d.loadKg, d.values, null, { deload: true, rirTarget: Math.max(target.rir ?? 0, config.deloadRirAtLeast) });
+    return result('deload', d.loadKg, lighter(d.values), null, { deload: true, rirTarget: Math.max(target.rir ?? 0, config.deloadRirAtLeast) });
   }
-  if (paused) return result('inactivity', lest, refValues, null);
-  if (low) return result('recovery-low', lest, refValues, null);
+  if (paused) return result('inactivity', lest, lighter(refValues), null);
+  if (low) return result('recovery-low', lest, lighter(refValues), null);
   if (fatigued) {
     const fewer = refValues.map((v) => Math.max(1, v - config.fatigueRepsCut));
     const options = mode === 'reps' && fewer.some((v, i) => v < (refValues[i] ?? v)) ? [{ kind: 'fatigue-reps', loadKg: lest, reps: fewer } as const] : [];
