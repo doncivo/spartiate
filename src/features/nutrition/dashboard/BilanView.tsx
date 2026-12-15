@@ -8,6 +8,7 @@ import { useNavigationStore, type Route } from '../../app/navigation';
 import { CheckInView } from '../checkIn/CheckInView';
 import { useCheckIn } from '../checkIn/useCheckIn';
 import type { NutritionSnapshot } from '../useCases';
+import { WaterWeek } from '../water/WaterWeek';
 import { DashboardView } from './DashboardView';
 import { dashboardModel } from './model';
 import { buildCauses, type Cause, type Fix } from './whyCauses';
@@ -90,6 +91,8 @@ export function BilanView({ snapshot, onChanged }: { readonly snapshot: Nutritio
     <div className="ct-nutrition__dashboard">
       <WhyBanner snapshot={snapshot} healthImport={healthImport} />
       <DashboardView snapshot={snapshot} />
+      {/* EAU-0330 (D-1026) : eau des 7 derniers jours, le jour en cours compris. */}
+      <WaterWeek today={snapshot.today} />
       <DisclosureRow title={tNutrition('openCheckIn')} summary={tNutrition('checkInNext', { day: weekdayNames()[snapshot.prefs.checkInWeekday - 1] ?? '' })} defaultOpen>
         <CheckInView snapshot={snapshot} onChanged={onChanged} />
       </DisclosureRow>

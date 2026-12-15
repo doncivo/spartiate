@@ -45,7 +45,10 @@ describe('I4-03 : NutritionRemainingCard', () => {
   it('sans cible : l’état est dit et mène à la stratégie, aucun chiffre', async () => {
     mount();
     expect(await screen.findByText('Aucune cible définie')).toBeInTheDocument();
-    expect(document.body.textContent ?? '').not.toMatch(/\d/);
+    // EAU-0330 : la promesse « aucun chiffre » est celle de la NUTRITION sans cible ; le bloc Eau (cible de 2 500 ml, verre de 250 ml) est indépendant de la cible kcal.
+    const rest = document.body.cloneNode(true) as HTMLElement;
+    rest.querySelector('[role="group"][aria-label="Eau"]')?.remove();
+    expect(rest.textContent ?? '').not.toMatch(/\d/);
     fireEvent.click(screen.getByRole('button', { name: 'Définir une cible' }));
     expect(useNavigationStore.getState().route).toEqual({ tab: 'nutrition', screen: 'strategy' });
   });

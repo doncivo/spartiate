@@ -84,7 +84,7 @@ let counter = 0;
  * 17 migrations (la moitié du coût d'un test à deux appareils).
  */
 /** `legacy` : ancien schéma et ancien catalogue (banc de test, D-67) ; `i0` : migration 0001 réelle et catalogue de production. */
-export type SimSchema = 'legacy' | 'i0' | 'v3' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10' | 'v11' | 'v12' | 'v13' | 'v14' | 'v15' | 'v16' | 'v17' | 'v18' | 'v19' | 'v20' | 'v21' | 'v22' | 'v23' | 'v24' | 'v25' | 'v26';
+export type SimSchema = 'legacy' | 'i0' | 'v3' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10' | 'v11' | 'v12' | 'v13' | 'v14' | 'v15' | 'v16' | 'v17' | 'v18' | 'v19' | 'v20' | 'v21' | 'v22' | 'v23' | 'v24' | 'v25' | 'v26' | 'v27';
 
 /**
  * I1-03 : `v3` : base et catalogue d'une app arrêtée à la migration 0003 (séance locale, ni `workout` ni `workout_set` publiées), `sv` = 3 :
@@ -151,20 +151,24 @@ export const V18_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOG
 export const V19_CATALOGUE = createCatalogue({ tables: beforeProg04(SYNC_CATALOGUE.tables.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
 /** SYNC-0291 (schéma 21) : `v20` : base et catalogue de la 0.29.0 (migration 0020), `sv` = 20 : appareil pas encore mis à jour qui reçoit `exercise_exclusion` et `injury`. */
 export const V20_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE.tables.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
+/** EAU-0330 : nombre de tables publiées avant `water_intake` (migration 0028) ; les catalogues des appareils plus anciens s'arrêtent là. */
+const PRE_EAU = 31;
 /** DATA-0292 (schéma 22) : `v21` : base et catalogue de la 0.29.1 (migration 0021), `sv` = 21 : même catalogue que le courant (la 0022 ne publie rien) ; appareil pas encore mis à jour qui reçoit des écritures en `sv` 22. */
-export const V21_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE.tables), order: SYNC_TABLE_ORDER });
+export const V21_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** DATA-0293 (schéma 23) : `v22` : base et catalogue de la 0.29.2 (migration 0022), `sv` = 22 : appareil pas encore mis à jour qui reçoit des séries et des profils avec les colonnes de la 0023. */
 export const V22_CATALOGUE = V21_CATALOGUE;
 /** SESS-0302 (schéma 24) : `v23` : base et catalogue de la 0.30.x (migration 0023), `sv` = 23 : appareil pas encore mis à jour qui reçoit des séances closes avec pause. */
-export const V23_CATALOGUE = createCatalogue({ tables: beforeSess0302(SYNC_CATALOGUE.tables), order: SYNC_TABLE_ORDER });
+export const V23_CATALOGUE = createCatalogue({ tables: beforeSess0302(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** RECUP-0311 (schéma 26) : `v25` : base et catalogue de la 0.31.1 (migration 0025), `sv` = 25 : appareil pas encore mis à jour qui reçoit un profil avec rythme. */
-export const V25_CATALOGUE = createCatalogue({ tables: beforeRecup0311(SYNC_CATALOGUE.tables), order: SYNC_TABLE_ORDER });
+export const V25_CATALOGUE = createCatalogue({ tables: beforeRecup0311(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** EQUIP-0302 (schéma 25) : `v24` : base et catalogue de la 0.30.2 (migration 0024), `sv` = 24 : appareil pas encore mis à jour qui reçoit des profils avec poids du gilet. */
-export const V24_CATALOGUE = createCatalogue({ tables: beforeEquip0302(SYNC_CATALOGUE.tables), order: SYNC_TABLE_ORDER });
+export const V24_CATALOGUE = createCatalogue({ tables: beforeEquip0302(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** MOTEUR-0311 (schéma 27) : `v26` : base et catalogue de la 0.31.1 (migration 0026), `sv` = 26 : même catalogue que le courant (la 0027 ne publie aucune colonne nouvelle, seulement un déclencheur) ; appareil pas encore mis à jour qui reçoit une distance corrigée. */
-export const V26_CATALOGUE = SYNC_CATALOGUE;
-const SCHEMA_CATALOGUES = { v26: V26_CATALOGUE, v25: V25_CATALOGUE, v24: V24_CATALOGUE, v23: V23_CATALOGUE, v22: V22_CATALOGUE, v21: V21_CATALOGUE, v20: V20_CATALOGUE, v19: V19_CATALOGUE, v18: V18_CATALOGUE, v3: V3_CATALOGUE, v5: V5_CATALOGUE, v6: V6_CATALOGUE, v7: V7_CATALOGUE, v8: V8_CATALOGUE, v9: V9_CATALOGUE, v10: V10_CATALOGUE, v11: V11_CATALOGUE, v12: V12_CATALOGUE, v13: V13_CATALOGUE, v14: V14_CATALOGUE, v15: V15_CATALOGUE, v16: V16_CATALOGUE, v17: V17_CATALOGUE } as const;
-const schemaMigrations = (schema: SimSchema) => (schema === 'i0' ? i0Migrations : schema === 'v3' ? i0Migrations.slice(0, 3) : schema === 'v5' ? i0Migrations.slice(0, 5) : schema === 'v6' ? i0Migrations.slice(0, 6) : schema === 'v7' ? i0Migrations.slice(0, 7) : schema === 'v8' ? i0Migrations.slice(0, 8) : schema === 'v9' ? i0Migrations.slice(0, 9) : schema === 'v10' ? i0Migrations.slice(0, 10) : schema === 'v11' ? i0Migrations.slice(0, 11) : schema === 'v12' ? i0Migrations.slice(0, 12) : schema === 'v13' ? i0Migrations.slice(0, 13) : schema === 'v14' ? i0Migrations.slice(0, 14) : schema === 'v15' ? i0Migrations.slice(0, 15) : schema === 'v16' ? i0Migrations.slice(0, 16) : schema === 'v17' ? i0Migrations.slice(0, 17) : schema === 'v18' ? i0Migrations.slice(0, 18) : schema === 'v19' ? i0Migrations.slice(0, 19) : schema === 'v26' ? i0Migrations.slice(0, 26) : schema === 'v25' ? i0Migrations.slice(0, 25) : schema === 'v24' ? i0Migrations.slice(0, 24) : schema === 'v23' ? i0Migrations.slice(0, 23) : schema === 'v22' ? i0Migrations.slice(0, 22) : schema === 'v21' ? i0Migrations.slice(0, 21) : schema === 'v20' ? i0Migrations.slice(0, 20) : legacyMigrationList);
+export const V26_CATALOGUE = createCatalogue({ tables: SYNC_CATALOGUE.tables.slice(0, PRE_EAU), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+/** EAU-0330 (schéma 28) : `v27` : base et catalogue de la 0.32.x (migration 0027), `sv` = 27 : appareil pas encore mis à jour qui reçoit `water_intake`. */
+export const V27_CATALOGUE = V26_CATALOGUE;
+const SCHEMA_CATALOGUES = { v27: V27_CATALOGUE, v26: V26_CATALOGUE, v25: V25_CATALOGUE, v24: V24_CATALOGUE, v23: V23_CATALOGUE, v22: V22_CATALOGUE, v21: V21_CATALOGUE, v20: V20_CATALOGUE, v19: V19_CATALOGUE, v18: V18_CATALOGUE, v3: V3_CATALOGUE, v5: V5_CATALOGUE, v6: V6_CATALOGUE, v7: V7_CATALOGUE, v8: V8_CATALOGUE, v9: V9_CATALOGUE, v10: V10_CATALOGUE, v11: V11_CATALOGUE, v12: V12_CATALOGUE, v13: V13_CATALOGUE, v14: V14_CATALOGUE, v15: V15_CATALOGUE, v16: V16_CATALOGUE, v17: V17_CATALOGUE } as const;
+const schemaMigrations = (schema: SimSchema) => (schema === 'i0' ? i0Migrations : schema === 'v3' ? i0Migrations.slice(0, 3) : schema === 'v5' ? i0Migrations.slice(0, 5) : schema === 'v6' ? i0Migrations.slice(0, 6) : schema === 'v7' ? i0Migrations.slice(0, 7) : schema === 'v8' ? i0Migrations.slice(0, 8) : schema === 'v9' ? i0Migrations.slice(0, 9) : schema === 'v10' ? i0Migrations.slice(0, 10) : schema === 'v11' ? i0Migrations.slice(0, 11) : schema === 'v12' ? i0Migrations.slice(0, 12) : schema === 'v13' ? i0Migrations.slice(0, 13) : schema === 'v14' ? i0Migrations.slice(0, 14) : schema === 'v15' ? i0Migrations.slice(0, 15) : schema === 'v16' ? i0Migrations.slice(0, 16) : schema === 'v17' ? i0Migrations.slice(0, 17) : schema === 'v18' ? i0Migrations.slice(0, 18) : schema === 'v19' ? i0Migrations.slice(0, 19) : schema === 'v27' ? i0Migrations.slice(0, 27) : schema === 'v26' ? i0Migrations.slice(0, 26) : schema === 'v25' ? i0Migrations.slice(0, 25) : schema === 'v24' ? i0Migrations.slice(0, 24) : schema === 'v23' ? i0Migrations.slice(0, 23) : schema === 'v22' ? i0Migrations.slice(0, 22) : schema === 'v21' ? i0Migrations.slice(0, 21) : schema === 'v20' ? i0Migrations.slice(0, 20) : legacyMigrationList);
 const migratedImages: Partial<Record<SimSchema, Promise<Uint8Array>>> = {};
 function migratedDatabaseImage(schema: SimSchema = fileSchema): Promise<Uint8Array> {
   const migrations = schemaMigrations(schema);

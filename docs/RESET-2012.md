@@ -16,6 +16,7 @@ Lecture du code de main (v0.32.2) : `src/domain/dataReset.ts` (`RESET_TABLES`, `
 | Mensurations | effacé | `measurement` |
 | Photos (fiches et fichiers) | effacé | `progress_photo`, `progress_photo_file`, `bodyProgress.hiddenPhotos` ; **jamais exportées** |
 | Nutrition | effacé | `food`, `food_portion`, `meal_entry`, `nutrition_target`, `day_completeness`, `recipe`, `recipe_ingredient`, `food_favorite`, `nutrition.prefs`, `nutrition.favorites`, `nutrition.goalRateShared` |
+| Eau (verres, cible, taille du verre) | effacé | `water_intake`, `nutrition.water` (EAU-0330) |
 | Compléments et prises | effacé | `supplement`, `supplement_intake` |
 | Cardio et tracés | effacé | `cardio_session`, `cardio_track` (tracés jamais exportés) |
 | Récupération | effacé | `recovery_day`, `muscle_recovery`, `recovery_factor`, `recovery_sample`, `recovery_import_state`, `recovery.bedtimeProposal` |

@@ -585,7 +585,7 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 |---|---|---|---|
 | BL-206 | demande d'Ali du 07/12, point 1 (D-1024) | Calculateur de disques : charge de la série en cours, fiche, proposition ; barre du profil ; Smith ; charge la plus proche dite | fait (PLATES-0330, #340) |
 | BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ ; règle des séries D-1105 | fait (ALLEGER-0330, #344) |
-| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.0, nutrition et synchro, L) |
+| BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | fait (EAU-0330, #345) |
 | BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | fait (COURBE-0330, #342) |
 | BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | fait (PDF-0330, #343) |
 | BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | fait (PDF-0330, #343) |

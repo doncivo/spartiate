@@ -873,7 +873,19 @@ const INJURY_TABLE = table(
   { titleSource: { kind: 'none' } },
 );
 
-/** Catalogue de production (I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-05 + I6-06 + SYNC-0291) : l'ordre est `SYNC_TABLE_ORDER`. `settings` n'est pas publié (D-55). */
+/**
+ * Catalogue EAU-0330 (BL-208, D-1026, D-1095 ; migration 0028, schéma 28) : `water_intake`, verres d'eau, écrits par les DEUX appareils, identifiant UUID
+ * (deux verres au même instant sur deux appareils restent deux lignes). Fusion champ par champ par HLC, dernière écriture gagne : seule l'annulation d'un
+ * verre (`deleted_at`) peut être écrite des deux côtés (annulé d'un côté, rétabli de l'autre) ; elle est la seule colonne au journal des conflits.
+ * Aucun parent publié, aucune référence logique : le jour est la date LOCALE du geste (`date`), jamais recalculée d'un instant.
+ */
+const WATER_INTAKE_TABLE = table(
+  'water_intake',
+  [c('date', 'date', false, hidden), c('time', 'time', false, hidden), c('ml', 'int', false, hidden), createdAt, deletedAt],
+  { titleSource: { kind: 'own', column: 'date' } },
+);
+
+/** Catalogue de production (I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-05 + I6-06 + SYNC-0291 + EAU-0330) : l'ordre est `SYNC_TABLE_ORDER`. `settings` n'est pas publié (D-55). */
 export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
   tables: [
     PROFILE_TABLE,
@@ -907,6 +919,7 @@ export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
     CARDIO_SESSION_TABLE,
     EXERCISE_EXCLUSION_TABLE,
     INJURY_TABLE,
+    WATER_INTAKE_TABLE,
   ],
   order: SYNC_TABLE_ORDER,
 });

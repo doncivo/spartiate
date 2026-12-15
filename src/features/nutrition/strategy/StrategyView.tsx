@@ -15,10 +15,13 @@ import { RestTargetForm, type RestSaveResult } from './RestTargetForm';
 import { TargetForm, type TargetSaveResult } from './TargetForm';
 import { collapseRecopies, defaultTrainingDays, restTargetFromGap, targetDecidedOn, targetInForceSince, upcomingTargets, type RestPlan } from '../../../domain/nutrition';
 import { SEP } from '../../../i18n/units';
+import { tWater } from '../../../i18n/nutritionWaterText';
 
 /** Section Recettes (I4-07) et Compléments (I6-05) : blocs à la demande avec leur catalogue de textes, jamais dans le départ. */
 const RecipesView = lazy(() => import('../recipes/RecipesView').then((m) => ({ default: m.RecipesView })));
 const SupplementsView = lazy(() => import('../supplements/SupplementsView').then((m) => ({ default: m.SupplementsView })));
+/** EAU-0330 : réglage de l'eau (cible, taille du verre), à la demande avec son catalogue de textes. */
+const WaterPlan = lazy(() => import('../water/WaterPlan').then((m) => ({ default: m.WaterPlan })));
 
 const STYLE_HINT: Readonly<Record<CheckInStyle, NutritionPlainKey>> = { guided: 'styleGuidedHint', collaborative: 'styleCollaborativeHint', manual: 'styleManualHint' };
 const STYLE_KEY: Readonly<Record<CheckInStyle, NutritionPlainKey>> = { guided: 'styleGuided', collaborative: 'styleCollaborative', manual: 'styleManual' };
@@ -369,6 +372,11 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
         <DisclosureRow title={tNutrition('sectionSupplements')} defaultOpen={open === 'supplements'}>
           <Suspense fallback={fallback}>
             <SupplementsView today={snapshot.today} />
+          </Suspense>
+        </DisclosureRow>
+        <DisclosureRow title={tWater('planTitle')}>
+          <Suspense fallback={fallback}>
+            <WaterPlan />
           </Suspense>
         </DisclosureRow>
         <DisclosureRow title={tNutrition('sectionRecipes')} defaultOpen={open === 'recipes'}>

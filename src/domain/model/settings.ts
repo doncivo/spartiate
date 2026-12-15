@@ -147,6 +147,8 @@ export interface SettingsValues {
   'nutrition.favorites': unknown;
   /** RECUP-0311 (D-951) : le rythme local de `nutrition.prefs` a été repris (ou écarté) dans le profil publié ; une seule fois par appareil ; local. */
   'nutrition.goalRateShared': boolean | null;
+  /** EAU-0330 (D-1026, D-1096) : cible quotidienne d'eau et taille du verre (valeur BRUTE lue par `parseWaterSettings`, { v: 1, targetMl, glassMl }) ; locale, jamais synchronisée (D-55) ; les verres, eux, sont dans la table publiée `water_intake`. */
+  'nutrition.water': unknown;
   /** I5-02 (point 2.3) : notifications de récupération (coucher, matin), désactivées par défaut. Valeur BRUTE lue par `parseRecoveryNotificationPrefs` ; locale, jamais synchronisée. */
   'recovery.notificationPrefs': unknown;
   /** I6-05 (D-212) : rappels de compléments sur cet appareil (iPhone), désactivés par défaut. Valeur BRUTE lue par `parseSupplementNotificationPrefs` ; locale, jamais synchronisée. */
@@ -230,6 +232,7 @@ export const SETTINGS_DEFINITIONS: { readonly [K in SettingKey]: SettingDefiniti
   'nutrition.prefs': { scope: 'local', defaultValue: null },
   'nutrition.favorites': { scope: 'local', defaultValue: null },
   'nutrition.goalRateShared': { scope: 'local', defaultValue: null },
+  'nutrition.water': { scope: 'local', defaultValue: null },
   'recovery.notificationPrefs': { scope: 'local', defaultValue: null },
   'supplements.notificationPrefs': { scope: 'local', defaultValue: null },
   'recovery.bedtimeProposal': { scope: 'local', defaultValue: null },

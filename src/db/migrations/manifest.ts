@@ -34,6 +34,7 @@ export const migrationManifest: readonly MigrationEntry[] = [
   { version: 25, name: 'equipment_vest', checksum: 'a4d9df78' },
   { version: 26, name: 'profile_goal_rate', checksum: '47f3ede8' },
   { version: 27, name: 'workout_set_distance', checksum: '37cd23ae' },
+  { version: 28, name: 'water_intake', checksum: '12d7a875' },
 ];
 
 export const migrationPlan: MigrationPlan = {

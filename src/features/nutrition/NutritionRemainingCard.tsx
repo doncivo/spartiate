@@ -13,6 +13,7 @@ import { useNavigationStore } from '../app/navigation';
 import { useSyncedData } from '../sync/remoteChanges';
 import { loadDayTarget } from './dayType';
 import { KcalHero } from './shared';
+import { WaterToday } from './water/WaterToday';
 import { useCurrentDay } from './useCurrentDay';
 
 type Load = { readonly status: 'loading' | 'failed' } | { readonly status: 'ready'; readonly day: DayTotals; readonly target: Target | null; readonly remaining: Remaining | null; readonly dayType: DayType | null };
@@ -112,6 +113,8 @@ export function NutritionRemainingCard() {
           {tNutrition('setTarget')}
         </Button>
       ) : null}
+      {/* EAU-0330 (D-1026) : « + Verre » d'un geste, total du jour sur la cible ; annulation d'un verre ajouté par erreur. */}
+      <WaterToday today={today} />
       {/* « + Repas » : Rechercher, Ajout rapide, Recettes ; puis Repas récents (les repas rapides, même écran) et le Journal (ERGO-01b P2, REPAS-029a). */}
       <DisclosureRow title={tNutrition('cardPlusMeal')}>
         <div className="ct-today__menu">
