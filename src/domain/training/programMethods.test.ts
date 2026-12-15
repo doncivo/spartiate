@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PROGRAM_METHODS,
   amrapIncrementKg,
+  gzclpRestartFromFiveRm,
   isLinearSuccess,
   nextCycleTrainingMax,
   nextGzclp,
@@ -165,25 +166,49 @@ describe('linéaire : + charge à chaque réussite, −10 % après 3 échecs (D-
   });
 });
 
-describe('GZCLP : paliers T1 et T2', () => {
+describe('GZCLP : paliers T1 et T2 (méthode publiée, Q-PROG-5 B, D-1229)', () => {
   const T1 = [{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }];
   const T2 = [{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }];
-  it('réussite : même palier, + incrément', () => {
-    expect(nextGzclp(T1, { stage: 0, loadKg: 80 }, true, 4)).toEqual({ stage: 0, loadKg: 84, action: 'increase' });
-    expect(nextGzclp(T2, { stage: 1, loadKg: 50 }, true, 1)).toEqual({ stage: 1, loadKg: 51, action: 'increase' });
+  const RETEST = { kind: 'retest-5rm', restartShare: 0.85 } as const;
+  const HEAVIER = { kind: 'restart-heavier', overLastFirstStageKg: 7 } as const;
+  const s = (stage: number, loadKg: number, lastFirstStageLoadKg: number | null = null) => ({ stage, loadKg, lastFirstStageLoadKg });
+  it('réussite : même palier, + incrément ; la charge du palier 1 est retenue', () => {
+    expect(nextGzclp(T1, s(0, 80), true, 4, RETEST)).toEqual({ stage: 0, loadKg: 84, lastFirstStageLoadKg: 80, action: 'increase' });
+    expect(nextGzclp(T2, s(1, 50, 49), true, 1, HEAVIER)).toEqual({ stage: 1, loadKg: 51, lastFirstStageLoadKg: 49, action: 'increase' });
   });
   it('échec : palier suivant à la même charge (T1 5×3 → 6×2 → 10×1 ; T2 3×10 → 3×8 → 3×6)', () => {
-    expect(nextGzclp(T1, { stage: 0, loadKg: 80 }, false, 4)).toEqual({ stage: 1, loadKg: 80, action: 'next-stage' });
-    expect(nextGzclp(T1, { stage: 1, loadKg: 80 }, false, 4)).toEqual({ stage: 2, loadKg: 80, action: 'next-stage' });
-    expect(nextGzclp(T2, { stage: 0, loadKg: 50 }, false, 1)).toEqual({ stage: 1, loadKg: 50, action: 'next-stage' });
+    expect(nextGzclp(T1, s(0, 80), false, 4, RETEST)).toEqual({ stage: 1, loadKg: 80, lastFirstStageLoadKg: 80, action: 'next-stage' });
+    expect(nextGzclp(T1, s(1, 80, 80), false, 4, RETEST)).toEqual({ stage: 2, loadKg: 80, lastFirstStageLoadKg: 80, action: 'next-stage' });
+    expect(nextGzclp(T2, s(0, 50), false, 1, HEAVIER)).toEqual({ stage: 1, loadKg: 50, lastFirstStageLoadKg: 50, action: 'next-stage' });
   });
-  it('échec au dernier palier : état inchangé, signalé (règle de reprise : Q-PROG-5, non codée)', () => {
-    expect(nextGzclp(T1, { stage: 2, loadKg: 80 }, false, 4)).toEqual({ stage: 2, loadKg: 80, action: 'stages-exhausted' });
+  it('T1, échec en 10×1 : test d’un nouveau 5RM demandé, état inchangé ; reprise en 5×3 à 85 % du 5RM testé', () => {
+    expect(nextGzclp(T1, s(2, 80, 76), false, 4, RETEST)).toEqual({ stage: 2, loadKg: 80, lastFirstStageLoadKg: 76, action: 'retest-5rm' });
+    expect(gzclpRestartFromFiveRm(90, RETEST)).toEqual({ stage: 0, loadKg: 76.5, lastFirstStageLoadKg: null });
+    expect(gzclpRestartFromFiveRm(101, RETEST)).toEqual({ stage: 0, loadKg: 85.85, lastFirstStageLoadKg: null });
+    expect(() => gzclpRestartFromFiveRm(0, RETEST)).toThrow(RangeError);
   });
-  it('refuse un palier hors des paliers donnés', () => {
-    expect(() => nextGzclp(T1, { stage: 3, loadKg: 80 }, true, 4)).toThrow(RangeError);
-    expect(() => nextGzclp(T1, { stage: -1, loadKg: 80 }, true, 4)).toThrow(RangeError);
-    expect(() => nextGzclp([], { stage: 0, loadKg: 80 }, true, 4)).toThrow(RangeError);
+  it('T2, échec en 3×6 : retour en 3×10 à la dernière charge du palier 1 + l’écart publié', () => {
+    expect(nextGzclp(T2, s(2, 60, 55), false, 1, HEAVIER)).toEqual({ stage: 0, loadKg: 62, lastFirstStageLoadKg: 55, action: 'restart' });
+    // Charge du palier 1 inconnue (état importé sans elle) : la charge courante sert de base.
+    expect(nextGzclp(T2, s(2, 60), false, 1, HEAVIER)).toEqual({ stage: 0, loadKg: 67, lastFirstStageLoadKg: null, action: 'restart' });
+  });
+  it('parcours T2 : 3 réussites, 3 échecs, reprise plus lourde', () => {
+    let st = s(0, 40);
+    const actions: string[] = [];
+    for (const ok of [true, true, true, false, false, false]) {
+      const n = nextGzclp(T2, st, ok, 2, HEAVIER);
+      actions.push(n.action);
+      st = { stage: n.stage, loadKg: n.loadKg, lastFirstStageLoadKg: n.lastFirstStageLoadKg };
+    }
+    expect(actions).toEqual(['increase', 'increase', 'increase', 'next-stage', 'next-stage', 'restart']);
+    expect(st).toEqual({ stage: 0, loadKg: 53, lastFirstStageLoadKg: 46 });
+  });
+  it('refuse un palier hors des paliers donnés ou une règle de reprise invalide', () => {
+    expect(() => nextGzclp(T1, s(3, 80), true, 4, RETEST)).toThrow(RangeError);
+    expect(() => nextGzclp(T1, s(-1, 80), true, 4, RETEST)).toThrow(RangeError);
+    expect(() => nextGzclp([], s(0, 80), true, 4, RETEST)).toThrow(RangeError);
+    expect(() => gzclpRestartFromFiveRm(100, { kind: 'retest-5rm', restartShare: 1.2 })).toThrow(RangeError);
+    expect(() => nextGzclp(T2, s(2, 60), false, 1, { kind: 'restart-heavier', overLastFirstStageKg: -1 })).toThrow(RangeError);
   });
 });
 

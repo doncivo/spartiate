@@ -459,7 +459,7 @@ const WENDLER_WEEKS = [
 const wendler = (): Json => v2(
   { method: 'wendler-531', trainingMaxShare: 0.9, weeks: clone(WENDLER_WEEKS) },
   [
-    pline(1, 'ex-a', { sets: 3, repMin: 1, repMax: 5, prescription: { kind: 'wendler-main' } }),
+    pline(1, 'ex-a', { sets: 3, repMin: 1, repMax: 5, prescription: { kind: 'wendler-main', cycleIncrementKg: 2.5 } }),
     pline(2, 'ex-a', { sets: 5, repMin: 10, repMax: 10, prescription: { kind: 'wendler-supplemental', tmOf: 'ex-a', percentOfTm: 0.5 } }),
     pline(3, 'ex-b'),
   ],
@@ -467,18 +467,18 @@ const wendler = (): Json => v2(
 );
 const linear = (): Json => v2(
   { method: 'linear', failuresBeforeDeload: 3, deloadFactor: 0.9 },
-  [pline(1, 'ex-a', { sets: 5, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: false } }), pline(2, 'ex-b')],
+  [pline(1, 'ex-a', { sets: 5, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: false, incrementKg: 2.5 } }), pline(2, 'ex-b')],
 );
 const GZ_TIERS = {
-  T1: { stages: [{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }], amrapLastSet: true },
-  T2: { stages: [{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }], amrapLastSet: false },
+  T1: { stages: [{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }], amrapLastSet: true, onLastStageFailure: { kind: 'retest-5rm', restartShare: 0.85 } },
+  T2: { stages: [{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }], amrapLastSet: false, onLastStageFailure: { kind: 'restart-heavier', overLastFirstStageKg: 10 } },
   T3: { stages: [{ sets: 3, reps: 15 }], amrapLastSet: true, increaseAtReps: 25 },
 };
 const gzclp = (): Json => v2(
   { method: 'gzclp', tiers: clone(GZ_TIERS) },
   [
-    pline(1, 'ex-a', { sets: 5, repMin: 3, repMax: 3, prescription: { kind: 'gzclp', tier: 'T1' } }),
-    pline(2, 'ex-b', { sets: 3, repMin: 10, repMax: 10, prescription: { kind: 'gzclp', tier: 'T2' } }),
+    pline(1, 'ex-a', { sets: 5, repMin: 3, repMax: 3, prescription: { kind: 'gzclp', tier: 'T1', incrementKg: 5 } }),
+    pline(2, 'ex-b', { sets: 3, repMin: 10, repMax: 10, prescription: { kind: 'gzclp', tier: 'T2', incrementKg: 2.5 } }),
   ],
 );
 const NS_T1 = [P(0.75, 5), P(0.85, 3), P(0.95, 1, true), P(0.9, 3), P(0.85, 3), P(0.8, 3), P(0.75, 5), P(0.7, 5), P(0.65, 5, true)];
@@ -486,7 +486,7 @@ const NS_T2 = [P(0.5, 5), P(0.6, 5), P(0.7, 3), P(0.7, 5), P(0.7, 7), P(0.7, 4),
 const nsuns = (): Json => v2(
   { method: 'nsuns', trainingMaxShare: 0.9 },
   [
-    pline(1, 'ex-a', { sets: 9, repMin: 1, repMax: 5, prescription: { kind: 'percent-sets', tmOf: 'ex-a', sets: clone(NS_T1), progressionSet: 3 } }),
+    pline(1, 'ex-a', { sets: 9, repMin: 1, repMax: 5, prescription: { kind: 'percent-sets', tmOf: 'ex-a', sets: clone(NS_T1), progressionSet: 3, amrapTable: [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 5 }] } }),
     pline(2, 'ex-b', { sets: 8, repMin: 3, repMax: 8, prescription: { kind: 'percent-sets', tmOf: 'ex-a', sets: clone(NS_T2), progressionSet: null } }),
   ],
 );
@@ -619,6 +619,41 @@ describe('validateContent : programmes au schéma 2 (PROG-0340)', () => {
     const h = nsuns();
     lineOf(h, 0).repMin = 2;
     expect(run(h).join('\n')).toMatch(/repMin \/ repMax doivent valoir le minimum et le maximum des reps de la prescription \(1–5\)/);
+  });
+
+  it('incréments publiés (Q-PROG-2, D-1224) : obligatoires et positifs sur les lignes à progression de charge', () => {
+    const a = linear();
+    delete lineOf(a, 0).prescription.incrementKg;
+    expect(run(a).join('\n')).toMatch(/incrementKg : nombre > 0 attendu/);
+    const b = wendler();
+    lineOf(b, 0).prescription.cycleIncrementKg = 0;
+    expect(run(b).join('\n')).toMatch(/cycleIncrementKg : nombre > 0 attendu/);
+    const c = gzclp();
+    lineOf(c, 1).prescription.incrementKg = null;
+    expect(run(c).join('\n')).toMatch(/ligne T2 : incrementKg : nombre > 0 attendu/);
+    const d = nsuns();
+    delete lineOf(d, 0).prescription.amrapTable;
+    expect(run(d).join('\n')).toMatch(/amrapTable : tranches \{ minReps, incrementKg \} attendues sur la série de progression/);
+    const e = nsuns();
+    lineOf(e, 1).prescription.amrapTable = [{ minReps: 2, incrementKg: 2.5 }];
+    expect(run(e).join('\n')).toMatch(/amrapTable permis seulement avec progressionSet/);
+  });
+
+  it('GZCLP : reprise après le dernier palier publiée (Q-PROG-5 B, D-1229) : T1 test du 5RM, T2 reprise plus lourde ; T3 au cran', () => {
+    const a = gzclp();
+    delete a['programs'][0].data.progression.tiers.T1.onLastStageFailure;
+    expect(run(a).join('\n')).toMatch(/tiers\.T1\.onLastStageFailure : \{ kind: 'retest-5rm', restartShare \} ou \{ kind: 'restart-heavier', overLastFirstStageKg \} attendu/);
+    const b = gzclp();
+    b['programs'][0].data.progression.tiers.T1.onLastStageFailure.restartShare = 1.5;
+    expect(run(b).join('\n')).toMatch(/tiers\.T1\.onLastStageFailure/);
+    const c = gzclp();
+    c['programs'][0].data.progression.tiers.T3.onLastStageFailure = { kind: 'retest-5rm', restartShare: 0.85 };
+    expect(run(c).join('\n')).toMatch(/tiers\.T3\.onLastStageFailure non attendu/);
+    const d = gzclp();
+    lineOf(d, 1).prescription.tier = 'T3';
+    lineOf(d, 1).sets = 3; lineOf(d, 1).repMin = 15; lineOf(d, 1).repMax = 15;
+    lineOf(d, 1).prescription.incrementKg = 2.5;
+    expect(run(d).join('\n')).toMatch(/ligne T3 : incrementKg doit valoir null \(plus petit cran du matériel\)/);
   });
 });
 
@@ -994,8 +1029,18 @@ describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
     for (const file of ['full-body-3j.json', 'haut-bas-4j.json', 'ppl-6j.json', 'maison-halteres-3j.json']) expect(load('programs', file)['schemaVersion'], file).toBe(1);
   });
 
-  it('aucun incrément ni tableau de tranches dans le contenu : valeurs à trancher par Ali (Q-PROG-2, Q-PROG-3)', () => {
-    for (const file of Object.keys(KNOWN)) expect(readFileSync(resolve(CONTENT, 'programs', file), 'utf8'), file).not.toMatch(/increment|amrapTable/i);
+  // Réécrit (D-1224, D-1225) : figeait l'absence d'incréments tant que Q-PROG-2 et Q-PROG-3 étaient ouvertes.
+  it('incréments publiés de chaque programme (Q-PROG-2, sources dans docs/PROG-0340-programmes.md) et tranches nSuns (Q-PROG-3 A)', () => {
+    const inc = (file: string): string[] => (load('programs', file)['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].kind !== 'double-progression' && e['prescription'].kind !== 'wendler-supplemental' && e['prescription'].kind !== 'percent-sets').map((e) => `${e['exerciseId']} ${e['prescription'].incrementKg ?? e['prescription'].cycleIncrementKg ?? 'cran'}`));
+    const uniq = (xs: string[]) => [...new Set(xs)].sort();
+    expect(uniq(inc('stronglifts-5x5.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'row-barbell 2.5', 'squat-barbell 2.5']);
+    expect(uniq(inc('ppl-reddit-6j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'row-barbell 2.5', 'squat-barbell 2.5']);
+    expect(uniq(inc('gzclp-4j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'lat-pulldown cran', 'overhead-press-barbell 2.5', 'row-barbell cran', 'squat-barbell 5']);
+    expect(uniq(inc('wendler-531-bbb-4j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'squat-barbell 5']);
+    const UPPER = [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 2.5 }, { minReps: 6, incrementKg: 5 }];
+    const LOWER = [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 5 }, { minReps: 6, incrementKg: 7.5 }];
+    const tables = (load('programs', 'nsuns-5j.json')['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].progressionSet != null).map((e) => [e['exerciseId'], e['prescription'].amrapTable]));
+    expect(Object.fromEntries(tables)).toEqual({ 'squat-barbell': LOWER, 'overhead-press-barbell': UPPER, 'deadlift-barbell': LOWER, 'bench-press-barbell': UPPER });
   });
 
   it('5/3/1 : cycle de 4 semaines publié, TM 90 %, quatre mouvements principaux suivis de 5×10 à 50 % (Boring But Big)', () => {
@@ -1031,12 +1076,14 @@ describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
     expect(tiers['T1'].stages).toEqual([{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }]);
     expect(tiers['T2'].stages).toEqual([{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }]);
     expect(tiers['T3']).toEqual({ stages: [{ sets: 3, reps: 15 }], amrapLastSet: true, increaseAtReps: 25 });
+    expect(tiers['T1'].onLastStageFailure).toEqual({ kind: 'retest-5rm', restartShare: 0.85 });
+    expect(tiers['T2'].onLastStageFailure).toEqual({ kind: 'restart-heavier', overLastFirstStageKg: 10 });
     const byDay = (prog['days'] as Json[]).map((d) => (d['exercises'] as Json[]).map((e) => `${e['prescription'].tier} ${e['exerciseId']}`));
     expect(byDay).toEqual([
       ['T1 squat-barbell', 'T2 bench-press-barbell', 'T3 lat-pulldown'],
-      ['T1 overhead-press-barbell', 'T2 deadlift-barbell', 'T3 row-dumbbell-one-arm'],
+      ['T1 overhead-press-barbell', 'T2 deadlift-barbell', 'T3 row-barbell'],
       ['T1 bench-press-barbell', 'T2 squat-barbell', 'T3 lat-pulldown'],
-      ['T1 deadlift-barbell', 'T2 overhead-press-barbell', 'T3 row-dumbbell-one-arm'],
+      ['T1 deadlift-barbell', 'T2 overhead-press-barbell', 'T3 row-barbell'],
     ]);
   });
 
@@ -1060,6 +1107,8 @@ describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
     expect((ppl['days'] as Json[]).map((d) => d['name'])).toEqual(['Tirage A', 'Poussée A', 'Jambes A', 'Tirage B', 'Poussée B', 'Jambes B']);
     expect(ppl['days'][1].exercises[0]).toMatchObject({ exerciseId: 'bench-press-barbell', sets: 5, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: true } });
     expect(ppl['days'][0].exercises[0]).toMatchObject({ exerciseId: 'deadlift-barbell', sets: 1, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: true } });
+    // Élévations latérales : 3 séries en superset avec l'extension à la poulie, 3 avec l'extension au-dessus de la tête = 6 × 15–20 (source : docs/PROG-0340-programmes.md).
+    expect(ppl['days'][1].exercises.find((e: Json) => e['exerciseId'] === 'lateral-raise-dumbbell')).toMatchObject({ sets: 6, repMin: 15, repMax: 20 });
     const phul = load('programs', 'phul-4j.json');
     expect(phul['mesocycleWeeks']).toBe(5);
     expect((phul['days'] as Json[]).map((d) => d['name'])).toEqual(['Haut puissance', 'Bas puissance', 'Haut hypertrophie', 'Bas hypertrophie']);
