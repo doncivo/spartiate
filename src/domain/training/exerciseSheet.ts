@@ -48,6 +48,14 @@ export interface SheetStats {
   readonly sessions: readonly SheetSession[];
 }
 
+/** COURBE-0330 : raisons pour lesquelles un exercice n'a ni 1RM ni courbe (hors historique). */
+export type SheetUnavailable = 'notLoad' | 'bodyweight' | 'assisted';
+
+/** COURBE-0330 : stub des tests rouges. */
+export function recordSetsOf(_history: readonly ExerciseSession[], _options: { readonly outliers?: boolean } = {}): (session: ExerciseSession) => (HistorySet & { readonly loadKg: number; readonly reps: number })[] {
+  throw new Error('COURBE-0330 : à écrire');
+}
+
 export const TREND_DAYS = 56;
 const DAY_MS = 86_400_000;
 
