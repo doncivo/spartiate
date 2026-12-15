@@ -109,7 +109,8 @@ export type SyncReportTable =
   | 'supplement_intake'
   | 'cardio_session'
   | 'exercise_exclusion'
-  | 'injury';
+  | 'injury'
+  | 'water_intake';
 
 /** Compteurs seulement (jamais le contenu d'une ligne) : bilan de l'export des journaux. */
 export interface SyncDiagnostics {

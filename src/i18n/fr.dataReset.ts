@@ -10,7 +10,7 @@ export const dataResetFr = {
   wipedTraining: 'Exercices perso, programmes, routines, profils de matériel, séances et séries, progression et décisions, cycles',
   wipedSupplements: 'Compléments et prises',
   wipedCardio: 'Séances de cardio et tracés GPS',
-  wipedNutrition: 'Journal alimentaire, aliments perso, recettes, favoris, cibles et check-ins, journées complètes',
+  wipedNutrition: 'Journal alimentaire, aliments perso, recettes, favoris, cibles et check-ins, journées complètes, verres d’eau',
   wipedBody: 'Pesées, mensurations, photos (fiches et fichiers), entrées Renpho',
   wipedRecovery: 'Récupération : résumés, échantillons importés, facteurs',
   wipedTechnical: 'Conflits de synchro et comptes rendus de report (ils contiennent des valeurs)',

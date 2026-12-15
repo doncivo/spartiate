@@ -78,8 +78,8 @@ fn error_code(path: &Path) -> &'static str {
 const CARDIO_VERSION: u32 = 18;
 /// SYNC-0291 : version de la migration 0021 (exercices écartés et gênes publiés).
 const EXCLUSION_VERSION: u32 = 21;
-/// MOTEUR-0311 : version de la migration 0027 (distance d’une séance close, un déclencheur propre), la dernière du registre.
-const LATEST_VERSION: u32 = 27;
+/// EAU-0330 : version de la migration 0028 (verres d’eau publiés), la dernière du registre.
+const LATEST_VERSION: u32 = 28;
 
 /// SYNC-0291 : les déclencheurs de capture des exercices écartés et des gênes n'existent qu'à partir de la version 21.
 #[test]
@@ -724,4 +724,17 @@ fn i1_01_a_tampered_training_trigger_is_refused() {
         )
         .unwrap();
     assert_eq!(error_code(&path), "corrupt");
+}
+
+/// EAU-0330 : les déclencheurs de capture des verres d'eau n'existent qu'à partir de la version 28.
+#[test]
+fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
+    for suffix in ["ai", "au"] {
+        let name = format!("sync_water_intake_{suffix}");
+        assert_eq!(
+            trigger_body_for(&name, "water_intake", LATEST_VERSION - 1),
+            None
+        );
+        assert!(trigger_body_for(&name, "water_intake", LATEST_VERSION).is_some());
+    }
 }

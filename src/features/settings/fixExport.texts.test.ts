@@ -60,6 +60,8 @@ const KEYWORD: Readonly<Record<string, readonly [Family, RegExp]>> = {
   cardio_session: ['wipedCardio', /^Séances de cardio/],
   // SYNC-0291 : gênes déclarées (table publiée injury), effacées.
   injury: ['wipedProfile', /gênes déclarées/],
+  // EAU-0330 : verres d'eau (table publiée water_intake), effacés avec le journal.
+  water_intake: ['wipedNutrition', /verres d’eau/],
   progress_photo_file: ['wipedBody', /photos \(fiches et fichiers\)/],
   cardio_track: ['wipedCardio', /tracés GPS/],
   recovery_sample: ['wipedRecovery', /échantillons importés/],

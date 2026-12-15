@@ -557,6 +557,17 @@ Gênes déclarées (Profil › Blessures, SYNC-0291, schéma 21), écrites sur l
 | `healed_on` | date | — | oui | jour de la guérison |
 | `checkins` | json | — | non |  |
 
+### `csv/water_intake.csv`
+
+Verres d’eau (EAU-0330, schéma 28), écrits sur l’un ou l’autre appareil ; une ligne par verre bu, les verres annulés n’y figurent pas.
+
+| Colonne | Type | Unité | NULL possible | Remarque |
+| --- | --- | --- | --- | --- |
+| `id` | text | — | non |  |
+| `date` | date | — | non | jour local du geste |
+| `time` | time | — | non | heure locale, 24 h |
+| `ml` | int | ml | non | 1 à 5 000 |
+
 ### `csv/engine_config.csv`
 
 Configurations du moteur de progression référencées par `recommendation_decision.prescription` (`"activeConfig":"$cfg:N"`). Fichier présent seulement s’il y a au moins une décision.

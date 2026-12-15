@@ -281,4 +281,6 @@ export const syncFieldFr = {
   cardio_session: { kind: 'type', started_at: 'début', duration_sec: 'durée', distance_m: 'distance', rpe: 'ressenti', source: 'origine', notes: 'notes', deleted_at: 'suppression' },
   // SYNC-0291 : exercice écarté ; seule la remise (suppression logique) figure au journal des conflits.
   exercise_exclusion: { deleted_at: 'remise' },
+  // EAU-0330 : verre d'eau ; seule l'annulation (suppression logique) figure au journal des conflits.
+  water_intake: { deleted_at: 'annulation' },
 } as const;

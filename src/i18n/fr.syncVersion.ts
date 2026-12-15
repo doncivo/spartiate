@@ -65,6 +65,7 @@ export const syncVersionFr = {
     cardioSession: 'séances cardio',
     exerciseExclusion: 'exercices écartés',
     injury: 'gênes déclarées',
+    waterIntake: 'verres d’eau',
     other: 'autres éléments',
   },
 } as const;

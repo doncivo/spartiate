@@ -171,6 +171,7 @@ const UNIT_OVERRIDES: Readonly<Record<string, string>> = {
   'workout.paused_ms': 'ms',
   'cardio_session.avg_hr': 'bpm',
   'cardio_session.rpe': '1 à 10',
+  'water_intake.ml': 'ml',
 };
 
 function unitOf(table: string, column: string): string | null {

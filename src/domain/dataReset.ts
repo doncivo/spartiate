@@ -68,6 +68,7 @@ export const RESET_TABLES: Readonly<Record<string, ResetFate>> = {
   // vivants de l'appareil qui efface sont réinsérés APRÈS l'horizon (`resetAllData`, src/sync/dataReset.ts) : protocole inchangé.
   exercise_exclusion: 'kept',
   injury: 'wiped', // SYNC-0291 (D-466) : donnée de santé, effacée partout.
+  water_intake: 'wiped', // EAU-0330 (D-1026) : verres d'eau de l'utilisateur, effacés partout comme le journal alimentaire.
   // Locales.
   progress_photo_file: 'wiped',
   cardio_track: 'wiped',
@@ -147,6 +148,7 @@ export const RESET_SETTINGS: Readonly<Record<SettingKey, ResetFate>> = {
   'training.excludedExercises': 'kept', // SESS-01b : reliquat de la reprise dans `exercise_exclusion` (SYNC-0291, D-465), gardé comme les écartés.
   'training.injuries': 'wiped', // BLESSURES : donnée de santé ; reliquat de la reprise dans `injury` (SYNC-0291, D-465).
   'nutrition.prefs': 'wiped',
+  'nutrition.water': 'wiped', // EAU-0330 : cible et taille du verre, comme les préférences de nutrition.
   'nutrition.favorites': 'wiped',
   'nutrition.goalRateShared': 'wiped', // RECUP-0311 : marqueur de la reprise du rythme ; le profil effacé, la reprise n'a plus d'objet.
   'recovery.notificationPrefs': 'kept',

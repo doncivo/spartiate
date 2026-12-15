@@ -27,3 +27,4 @@ export * from './weeklyRate';
 export * from './imputation';
 export * from './goTos';
 export * from './plate';
+export * from './water';
