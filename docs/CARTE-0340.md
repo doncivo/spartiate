@@ -90,8 +90,16 @@ B — Aujourd'hui : bloc propre « Carte du corps » sous Récupération, repli�
 ## Passe qa-test
 
 - Tests rouges : commit « CARTE-0340 : tests rouges » (src/domain/training/bodyMap.test.ts, movementBalance.test.ts ; modules absents).
-- Vert : commit « CARTE-0340 : calculs purs de la carte et de l'équilibre ». Résultats ci-dessous.
+- Rouge : commit 60b648286 (2 fichiers en échec, modules absents). Vert : commit « CARTE-0340 : calculs purs de la carte et de
+  l'équilibre » : 2 fichiers, 14 tests verts ; eslint des 4 fichiers et `npm run typecheck` verts ; gardes prudentReview,
+  selfComputedTests (aucun recalcul nouveau : attendus écrits en dur), docs-paths vertes.
+- Mutants (script, fichier restauré après chacun) : 7 sur 7 tués — `!set.done` retiré ; borne `to` incluse ; `unknownSets` non compté ;
+  `sharePercent` sans garde du zéro ; `tierOf` en `>` au lieu de `>=` ; muscle sans zone non mis à part ; tri des muscles d'une zone retiré.
+- Bundle : aucun module importé par le départ ni par un écran (les deux modules ne sont importés que par leurs tests) ;
+  start-modules.json inchangé. Inventaires Aujourd'hui et Progrès inchangés (aucun écran touché).
 
 ## Passe code-reviewer
 
-- À faire après les réponses et le branchement des écrans.
+- Relecture à froid du diff (domaine seul) : approuvé pour la partie livrée. Pur (aucun import React, Tauri, db), couches respectées,
+  entrées non modifiées, aucun texte ni couleur. `groupByZone` ne remplit pas les zones vides (une zone sans ligne reste « inconnue »,
+  conforme au critère 2). Reste à relire : branchement des écrans après réponses à Q-CARTE-1 à 6 (même ticket).
