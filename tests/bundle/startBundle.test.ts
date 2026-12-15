@@ -739,6 +739,32 @@ describe('bundle de départ (index.html)', () => {
     expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').includes(marker))).toBe(true);
   });
 
+  // PDF-0330 (ADR 0020, D-1100) : le bloc « Bilan mensuel » est à la demande ; le générateur (lecture, modèle, mise en page, écrivain PDF)
+  // est un bloc à part, importé au clic seulement : ni dans le départ, ni dans le bloc de Progrès › Séances.
+  it.each(['src/features/progress/MonthlyReportExport.tsx', 'src/features/progress/monthlyReport/generate.ts'])('PDF-0330 : %s est un bloc à la demande, hors du départ', (source) => {
+    const start = new Set(startChunks().map((chunk) => chunk.file));
+    const chunk = manifest[source];
+    if (!chunk) throw new Error(`bloc ${source} absent du manifeste`);
+    expect(start.has(chunk.file)).toBe(false);
+    expect(Object.values(manifest).some((other) => other.dynamicImports?.includes(source))).toBe(true);
+  });
+
+  it('PDF-0330 : l’écrivain PDF n’est ni dans le départ ni dans le bloc du bouton, et il est présent dans le build', () => {
+    const marker = '/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding';
+    const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
+    for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
+    const button = manifest['src/features/progress/MonthlyReportExport.tsx'];
+    if (!button) throw new Error('bloc MonthlyReportExport absent du manifeste');
+    expect(readFileSync(join(outDir, button.file), 'utf8').includes(marker)).toBe(false);
+    expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').includes(marker))).toBe(true);
+  });
+
+  it('PDF-0330 : les textes du bilan mensuel sont hors du départ', () => {
+    const marker = 'Pas de données ce mois-ci.';
+    const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
+    for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
+  });
+
   // Y-04 critère 12, revue 7 : le client du simulateur de dossier (`__ctSyncSim`, route `/rpc`, codage `__ctMap`) n'est installé
   // qu'en développement (`import.meta.env.DEV`) ; aucun fichier JavaScript du build n'en contient la moindre trace.
   it('aucune trace du simulateur de synchro dans le JavaScript de production', () => {
