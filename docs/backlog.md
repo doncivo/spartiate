@@ -587,8 +587,8 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-207 | point 4 (D-1027) | « Alléger la séance » sur Séance du jour, seuil 33 (Q-60 tranchée par Ali le 08/12, D-1032), raison derrière ⓘ | à faire (0.33.0, entraînement, M) |
 | BL-208 | point 3 (D-1026) | Suivi de l'eau : table publiée nouvelle (relecture sync-icloud), « + verre », cible et verre, 7 jours ; import Santé si le raccourci l'envoie (H-49) | à faire (0.33.0, nutrition et synchro, L) |
 | BL-209 | point 2 (D-1025) | Courbe par exercice : e1RM, meilleure série, volume, records, périodes, historique | à faire (0.33.0, entraînement, L) |
-| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | à faire (0.33.0, progrès, L) |
-| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | à faire (0.33.0, architecture, S) |
+| BL-210 | point 5 (D-1028) | Bilan mensuel PDF local, ADR du moyen d'écriture, enregistrement choisi | fait (PDF-0330, #343) |
+| BL-211 | point 5 (D-1028) | ADR : écriture de PDF sur l'appareil (dépendance ou écrivain maison), avant BL-210 | fait (PDF-0330, #343) |
 | BL-212 | écarté (D-1029) | Widgets et app Apple Watch : réévaluation le 04/01/2027 avec D-412 | reporté : réévaluation le lundi 4 janvier 2027 (D-1029) |
 
 ## 10. Lot 0.34 (décisions d'Ali du 10/12, docs/LOT-0.34.0.md)
