@@ -1,0 +1,544 @@
+{
+  "schemaVersion": 2,
+  "id": "ppl-reddit-6j",
+  "name": "PPL de Reddit 6 j",
+  "mode": "Programme",
+  "split": "ppl",
+  "audienceFr": "Intermédiaire, > 1 h disponible",
+  "compatibleProfileIds": [
+    "salle-complete"
+  ],
+  "mesocycleWeeks": null,
+  "periodization": null,
+  "progression": {
+    "method": "linear",
+    "failuresBeforeDeload": 3,
+    "deloadFactor": 0.9
+  },
+  "days": [
+    {
+      "dayOrder": 1,
+      "name": "Tirage A",
+      "weekday": 1,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "deadlift-barbell",
+          "sets": 1,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "seated-row-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "face-pull",
+          "sets": 5,
+          "repMin": 15,
+          "repMax": 20,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "hammer-curl",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 6,
+          "exerciseId": "curl-dumbbell",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 2,
+      "name": "Poussée A",
+      "weekday": 2,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "bench-press-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "incline-press-dumbbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "triceps-pushdown-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "lateral-raise-dumbbell",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 20,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 6,
+          "exerciseId": "overhead-triceps-extension-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 3,
+      "name": "Jambes A",
+      "weekday": 3,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 3,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "romanian-deadlift-barbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "leg-press",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "leg-curl-machine",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "calf-raise-standing",
+          "sets": 5,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 4,
+      "name": "Tirage B",
+      "weekday": 4,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "row-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "seated-row-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "face-pull",
+          "sets": 5,
+          "repMin": 15,
+          "repMax": 20,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "hammer-curl",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 6,
+          "exerciseId": "curl-dumbbell",
+          "sets": 4,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 5,
+      "name": "Poussée B",
+      "weekday": 5,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "bench-press-barbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "incline-press-dumbbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "triceps-pushdown-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "lateral-raise-dumbbell",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 20,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 6,
+          "exerciseId": "overhead-triceps-extension-cable",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 6,
+      "name": "Jambes B",
+      "weekday": 6,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 3,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": true
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "romanian-deadlift-barbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "leg-press",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "leg-curl-machine",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "calf-raise-standing",
+          "sets": 5,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    }
+  ]
+}

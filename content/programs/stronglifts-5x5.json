@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "id": "stronglifts-5x5",
+  "name": "StrongLifts 5×5",
+  "mode": "Programme",
+  "split": "full-body",
+  "audienceFr": "Débutant, force",
+  "compatibleProfileIds": [
+    "salle-complete"
+  ],
+  "mesocycleWeeks": null,
+  "periodization": null,
+  "progression": {
+    "method": "linear",
+    "failuresBeforeDeload": 3,
+    "deloadFactor": 0.9
+  },
+  "days": [
+    {
+      "dayOrder": 1,
+      "name": "Séance A",
+      "weekday": 1,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "bench-press-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 2,
+      "name": "Séance B",
+      "weekday": 3,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 5,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "deadlift-barbell",
+          "sets": 1,
+          "repMin": 5,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "linear",
+            "amrapLastSet": false
+          }
+        }
+      ]
+    }
+  ]
+}
