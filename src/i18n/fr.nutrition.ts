@@ -268,6 +268,12 @@ export const nutritionFr = {
 
   // Dashboard
   todayCard: 'Aujourd’hui',
+  currentDayTitle: 'Aujourd’hui, en cours',
+  currentDayEmpty: 'Rien de saisi pour l’instant.',
+  currentDayNote: 'Ce jour ne compte ni dans la couverture ni dans la balance.',
+  currentDayTotals: '{kcal} kcal · P {p} g · L {f} g · G {c} g',
+  currentDayEntry: '{time} · {name} · {kcal} kcal',
+  currentDayEntryNoKcal: '{time} · {name}',
   balanceTitle: 'Balance 7 jours',
   balanceValue: '{n} kcal / j',
   balanceAverage: 'Moyenne : {n} kcal / j',
