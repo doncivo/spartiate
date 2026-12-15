@@ -2,6 +2,28 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.33.0
+
+**Mets à jour le PC et l'iPhone le même jour.** Une migration : ta base passe du schéma 27 au schéma 28 (table nouvelle du suivi de l'eau, ajoutée sans rien modifier ni effacer). Avant la mise à jour, vérifie qu'une sauvegarde récente existe (Plus › Données). Lot 0.33 en une seule publication (D-1047).
+
+- **Calculateur de disques (PLATES-0330, BL-206)** : « Disques pour … kg » sous la charge de la série en cours, « Disques » sous la proposition et dans la fiche d'exercice. Barre du profil de Matériel actif (olympique, EZ, hexagonale, droite ; masse par défaut dite si absente), disques déclarés dans le profil (jeu standard seulement si aucun n'est déclaré), le moins de disques possible puis les plus lourds d'abord (D-1075). Charge impossible : « Au plus près : … kg ». Barre guidée Smith sans poids à vide : « à vérifier en salle ».
+- **Courbe par exercice (COURBE-0330, BL-209)** : 1RM estimé, meilleure série et volume par séance, records marqués, périodes 3 mois, 6 mois, 1 an et Tout, historique des séances sous la courbe ; fiche de la Bibliothèque (onglet Historique sur l'iPhone, colonne de droite sur le PC) et menu de la séance (« Courbe de l'exercice »). Décharges et échauffements exclus.
+- **Suivi de l'eau (EAU-0330, BL-208)** : « + Verre de 250 ml » sur la carte Nutrition d'Aujourd'hui, total du jour sur la cible, « Annuler le dernier verre » puis « Rétablir » ; cible (2,5 l) et taille du verre réglables dans Nutrition › Plan ; « Eau sur 7 jours » dans Nutrition › Bilan. Synchronisé entre le PC et l'iPhone. Saisie dans l'app seulement, aucun import depuis Santé (D-1098).
+- **Bilan mensuel PDF (PDF-0330, BL-210, BL-211)** : bloc « Bilan mensuel » en bas de Progrès › Séances, mois au choix parmi les 12 derniers, « Exporter le PDF » ; généré sur l'appareil, sans réseau, enregistré où tu choisis. Une section sans donnée le dit.
+- **Alléger la séance (ALLEGER-0330, BL-207)** : Recovery du jour connue et ≤ 33 → « Alléger la séance » sur la carte Séance du jour, raison derrière ⓘ. Une série de moins sur les exercices secondaires seulement (jamais sous une), charges × 0,95 pour tous (D-1105, révisée par toi le 15/12). Rien ne change sans ton accord ; lancer normalement vaut refus, la journée rouge reste proposée dans la séance.
+- **Nutrition › Bilan (BILAN-0330, BL-240)** : le jour en cours est à part, « Aujourd'hui, en cours », avec ses saisies ; il n'entre ni dans la couverture ni dans la balance (D-1064).
+- **Progrès › Force (CONSTATS-0330, BL-239)** : le soulevé de terre roumain à la barre compte pour les ischios (seuils validés, D-1068) ; « Méthode maison, version 2. »
+- **Aujourd'hui (SEMAINE-0330, BL-245)** : « Prochaine séance : … (prévue <jour>) » suit le réglage « Début de semaine ».
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Séance en cours : toucher « Disques pour … kg » montre les disques par côté ; avec ton matériel, la proposition et la fiche aussi.
+- Bibliothèque › un exercice déjà fait : la courbe et son historique s'affichent ; les périodes changent la courbe.
+- Aujourd'hui : « + Verre de 250 ml » ajoute 250 ml ; « Annuler le dernier verre » le retire ; le verre ajouté sur un appareil apparaît sur l'autre après la synchro.
+- Progrès › Séances › Bilan mensuel : « Exporter le PDF » enregistre un fichier lisible (Fichiers sur l'iPhone, « Enregistrer sous » sur le PC) (H-53).
+- Recovery ≤ 33 : « Alléger la séance » apparaît, son ⓘ dit pourquoi ; une fois accepté, les secondaires ont une série de moins.
+- Nutrition › Bilan : « Aujourd'hui, en cours » est à part.
+
 ## 0.32.3
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 27, rien n'est modifié ni effacé. Refonte de Plus (sortie de la 0.32.2, D-1046) et correctifs d'affichage des constats PC de la 0.32.2 (D-1059).
