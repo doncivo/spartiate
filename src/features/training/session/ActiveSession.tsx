@@ -53,6 +53,7 @@ import { SetRow } from './SetRow';
 import { recordText } from './SummaryFigures';
 import { useKeyboardSelect } from './keyboardSelect';
 import { heldFor } from '../loadDisplay';
+import { todayLocal } from '../../../domain/clock';
 import { closeWorkout } from './closeWorkout';
 import { isStaleSession, sessionClockMs, staleCloseAt } from '../../../domain/training/staleSession';
 import { SEP } from '../../../i18n/units';
@@ -91,6 +92,8 @@ const RedDayBanner = lazy(() => import('./RecoverySession').then((m) => ({ defau
 const RecoverySplitView = lazy(() => import('./RecoverySession').then((m) => ({ default: m.RecoverySplitView })));
 /** SEANCE-0323 : réglages du moteur de l'exercice, ouverts depuis son menu ⋯ (bloc de la fiche, à la demande). */
 const ProgressionTuning = lazy(() => import('../library/ProgressionTuning').then((m) => ({ default: m.ProgressionTuning })));
+// COURBE-0330 (D-1025) : courbe de l'exercice, ouverte par le menu « … » de l'exercice ; bloc à la demande avec son catalogue.
+const ExerciseCurve = lazy(() => import('../library/ExerciseCurve'));
 
 interface RestView {
   readonly endAt: string;
@@ -172,6 +175,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   const [platesKg, setPlatesKg] = useState<{ readonly kg: number | null; readonly n: number }>({ kg: null, n: 0 });
   /** SEANCE-0323 : exercice dont les réglages du moteur sont ouverts (menu ⋯). */
   const [tuningFor, setTuningFor] = useState<string | null>(null);
+  const [curveFor, setCurveFor] = useState<string | null>(null);
   /**
    * SEANCE-0323 (LOT 5) : exercices ouverts ou repliés à la main ; sans choix, seul l'exercice en cours (unité de la prochaine série) est
    * ouvert. Un exercice replié reste MONTÉ (attribut `hidden`) : saisies, brouillons et proposition ne se perdent jamais au repli.
@@ -881,6 +885,14 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                     setTuningFor(tuningFor === block.exerciseId ? null : block.exerciseId);
                   },
                 },
+                {
+                  id: 'curve',
+                  label: tSession(curveFor === block.exerciseId ? 'curveClose' : 'curve'),
+                  onSelect: () => {
+                    setOpen([block.exerciseId], true);
+                    setCurveFor(curveFor === block.exerciseId ? null : block.exerciseId);
+                  },
+                },
               ]
             : []),
         ];
@@ -963,6 +975,11 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               {exercise !== undefined && tuningFor === block.exerciseId && (
                 <Suspense fallback={null}>
                   <ProgressionTuning access={access} exercise={exercise} />
+                </Suspense>
+              )}
+              {exercise !== undefined && curveFor === block.exerciseId && (
+                <Suspense fallback={null}>
+                  <ExerciseCurve access={access} exercise={exercise} held={held} today={todayLocal(clock)} />
                 </Suspense>
               )}
             </div>
