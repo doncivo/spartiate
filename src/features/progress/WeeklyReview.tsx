@@ -24,7 +24,7 @@ import './WeeklyReview.css';
  * la demande avec son catalogue de textes et sa règle (jamais dans le départ). PROG-0322 (lot 0.32, D-1013, D-1030) : bloc « Cette semaine » en tête
  * de Progrès › Séances ; faits en lignes, sources et règles derrière ⓘ, thèmes sans données regroupés en une ligne, thème sans conseil masqué,
  * semaines précédentes et Exporter derrière « › ». RESUME-0340 (BL-226, D-1054) : « Copier le résumé de la semaine » (séances seules, presse-papiers ;
- * emplacement, période et format en attente de Q-RESUME-1 à 7, docs/RESUME-0340.md).
+ * emplacement, période et format tranchés par Ali : D-1231 à D-1237, docs/RESUME-0340.md).
  */
 
 type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | ({ readonly status: 'ready' } & ReviewLoaded);
@@ -44,9 +44,11 @@ export interface WeeklyReviewProps {
   readonly share?: (text: string, fileName: string) => Promise<ReviewShareOutcome>;
   /** RESUME-0340 : copie du résumé ; défaut : presse-papiers du système. */
   readonly copy?: (text: string) => Promise<boolean>;
+  /** RESUME-0340 : lecture du texte du résumé ; défaut : séances de la période (repositories). */
+  readonly loadSummary?: typeof loadWeekSummaryText;
 }
 
-export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText, copy = copyText }: WeeklyReviewProps) {
+export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText, copy = copyText, loadSummary = loadWeekSummaryText }: WeeklyReviewProps) {
   const container = useAppContainer();
   const synced = useSyncedData(REVIEW_TABLES);
   const today = todayLocal(container.clock);
@@ -75,7 +77,7 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText,
 
   useEffect(() => {
     let live = true;
-    loadWeekSummaryText(container.data, today, firstWeekday).then(
+    loadSummary(container.data, today, firstWeekday).then(
       (text) => {
         if (live) setSummaryText(text);
       },
@@ -86,7 +88,7 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText,
     return () => {
       live = false;
     };
-  }, [container, today, synced, attempt, firstWeekday]);
+  }, [container, today, synced, attempt, firstWeekday, loadSummary]);
 
   const onCopy = (): void => {
     if (summaryText === null || summaryText === 'failed') return;

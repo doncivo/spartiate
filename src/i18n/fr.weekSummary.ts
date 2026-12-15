@@ -1,6 +1,6 @@
 /**
  * RESUME-0340 (BL-226, D-1054) : textes de « Copier le résumé de la semaine » (bouton du bloc du bilan et texte copié), catalogue chargé à la
- * demande avec le bloc, jamais dans le départ. Format en attente de Q-RESUME-3 (docs/RESUME-0340.md).
+ * demande avec le bloc, jamais dans le départ. Format tranché par Ali (D-1233, Q-RESUME-3 A).
  */
 export const weekSummaryFr = {
   copy: 'Copier le résumé de la semaine',

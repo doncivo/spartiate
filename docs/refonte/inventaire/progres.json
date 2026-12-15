@@ -3285,8 +3285,72 @@
       },
       "condition": "bilan lu, texte du résumé prêt",
       "plateforme": "les-deux",
-      "fichier": "src/features/progress/WeeklyReview.tsx:185",
-      "cible": "Progrès › Séances › Cette semaine › Copier le résumé de la semaine (Q-RESUME-1 en attente)",
+      "fichier": "src/features/progress/WeeklyReview.tsx:187",
+      "cible": "Progrès › Séances › Cette semaine › Copier le résumé de la semaine (D-1231, Q-RESUME-1 A)",
+      "cle_origine": null
+    },
+    {
+      "id": "progres.bilan.copier-resume.aide",
+      "bloc": "Bilan de la semaine",
+      "onglet_actuel": "Bilan",
+      "type": "explication",
+      "description": "Phrase d’aide : séances seules, aucune donnée corporelle, rien n’est envoyé",
+      "cle": "fr.weekSummary#copyHint",
+      "selecteur": {
+        "role": "status"
+      },
+      "condition": "avant le geste",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/WeeklyReview.tsx:190",
+      "cible": "Progrès › Séances › Cette semaine, sous « Copier le résumé de la semaine »",
+      "cle_origine": null
+    },
+    {
+      "id": "progres.bilan.copier-resume.copie",
+      "bloc": "Bilan de la semaine",
+      "onglet_actuel": "Bilan",
+      "type": "etat",
+      "description": "Message « Résumé copié »",
+      "cle": "fr.weekSummary#copied",
+      "selecteur": {
+        "role": "status"
+      },
+      "condition": "copie réussie",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/WeeklyReview.tsx:190",
+      "cible": "Progrès › Séances › Cette semaine, sous « Copier le résumé de la semaine »",
+      "cle_origine": null
+    },
+    {
+      "id": "progres.bilan.copier-resume.echec",
+      "bloc": "Bilan de la semaine",
+      "onglet_actuel": "Bilan",
+      "type": "etat",
+      "description": "Message de copie refusée par le système",
+      "cle": "fr.weekSummary#copyFailed",
+      "selecteur": {
+        "role": "status"
+      },
+      "condition": "copie refusée",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/WeeklyReview.tsx:190",
+      "cible": "Progrès › Séances › Cette semaine, sous « Copier le résumé de la semaine »",
+      "cle_origine": null
+    },
+    {
+      "id": "progres.bilan.copier-resume.lecture-echec",
+      "bloc": "Bilan de la semaine",
+      "onglet_actuel": "Bilan",
+      "type": "etat",
+      "description": "Message de lecture des séances du résumé impossible (bouton inactif)",
+      "cle": "fr.weekSummary#loadFailed",
+      "selecteur": {
+        "role": "status"
+      },
+      "condition": "lecture en échec",
+      "plateforme": "les-deux",
+      "fichier": "src/features/progress/WeeklyReview.tsx:190",
+      "cible": "Progrès › Séances › Cette semaine, sous « Copier le résumé de la semaine »",
       "cle_origine": null
     },
     {

@@ -14,8 +14,8 @@ import { weekStartOf, type FirstWeekday } from '../week';
 export type WeekSummaryPeriod = 'last-7-days' | 'current-week' | 'last-complete-week';
 
 /**
- * Point unique des choix posés à Ali (docs/RESUME-0340.md, Q-RESUME-2, 4, 5, 6 ; D-1110) : valeurs = recommandations, en attente de réponse.
- * Les notes de séance ne sont jamais lues (Q-RESUME-7 A : texte libre, peut contenir une donnée corporelle).
+ * Point unique des choix posés à Ali (docs/RESUME-0340.md, Q-RESUME-2, 4, 5, 6 : tous en A, D-1232, D-1234 à D-1236).
+ * Les notes de séance ne sont jamais lues (Q-RESUME-7 A, D-1237 : texte libre, peut contenir une donnée corporelle).
  */
 export interface WeekSummaryChoices {
   readonly period: WeekSummaryPeriod;

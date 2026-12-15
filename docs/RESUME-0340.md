@@ -1,6 +1,7 @@
 # RESUME-0340 — « Copier le résumé de la semaine » (BL-226, D-1054 ; lot 0.34, fonction 6)
 
-Statut : **en attente des réponses d'Ali** (Q-RESUME-1 à Q-RESUME-7, D-1110) ; PR en brouillon. Branche `RESUME-0340` depuis `origin/main`
+Statut : **prêt pour la CI** : Q-RESUME-1 à Q-RESUME-7 tranchées par Ali le 15/12, toutes en A (D-1231 à D-1237 = Q-96 à Q-102,
+branche REL-0.34.0) ; le code suivait déjà ces réponses. Branche `RESUME-0340` depuis `origin/main`
 `9ef14330a` (0.33.0). Budget S (50k). Chapitres PRD : 17 (progrès et bilans, § 17.3), 22 (sécurité et confidentialité : aucune donnée corporelle
 vers une API), 18 (écrans). Passes : product-owner, training (+ domain-logic), qa-test, code-reviewer. Relecture sync-icloud : non (aucune table,
 aucune écriture, lecture seule). Décisions techniques : D-1150 à D-1153.
@@ -10,7 +11,7 @@ aucune écriture, lecture seule). Décisions techniques : D-1150 à D-1153.
 | # | Étant donné / quand / alors | Tests |
 | --- | --- | --- |
 | 1 | Des séances closes dans la période : le texte liste chaque séance (jour, nom, décharge), puis chaque exercice dans l'ordre de la séance, avec chaque série validée : charge, répétitions, RIR (durée ou distance si saisies) ; puis les records de la séance. | `weekSummary.test.ts`, `weekSummaryText.test.ts` |
-| 2 | **Aucune donnée corporelle** : une entrée qui porte poids, HRV, FC, sommeil, mensurations, photos, notes ne laisse passer aucun de ces champs ni de ces mots dans le texte ; le modèle ne recopie que des champs nommés (aucune recopie d'objet). | `weekSummary.privacy.test.ts` (mutant M1) |
+| 2 | **Aucune donnée corporelle** : une entrée qui porte poids, HRV, FC, sommeil, mensurations, photos, notes ne laisse passer aucun de ces champs ni de ces mots dans le texte ; le modèle ne recopie que des champs nommés (aucune recopie d'objet). | `weekSummaryText.privacy.test.ts` (mutant M1) |
 | 3 | Lest et assistance dits comme tels (« +10 kg », « assistance 20 kg ») : le poids de corps n'est jamais lu ni ajouté. | `weekSummaryText.test.ts` |
 | 4 | Séances hors période, séance ouverte, séries non validées ou supprimées, échauffements : absents (recommandation des Q-RESUME-4 et 5). | `weekSummary.test.ts` (mutants M2, M3) |
 | 5 | Période sans séance : une phrase le dit, jamais un texte vide. | `weekSummaryText.test.ts` |
@@ -20,7 +21,7 @@ aucune écriture, lecture seule). Décisions techniques : D-1150 à D-1153.
 
 Hors critères (non demandé par D-1054) : tonnage, durée de séance, notes de séance, conseils du bilan.
 
-## Questions pour Ali (D-1110 : aucune n'est publiée avant réponse)
+## Questions pour Ali (D-1110) — tranchées le 15/12 : toutes en A (D-1231 à D-1237)
 
 Le code suit les recommandations derrière un point unique : `WEEK_SUMMARY_CHOICES` dans `src/domain/review/weekSummary.ts` (période,
 échauffements, séance en cours, décharge ; notes jamais lues) ; l'emplacement est le seul montage du bouton dans `src/features/progress/WeeklyReview.tsx`.
@@ -82,10 +83,13 @@ Séances seules : aucune donnée corporelle (poids, sommeil, HRV, FC, mensuratio
   `src/i18n/weekSummaryText.test.ts` (texte complet à l'octet, période vide, à cheval sur deux années, « 1er », pluriels, séries),
   `src/i18n/weekSummaryText.privacy.test.ts` (entrée polluée de poids, HRV, FC, sommeil, mensurations, photo, note à tous les niveaux : ni le
   modèle ni le texte n'en gardent une clé ou une valeur ; garde contre le texte vide), `src/features/progress/WeeklyReview.resume0340.test.tsx`
-  (un geste copie le texte des 7 derniers jours, séance plus ancienne absente, échec dit, aucune ligne en file de synchro).
+  (un geste copie le texte des 7 derniers jours, séance plus ancienne absente, copie refusée dite, lecture des séances en échec dite avec
+  bouton inactif, phrase d'aide affichée, aucune ligne en file de synchro). Garde « rien ne disparaît » de Progrès › Séances
+  (`SectionNoticeProgress.refonte.test.tsx`) : 5 éléments `progres.bilan.copier-resume*` à l'inventaire ; bouton et aide sondés dans le DOM, états
+  après le geste prouvés par le test du bloc (`own`).
 - Mutants (fichier modifié, tests relancés, fichier rendu) : M1 `...w` recopié dans la séance → 2 tests rouges (dont la garde corporelle) ;
   M1b `...s` recopié dans la série → 3 rouges ; M2 échauffements gardés → 1 rouge ; M3 séance ouverte gardée → 1 rouge ; M4 dernier jour exclu
-  → 1 rouge. Aucun mutant survivant.
+  → 1 rouge ; M5 lecture en échec rendue comme « en cours » (`setSummaryText(null)`) → test de lecture en échec rouge. Aucun mutant survivant.
 - Constat hors ticket : `WeeklyReview.test.tsx` « base vide : semaine passée affichée… » tombe aussi en local sur le code d'`origin/main`
   (premier test du fichier, chargement froid > 1 s sur ce PC) ; la CI tranche.
 - Bundle : aucun import nouveau dans le départ (bloc du bilan déjà à la demande) ; mesure laissée à la CI (`test:bundle`).
@@ -95,10 +99,15 @@ Séances seules : aucune donnée corporelle (poids, sommeil, HRV, FC, mensuratio
 - Couches : domaine pur (aucun import React, Tauri, i18n) ; textes dans le catalogue ; lecture par repositories seulement ; aucune écriture.
 - § 22 : aucun appel réseau ; aucune table corporelle ouverte par `weekSummaryData.ts` ; notes jamais lues ; recopie champ par champ (D-1150).
 - Relevé corrigé : un échec de lecture du résumé laissait le bouton inactif sans le dire → message « Résumé indisponible… » (`loadFailed`).
-- Gardes : inventaire `progres.json` (+1 élément, README à jour), `self-computed-tests.mjs --write`, `prudent-review.mjs --write` (section
-  générée de decisions-a-prendre.md seulement). Approuvé pour revue d'Ali, **non publiable avant les réponses Q-RESUME-1 à 7** (PR en brouillon).
+- Relu après réponse d'Ali : conforme à D-1231 à D-1237 (emplacement, 7 derniers jours, format A, sans échauffement, séances closes,
+  décharge marquée, notes exclues) ; fusion de `origin/main` (jamais de rebase), décisions remises dans l'ordre des numéros.
+- Textes affichés hors des réponses d'Ali (rédigés par l'agent, libellé du bouton fixé par D-1054) : `copyHint`, `copied`, `copyFailed`,
+  `loadFailed` et la dernière ligne du texte copié (`footer`, montrée dans l'exemple tranché) ; signalés dans le rapport (D-1110).
+- Gardes : inventaire `progres.json` (+5 éléments, README à jour), `self-computed-tests.mjs --write`, `prudent-review.mjs --write` (section
+  générée de decisions-a-prendre.md seulement).
+- Verdict : **approuvé**.
 
 ## Preuves rouge puis vert
 
 - Rouge : commit « tests rouges » (modules absents, 4 fichiers en échec).
-- Vert : 4 fichiers du ticket et tests voisins du bilan verts en local ; lint et typage propres sur les fichiers touchés.
+- Vert : fichiers du ticket et tests voisins du bilan verts en local ; lint et typage propres ; la CI tranche (suite complète).

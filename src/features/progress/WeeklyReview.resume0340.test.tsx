@@ -71,6 +71,23 @@ describe('RESUME-0340 : copier le résumé de la semaine', () => {
     expect(await screen.findByText(tWeekSummary('copyFailed'))).toBeInTheDocument();
   });
 
+  it('lecture des séances du résumé en échec : bouton inactif, l’échec est dit', async () => {
+    db.clock.set('2026-11-18T18:00:00.000Z');
+    const copy = vi.fn(async (_text: string) => true);
+    mount({ copy, loadSummary: () => Promise.reject(new Error('lecture')) });
+    expect(await screen.findByText(tWeekSummary('loadFailed'))).toBeInTheDocument();
+    const action = await button();
+    expect(action).toBeDisabled();
+    fireEvent.click(action);
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it('avant le geste : la phrase d’aide dit « séances seules, rien n’est envoyé »', async () => {
+    db.clock.set('2026-11-18T18:00:00.000Z');
+    mount({ copy: vi.fn(async (_text: string) => true) });
+    expect(await screen.findByText(tWeekSummary('copyHint'))).toBeInTheDocument();
+  });
+
   it('lecture seule : aucune ligne en file de synchro', async () => {
     await sessionAt('2026-11-17T08:00:00.000Z', 80);
     db.clock.set('2026-11-18T18:00:00.000Z');

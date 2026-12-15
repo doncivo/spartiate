@@ -31,7 +31,7 @@ Source : un fichier JSON par écran (relevé du code d'origin/main v0.31.6 le 07
 | Derniers records | 4 | 0 | 4 | 4 |
 | État | 7 | 0 | 7 | 7 |
 
-## Progrès (`progres.json`, 364 éléments)
+## Progrès (`progres.json`, 368 éléments)
 
 | Bloc actuel | Éléments | Propres à l'iPhone | Propres au PC | Placés par D-1030 |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ Source : un fichier JSON par écran (relevé du code d'origin/main v0.31.6 le 07
 | Séances › Constance | 10 | 0 | 0 | 0 |
 | Séances › Adhérence et Prescriptions respectées | 14 | 0 | 0 | 1 |
 | Séances › Volume par muscle | 11 | 0 | 0 | 2 |
-| Bilan › Bilan de la semaine | 45 | 0 | 0 | 9 |
+| Bilan › Bilan de la semaine | 49 | 0 | 0 | 9 |
 | Force › Strength Score | 34 | 0 | 0 | 1 |
 | Corps › Sous-onglets de Corps | 5 | 0 | 0 | 0 |
 | Corps › Corps | 4 | 0 | 0 | 1 |
