@@ -18,6 +18,22 @@ Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain
 
 Q-68 à Q-71 tranchées par Ali le 15/12 : B, A, A, A (D-1112 à D-1115).
 
+**Myo-reps, rest-pause et gauche/droite (MYO-0340, BL-223, D-1051, PR #354 en brouillon, fiche docs/MYO-0340.md).** Règles déjà fixées et citées : § 11.3 (dégressives et partielles hors tonnage et 1RM), § 11.2 (5) (RIR ≤ 1 bloque la hausse), 1RM, records et tonnage sur les séries de travail. Sans réponse : rien n'est codé.
+
+**Q-81 (MYO-0340) : saisie d'une série myo-reps ou rest-pause.** A — une ligne d'activation (ou initiale), puis une ligne cochable par mini-série, charge pré-remplie, nombre de mini-séries libre ; B — une seule ligne avec la liste « 15 + 5 + 5 + 4 » ; C — activation plus un champ « répétitions des mini-séries au total ». Recommandation : A.
+
+**Q-82 (MYO-0340) : repos entre mini-séries.** A — fixe, 20 s en myo-reps et 15 s en rest-pause, « +30 s » et « Passer » gardés, repos normal après la dernière ; B — réglable en séance ; C — aucun minuteur. Recommandation : A.
+
+**Q-83 (MYO-0340) : 1RM et records.** A — seule l'activation (ou la série initiale) compte, mini-séries exclues ; B — la série entière compte avec le total des répétitions (Epley surestime) ; C — rien ne compte, comme une dégressive. Recommandation : A.
+
+**Q-84 (MYO-0340) : volume.** A — une série myo-reps ou rest-pause entière vaut 1 série ; B — activation 1 et chaque mini-série ⅓ ; C — chaque ligne vaut 1. Dans les trois cas, tous les kg soulevés comptent au tonnage. Recommandation : A.
+
+**Q-85 (MYO-0340) : moteur de progression.** A — l'activation est lue comme une série normale, son RIR ≤ 1 ne bloque pas la hausse, mini-séries hors progression et hors fatigue, type choisi en séance seulement ; B — la charge monte quand le total des répétitions atteint une cible (ex. 30), type choisissable aussi dans la routine ; C — hors moteur. Recommandation : A.
+
+**Q-86 (MYO-0340) : gauche/droite, exercices et saisie.** A — les 43 exercices unilatéraux du contenu sauf la marche du fermier, deux champs G et D sur une ligne, même charge, une coche ; B — deux lignes par série ; C — un interrupteur par exercice. Exercices personnels hors ticket. Recommandation : A.
+
+**Q-87 (MYO-0340) : gauche/droite, calculs.** A — le côté le plus faible sert au 1RM, aux records et à la progression ; B — la moyenne des deux ; C — un 1RM par côté. Et pour les kg soulevés : a — charge × (G + D) ; b — charge × côté faible. Recommandation : A et b.
+
 Q-72 à Q-80 tranchées par Ali le 15/12 : A partout sauf Q-77 B (D-1190 à D-1198).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
