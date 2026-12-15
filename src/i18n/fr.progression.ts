@@ -64,6 +64,7 @@ export const progressionFr = {
   explainDeloadNoLoad: 'Deload : moitié des séries ({sets}), mêmes valeurs, au moins {rir} répétitions en réserve ; hors statistiques.',
   explainInactivityNoLoad: 'Mêmes valeurs que la dernière fois : reprise après une pause de {pause} ou plus, aucune hausse.',
   explainRecoveryLowNoLoad: 'Mêmes valeurs que la dernière fois : récupération basse aujourd’hui, aucune hausse.',
+  explainLightenedNoLoad: 'Séance allégée : une série de moins, mêmes valeurs que la dernière fois, aucune hausse ; estimation, pas un avis médical.',
   explainRedDayNoLoad: 'Journée rouge : mêmes valeurs que la dernière fois, aucune hausse ; estimation, pas un avis médical.',
   explainDecisionNoLoad: 'Ta dernière décision, reprise telle quelle.',
   // MOTEUR-0281b (§ 11.5).
@@ -85,6 +86,9 @@ export const progressionFr = {
   // I5-02 point 2.2 : journée rouge acceptée au lancement (§ 16.7), sans diagnostic ; règle d'Ali du 12/11 (D-170) : charges × 0,95.
   explainRedDay: 'Journée rouge : charges −{cut} %, arrondies au matériel vers le bas (−{delta} kg) ; estimation, pas un avis médical.',
   explainRedDayPair: 'Journée rouge : charges −{cut} %, arrondies au matériel vers le bas (−{delta} kg par haltère) ; estimation, pas un avis médical.',
+  explainLightened: 'Séance allégée : une série de moins, charges −{cut} %, arrondies au matériel vers le bas (−{delta} kg) ; estimation, pas un avis médical.',
+  explainLightenedPair: 'Séance allégée : une série de moins, charges −{cut} %, arrondies au matériel vers le bas (−{delta} kg par haltère) ; estimation, pas un avis médical.',
+  explainLightenedHeld: 'Séance allégée : une série de moins, charge maintenue (charge minimale du matériel ou exercice assisté), aucune hausse ; estimation, pas un avis médical.',
   explainRedDayHeld: 'Journée rouge : charge maintenue (charge minimale du matériel ou exercice assisté), aucune hausse ; estimation, pas un avis médical.',
   // Précisions ajoutées à la phrase (I2-04), information seulement.
   noteOutlierHeld: 'Ta dernière séance dépasse {ratio} % de tes charges habituelles : elle n’est pas reprise comme référence tant qu’une seconde séance complète à cette charge ne la confirme pas. Proposition calculée depuis ta séance d’avant ; corrige l’historique s’il s’agit d’une faute de frappe.',
@@ -113,6 +117,8 @@ export const progressionFr = {
   alertRedDayAssistHeld: 'Journée rouge acceptée : assistance maintenue, aucune hausse aujourd’hui ; estimation, pas un avis médical.',
   alertInactivityAssistHeld: 'Pause de {pause} ou plus : assistance maintenue (la réduire alourdirait l’exercice).',
   alertRecoveryLowSet: 'Récupération basse : charge réduite de {cut} % et une série de moins (exercice d’isolation).',
+  alertLightened: 'Séance allégée : une série de moins et charges −{cut} % en plus, aucune hausse aujourd’hui ; estimation, pas un avis médical.',
+  alertLightenedAssistHeld: 'Séance allégée : une série de moins, assistance maintenue, aucune hausse aujourd’hui ; estimation, pas un avis médical.',
   alertRedDay: 'Journée rouge acceptée : charges −{cut} % en plus, aucune hausse aujourd’hui ; estimation, pas un avis médical.',
   alertsLabel: 'Alertes',
   optionsTitle: 'Choix facultatifs',

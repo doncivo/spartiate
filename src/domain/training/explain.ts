@@ -41,6 +41,9 @@ export interface ExplanationParams {
   recoveryLowSet: Cut;
   redDay: Readonly<{ cut: number; delta: number }>;
   redDayHeld: NoParams;
+  // ALLEGER-0330 (D-1105) : séance allégée (journée rouge acceptée et une série de moins).
+  lightened: Readonly<{ cut: number; delta: number }>;
+  lightenedHeld: NoParams;
   position: Readonly<{ delta: number; rank: number; cut: number }>;
   positionHeld: Readonly<{ rank: number }>;
   // FIX-ASSIST : exercice assisté (la charge saisie est l'assistance).
@@ -60,6 +63,7 @@ export interface ExplanationParams {
   inactivityNoLoad: Pause;
   recoveryLowNoLoad: NoParams;
   redDayNoLoad: NoParams;
+  lightenedNoLoad: NoParams;
   decisionNoLoad: NoParams;
   // MOTEUR-0307 (BL-112) : exercices de distance (portés).
   distanceLadder: Readonly<{ delta: number; set: number }>;
@@ -94,6 +98,9 @@ export function confidenceBand(confidence: number): ConfidenceBand {
 
 /** MOTEUR-0281a : exercice sans charge (poids du corps, chronométré). */
 export const isUnloaded = (p: Prescription): boolean => p.metric === 'bodyweight-reps' || p.metric === 'time';
+
+/** ALLEGER-0330 : séance allégée qui a retiré une série (journée rouge et série retirée ; la journée rouge seule n'en retire jamais, D-170). */
+const lightenedSet = (p: Prescription): boolean => p.reasons.includes('recovery-red-day') && p.reasons.includes('recovery-set-removed');
 
 export function explainPrescription(p: Prescription): Explanation {
   if (p.reasons.includes('declared-fatigue') && p.loadKg !== null) return isUnloaded(p) && p.loadKg === 0 ? { key: 'declaredFatigueNoLoad', params: {} } : { key: 'declaredFatigue', params: { load: p.loadKg } };
@@ -174,14 +181,14 @@ export function explainPrescription(p: Prescription): Explanation {
       return { key: 'position', params: { delta: Math.round(delta * 100) / 100, rank, cut: Math.round((delta / ref) * 1000) / 10 } };
     }
     case 'recovery-low':
-      if (sameValues) return { key: p.reasons.includes('recovery-red-day') ? 'redDayNoLoad' : 'recoveryLowNoLoad', params: {} };
+      if (sameValues) return { key: !p.reasons.includes('recovery-red-day') ? 'recoveryLowNoLoad' : lightenedSet(p) ? 'lightenedNoLoad' : 'redDayNoLoad', params: {} };
       if (p.reasons.includes('recovery-red-day')) {
         // Journée rouge acceptée (D-170) : charges × 0,95 arrondies au matériel vers le bas ; l'écart dit est celui de la charge appliquée.
         // Aucun écart (charge minimale du matériel, exercice assisté) : maintien dit.
         const ref = p.reference?.loadKg ?? 0;
         const delta = -(p.deltaKg ?? 0);
-        if (!(delta > 0) || !(ref > 0)) return { key: 'redDayHeld', params: {} };
-        return { key: 'redDay', params: { cut: recoveryCut(p), delta: Math.round(delta * 100) / 100 } };
+        if (!(delta > 0) || !(ref > 0)) return { key: lightenedSet(p) ? 'lightenedHeld' : 'redDayHeld', params: {} };
+        return { key: lightenedSet(p) ? 'lightened' : 'redDay', params: { cut: recoveryCut(p), delta: Math.round(delta * 100) / 100 } };
       }
       if (p.reasons.includes('assistance-held')) return { key: 'recoveryLowAssistHeld', params: {} };
       return { key: p.reasons.includes('recovery-set-removed') ? 'recoveryLowSet' : 'recoveryLow', params: { cut: recoveryCut(p) } };
@@ -249,6 +256,8 @@ export interface AlertParams {
   alertRecoveryAssistHeldSet: NoParams;
   alertRedDayAssistHeld: NoParams;
   alertRedDay: Cut;
+  alertLightened: Cut;
+  alertLightenedAssistHeld: NoParams;
 }
 export type ConstraintAlertKey = keyof AlertParams;
 export type ConstraintAlert = Paired<AlertParams>;
@@ -281,11 +290,11 @@ export function constraintAlerts(p: Prescription): ConstraintAlert[] {
     // BL-091 (FIX-ASSIST) : assistance maintenue, aucune « charge réduite de x % » : la contrainte est dite sans pourcentage.
     const held = p.reasons.includes('assistance-held');
     if (a.key === 'alertInactivity' && held) return { key: 'alertInactivityAssistHeld', params: { pause: inactivityPauseDays(p.activeConfig) } };
-    if (a.key === 'alertRecoveryLow' && held && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDayAssistHeld', params: {} };
+    if (a.key === 'alertRecoveryLow' && held && p.reasons.includes('recovery-red-day')) return { key: lightenedSet(p) ? 'alertLightenedAssistHeld' : 'alertRedDayAssistHeld', params: {} };
     if (a.key === 'alertRecoveryLow' && held && p.reasons.includes('recovery-set-removed')) return { key: 'alertRecoveryAssistHeldSet', params: {} };
     if (a.key === 'alertRecoveryLow' && held) return { key: 'alertRecoveryAssistHeld', params: {} };
     if (a.key === 'alertInactivity') return { key: a.key, params: { cut: percent(p.inactivityCut ?? 0), pause: inactivityPauseDays(p.activeConfig) } };
-    if (a.key === 'alertRecoveryLow' && p.reasons.includes('recovery-red-day')) return { key: 'alertRedDay', params: { cut: recoveryCut(p) } };
+    if (a.key === 'alertRecoveryLow' && p.reasons.includes('recovery-red-day')) return { key: lightenedSet(p) ? 'alertLightened' : 'alertRedDay', params: { cut: recoveryCut(p) } };
     if (a.key === 'alertRecoveryLow') return { key: p.reasons.includes('recovery-set-removed') ? 'alertRecoveryLowSet' : a.key, params: { cut: recoveryCut(p) } };
     return a.key === 'alertDeload' ? { key: 'alertDeload', params: {} } : { key: 'alertFatigue', params: {} };
   });

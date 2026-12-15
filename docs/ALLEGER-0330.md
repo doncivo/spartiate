@@ -34,3 +34,23 @@ Une série de travail de moins par exercice, jamais sous une (`lightenedSetCount
 (« À saisir ») n'est pas touché (le moteur ne propose rien). Choix prudent de l'agent, révisable par Ali : le PRD (§ 11.3) dit « −1 série
 sur les secondaires » pour la récupération basse générale ; ici toutes les séries de la séance, sinon une séance de composés seuls ne
 serait pas allégée en séries. Vecteurs : `src/domain/training/lighten.test.ts`.
+
+## Passe agent (training)
+
+- Domaine : `src/domain/training/lighten.ts` (offre `canLighten`, `lightenedSetCount`, `LIGHTEN_SET_CUT = 1`, `lightenSnapshot`) ;
+  `RecoverySnapshot.lightened` (optionnel, sans effet sans `redDay`) ; `constraints.ts` : `ActiveConstraints.lightened`, une série de moins
+  dans `reducedTarget` après la décharge ; `prescribe.ts` : même règle pour les exercices sans charge (poids du corps, chrono, distance) ;
+  `explain.ts` : phrases `lightened`, `lightenedHeld`, `lightenedNoLoad`, alertes `alertLightened`, `alertLightenedAssistHeld`.
+  Assisté en décharge : la Recovery est écartée (FIX-0243), l'allègement aussi. `ENGINE_VERSION` inchangé.
+- Séance : `redDayState.ts` lit `lightened` dans le réglage local `training.redDay` (seulement avec `accepted`) et rend le snapshot
+  allégé ; `RecoverySession.tsx` : état « Séance allégée … » sans boutons (aucune seconde baisse).
+- Carte : `TodaySessionCard.tsx`, insertion isolée : lecture de la Recovery du jour (échec = aucune offre), `recovery_day` relue à la
+  synchro, bouton secondaire et ⓘ sous le bouton principal, démarrage + choix dans une transaction. Textes : `fr.training.ts`,
+  `fr.progression.ts`, `fr.trainingRecovery.ts`. Style : `Session.css` (tokens d'espacement seuls).
+- Stockage : réglage local existant, aucune table, aucune migration, rien de publié (la séance en cours n'est jamais publiée, D-27).
+
+## Passe recovery
+
+- Seuil et sources inchangés : `lowRecovery` 33 (D-1032), même lecture que la journée rouge (`recovery_day` du jour local ; le PC lit ce
+  que la synchro lui donne, sans recalcul). Recovery nulle (abstention, niveau A), absente, illisible ou non finie : aucune offre (testé).
+- Aucun diagnostic : phrases « estimation, pas un avis médical » ; aucune donnée corporelle sortie de l'appareil.

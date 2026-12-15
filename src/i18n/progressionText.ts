@@ -64,6 +64,8 @@ const EXPLAIN_TEXT = {
   recoveryLowSet: 'explainRecoveryLowSet',
   redDay: 'explainRedDay',
   redDayHeld: 'explainRedDayHeld',
+  lightened: 'explainLightened',
+  lightenedHeld: 'explainLightenedHeld',
   position: 'explainPosition',
   positionHeld: 'explainPositionHeld',
   assistDecrease: 'explainAssistDecrease',
@@ -84,6 +86,7 @@ const EXPLAIN_TEXT = {
   inactivityNoLoad: 'explainInactivityNoLoad',
   recoveryLowNoLoad: 'explainRecoveryLowNoLoad',
   redDayNoLoad: 'explainRedDayNoLoad',
+  lightenedNoLoad: 'explainLightenedNoLoad',
   decisionNoLoad: 'explainDecisionNoLoad',
   revert: 'explainRevert',
   declaredFatigue: 'explainDeclaredFatigue',
@@ -99,6 +102,7 @@ const PAIR_TEXT: Partial<Record<ProgressionTextKey, ProgressionTextKey>> = {
   explainPosition: 'explainPositionPair',
   explainInactivity: 'explainInactivityPair',
   explainRedDay: 'explainRedDayPair',
+  explainLightened: 'explainLightenedPair',
   explainAssistDecrease: 'explainAssistDecreasePair',
   explainAssistDecreaseUnknownStep: 'explainAssistDecreaseUnknownStepPair',
 };
@@ -128,6 +132,8 @@ const ALERT_TEXT = {
   alertRecoveryAssistHeldSet: 'alertRecoveryAssistHeldSet',
   alertRedDayAssistHeld: 'alertRedDayAssistHeld',
   alertRedDay: 'alertRedDay',
+  alertLightened: 'alertLightened',
+  alertLightenedAssistHeld: 'alertLightenedAssistHeld',
 } as const satisfies Readonly<Record<keyof AlertParams, ProgressionTextKey>>;
 
 const OPTION_TEXT = {

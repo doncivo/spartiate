@@ -297,6 +297,10 @@ export const trainingFr = {
   sessionTodayMore: '+ {n} exercices',
   sessionTodayMoreOne: '+ {n} exercice',
   sessionLaunch: 'Lancer la séance',
+  // ALLEGER-0330 (BL-207, D-1027, D-1032, D-1105) : proposition de la carte Séance du jour, Recovery du jour ≤ 33 ; raison derrière ⓘ.
+  sessionLighten: 'Alléger la séance',
+  sessionLightenInfo:
+    'Recovery du jour : {score} sur 100, seuil {threshold} : récupération basse. « Alléger la séance » lance la séance avec une série de moins par exercice (jamais moins d’une) et des charges −5 %, arrondies au matériel vers le bas. Rien ne change sans ce choix : « {launch} » garde les propositions habituelles. Estimation, pas un avis médical.',
   sessionOther: 'Autre séance…',
   /** PROG-04 (D-316) : jour sans séance prévue dans un programme rattaché aux jours de la semaine. */
   sessionRestTitle: 'Repos',

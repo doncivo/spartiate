@@ -1,5 +1,6 @@
 import type { ProgressionConfig } from './config';
 import type { SessionEstimate } from './estimate1rm';
+import { lightenedSetCount } from './lighten';
 import { snapToEquipment } from './loadGrid';
 import type { ExerciseKind, ProposalOption, RecoverySnapshot } from './types';
 
@@ -18,6 +19,7 @@ import type { ExerciseKind, ProposalOption, RecoverySnapshot } from './types';
  *   Journée rouge acceptée par Ali (`redDay`, D-93 révisée par Ali le 12/11, D-170) : charges × 0,95 (`lowRecoveryLoad`), séries et
  *   répétitions de la référence inchangées (aucune série retirée) ; arrondi au matériel vers le bas par l'appelant (`snapDownAtLeastMin`) ;
  *   exercice assisté : l'assistance n'est jamais réduite (la séance ne devient pas plus dure).
+ *   Séance allégée (« Alléger la séance », ALLEGER-0330, D-1105) : journée rouge acceptée et une série de moins par exercice, jamais sous une.
  *   Snapshot absent ou champ nul : aucune modulation, aucune valeur inventée.
  */
 
@@ -120,6 +122,8 @@ export interface ActiveConstraints {
   readonly lowRecovery: boolean;
   /** Journée rouge acceptée (D-170) : charges × 0,95 sans série retirée, au lieu de la réduction générale de la récupération basse. */
   readonly redDay: boolean;
+  /** ALLEGER-0330 (D-1105) : journée rouge acceptée depuis « Alléger la séance » : une série de moins par exercice, jamais sous une. */
+  readonly lightened: boolean;
   /** PROG-01 (D-267) : décharge d'un cycle de 4 ou 6 semaines (séries, facteur de charge) ; absents : deload I2 (D-72 point 9). */
   readonly deloadSets?: number;
   readonly deloadLoad?: number;
@@ -147,6 +151,7 @@ export function activeConstraints(ctx: ConstraintContext): ActiveConstraints {
     deload: ctx.deload,
     lowRecovery: isLowRecovery(ctx.recovery, config),
     redDay: ctx.recovery?.redDay === true && isLowRecovery(ctx.recovery, config),
+    lightened: ctx.recovery?.redDay === true && ctx.recovery.lightened === true && isLowRecovery(ctx.recovery, config),
     ...(ctx.deloadSets !== undefined ? { deloadSets: ctx.deloadSets } : {}),
     ...(ctx.deloadLoad !== undefined ? { deloadLoad: ctx.deloadLoad } : {}),
   };
@@ -168,6 +173,8 @@ export function reducedTarget(
   const beforeRecovery = sets;
   const recoveryCuts = c.lowRecovery && !c.redDay;
   if (recoveryCuts && kind === 'isolation') sets = Math.max(1, sets - 1);
+  // ALLEGER-0330 (D-1105) : séance allégée, une série de moins sur chaque exercice (assisté compris), après la décharge, jamais sous une.
+  if (c.lightened && c.redDay) sets = lightenedSetCount(sets);
   // Journée rouge (D-170) : même facteur, aucune série retirée ; assistance jamais réduite (la charge saisie est l'assistance).
   const redDayCuts = c.redDay && !assisted;
   // D-273 (constat 6 de Codex) : exercice assisté, la charge saisie est l'assistance ; la réduire alourdirait l'exercice : en décharge, elle est gardée.
