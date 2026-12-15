@@ -162,7 +162,7 @@
         },
         {
           "position": 3,
-          "exerciseId": "row-barbell",
+          "exerciseId": "row-dumbbell-one-arm",
           "sets": 3,
           "repMin": 15,
           "repMax": 15,
@@ -272,7 +272,7 @@
         },
         {
           "position": 3,
-          "exerciseId": "row-barbell",
+          "exerciseId": "row-dumbbell-one-arm",
           "sets": 3,
           "repMin": 15,
           "repMax": 15,

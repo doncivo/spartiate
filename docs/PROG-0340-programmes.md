@@ -1,6 +1,6 @@
 # PROG-0340 — Programmes connus : résumé pour relecture par Ali
 
-Généré depuis `content/programs/*.json` (schéma 2). Rien n’est encore proposé dans l’app (D-1122) : Ali relit ce document avant toute publication.
+Généré depuis `content/programs/*.json` (schéma 2). **Validé par Ali le 15/12 (D-1295)**, avec ses corrections D-1291 à D-1294. Rien n’est encore proposé dans l’app (D-1122).
 Règles de hausse : valeurs publiées par chaque programme (Q-PROG-2, D-1224), vérifiées sur les sources citées sous chaque programme ; une source
 inaccessible est dite, jamais devinée. Charges de départ : saisies par Ali au chargement, préremplies par le calcul (Q-PROG-4 B). Repos en secondes.
 Profil compatible : salle complète. À relire : choix des exercices, séries, plages, repos, jours, pourcentages.
@@ -70,7 +70,7 @@ Méthode : GZCLP, trois niveaux.
 Sources et écarts :
 
 - Règles relevées mot pour mot sur https://www.boostcamp.app/coaches/cody-lefever/gzcl-program-gzclp (lu le 15/12) : T1 5×3 → 6×2 → 10×1 à la même charge à chaque échec, « once you fail 10x1, rest for 2-3 days and test for a new 5 Rep Max. Use 85% of this number to start a new cycle at 5x3 » ; T2 3×10 → 3×8 → 3×6, « once you fail 3x6, restart cycle at a slightly heavier weight (~20 lb/10kg) than the last time you did 3x10 » ; T1 et T2 : +5 lb (2,5 kg) développés, +10 lb (5 kg) squat et soulevé de terre, à chaque séance ; T3 3×15+, « once you can do 25 reps on the last set, add the smallest weight increment ».
-- Jours : T1 squat, T2 couché, T3 tirage vertical ; T1 militaire, T2 soulevé de terre, T3 rowing barre ; puis l’inverse (même source ; le T3 des jours 2 et 4 passe du rowing haltère au rowing barre).
+- Jours : T1 squat, T2 couché, T3 tirage vertical ; T1 militaire, T2 soulevé de terre, T3 rowing ; puis l’inverse (même source, qui donne le rowing barre ; contenu : rowing unilatéral à l’haltère 3 × 15+, choix d’Ali, D-1293).
 - Source d’origine (r/gzcl, wiki GZCLP) : **inaccessible** (reddit refusé, miroir hors délai).
 
 ### Jour 1 (lun.)
@@ -87,7 +87,7 @@ Sources et écarts :
 |---|---|---|---|---|
 | 1 | Développé militaire à la barre (`overhead-press-barbell`) | 5 × 3+ | 180 | T1, +2,5 kg |
 | 2 | Soulevé de terre à la barre (`deadlift-barbell`) | 3 × 10 | 120 | T2, +5 kg |
-| 3 | Rowing à la barre (`row-barbell`) | 3 × 15+ | 60 | T3, cran du matériel |
+| 3 | Rowing unilatéral à l’haltère (`row-dumbbell-one-arm`) | 3 × 15+ | 60 | T3, cran du matériel |
 
 ### Jour 3 (jeu.)
 
@@ -103,7 +103,7 @@ Sources et écarts :
 |---|---|---|---|---|
 | 1 | Soulevé de terre à la barre (`deadlift-barbell`) | 5 × 3+ | 180 | T1, +5 kg |
 | 2 | Développé militaire à la barre (`overhead-press-barbell`) | 3 × 10 | 120 | T2, +2,5 kg |
-| 3 | Rowing à la barre (`row-barbell`) | 3 × 15+ | 60 | T3, cran du matériel |
+| 3 | Rowing unilatéral à l’haltère (`row-dumbbell-one-arm`) | 3 × 15+ | 60 | T3, cran du matériel |
 
 ## nSuns 5/3/1 LP 5 j
 
@@ -166,7 +166,7 @@ Sources et écarts :
 
 ## StrongLifts 5×5
 
-Public : Débutant, force. 2 séances par semaine (3 séances par semaine en alternant A et B : A-B-A puis B-A-B). Fichier : `content/programs/stronglifts-5x5.json`.
+Public : Débutant, force. 3 séances par semaine en alternant A et B (A-B-A puis B-A-B). Fichier : `content/programs/stronglifts-5x5.json`.
 
 Méthode : linéaire. **Hausse** : à chaque séance réussie (toutes les séries au nombre de reps visé), + l’incrément de la colonne « Progression » ; après 3 échecs consécutifs à la même charge, charge × 0,9 (−10 %). Accessoires : double progression avec l’incrément indiqué.
 
@@ -201,18 +201,18 @@ Sources et écarts :
 
 - Source principale : message d’origine (Metallicadpa, r/Fitness, 2015) archivé sur https://thefitness.wiki/reddit-archive/a-linear-progression-based-ppl-program-for-beginners/ (lu le 15/12). Il confirme toute la structure du contenu : tirage (soulevé de terre 1×5+ en alternance avec rowing 4×5, 1×5+ ; tirage vertical 3×8–12 ; tirage assis 3×8–12 ; face pull 5×15–20 ; curl marteau et curl haltères 4×8–12), poussée (couché ou militaire 4×5, 1×5+ en alternance ; l’autre développé 3×8–12 ; incliné haltères 3×8–12 ; extension à la poulie et extension au-dessus de la tête 3×8–12, chacune en superset avec 3×15–20 élévations latérales, soit 6 séries), jambes (squat 2×5, 1×5+ ; roumain, presse, leg curl 3×8–12 ; mollets 5×8–12) ; repos 3 à 5 min sur le premier exercice, 1 à 3 min ensuite.
 - Hausse (même source) : « 2.5kg/5lbs » par séance pour le haut du corps ET pour le squat, « 5kg/10lbs » pour le soulevé de terre ; 3 séances échouées de suite : poids réduit de 10 %. Liftvault (+5 kg au squat) est contredit par l’original ; +2,5 kg au squat tranché par Ali le 15/12 (Q-127 A, D-1283).
-- Accessoires : l’original dit « add weight » à 3 × 12 sans montant ; le montant du contenu (+2,5 kg, presse +5 kg) vient de https://www.liftosaur.com/programs/metallicadpappl (source secondaire).
+- Accessoires : l’original dit « add weight » à 3 × 12 sans montant ; contenu : +2,5 kg à la barre, +5 kg à la presse (https://www.liftosaur.com/programs/metallicadpappl, source secondaire), le plus petit cran du matériel pour les haltères, la poulie et les machines (Ali, D-1291).
 
 ### Tirage A (lun.)
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
 | 1 | Soulevé de terre à la barre (`deadlift-barbell`) | 1 × 5+ | 180 | linéaire, +5 kg |
-| 2 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 4 | Tirage visage à la corde (`face-pull`) | 5 × 15–20 | 60 | double progression, +2,5 kg |
-| 5 | Curl marteau (`hammer-curl`) | 4 × 8–12 | 60 | double progression, +2,5 kg |
-| 6 | Curl aux haltères (`curl-dumbbell`) | 4 × 8–12 | 60 | double progression, +2,5 kg |
+| 2 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 4 | Tirage visage à la corde (`face-pull`) | 5 × 15–20 | 60 | double progression, cran du matériel |
+| 5 | Curl marteau (`hammer-curl`) | 4 × 8–12 | 60 | double progression, cran du matériel |
+| 6 | Curl aux haltères (`curl-dumbbell`) | 4 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Poussée A (mar.)
 
@@ -220,10 +220,10 @@ Sources et écarts :
 |---|---|---|---|---|
 | 1 | Développé couché à la barre (`bench-press-barbell`) | 4 × 5, 1 × 5+ | 180 | linéaire, +2,5 kg |
 | 2 | Développé militaire à la barre (`overhead-press-barbell`) | 3 × 8–12 | 120 | double progression, +2,5 kg |
-| 3 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 4 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 6 × 15–20 | 60 | double progression, +2,5 kg |
-| 6 | Extension triceps au-dessus de la tête à la poulie (`overhead-triceps-extension-cable`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
+| 3 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 4 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 6 × 15–20 | 60 | double progression, cran du matériel |
+| 6 | Extension triceps au-dessus de la tête à la poulie (`overhead-triceps-extension-cable`) | 3 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Jambes A (mer.)
 
@@ -232,19 +232,19 @@ Sources et écarts :
 | 1 | Squat à la barre (`squat-barbell`) | 2 × 5, 1 × 5+ | 180 | linéaire, +2,5 kg |
 | 2 | Soulevé de terre roumain à la barre (`romanian-deadlift-barbell`) | 3 × 8–12 | 120 | double progression, +2,5 kg |
 | 3 | Presse à cuisses (`leg-press`) | 3 × 8–12 | 120 | double progression, +5 kg |
-| 4 | Leg curl assis ou couché (`leg-curl-machine`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 5 | Mollets debout (`calf-raise-standing`) | 5 × 8–12 | 60 | double progression, +2,5 kg |
+| 4 | Leg curl assis ou couché (`leg-curl-machine`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 5 | Mollets debout (`calf-raise-standing`) | 5 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Tirage B (jeu.)
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
 | 1 | Rowing à la barre (`row-barbell`) | 4 × 5, 1 × 5+ | 180 | linéaire, +2,5 kg |
-| 2 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 4 | Tirage visage à la corde (`face-pull`) | 5 × 15–20 | 60 | double progression, +2,5 kg |
-| 5 | Curl marteau (`hammer-curl`) | 4 × 8–12 | 60 | double progression, +2,5 kg |
-| 6 | Curl aux haltères (`curl-dumbbell`) | 4 × 8–12 | 60 | double progression, +2,5 kg |
+| 2 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 4 | Tirage visage à la corde (`face-pull`) | 5 × 15–20 | 60 | double progression, cran du matériel |
+| 5 | Curl marteau (`hammer-curl`) | 4 × 8–12 | 60 | double progression, cran du matériel |
+| 6 | Curl aux haltères (`curl-dumbbell`) | 4 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Poussée B (ven.)
 
@@ -252,10 +252,10 @@ Sources et écarts :
 |---|---|---|---|---|
 | 1 | Développé militaire à la barre (`overhead-press-barbell`) | 4 × 5, 1 × 5+ | 180 | linéaire, +2,5 kg |
 | 2 | Développé couché à la barre (`bench-press-barbell`) | 3 × 8–12 | 120 | double progression, +2,5 kg |
-| 3 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 4 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 6 × 15–20 | 60 | double progression, +2,5 kg |
-| 6 | Extension triceps au-dessus de la tête à la poulie (`overhead-triceps-extension-cable`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
+| 3 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 4 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 6 × 15–20 | 60 | double progression, cran du matériel |
+| 6 | Extension triceps au-dessus de la tête à la poulie (`overhead-triceps-extension-cable`) | 3 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Jambes B (sam.)
 
@@ -264,28 +264,28 @@ Sources et écarts :
 | 1 | Squat à la barre (`squat-barbell`) | 2 × 5, 1 × 5+ | 180 | linéaire, +2,5 kg |
 | 2 | Soulevé de terre roumain à la barre (`romanian-deadlift-barbell`) | 3 × 8–12 | 120 | double progression, +2,5 kg |
 | 3 | Presse à cuisses (`leg-press`) | 3 × 8–12 | 120 | double progression, +5 kg |
-| 4 | Leg curl assis ou couché (`leg-curl-machine`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 5 | Mollets debout (`calf-raise-standing`) | 5 × 8–12 | 60 | double progression, +2,5 kg |
+| 4 | Leg curl assis ou couché (`leg-curl-machine`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 5 | Mollets debout (`calf-raise-standing`) | 5 × 8–12 | 60 | double progression, cran du matériel |
 
 ## PHUL 4 j (Haut / Bas puissance et hypertrophie)
 
 Public : Intermédiaire, salle. 4 séances par semaine. Fichier : `content/programs/phul-4j.json`.
 
-Méthode : double progression et périodisation commune de 5 semaines (D-20, Q-PROG-7 A) : séries 2-3-3-4-2, RIR 3-2-1-0/1-5+, semaine 5 de décharge × 0,8. **Hausse** : haut de plage atteint sur toutes les séries → +2,5 kg (valeur publiée), retour en bas de plage. Séries ci-dessous : valeurs de la semaine 2.
+Méthode : double progression, séries fixes comme le PHUL publié (D-1292 ; décharges par les règles générales de l’app). **Hausse** : haut de plage atteint sur toutes les séries → +2,5 kg à la barre, +5 kg à la presse, le plus petit cran du matériel pour les haltères, la poulie et les machines (D-1291), retour en bas de plage.
 
 Sources et écarts :
 
 - Article d’origine (Brandon Campbell, https://www.muscleandstrength.com/workouts/phul-workout) : **inaccessible** (403). Structure, séries × reps et hausse relevées sur https://www.liftosaur.com/programs/phul (lu le 15/12) : double progression sur chaque exercice, +5 lb (2,5 kg) quand le haut de plage est atteint sur toutes les séries ; stagnation 2 à 3 séances : −10 % (dans l’app : règle de stagnation du § 11.3).
-- Écarts : fente à la barre remplacée par la fente marchée (aucune fente à la barre dans la bibliothèque) ; périodisation D-20 ajoutée par Q-PROG-7 A (non publiée par PHUL). Autre version publiée, différente (fente bulgare, sans presse) : https://www.strengthlog.com/phul-workout-routine/ ; non retenue.
+- Écart : fente à la barre remplacée par la fente marchée (aucune fente à la barre dans la bibliothèque). Montant de hausse des haltères, de la poulie et des machines : le plus petit cran du matériel (Ali, D-1291). Autre version publiée, différente (fente bulgare, sans presse) : https://www.strengthlog.com/phul-workout-routine/ ; non retenue.
 
 ### Haut puissance (lun.)
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
-| 1 | Développé couché à la barre (`bench-press-barbell`) | 3 × 3–5 | 180 | double progression, +2,5 kg |
-| 2 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 6–10 | 90 | double progression, +2,5 kg |
-| 3 | Rowing à la barre (`row-barbell`) | 3 × 3–5 | 180 | double progression, +2,5 kg |
-| 4 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 6–10 | 90 | double progression, +2,5 kg |
+| 1 | Développé couché à la barre (`bench-press-barbell`) | 3 × 3–5 | 120 | double progression, +2,5 kg |
+| 2 | Développé incliné aux haltères (`incline-press-dumbbell`) | 3 × 6–10 | 90 | double progression, cran du matériel |
+| 3 | Rowing à la barre (`row-barbell`) | 3 × 3–5 | 120 | double progression, +2,5 kg |
+| 4 | Tirage vertical à la poulie (`lat-pulldown`) | 3 × 6–10 | 90 | double progression, cran du matériel |
 | 5 | Développé militaire à la barre (`overhead-press-barbell`) | 3 × 5–8 | 120 | double progression, +2,5 kg |
 | 6 | Curl à la barre (`curl-barbell`) | 2 × 6–10 | 60 | double progression, +2,5 kg |
 | 7 | Barre au front (`skull-crusher`) | 2 × 6–10 | 60 | double progression, +2,5 kg |
@@ -294,31 +294,31 @@ Sources et écarts :
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
-| 1 | Squat à la barre (`squat-barbell`) | 3 × 3–5 | 180 | double progression, +2,5 kg |
-| 2 | Soulevé de terre à la barre (`deadlift-barbell`) | 3 × 3–5 | 180 | double progression, +2,5 kg |
-| 3 | Presse à cuisses (`leg-press`) | 4 × 10–15 | 90 | double progression, +2,5 kg |
-| 4 | Leg curl couché (`leg-curl-lying`) | 3 × 6–10 | 90 | double progression, +2,5 kg |
-| 5 | Mollets debout (`calf-raise-standing`) | 4 × 6–10 | 90 | double progression, +2,5 kg |
+| 1 | Squat à la barre (`squat-barbell`) | 3 × 3–5 | 120 | double progression, +2,5 kg |
+| 2 | Soulevé de terre à la barre (`deadlift-barbell`) | 3 × 3–5 | 120 | double progression, +2,5 kg |
+| 3 | Presse à cuisses (`leg-press`) | 4 × 10–15 | 90 | double progression, +5 kg |
+| 4 | Leg curl couché (`leg-curl-lying`) | 3 × 6–10 | 90 | double progression, cran du matériel |
+| 5 | Mollets debout (`calf-raise-standing`) | 4 × 6–10 | 90 | double progression, cran du matériel |
 
 ### Haut hypertrophie (jeu.)
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
 | 1 | Développé incliné à la barre (`incline-press-barbell`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 2 | Écarté couché aux haltères (`fly-flat-dumbbell`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 4 | Rowing unilatéral à l’haltère (`row-dumbbell-one-arm`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 6 | Curl incliné aux haltères (`curl-incline-dumbbell`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 7 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
+| 2 | Écarté couché aux haltères (`fly-flat-dumbbell`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 3 | Tirage assis à la poulie (`seated-row-cable`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 4 | Rowing unilatéral à l’haltère (`row-dumbbell-one-arm`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 5 | Élévation latérale aux haltères (`lateral-raise-dumbbell`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 6 | Curl incliné aux haltères (`curl-incline-dumbbell`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 7 | Extension triceps à la poulie (`triceps-pushdown-cable`) | 3 × 8–12 | 60 | double progression, cran du matériel |
 
 ### Bas hypertrophie (ven.)
 
 | # | Exercice | Séries × reps | Repos | Progression |
 |---|---|---|---|---|
 | 1 | Squat avant à la barre (`front-squat-barbell`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 2 | Fente marchée (`walking-lunge`) | 3 × 8–12 | 90 | double progression, +2,5 kg |
-| 3 | Extension des jambes (`leg-extension-machine`) | 3 × 10–15 | 60 | double progression, +2,5 kg |
-| 4 | Leg curl assis (`leg-curl-seated`) | 3 × 10–15 | 60 | double progression, +2,5 kg |
-| 5 | Mollets assis (`calf-raise-seated`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
-| 6 | Mollets à la presse (`calf-raise-leg-press`) | 3 × 8–12 | 60 | double progression, +2,5 kg |
+| 2 | Fente marchée (`walking-lunge`) | 3 × 8–12 | 90 | double progression, cran du matériel |
+| 3 | Extension des jambes (`leg-extension-machine`) | 3 × 10–15 | 60 | double progression, cran du matériel |
+| 4 | Leg curl assis (`leg-curl-seated`) | 3 × 10–15 | 60 | double progression, cran du matériel |
+| 5 | Mollets assis (`calf-raise-seated`) | 3 × 8–12 | 60 | double progression, cran du matériel |
+| 6 | Mollets à la presse (`calf-raise-leg-press`) | 3 × 8–12 | 60 | double progression, cran du matériel |

@@ -8,49 +8,8 @@
   "compatibleProfileIds": [
     "salle-complete"
   ],
-  "mesocycleWeeks": 5,
-  "periodization": [
-    {
-      "week": 1,
-      "workingSets": 2,
-      "rirMin": 3,
-      "rirMax": 3,
-      "loadFactor": null,
-      "note": "Introduction, charges de départ"
-    },
-    {
-      "week": 2,
-      "workingSets": 3,
-      "rirMin": 2,
-      "rirMax": 2,
-      "loadFactor": null,
-      "note": "Valeurs de la semaine de référence"
-    },
-    {
-      "week": 3,
-      "workingSets": 3,
-      "rirMin": 1,
-      "rirMax": 1,
-      "loadFactor": null,
-      "note": "Montée en charge"
-    },
-    {
-      "week": 4,
-      "workingSets": 4,
-      "rirMin": 0,
-      "rirMax": 1,
-      "loadFactor": null,
-      "note": "Pic ; aucune hausse > 10 %"
-    },
-    {
-      "week": 5,
-      "workingSets": 2,
-      "rirMin": 5,
-      "rirMax": null,
-      "loadFactor": 0.8,
-      "note": "Deload planifié, 1RM et Strength Score gelés"
-    }
-  ],
+  "mesocycleWeeks": null,
+  "periodization": null,
   "progression": {
     "method": "double-progression"
   },
@@ -68,7 +27,7 @@
           "repMax": 5,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 180,
+          "restSec": 120,
           "rir": null,
           "prescription": {
             "kind": "double-progression",
@@ -86,8 +45,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -98,7 +56,7 @@
           "repMax": 5,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 180,
+          "restSec": 120,
           "rir": null,
           "prescription": {
             "kind": "double-progression",
@@ -116,8 +74,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -180,7 +137,7 @@
           "repMax": 5,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 180,
+          "restSec": 120,
           "rir": null,
           "prescription": {
             "kind": "double-progression",
@@ -195,7 +152,7 @@
           "repMax": 5,
           "durationSec": null,
           "distanceM": null,
-          "restSec": 180,
+          "restSec": 120,
           "rir": null,
           "prescription": {
             "kind": "double-progression",
@@ -214,7 +171,7 @@
           "rir": null,
           "prescription": {
             "kind": "double-progression",
-            "incrementKg": 2.5
+            "incrementKg": 5
           }
         },
         {
@@ -228,8 +185,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -243,8 +199,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -280,8 +235,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -295,8 +249,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -310,8 +263,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -325,8 +277,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -340,8 +291,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -355,8 +305,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -392,8 +341,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -407,8 +355,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -422,8 +369,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -437,8 +383,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -452,8 +397,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]

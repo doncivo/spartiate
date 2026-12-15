@@ -48,8 +48,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -63,8 +62,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -78,8 +76,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -93,8 +90,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -108,8 +104,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -161,8 +156,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -176,8 +170,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -191,8 +184,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -206,8 +198,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -274,8 +265,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -289,8 +279,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -327,8 +316,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -342,8 +330,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -357,8 +344,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -372,8 +358,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -387,8 +372,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -440,8 +424,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -455,8 +438,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -470,8 +452,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -485,8 +466,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]
@@ -553,8 +533,7 @@
           "restSec": 90,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         },
         {
@@ -568,8 +547,7 @@
           "restSec": 60,
           "rir": null,
           "prescription": {
-            "kind": "double-progression",
-            "incrementKg": 2.5
+            "kind": "double-progression"
           }
         }
       ]

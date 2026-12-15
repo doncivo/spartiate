@@ -443,7 +443,9 @@ export function validateContent(c, opts = {}) {
     if (!SPLITS.includes(g.split)) err(w, `split hors liste : ${String(g.split)}`);
     if (!isStr(g.audienceFr)) err(w, 'champ manquant : audienceFr');
 
-    if (method === 'double-progression') {
+    // Schéma 2 : la double progression peut aussi tourner en séries fixes, sans périodisation (PHUL publié, D-1292).
+    const fixedSets = v2 && method === 'double-progression' && g.mesocycleWeeks === null && (g.periodization === null || g.periodization === undefined);
+    if (method === 'double-progression' && !fixedSets) {
       if (g.mesocycleWeeks !== 5) err(w, 'mesocycleWeeks doit valoir 5');
       // périodisation commune (D-20)
       const per = g.periodization;
