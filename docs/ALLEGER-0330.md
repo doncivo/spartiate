@@ -54,3 +54,31 @@ serait pas allégée en séries. Vecteurs : `src/domain/training/lighten.test.ts
 - Seuil et sources inchangés : `lowRecovery` 33 (D-1032), même lecture que la journée rouge (`recovery_day` du jour local ; le PC lit ce
   que la synchro lui donne, sans recalcul). Recovery nulle (abstention, niveau A), absente, illisible ou non finie : aucune offre (testé).
 - Aucun diagnostic : phrases « estimation, pas un avis médical » ; aucune donnée corporelle sortie de l'appareil.
+
+## Passe qa-test
+
+- Tests rouges seuls : commit caa5f1cef « ALLEGER-0330 : tests rouges » ; `src/domain/training/lighten.test.ts` (15, module absent : rouge
+  entier), `TodaySessionCard.alleger.test.tsx` (5 rouges : offre à 0, 20 et 33, accord, échec d'écriture ; 6 gardes vertes avant comme
+  après : 34, nulle, absente, illisible, refus, séance ouverte), `RedDay.test.tsx` (1 rouge : séance allégée, bandeau sans boutons,
+  95 kg × 10 · 10, reprise).
+- Code : commit 0dd3ba3ad ; fusion de origin/main (#340, #341, #342) : 9b7a4a254. Verts après : les 6 fichiers ciblés (74 tests) ;
+  src/domain/training, src/i18n et moteur0281a : 1 519 sur 1 522 avant l'ajout des rendus de référence, puis progressionText vert après
+  l'ajout des 12 rendus de `tests/fixtures/i18n/progression-rendus.json` (nouvelles clés seulement, aucun rendu existant changé) ;
+  noDeadCatalogs vert seul (dépassement de 5 s en charge) ; programImport.qa : lenteur locale connue (CONSTATS-0330).
+  src/features/training et TodayScreen : 979 sur 981 ; les 2 échecs (FixAberr, SessionLive : premier `findBy` à froid) échouent à
+  l'identique sur origin/main 9dd563844 dans un worktree propre : défaut local préexistant, hors périmètre.
+- Critères couverts : 1 (offre et ⓘ), 2 (34, nulle, absente, illisible, NaN et infini en domaine), 3 (refus), 4 (transaction, échec =
+  rien démarré), 5 et 7 (vecteurs : barre, haltères, une série, charge minimale, assisté, décharge 4 → 2 → 1, décision, poids du corps,
+  chrono, « À saisir », déterminisme, monotonie, ordre normatif), 6 (pas de double baisse : mêmes charges que la journée rouge seule,
+  bandeau sans boutons, reprise). Bundle : `npm run test:bundle` 212 sur 213, seul échec IMPORT-0303 (pdfjs-dist, artefact connu de la
+  jonction) ; liste blanche du départ inchangée. Lint et typecheck verts. Release : inventory, selfComputedTests, backlogCount verts.
+
+## Passe code-reviewer
+
+- Couches : règle dans src/domain (pur), carte et état de séance dans features, accès par repositories, textes dans src/i18n. Aucune
+  table, aucune migration, aucun fichier de synchro : le réglage `training.redDay` est local (scope `local`, effacé par la remise à zéro).
+- Pas de double baisse : `lightened` n'a d'effet qu'avec `redDay` (testé) ; le × 0,95 reste unique (`reducedTarget`).
+- Assisté en décharge : `redDay: false` (FIX-0243) neutralise aussi l'allègement (cohérent avec « Recovery écartée »).
+- Limite consignée (point ouvert) : les séries prévues de la séance restent celles de la routine ; « Accepter » remplit les séries
+  proposées (une de moins), la dernière reste vide, comme pour la décharge (« les autres restent vides, à Ali de décider »).
+- Verdict : approuvé, sous réserve de la CI.
