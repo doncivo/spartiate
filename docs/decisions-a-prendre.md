@@ -377,10 +377,10 @@ Gardées sans question (à confirmer seulement) :
 | 4 | D-840 | DATA-0305 (C-148) : copies de la clé en String dans src-tauri/src/sync/ | A garder · B réviser ; effet : moteur, données |
 | 4 | D-912 | CLEAN-0310 : le reste du banc legacy (117 fichiers) est gardé, BL-003 laissé. | A garder · B réviser ; effet : schéma, écran |
 | 4 | D-976 | DATA-0311b (C-150) : fsync du dossier des sauvegardes après chaque copie. | A garder · B réviser ; effet : synchro |
+| 4 | D-1160 | CSV-0340 (BL-227, D-1055) : mise en forme de l'export CSV des séries dans src/domain/exportImport/setsCsv.ts, pure et indépendante de l'export … | A garder · B réviser ; effet : données, écran |
 | 3 | D-469 | SYNC-0291 | A garder · B réviser ; effet : données |
 | 3 | D-885 | SEANCE-0307 (C-067, D-222). | A garder · B réviser ; effet : données |
 | 3 | D-1006 | SYNC-0315 : dossier « en ligne seulement » (constat d'Ali du 30/11, lot 0.31.4). | A garder · B réviser ; effet : moteur |
-| 3 | D-1160 | CSV-0340 (BL-227, D-1055) : mise en forme de l'export CSV des séries dans src/domain/exportImport/setsCsv.ts, pure et indépendante de l'export … | A garder · B réviser ; effet : données |
 | 2 | D-141 | FIX-0173 (constat 4) : unité de measurement.value dans l'export complet selon le genre. | A garder · B réviser ; effet : chiffre |
 | 2 | D-334 | FIX-EXPORT (0.28.0) : horizon de remise à zéro dans le manifeste d'export, refus d'une archive qui ramènerait des données effacées (C-109; complète … | A garder · B réviser ; effet : données |
 | 2 | D-406 | SYNC-0281a (0.28.1) : ADR 0018 M3, limite acceptée (reprise depuis l'instantané gaspillée). | A garder · B réviser ; effet : données |

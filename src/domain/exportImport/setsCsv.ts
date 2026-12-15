@@ -2,9 +2,9 @@
  * CSV-0340 (BL-227, D-1055) : export CSV des séances, UNE LIGNE PAR SÉRIE, à côté de l'export existant (Plus › Export et import).
  * Pur : aucune lecture de base, aucun fichier ; les textes affichés (en-têtes, types de série) sont fournis par l'appelant (src/i18n).
  *
- * Les choix visibles par Ali (colonnes et ordre, séparateur, décimale, BOM, échauffements, séries non faites, nom du fichier) sont des
- * RECOMMANDATIONS en attente de réponse (Q-CSV-1 à Q-CSV-4, docs/CSV-0340.md, D-1110) : toutes rassemblées dans les constantes
- * ci-dessous, faciles à changer. Défaut recommandé : séparateur « ; » et virgule décimale (Excel en français), UTF-8 avec BOM, CRLF,
+ * Les choix visibles par Ali (colonnes et ordre, séparateur, décimale, BOM, échauffements, séries non faites, nom du fichier) sont
+ * tranchés par Ali le 15/12 (Q-CSV-1 à Q-CSV-4 : A ; D-1190 à D-1193, D-1110), tous rassemblés dans les constantes
+ * ci-dessous. Valeurs : séparateur « ; » et virgule décimale (Excel en français), UTF-8 avec BOM, CRLF,
  * échauffements inclus (colonne « type »), séries non cochées exclues, séances non terminées jamais exportées.
  *
  * Échappement (D-1160) : cellule entre guillemets (doublés) si elle contient le séparateur, « " », CR ou LF ; un texte qui commencerait
@@ -14,7 +14,7 @@
 
 import type { ExportData, TrainingValue } from './archive';
 
-/** Ordre des colonnes (Q-CSV-1). Identifiants stables ; le libellé de l'en-tête vient de `SetsCsvLabels`. */
+/** Ordre des colonnes (D-1190). Identifiants stables ; le libellé de l'en-tête vient de `SetsCsvLabels`. */
 export const SETS_CSV_COLUMNS = ['date', 'heure', 'seance', 'exercice', 'serie', 'type', 'repetitions', 'charge_kg', 'duree_s', 'distance_m', 'rir'] as const;
 export type SetsCsvColumn = (typeof SETS_CSV_COLUMNS)[number];
 export type SetsCsvKind = 'warmup' | 'work' | 'drop' | 'partial' | 'timed';
@@ -28,9 +28,9 @@ export interface SetsCsvFormat {
   /** Séries d'une séance terminée restées non cochées. */
   readonly includeUndone: boolean;
 }
-/** Recommandation (Q-CSV-2, Q-CSV-3) : à changer ici seulement. */
+/** Format (D-1191, D-1192) : à changer ici seulement. */
 export const SETS_CSV_FORMAT: SetsCsvFormat = { separator: ';', decimal: ',', bom: true, includeWarmup: true, includeUndone: false };
-/** Préfixe du nom de fichier (Q-CSV-4) : `spartiate-series-AAAA-MM-JJ.csv`, jour local de l'export. */
+/** Préfixe du nom de fichier (D-1193) : `spartiate-series-AAAA-MM-JJ.csv`, jour local de l'export. */
 export const SETS_CSV_FILE_PREFIX = 'spartiate-series-';
 
 const BOM = '﻿';

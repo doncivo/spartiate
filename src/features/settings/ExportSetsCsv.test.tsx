@@ -47,8 +47,10 @@ describe('CSV-0340 : Plus › Export et import › Exporter les séances (CSV)',
     await r.start({ source: 'empty', id: W, name: 'Haut A' });
     const added = await r.addExercise(W, { exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', sets: 3 });
     const sets = added.sets.filter((s) => s.exerciseId === 'bench-press-barbell');
-    await r.validateSet(sets[0]!.id, { reps: 8, loadKg: 82.5 });
-    await r.validateSet(sets[1]!.id, { reps: 6, loadKg: 85 });
+    const [first, second] = sets;
+    if (first === undefined || second === undefined) throw new Error('séries attendues');
+    await r.validateSet(first.id, { reps: 8, loadKg: 82.5 });
+    await r.validateSet(second.id, { reps: 6, loadKg: 85 });
     db.clock.advance(60_000);
     await db.data.transaction(async (repos) => (await repos.workouts()).close(W));
     db.clock.advance(60_000);
@@ -69,7 +71,8 @@ describe('CSV-0340 : Plus › Export et import › Exporter les séances (CSV)',
     fireEvent.click(await screen.findByRole('button', { name: NAME }));
     expect(await screen.findByRole('status')).toHaveTextContent('Fichier des séances enregistré');
     expect(files.saved).toHaveLength(1);
-    const saved = files.saved[0]!;
+    const saved = files.saved[0];
+    if (saved === undefined) throw new Error('fichier attendu');
     expect(saved.suggestedName).toBe('spartiate-series-2026-12-01.csv');
     expect(saved.mime).toBe('text/csv');
     const bytes = saved.data;
