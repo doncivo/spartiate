@@ -22,7 +22,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-560 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+559 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -243,7 +243,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-585 | CONTENT-0293 (C-042). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-894 | NUTRI-0307 (§ 15.3 a et b, BL-117). | à confirmer seulement (aucun effet visible repéré) |
 
-### récupération (51 : 20 à trancher, 31 à confirmer seulement)
+### récupération (50 : 20 à trancher, 30 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -302,7 +302,6 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-851 | SHELL-0306 (C-164). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
-| 0 | D-1098 | H-49 : le raccourci Apple Santé n’envoie pas l’eau; saisie dans l’app seulement. | à confirmer seulement (aucun effet visible repéré) |
 
 ### synchro et données (147 : 86 à trancher, 61 à confirmer seulement)
 
