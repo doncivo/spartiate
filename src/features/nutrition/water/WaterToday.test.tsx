@@ -17,7 +17,7 @@ const DEVICE = '60000000-0000-4000-8000-0000000000d4' as DeviceId;
 const TODAY = '2026-11-09' as LocalDate;
 let db: TestDb;
 /** Testing Library normalise les espaces du DOM (fines insécables comprises) : même normalisation côté attendu. */
-const fr = (n: number): string => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ');
+const fr = (n: number): string => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const mount = () =>
   render(
     <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data })}>

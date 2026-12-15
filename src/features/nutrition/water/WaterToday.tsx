@@ -9,7 +9,7 @@ import { useAppContainer } from '../../app/AppContainerContext';
 import { useSyncedData } from '../../sync/remoteChanges';
 import { loadWaterDay, type WaterDayView } from './waterUseCases';
 
-type Load = { readonly status: 'loading' | 'failed' } | ({ readonly status: 'ready' } & WaterDayView);
+type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | ({ readonly status: 'ready' } & WaterDayView);
 
 /**
  * « Eau » du bloc Nutrition d'Aujourd'hui (EAU-0330, BL-208, D-1026) : « + Verre de 250 ml » d'un geste, total du jour sur la cible ; jour sans verre :

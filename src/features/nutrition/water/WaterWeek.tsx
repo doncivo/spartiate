@@ -8,7 +8,7 @@ import { useAppContainer } from '../../app/AppContainerContext';
 import { useSyncedData } from '../../sync/remoteChanges';
 import { loadWaterSettings } from './waterUseCases';
 
-type Load = { readonly status: 'loading' | 'failed' } | { readonly status: 'ready'; readonly week: Week; readonly targetMl: number };
+type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | { readonly status: 'ready'; readonly week: Week; readonly targetMl: number };
 
 /**
  * Eau des 7 derniers jours dans Nutrition › Bilan (EAU-0330, BL-208, D-1026) : du plus ancien au jour en cours, un total par jour, « cible atteinte »,

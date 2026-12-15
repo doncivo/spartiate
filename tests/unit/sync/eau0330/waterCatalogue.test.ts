@@ -38,14 +38,18 @@ describe('catalogue de production : water_intake (EAU-0330)', () => {
   });
 
   it('types et bornes : date locale, heure, millilitres entiers de 1 à 5 000', () => {
-    const col = (name: string) => SYNC_CATALOGUE.column('water_intake', name);
-    expect(col('date')?.type).toBe('date');
-    expect(col('time')?.type).toBe('time');
-    expect(col('ml')?.type).toBe('int');
-    expect(SYNC_CATALOGUE.isValidValue(col('ml')!, 250)).toBe(true);
-    expect(SYNC_CATALOGUE.isValidValue(col('ml')!, 250.5)).toBe(false);
-    expect(SYNC_CATALOGUE.isValidValue(col('date')!, '2026-12-15')).toBe(true);
-    expect(SYNC_CATALOGUE.isValidValue(col('date')!, '15/12/2026')).toBe(false);
+    const col = (name: string) => {
+      const found = SYNC_CATALOGUE.column('water_intake', name);
+      if (!found) throw new Error(name);
+      return found;
+    };
+    expect(col('date').type).toBe('date');
+    expect(col('time').type).toBe('time');
+    expect(col('ml').type).toBe('int');
+    expect(SYNC_CATALOGUE.isValidValue(col('ml'), 250)).toBe(true);
+    expect(SYNC_CATALOGUE.isValidValue(col('ml'), 250.5)).toBe(false);
+    expect(SYNC_CATALOGUE.isValidValue(col('date'), '2026-12-15')).toBe(true);
+    expect(SYNC_CATALOGUE.isValidValue(col('date'), '15/12/2026')).toBe(false);
   });
 
   it('journal des conflits : seule l’annulation (annulé d’un côté, rétabli de l’autre) y est visible', () => {

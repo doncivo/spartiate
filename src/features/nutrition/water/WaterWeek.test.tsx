@@ -15,7 +15,7 @@ import { NutritionScreen } from '../NutritionScreen';
 const DEVICE = '60000000-0000-4000-8000-0000000000d6' as DeviceId;
 const day = (s: string) => s as LocalDate;
 let db: TestDb;
-const fr = (n: number): string => n.toLocaleString('fr-FR').replace(/[  ]/g, ' ');
+const fr = (n: number): string => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const open = () => {
   act(() => useNavigationStore.getState().navigate({ tab: 'nutrition', screen: 'dashboard' }));
   return render(
