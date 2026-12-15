@@ -96,7 +96,8 @@ B — Aujourd'hui : bloc propre « Carte du corps » sous Récupération, repli�
 - Mutants (script, fichier restauré après chacun) : 7 sur 7 tués — `!set.done` retiré ; borne `to` incluse ; `unknownSets` non compté ;
   `sharePercent` sans garde du zéro ; `tierOf` en `>` au lieu de `>=` ; muscle sans zone non mis à part ; tri des muscles d'une zone retiré.
 - Bundle : aucun module importé par le départ ni par un écran (les deux modules ne sont importés que par leurs tests) ;
-  start-modules.json inchangé. Inventaires Aujourd'hui et Progrès inchangés (aucun écran touché).
+  start-modules.json inchangé. `npm run test:bundle` : 217 / 218, seul échec IMPORT-0303 (pdfjs-dist), artefact connu de la jonction
+  node_modules (déjà noté en SEMAINE-0330), laissé à la CI. Inventaires Aujourd'hui et Progrès inchangés (aucun écran touché).
 
 ## Passe code-reviewer
 
