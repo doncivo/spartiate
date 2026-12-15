@@ -105,7 +105,8 @@ test('Y-IOS-02 QA : PC + iPhone de bout en bout, échecs d’association puis r�
   await expect(dialog.getByRole('button', { name: RECOVERY })).toBeVisible();
   await expectFitsViewport(page, 'Associer au PC, caméra refusée');
   await dialog.getByRole('button', { name: OPEN_SETTINGS }).click();
-  expect((await setCamera(room, 'iphone', 'denied')).opened).toBe(1);
+  // E2E-0330 : l'ouverture des réglages est un appel asynchrone de la plateforme simulée : on attend son signal (compteur), comme Y-IOS-02.spec.ts.
+  await expect.poll(async () => (await setCamera(room, 'iphone', 'denied')).opened).toBe(1);
 
   // Clé de secours erronée : dite, saisie et « Annuler » restent ; « Annuler » ramène au scan.
   await dialog.getByRole('button', { name: RECOVERY }).click();
