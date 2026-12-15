@@ -1,6 +1,7 @@
 export * from './checkIn';
 export * from './config';
 export * from './coverage';
+export * from './currentDay';
 export * from './dayTotals';
 export * from './tdee';
 export * from './types';
