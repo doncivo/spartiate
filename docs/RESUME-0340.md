@@ -1,0 +1,89 @@
+# RESUME-0340 — « Copier le résumé de la semaine » (BL-226, D-1054 ; lot 0.34, fonction 6)
+
+Statut : **en attente des réponses d'Ali** (Q-RESUME-1 à Q-RESUME-7, D-1110) ; PR en brouillon. Branche `RESUME-0340` depuis `origin/main`
+`9ef14330a` (0.33.0). Budget S (50k). Chapitres PRD : 17 (progrès et bilans, § 17.3), 22 (sécurité et confidentialité : aucune donnée corporelle
+vers une API), 18 (écrans). Passes : product-owner, training (+ domain-logic), qa-test, code-reviewer. Relecture sync-icloud : non (aucune table,
+aucune écriture, lecture seule). Décisions techniques : D-1150 à D-1153.
+
+## Passe product-owner : critères
+
+| # | Étant donné / quand / alors | Tests |
+| --- | --- | --- |
+| 1 | Des séances closes dans la période : le texte liste chaque séance (jour, nom, décharge), puis chaque exercice dans l'ordre de la séance, avec chaque série validée : charge, répétitions, RIR (durée ou distance si saisies) ; puis les records de la séance. | `weekSummary.test.ts`, `weekSummaryText.test.ts` |
+| 2 | **Aucune donnée corporelle** : une entrée qui porte poids, HRV, FC, sommeil, mensurations, photos, notes ne laisse passer aucun de ces champs ni de ces mots dans le texte ; le modèle ne recopie que des champs nommés (aucune recopie d'objet). | `weekSummary.privacy.test.ts` (mutant M1) |
+| 3 | Lest et assistance dits comme tels (« +10 kg », « assistance 20 kg ») : le poids de corps n'est jamais lu ni ajouté. | `weekSummaryText.test.ts` |
+| 4 | Séances hors période, séance ouverte, séries non validées ou supprimées, échauffements : absents (recommandation des Q-RESUME-4 et 5). | `weekSummary.test.ts` (mutants M2, M3) |
+| 5 | Période sans séance : une phrase le dit, jamais un texte vide. | `weekSummaryText.test.ts` |
+| 6 | Bouton : un geste copie le texte dans le presse-papiers ; « Résumé copié » ou l'échec est dit (role=status), jamais silencieux ; aucun appel réseau. | `WeeklyReview.resume0340.test.tsx` |
+| 7 | Nombres par `formatLocaleNumber` (virgule décimale), dates par les formateurs `Intl` du catalogue, textes dans `src/i18n/fr.weekSummary.ts`. | `weekSummaryText.test.ts` |
+| 8 | Bundle de départ inchangé : le bouton vit dans le bloc du bilan, déjà chargé à la demande ; le catalogue n'est importé que par lui. | CI `test:bundle` |
+
+Hors critères (non demandé par D-1054) : tonnage, durée de séance, notes de séance, conseils du bilan.
+
+## Questions pour Ali (D-1110 : aucune n'est publiée avant réponse)
+
+Le code suit les recommandations derrière un point unique : `WEEK_SUMMARY_CHOICES` dans `src/domain/review/weekSummary.ts` (période,
+échauffements, séance en cours, décharge ; notes jamais lues) ; l'emplacement est le seul montage du bouton dans `src/features/progress/WeeklyReview.tsx`.
+
+- **Q-RESUME-1 : où mettre le bouton ?** A — Progrès › Séances, bloc du bilan de la semaine, visible sous les conseils (sans ouvrir « › ») ;
+  B — Entraînement › Journal, en tête de la liste des séances. Recommandation : **A** (le bilan est déjà « la semaine » ; Journal reste une liste).
+- **Q-RESUME-2 : quelle semaine ?** A — les 7 derniers jours, aujourd'hui compris (dates écrites en tête) ; B — la semaine en cours selon
+  « Début de semaine », jusqu'à aujourd'hui ; C — la dernière semaine complète, celle du bilan affiché. Recommandation : **A** (jamais vide un
+  lundi matin, et le dimanche soir elle couvre la semaine qui s'achève, que C ignorerait encore).
+- **Q-RESUME-3 : quel format ?** A — texte simple : une ligne par exercice, chaque série écrite une à une (« 80 kg × 8 (RIR 2) ; … ») ; B — séries
+  identiques regroupées (« 3 × 8 à 80 kg, RIR 2 / 2 / 1 ») ; C — tableau Markdown, une ligne par série. Recommandation : **A** (aucune perte,
+  lisible dans Notes ou Messages comme dans Claude).
+- **Q-RESUME-4 : échauffements ?** A — exclus (séries de travail, dégressives, partielles et chronométrées seulement) ; B — inclus, marqués
+  « échauffement ». Recommandation : **A**.
+- **Q-RESUME-5 : séance en cours ou séries non validées ?** A — séances closes et séries validées seulement ; B — la séance en cours aussi, avec ses
+  séries validées. Recommandation : **A** (une séance ouverte peut encore changer).
+- **Q-RESUME-6 : séances de décharge ?** A — incluses, marquées « (décharge) » ; B — exclues. Recommandation : **A** (Claude doit savoir pourquoi les
+  charges baissent).
+- **Q-RESUME-7 : notes de séance ?** A — exclues ; B — incluses. Recommandation : **A** (texte libre : il peut contenir une donnée corporelle,
+  interdite par D-1054).
+
+Exemple du texte copié avec les recommandations (données inventées) :
+
+```
+Spartiate — mes séances du 9 au 15 décembre 2026
+3 séances, 38 séries.
+
+Mercredi 9 décembre — Haut A
+- Développé couché : 80 kg × 8 (RIR 2) ; 80 kg × 8 (RIR 2) ; 80 kg × 7 (RIR 1)
+- Tractions lestées : +10 kg × 6 (RIR 2) ; +10 kg × 5 (RIR 1)
+- Tractions assistées : assistance 20 kg × 10 (RIR 2)
+- Gainage : 60 s ; 45 s
+Records : Développé couché, charge la plus lourde 82,5 kg (avant 80 kg).
+
+Vendredi 11 décembre — Bas A
+- Squat : 100 kg × 6 (RIR 2) ; 100 kg × 6 (RIR 1) ; 90 kg × 8 (dégressive)
+- Rameur : 2 000 m en 480 s
+
+Dimanche 13 décembre — Haut B (décharge)
+- Développé militaire : 40 kg × 8 (RIR 4) ; 40 kg × 8 (RIR 4)
+
+Séances seules : aucune donnée corporelle (poids, sommeil, HRV, FC, mensurations).
+```
+
+## Passe training (+ domain-logic) : conception
+
+- `src/domain/review/weekSummary.ts` (pur) : période (`weekSummaryRange`), modèle `weekSummary(input)` ; recopie champ par champ, jamais d'objet
+  entier (D-1150). Charge selon `loadFieldOf` (charge, lest, assistance), sans poids de corps.
+- `src/i18n/weekSummaryText.ts` + `fr.weekSummary.ts` : mise en forme du modèle en texte (D-1151 : le texte relève du catalogue, pas du domaine).
+- `src/features/progress/weekSummaryData.ts` : lecture seule (séances closes, résumé de séance pour les records, cycles pour la décharge,
+  catalogue d'exercices pour le sens de la charge). `src/features/progress/copyText.ts` : `navigator.clipboard.writeText`, repli par
+  `execCommand('copy')` sur une zone de texte (même repli que le diagnostic de démarrage), résultat dit (D-1152).
+- Texte préparé à l'ouverture du bloc ; le clic copie sans attente (geste utilisateur conservé dans WKWebView, D-1153). Copie dans la WebView de
+  l'iPhone : hypothèse non vérifiée (capability-matrix, UNVERIFIED).
+
+## Passe qa-test
+
+(à remplir)
+
+## Passe code-reviewer
+
+(à remplir)
+
+## Preuves rouge puis vert
+
+(à remplir)
