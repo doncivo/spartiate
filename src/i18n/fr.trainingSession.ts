@@ -54,6 +54,8 @@ export const trainingSessionFr = {
   notesSetup: 'Mise en place',
   notesExecution: 'Exécution',
   notesMistakes: 'Erreurs fréquentes',
+  curve: 'Courbe de l’exercice',
+  curveClose: 'Masquer la courbe',
   kindFailure: 'Échec',
   failureDone: 'Échec',
   plates: 'Disques',

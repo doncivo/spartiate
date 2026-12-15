@@ -1,33 +1,56 @@
+import { addMonths } from '../bodyProgress/period';
 import type { IsoDateTime, LocalDate } from '../types';
-import type { SheetUnavailable } from './exerciseSheet';
+import { isLocalDate } from '../types';
+import { DEFAULT_PROGRESSION_CONFIG } from './config';
+import { analyzeHistory, compareInstants } from './estimate1rm';
+import { loadUnavailable, recordSetsOf, type SheetUnavailable } from './exerciseSheet';
 import type { Exercise, ExerciseSession } from './types';
 
 /**
- * COURBE-0330 (BL-209, D-1025) : courbes d'un exercice dans le temps (1RM estimé, meilleure série, volume par séance), records marqués,
- * périodes. Stub des tests rouges.
+ * COURBE-0330 (BL-209, D-1025) : courbes d'un exercice dans le temps, une valeur par séance close, records marqués, périodes. Module pur,
+ * importé directement par le bloc à la demande de la courbe (hors de l'index du domaine).
+ *
+ * Aucune règle neuve, deux sources seulement :
+ * - 1RM estimé : `analyzeHistory` du moteur (Epley ; échauffements, drops, partielles, chronos, séries non faites, aberrantes non confirmées,
+ *   séances à moins de 50 % et décharges exclus) ;
+ * - meilleure série et volume : séries retenues par le record de la fiche (`recordSetsOf`, la fonction de `sheetRecord` : travail validé,
+ *   charge > 0 et répétitions, hors aberrantes non confirmées), séances de décharge exclues par le même marqueur que le moteur (`deload`).
+ * Record d'une courbe : valeur strictement au-dessus de toutes les séances antérieures de cette courbe (historique complet, avant la période
+ * comprise) ; la première séance n'en est jamais un (règle de `personalRecords`).
  */
 
 export const CURVE_PERIODS = ['3m', '6m', '1y', 'all'] as const;
 export type CurvePeriod = (typeof CURVE_PERIODS)[number];
+/** 3 mois par défaut, comme la courbe de Corps (D-718). */
 export const DEFAULT_CURVE_PERIOD: CurvePeriod = '3m';
 export const CURVE_METRICS = ['e1rm', 'bestSet', 'volume'] as const;
 export type CurveMetric = (typeof CURVE_METRICS)[number];
+/**
+ * Séances lues pour la courbe (« Tout ») : plus de cinq ans à trois séances par semaine. Bornée sous 999 (paramètres d'une requête SQLite du
+ * dépôt, liste des séances) ; une lecture pleine est dite à l'écran, jamais coupée en silence.
+ */
 export const CURVE_SESSIONS_LOADED = 900;
 
 export interface CurveBestSet {
   readonly loadKg: number;
   readonly reps: number;
+  /** Charge × répétitions. */
   readonly kg: number;
 }
 
+/** Une séance close de l'exercice vue par la courbe. */
 export interface CurveSession {
   readonly workoutId: string;
   readonly endedAt: IsoDateTime;
+  /** Jour local de la fin de séance. */
   readonly day: LocalDate;
+  /** Séance hors des trois courbes : décharge, ou aucune série retenue ; null : tracée. */
   readonly excluded: 'deload' | 'noSet' | null;
+  /** Null : séance non retenue par le moteur (partielle, décharge, seules séries écartées). */
   readonly e1rmKg: number | null;
   readonly bestSet: CurveBestSet | null;
   readonly volumeKg: number | null;
+  /** Courbes dont cette séance est un record, dans l'ordre de `CURVE_METRICS`. */
   readonly records: readonly CurveMetric[];
 }
 
@@ -42,18 +65,59 @@ export interface CurvePoint {
 
 type CurveExercise = Pick<Exercise, 'metric' | 'bodyweightFraction'> & { readonly equipment?: readonly string[] };
 
-export function curvePeriodStart(_period: CurvePeriod, _today: LocalDate): LocalDate | null {
-  throw new Error('COURBE-0330 : à écrire');
+const MONTHS: Readonly<Record<Exclude<CurvePeriod, 'all'>, number>> = { '3m': 3, '6m': 6, '1y': 12 };
+
+/** Premier jour (inclus) de la période finissant `today` (inclus) ; null pour « Tout ». */
+export function curvePeriodStart(period: CurvePeriod, today: LocalDate): LocalDate | null {
+  return period === 'all' ? null : addMonths(today, -MONTHS[period]);
 }
 
-export function exerciseCurve(_history: readonly ExerciseSession[], _exercise: CurveExercise, _dayOf: (iso: IsoDateTime) => LocalDate): ExerciseCurve {
-  throw new Error('COURBE-0330 : à écrire');
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+export function exerciseCurve(history: readonly ExerciseSession[], exercise: CurveExercise, dayOf: (iso: IsoDateTime) => LocalDate): ExerciseCurve {
+  const reason = loadUnavailable(exercise);
+  if (reason !== null) return { kind: 'none', reason };
+  const e1rmOf = new Map(analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG).estimates.map((e) => [e.workoutId, e.e1rmKg]));
+  const retained = recordSetsOf(history);
+  const ordered = [...history].sort((a, b) => compareInstants(a.endedAt, b.endedAt) || (a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : 0));
+  const best: Record<CurveMetric, number | null> = { e1rm: null, bestSet: null, volume: null };
+  const sessions = ordered.map((session): CurveSession => {
+    const base = { workoutId: session.workoutId, endedAt: session.endedAt, day: dayOf(session.endedAt) };
+    if (session.deload === true) return { ...base, excluded: 'deload', e1rmKg: null, bestSet: null, volumeKg: null, records: [] };
+    const sets = retained(session);
+    if (sets.length === 0) return { ...base, excluded: 'noSet', e1rmKg: null, bestSet: null, volumeKg: null, records: [] };
+    // Meilleure série : charge × répétitions maximale, la première par position à égalité (`recordSetsOf` rend l'ordre des positions).
+    const top = sets.reduce((a, s) => (s.loadKg * s.reps > a.loadKg * a.reps ? s : a));
+    const bestSet = { loadKg: top.loadKg, reps: top.reps, kg: round2(top.loadKg * top.reps) };
+    const volumeKg = round2(sets.reduce((sum, s) => sum + s.loadKg * s.reps, 0));
+    const e1rmKg = e1rmOf.get(session.workoutId) ?? null;
+    const values: Record<CurveMetric, number | null> = { e1rm: e1rmKg, bestSet: bestSet.kg, volume: volumeKg };
+    const records = CURVE_METRICS.filter((metric) => {
+      const value = values[metric];
+      if (value === null) return false;
+      const before = best[metric];
+      best[metric] = before === null ? value : Math.max(before, value);
+      return before !== null && value > before;
+    });
+    return { ...base, excluded: null, e1rmKg, bestSet, volumeKg, records };
+  });
+  return { kind: 'value', sessions };
 }
 
-export function inCurvePeriod(_sessions: readonly CurveSession[], _period: CurvePeriod, _today: LocalDate): CurveSession[] {
-  throw new Error('COURBE-0330 : à écrire');
+/** Séances de la période (jour local lisible, de son début à `today` inclus), dans l'ordre reçu. */
+export function inCurvePeriod(sessions: readonly CurveSession[], period: CurvePeriod, today: LocalDate): CurveSession[] {
+  const start = curvePeriodStart(period, today);
+  return sessions.filter((s) => isLocalDate(s.day) && (start === null || s.day >= start) && s.day <= today);
 }
 
-export function curvePoints(_sessions: readonly CurveSession[], _metric: CurveMetric): CurvePoint[] {
-  throw new Error('COURBE-0330 : à écrire');
+const valueOf = (session: CurveSession, metric: CurveMetric): number | null => (metric === 'e1rm' ? session.e1rmKg : metric === 'bestSet' ? (session.bestSet?.kg ?? null) : session.volumeKg);
+
+/** Points d'une courbe : séances qui ont une valeur pour elle, dans l'ordre reçu (chronologique), record dit. */
+export function curvePoints(sessions: readonly CurveSession[], metric: CurveMetric): CurvePoint[] {
+  const points: CurvePoint[] = [];
+  for (const s of sessions) {
+    const value = valueOf(s, metric);
+    if (value !== null) points.push({ workoutId: s.workoutId, date: s.day, value, record: s.records.includes(metric) });
+  }
+  return points;
 }

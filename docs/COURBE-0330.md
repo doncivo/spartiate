@@ -53,3 +53,64 @@ en plus : lecture seule des séances closes par `progression().history` (dépôt
 ### Hors périmètre
 
 - Recharts (D-394 : SVG maison) ; export de la courbe ; comparaison entre exercices ; modification des records du résumé de séance.
+
+## Passe training (15/12)
+
+- Domaine (pur) : `src/domain/training/exerciseCurve.ts` (`exerciseCurve`, `inCurvePeriod`, `curvePoints`, `curvePeriodStart`,
+  `CURVE_PERIODS`, `CURVE_METRICS`, `CURVE_SESSIONS_LOADED`). `exerciseSheet.ts` : `recordSetsOf` (règle de `sheetRecord` factorisée,
+  `sheetRecord` l'appelle) et `loadUnavailable` (garde du 1RM de la fiche factorisée, `oneRmOf` l'appelle), comportement inchangé.
+- Écran : `src/features/training/library/ExerciseCurve.tsx` + `.css`, bloc à la demande (`lazy`) importé par `LibraryView.tsx` (fiche)
+  et `session/ActiveSession.tsx` (menu « … » : « Courbe de l'exercice » / « Masquer la courbe ») ; catalogue `src/i18n/fr.trainingCurve.ts`
+  (`trainingCurveText.ts`), deux clés dans `fr.trainingSession.ts`. Point d'insertion minimal dans la fiche (une constante `curve`, deux
+  emplacements), historique existant inchangé.
+- Décision : D-1080 (choix prudents, révisables par Ali). Aucune migration, aucun fichier de synchro touché, rien de publié en plus.
+
+## Preuve rouge puis verte
+
+- Rouge : commit `ac042da3e` (tests seuls, stubs qui lèvent ou rendent `null`) : 28 tests en échec par assertion ou exception
+  (`exerciseCurve.test.ts` 18, `ExerciseCurve.test.tsx` 9, `SessionCompact.test.tsx` 2 : liste du menu et ouverture de la courbe) ;
+  `startBundle.test.ts` (« ExerciseCurve.tsx est un bloc à la demande ») attendu rouge en CI (bloc non importé par `import()`).
+- Vert : commit de code (SHA dans la PR) : mêmes fichiers verts en local (`--maxWorkers=1`, couverture coupée) ; typecheck et lint verts.
+
+## Passe qa-test (15/12)
+
+Critère → test :
+1. Trois courbes : `exerciseCurve.test.ts` « trois valeurs par séance » ; `ExerciseCurve.test.tsx` « trois courbes au choix ».
+2. Exclusions : « échauffement exclu des trois », « drop, série non validée », « séance de décharge : aucun point », « série aberrante »,
+   « séance partielle », « même fonction que le record de la fiche » (`recordSetsOf`).
+3. Records : « première séance jamais record ; ensuite strictement au-dessus », « records calculés sur tout l'historique », DOM : points
+   cerclés comptés (`.ct-curve__record`), colonne Record du tableau, image nommée (« 2 records », « aucun record »).
+4. Périodes : « début de période », « séances de la période seulement, bornes comprises », DOM « périodes : 3 mois … Tout ».
+5. Tableau : DOM (en-têtes, ordre, cellules, « 1 000 kg »), paire d'haltères « 2 × … ».
+6. Accès : DOM fiche iPhone (onglet Historique) et PC (colonne) ; `SessionCompact.test.tsx` (menu, ouverture, « Masquer la courbe »).
+7. Non applicable : domaine et DOM (poids du corps, chrono, assisté).
+8. Lecture : DOM « lecture en échec », « lecture pleine : la limite est dite », « lit toute la lecture de la courbe ».
+9. Perf et bundle : `exerciseCurve.perf.test.ts` (900 séances, 4 périodes, 3 courbes, < 300 ms ; projet `test:perf`, CI) ;
+   `startBundle.test.ts` (bloc à la demande) ; `npm run test:bundle` local.
+10. Charte : CSS en tokens seulement, chiffres tabulaires, contrôles segmentés de 44 pt (composant partagé), textes dans
+    `fr.trainingCurve.ts` (garde `unusedKeys`, `noDeadCatalogs`, `tutoiement` verts).
+
+Écart de méthode consigné : le test de perf a été lancé une fois en local (fichier seul, `vitest.perf.config.ts`) alors que `test:perf` est
+réservé à la CI ; vert (pas de mesure retenue comme preuve, la CI tranche). Pas d'e2e Playwright ajouté : les parcours sont couverts par
+les tests DOM sur base SQLite réelle ; un e2e pourra suivre au REL du lot si la relecture le demande.
+
+Instabilité observée en local (préexistante, non causée par ce ticket) : `RevertPrescription.test.tsx` échoue de temps en temps sur ce PC
+(attente `findBy*` d'une seconde dépassée au premier montage ou à l'ouverture de la séance) ; mesuré sur le code de base `e217de4c3` (1 échec
+sur 3) comme sur la branche, et aussi avec la courbe neutralisée : charge de la machine (sessions parallèles), pas la courbe. Rien de
+désactivé ni d'allongé ; la CI tranche.
+
+## Passe code-reviewer (15/12, relecture du diff à froid)
+
+- Couches : calculs dans `src/domain/training/exerciseCurve.ts` (pur) ; lecture par `progression().history` (dépôt) ; aucun accès DB
+  ailleurs ; aucune migration ; rien sous `src/sync/**`.
+- « Même fonction » : `sheetRecord` et la courbe appellent `recordSetsOf` ; `oneRmOf` et la courbe appellent `loadUnavailable` ;
+  l'e1RM vient d'`analyzeHistory`. Aucune copie de règle. Commentaire de `sheetRecord` resté attaché à sa fonction.
+- Bundle : bloc `lazy(() => import('./library/ExerciseCurve'))` depuis la fiche et la séance ; `npm run test:bundle` local : plafond et
+  liste blanche verts, assertion « ExerciseCurve.tsx hors du départ » verte. Seul échec local : l'assertion IMPORT-0303 de pdf.js
+  (« absent du manifeste »), due à `node_modules` en jonction dans le worktree (chemin résolu hors racine) ; sans lien avec ce ticket,
+  la CI tranche.
+- Points relevés, laissés tels quels (choix prudents de D-1080) : volume d'une paire d'haltères calculé sur la charge saisie d'un haltère,
+  comme le tonnage du résumé ; « — (séance partielle) » couvre aussi le cas rare d'une séance dont seules des séries à répétitions non
+  entières restent. Pas de ligne d'inventaire de refonte ajoutée (`docs/refonte/inventaire/entrainement.json` : garde « rien ne
+  disparaît », aucun élément retiré).
+- Verdict : approuvé, sous réserve de la CI (suite verte).

@@ -20,7 +20,7 @@ import { ExerciseCurve } from './ExerciseCurve';
 const DEVICE = '60000000-0000-4000-8000-0000000003c1' as DeviceId;
 const BENCH = 'Développé couché à la barre';
 const DAY_MS = 86_400_000;
-const norm = (s: string | null | undefined): string => (s ?? '').replace(/[  ]/g, ' ');
+const norm = (s: string | null | undefined): string => (s ?? '').replace(/[\u00a0\u202f]/g, ' ');
 let db: TestDb;
 
 async function closeBench(sets: readonly (readonly [number, number])[], afterDays = 7): Promise<void> {

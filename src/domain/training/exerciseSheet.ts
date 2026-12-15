@@ -51,11 +51,6 @@ export interface SheetStats {
 /** COURBE-0330 : raisons pour lesquelles un exercice n'a ni 1RM ni courbe (hors historique). */
 export type SheetUnavailable = 'notLoad' | 'bodyweight' | 'assisted';
 
-/** COURBE-0330 : stub des tests rouges. */
-export function recordSetsOf(_history: readonly ExerciseSession[], _options: { readonly outliers?: boolean } = {}): (session: ExerciseSession) => (HistorySet & { readonly loadKg: number; readonly reps: number })[] {
-  throw new Error('COURBE-0330 : à écrire');
-}
-
 export const TREND_DAYS = 56;
 const DAY_MS = 86_400_000;
 
@@ -64,6 +59,19 @@ const byRecent = (a: { readonly endedAt: string }, b: { readonly endedAt: string
 /** Séries de travail validées (répétitions saisies) d'une séance, dans l'ordre des séries. */
 const workSets = (session: ExerciseSession): HistorySet[] => session.sets.filter((s) => s.done && s.setKind === 'work' && s.reps !== null).sort((a, b) => a.position - b.position);
 
+/** Série retenue pour un record : charge et répétitions renseignées. */
+export type RecordSet = HistorySet & { readonly loadKg: number; readonly reps: number };
+
+/**
+ * COURBE-0330 (D-1025) : séries d'une séance retenues pour les records de la fiche (règle de `sheetRecord`, partagée avec la courbe de
+ * l'exercice, jamais copiée) : séries de travail validées avec répétitions, charge > 0, hors aberrantes non confirmées de `history` ; dans
+ * l'ordre des positions. `outliers: false` : aucun repérage (exercice lesté).
+ */
+export function recordSetsOf(history: readonly ExerciseSession[], options: { readonly outliers?: boolean } = {}): (session: ExerciseSession) => RecordSet[] {
+  const outlier = isUnconfirmedOutlier(analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG, null, { outliers: options.outliers !== false }));
+  return (session) => workSets(session).filter((set): set is RecordSet => !outlier(session.workoutId, set.position) && set.loadKg !== null && set.loadKg > 0);
+}
+
 /**
  * Record de la fiche : charge la plus lourde d'une série de travail validée, puis le plus de répétitions à cette charge ; à égalité, la séance
  * la plus ancienne l'a établi. Charge nulle ou absente : jamais un record. Null : aucune série retenue. FIX-ABERR (C-005) : une série aberrante
@@ -71,12 +79,10 @@ const workSets = (session: ExerciseSession): HistorySet[] => session.sets.filter
  */
 export function sheetRecord(history: readonly ExerciseSession[], options: { readonly outliers?: boolean } = {}): SheetRecord | null {
   let record: SheetRecord | null = null;
-  const outlier = isUnconfirmedOutlier(analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG, null, { outliers: options.outliers !== false }));
+  const retained = recordSetsOf(history, options);
   for (const session of [...history].sort(byRecent)) {
-    for (const set of workSets(session)) {
-      if (outlier(session.workoutId, set.position)) continue;
-      if (set.loadKg !== null && set.loadKg > 0 && (record === null || set.loadKg > record.loadKg || (set.loadKg === record.loadKg && (set.reps as number) >= record.reps)))
-        record = { loadKg: set.loadKg, reps: set.reps as number, endedAt: session.endedAt };
+    for (const set of retained(session)) {
+      if (record === null || set.loadKg > record.loadKg || (set.loadKg === record.loadKg && set.reps >= record.reps)) record = { loadKg: set.loadKg, reps: set.reps, endedAt: session.endedAt };
     }
   }
   return record;
@@ -85,11 +91,18 @@ export function sheetRecord(history: readonly ExerciseSession[], options: { read
 /** Exercice vu par la fiche ; `equipment` absent : non assisté. */
 type SheetExercise = Pick<Exercise, 'metric' | 'bodyweightFraction'> & { readonly equipment?: readonly string[] };
 
-function oneRmOf(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime): SheetOneRm {
-  if (exercise.metric !== 'load-reps') return { kind: 'none', reason: 'notLoad' };
+/** COURBE-0330 : exercice sans 1RM ni courbe, quel que soit l'historique (raison) ; null : exercice à charge. */
+export function loadUnavailable(exercise: SheetExercise): SheetUnavailable | null {
+  if (exercise.metric !== 'load-reps') return 'notLoad';
   // FIX-ASSIST (audit C-011) : la charge saisie d'un assisté est l'assistance : ni 1RM ni record de charge.
-  if (isAssistedEquipment(exercise.equipment)) return { kind: 'none', reason: 'assisted' };
-  if (exercise.bodyweightFraction) return { kind: 'none', reason: 'bodyweight' };
+  if (isAssistedEquipment(exercise.equipment)) return 'assisted';
+  if (exercise.bodyweightFraction) return 'bodyweight';
+  return null;
+}
+
+function oneRmOf(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime): SheetOneRm {
+  const unavailable = loadUnavailable(exercise);
+  if (unavailable !== null) return { kind: 'none', reason: unavailable };
   if (history.length === 0) return { kind: 'none', reason: 'noHistory' };
   const { estimates } = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG);
   const kg = current1rmFromSessions(estimates, DEFAULT_PROGRESSION_CONFIG);
