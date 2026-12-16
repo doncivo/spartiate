@@ -38,7 +38,7 @@ import { todayLocal } from '../clock';
 
 export const EXPORT_APP = 'spartiate';
 /** Version de schéma écrite au manifeste et maximale acceptée à l'import : celle de la dernière migration (vérifiée par un test). */
-export const EXPORT_SV = 28;
+export const EXPORT_SV = 31;
 /** Réglages exportés (D-57 : unités, jour de check-in, thème). Les unités sont dans `profile` ; le jour de check-in n'existe pas encore (nutrition). */
 export const EXPORT_SETTING_KEYS = ['ui.theme'] as const;
 export type ExportSettingKey = (typeof EXPORT_SETTING_KEYS)[number];
@@ -106,13 +106,14 @@ export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine
 const LATER_COLUMNS: Readonly<Partial<Record<string, readonly string[]>>> = {
   // DATA-0293 (schéma 23) : `workout_set` sans distance, série ajoutée ni valeur d'avant correction, `progression_profile` sans surcharges (archives sv 22 et avant).
   workout_set: ['difficulty', 'circuit_id', 'circuit_rest_sec', 'distance_m', 'added', 'corrected_from'],
-  progression_profile: ['config_overrides'],
+  // MAX-0340 (schéma 31, D-1245, D-1248, D-1250) : refus du cycle, séance marquée, repère du 1RM (archives sv 28 et avant) : lus nuls.
+  progression_profile: ['config_overrides', 'max_effort_1rm_kg', 'max_effort_workout_id'],
   // SESS-0302 (schéma 24, D-658) : `workout` sans pause en cours ni cumul (archives sv 23 et avant) ; cumul nul, lu 0 par le domaine.
-  workout: ['paused_at', 'paused_ms'],
+  workout: ['paused_at', 'paused_ms', 'max_effort'],
   // EQUIP-0302 (schéma 25, D-674) : `equipment_profile` sans poids du gilet (archives sv 24 et avant) : lu nul (non renseigné).
   equipment_profile: ['vest_kg'],
   routine_exercise: ['circuit_id', 'circuit_rest_sec'],
-  mesocycle: ['next_weeks', 'ramp_up'],
+  mesocycle: ['next_weeks', 'ramp_up', 'max_effort_ignored_block'],
   nutrition_target: ['rest_kcal', 'rest_carb_g', 'training_days'],
   // PROG-04 (schéma 20) : `routine_day` sans `weekday` (archives sv 18 et 19).
   routine_day: ['weekday'],
@@ -506,7 +507,14 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return nullablePositive(v['vest_kg'], 60);
     case 'workout':
       // SESS-0302 : CHECK de la migration 0024 (cumul des pauses nul ou entier >= 0).
-      return nullableIntIn(v['paused_ms'], 0, Number.MAX_SAFE_INTEGER);
+      // MAX-0340 : CHECK de la migration 0031 (séance marquée : nulle, 0 ou 1).
+      return nullableIntIn(v['paused_ms'], 0, Number.MAX_SAFE_INTEGER) && nullableIntIn(v['max_effort'], 0, 1);
+    case 'mesocycle':
+      // MAX-0340 : CHECK de la migration 0031 (bloc refusé : nul ou entier de 0 à 10 000).
+      return nullableIntIn(v['max_effort_ignored_block'], 0, 10000);
+    case 'progression_profile':
+      // MAX-0340 : CHECK de la migration 0031 (repère nul ou ]0, 1000] kg ; séance de 1 à 128 caractères).
+      return nullablePositive(v['max_effort_1rm_kg'], 1000) && (v['max_effort_workout_id'] === null || v['max_effort_workout_id'] === undefined || textLength(v['max_effort_workout_id'], 1, 128));
     case 'day_completeness':
       return id === `day|${String(v['date'])}`;
     case 'recipe':

@@ -1,6 +1,7 @@
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import type { WriteStamper } from '../../../domain/hlc';
-import { ENGINE_VERSION, HISTORY_SESSIONS_LOADED } from '../../../domain/training/config';
+import { DEFAULT_PROGRESSION_CONFIG, ENGINE_VERSION, HISTORY_SESSIONS_LOADED } from '../../../domain/training/config';
+import { anchorOf } from '../../../domain/training/maxEffort';
 import { parseConfigOverrides, serializeConfigOverrides } from '../../parse/configOverridesJson';
 import type { SetKind } from '../../../domain/training/session';
 import { isProgressionExerciseId, progressionId } from '../../../domain/sync/naturalIds';
@@ -25,6 +26,7 @@ import { readSyncMeta, type SyncRow } from './sqlHelpers';
 interface HistoryRow extends SqlRow {
   readonly workout_id: string;
   readonly ended_at: string;
+  readonly max_effort?: number | null;
   readonly position: number;
   readonly set_kind: string;
   readonly done: number;
@@ -42,6 +44,8 @@ interface ProfileRow extends SqlRow, SyncRow {
   readonly last_easy_recalibration_at: string | null;
   readonly engine_version: number;
   readonly config_overrides: string | null;
+  readonly max_effort_1rm_kg?: number | null;
+  readonly max_effort_workout_id?: string | null;
 }
 interface DecisionRow extends SqlRow, SyncRow {
   readonly exercise_id: string;
@@ -192,20 +196,20 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
     async history(exerciseId, limit = HISTORY_SESSIONS_LOADED) {
       const rows = await db.select<HistoryRow>(
         `WITH recent AS (
-           SELECT w.id, w.ended_at FROM workout w
+           SELECT w.id, w.ended_at, w.max_effort FROM workout w
            WHERE w.ended_at IS NOT NULL AND w.deleted_at IS NULL
              AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_id = w.id AND s.exercise_id = ? AND s.deleted_at IS NULL)
            ORDER BY w.ended_at DESC, w.id DESC LIMIT ?)
-         SELECT r.id AS workout_id, r.ended_at, s.position, s.set_kind, s.done, s.reps, s.load_kg, s.rir, s.duration_sec, s.distance_m, s.difficulty
+         SELECT r.id AS workout_id, r.ended_at, r.max_effort, s.position, s.set_kind, s.done, s.reps, s.load_kg, s.rir, s.duration_sec, s.distance_m, s.difficulty
          FROM recent r JOIN workout_set s ON s.workout_id = r.id AND s.exercise_id = ? AND s.deleted_at IS NULL
          ORDER BY r.ended_at DESC, r.id DESC, s.position, s.id`,
         [exerciseId, Math.max(0, Math.floor(limit)), exerciseId],
       );
-      const sessions: { workoutId: string; endedAt: IsoDateTime; difficulty: Difficulty | null; sets: HistorySet[] }[] = [];
+      const sessions: { workoutId: string; endedAt: IsoDateTime; difficulty: Difficulty | null; sets: HistorySet[]; maxEffort: boolean }[] = [];
       for (const row of rows) {
         let current = sessions[sessions.length - 1];
         if (current?.workoutId !== row.workout_id) {
-          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [] };
+          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: row.max_effort === 1 };
           sessions.push(current);
         }
         current.sets.push({ position: row.position, setKind: row.set_kind as SetKind, done: row.done === 1, reps: row.reps, loadKg: row.load_kg, rir: row.rir, ...(row.duration_sec === null ? {} : { durationSec: row.duration_sec }), ...(row.distance_m === null || row.distance_m === undefined ? {} : { distanceM: row.distance_m }) });
@@ -244,6 +248,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
           sets: s.sets,
           ...(deloads.has(s.workoutId) ? { deload: true } : {}),
           ...(fatigueChoices.has(s.workoutId) ? { fatigueChoice: true } : {}),
+          ...(s.maxEffort ? { maxEffort: true } : {}),
           ...((rir) => (rir === undefined ? {} : { targetRir: rir }))(targetRirs.get(s.workoutId)),
         }),
       );
@@ -269,6 +274,34 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
          VALUES (?, ?, NULL, NULL, NULL, ?, ?, ?, ?, NULL, ?, ?)
          ON CONFLICT (id) DO UPDATE SET config_overrides = excluded.config_overrides, updated_at = excluded.updated_at, deleted_at = NULL, device_id = excluded.device_id, hlc = excluded.hlc`,
         [id, exerciseId, ENGINE_VERSION, text, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
+      );
+    },
+
+    async maxEffortAnchor(exerciseId) {
+      const row = await selectProfile(exerciseId);
+      if (row === undefined || row.deleted_at !== null) return null;
+      const kg = row.max_effort_1rm_kg ?? null;
+      const workoutId = row.max_effort_workout_id ?? null;
+      return kg !== null && Number.isFinite(kg) && kg > 0 && workoutId !== null && workoutId !== '' ? { e1rmKg: kg, workoutId } : null;
+    },
+
+    async saveMaxEffortAnchor(exerciseId, anchor) {
+      const id = progressionProfileId(exerciseId);
+      const ok =
+        isProgressionExerciseId(exerciseId) &&
+        Number.isFinite(anchor.e1rmKg) &&
+        anchor.e1rmKg > 0 &&
+        anchor.e1rmKg <= 1000 &&
+        typeof anchor.workoutId === 'string' &&
+        anchor.workoutId.length >= 1 &&
+        anchor.workoutId.length <= EXERCISE_ID_MAX;
+      if (!ok) return invalid('progression_profile', id);
+      const stamp = stamper.next();
+      await db.execute(
+        `INSERT INTO progression_profile (id, exercise_id, estimated_1rm_kg, confidence, last_easy_recalibration_at, engine_version, max_effort_1rm_kg, max_effort_workout_id, created_at, updated_at, deleted_at, device_id, hlc)
+         VALUES (?, ?, NULL, NULL, NULL, ?, ?, ?, ?, ?, NULL, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET max_effort_1rm_kg = excluded.max_effort_1rm_kg, max_effort_workout_id = excluded.max_effort_workout_id, updated_at = excluded.updated_at, deleted_at = NULL, device_id = excluded.device_id, hlc = excluded.hlc`,
+        [id, exerciseId, ENGINE_VERSION, anchor.e1rmKg, anchor.workoutId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
       );
     },
 
@@ -369,7 +402,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
     },
 
     async applyClosedWorkout(workoutId, report) {
-      const workout = (await db.select<{ ended_at: string | null; deleted_at: string | null } & SqlRow>('SELECT ended_at, deleted_at FROM workout WHERE id = ?', [workoutId]))[0];
+      const workout = (await db.select<{ ended_at: string | null; deleted_at: string | null; max_effort?: number | null } & SqlRow>('SELECT ended_at, deleted_at, max_effort FROM workout WHERE id = ?', [workoutId]))[0];
       if (!workout || workout.deleted_at !== null) throw new RepositoryError('not-found', 'workout', workoutId);
       if (workout.ended_at === null) invalid('workout', workoutId);
       const rows = await db.select<DecisionRow>('SELECT * FROM recommendation_decision WHERE workout_id = ? AND deleted_at IS NULL ORDER BY exercise_id, decided_at DESC, id DESC', [workoutId]);
@@ -390,6 +423,23 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
             lastEasyRecalibrationAt: kept.at,
             engineVersion: decision.prescription.engineVersion,
           });
+        } catch (e) {
+          if (!(e instanceof RepositoryError && e.code === 'invalid')) throw e;
+        }
+      }
+      // MAX-0340 (D-1248) : séance effort maximal close : repère du 1RM recalé par l'AMRAP, par exercice ; AMRAP raté ou 1RM d'avant inconnu :
+      // rien n'est écrit (rien ne change). Aucune série n'est réécrite.
+      if (workout.max_effort !== 1) return;
+      const tested = await db.select<{ exercise_id: string } & SqlRow>(
+        "SELECT DISTINCT exercise_id FROM workout_set WHERE workout_id = ? AND set_kind = 'work' AND deleted_at IS NULL ORDER BY exercise_id",
+        [workoutId],
+      );
+      for (const { exercise_id: exerciseId } of tested) {
+        if (!isProgressionExerciseId(exerciseId)) continue;
+        const anchor = anchorOf(await repository.history(exerciseId), workoutId, DEFAULT_PROGRESSION_CONFIG);
+        if (anchor === null) continue;
+        try {
+          await repository.saveMaxEffortAnchor(exerciseId, { e1rmKg: anchor.e1rmKg, workoutId });
         } catch (e) {
           if (!(e instanceof RepositoryError && e.code === 'invalid')) throw e;
         }

@@ -59,6 +59,8 @@ export interface Workout extends RowMeta {
   readonly pausedAt?: IsoDateTime | null;
   /** SESS-0302 : cumul des pauses terminées (ms) ; absent : 0 (ligne, export ou journal d'avant la 0024). */
   readonly pausedMs?: number;
+  /** MAX-0340 (migration 0031, D-1250) : séance effort maximal ; absent : séance ordinaire. */
+  readonly maxEffort?: boolean;
 }
 
 export interface WorkoutSet extends RowMeta {

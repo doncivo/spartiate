@@ -1,11 +1,12 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { epley } from './estimate1rm';
+import { analyzeHistory, current1rmFromSessions, epley } from './estimate1rm';
 import { roundKg, snapDown } from './loadGrid';
 import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
-import type { ExerciseKind, ExerciseMetric, ExercisePattern } from './types';
+import type { PlannedSet } from './session';
+import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
 import { warmupRamp, type WarmupSet } from './warmup';
 
 /**
@@ -141,4 +142,28 @@ export function maxEffortAnchorValid(
   if (anchor === undefined) return false;
   const at = Date.parse(anchor.endedAt);
   return !sessions.some((s) => s.maxEffort !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at);
+}
+
+/** Séries d'un mouvement : rampe (`warmup`), puis l'AMRAP (série de travail, au moins 1 répétition, sans plafond, repos `MAX_EFFORT_REST_SEC`). */
+export function maxEffortPlannedSets(exerciseId: string, exerciseName: string, plan: MaxEffortPlan): PlannedSet[] {
+  return [
+    ...plan.warmup.map((w): PlannedSet => ({ exerciseId, exerciseName, setKind: 'warmup', targetRepsMin: w.reps, targetRepsMax: w.reps, targetLoadKg: w.loadKg, targetRestSec: null })),
+    { exerciseId, exerciseName, setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: plan.amrap.loadKg, targetRestSec: plan.amrap.restSec },
+  ];
+}
+
+/**
+ * Repère établi par la séance effort maximal `workoutId` (clôture) : 1RM courant calculé sur les séances ANTÉRIEURES (la séance exclue), puis
+ * `recalibrated1rm` de sa première série de travail. Séance absente, non marquée, AMRAP raté ou sans 1RM d'avant : null (rien ne change).
+ */
+export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig): Recalibration | null {
+  const session = history.find((s) => s.workoutId === workoutId);
+  if (session === undefined || session.maxEffort !== true) return null;
+  const amrap = [...session.sets].filter((s) => s.setKind === 'work').sort((a, b) => a.position - b.position)[0];
+  if (amrap === undefined) return null;
+  const end = Date.parse(session.endedAt);
+  const before = history.filter((s) => s.workoutId !== workoutId && Date.parse(s.endedAt) < end);
+  const estimates = analyzeHistory(before, config).estimates;
+  const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
+  return recalibrated1rm({ loadKg: amrap.loadKg, reps: amrap.reps, done: amrap.done }, current, config);
 }

@@ -23,6 +23,8 @@ export const SCHEMA_REPUBLISH: Readonly<Record<number, readonly string[]>> = {
   25: ['equipment_profile'],
   // RECUP-0311 (D-951) : rythme de perte ou de prise ; le profil créé au schéma 25 est reçu entier (rythme nul) après la migration de son appareil.
   26: ['profile'],
+  // MAX-0340 (D-1245, D-1248, D-1250) : refus sur le cycle, séance marquée, repère du 1RM ; lignes reçues entières (champs nuls) après la migration de leur appareil.
+  31: ['mesocycle', 'workout', 'progression_profile'],
 };
 
 /**

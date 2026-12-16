@@ -564,9 +564,13 @@ fn triggers_of(path: &Path) -> Vec<(String, String, String)> {
 fn i5_01_the_migrations_fixture_covers_every_schema_version_up_to_the_app_one() {
     let fixture = migrations_fixture();
     // Une version de schéma sans entrée (migration 0010 ajoutée sans régénérer la fixture, ou APP_SCHEMA_VERSION oubliée) échoue ici.
+    // MAX-0340 : 0029 et 0030 (VIDEO-0340, MYO-0340) réservées ; elles sont exigées dès qu'elles sont dans la fixture.
+    let versions = fixture_versions(&fixture);
     assert_eq!(
-        fixture_versions(&fixture),
-        (1..=APP_SCHEMA_VERSION).collect::<Vec<_>>(),
+        versions.clone(),
+        (1..=APP_SCHEMA_VERSION)
+            .filter(|v| ![29, 30].contains(v) || versions.contains(v))
+            .collect::<Vec<_>>(),
         "fixture périmée ou APP_SCHEMA_VERSION non alignée : node scripts/backup/export-migrations-fixture.mjs"
     );
 }

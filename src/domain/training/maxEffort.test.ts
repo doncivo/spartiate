@@ -6,7 +6,9 @@ import {
   MAX_EFFORT_AMRAP_RATIO,
   MAX_EFFORT_REST_SEC,
   MAX_EFFORT_WINDOW_DAYS,
+  anchorOf,
   maxEffortAnchorValid,
+  maxEffortPlannedSets,
   maxEffortMovements,
   maxEffortOffer,
   maxEffortPlan,
@@ -212,5 +214,48 @@ describe('validité du repère (D-1248, D-1250)', () => {
   it('séance effort maximal absente de l\'historique (supprimée, pas reçue) : repère ignoré', () => {
     expect(maxEffortAnchorValid('autre', sessions.slice(1))).toBe(false);
     expect(maxEffortAnchorValid(null, sessions)).toBe(false);
+  });
+});
+
+describe('séries de la séance (D-1247)', () => {
+  it('rampe en échauffement, puis une série de travail « max de répétitions » (au moins 1, sans plafond), repos 180 s', () => {
+    const plan = { warmup: [{ loadKg: 32.5, reps: 8 }, { loadKg: 50, reps: 5 }], amrap: { loadKg: 85, restSec: 180 } };
+    expect(maxEffortPlannedSets('squat-barbell', 'Squat barre', plan)).toEqual([
+      { exerciseId: 'squat-barbell', exerciseName: 'Squat barre', setKind: 'warmup', targetRepsMin: 8, targetRepsMax: 8, targetLoadKg: 32.5, targetRestSec: null },
+      { exerciseId: 'squat-barbell', exerciseName: 'Squat barre', setKind: 'warmup', targetRepsMin: 5, targetRepsMax: 5, targetLoadKg: 50, targetRestSec: null },
+      { exerciseId: 'squat-barbell', exerciseName: 'Squat barre', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 },
+    ]);
+  });
+});
+
+describe('repère à la clôture (D-1248)', () => {
+  const at = (d: number) => new Date(Date.UTC(2026, 11, d, 18)).toISOString() as never;
+  const work = (id: string, d: number, load: number, reps: number[]) => ({
+    workoutId: id,
+    endedAt: at(d),
+    difficulty: null,
+    sets: reps.map((r, position) => ({ position, setKind: 'work' as const, done: true, reps: r, loadKg: load, rir: null })),
+  });
+  const maxSession = (reps: number | null, done = true) => ({
+    workoutId: 'max',
+    endedAt: at(10),
+    difficulty: null,
+    maxEffort: true,
+    sets: [
+      { position: 0, setKind: 'warmup' as const, done: true, reps: 8, loadKg: 32.5, rir: null },
+      { position: 1, setKind: 'work' as const, done, reps, loadKg: 85, rir: null },
+    ],
+  });
+  it('1RM courant d\'avant la séance (sans elle), puis Epley de l\'AMRAP borné', () => {
+    // séance d'avant : 75 kg × 8 → 1RM 95 ; AMRAP 85 × 6 = 102, dans la borne de +10 % (104,5) → 102
+    const history = [maxSession(6), work('w1', 3, 75, [8, 8, 8])];
+    expect(anchorOf(history, 'max', PROG)).toEqual({ e1rmKg: 102, bounded: null });
+  });
+  it('AMRAP raté ou non validé, séance absente ou ordinaire, aucun historique d\'avant : aucun repère', () => {
+    expect(anchorOf([maxSession(0), work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
+    expect(anchorOf([maxSession(6, false), work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
+    expect(anchorOf([work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
+    expect(anchorOf([work('max', 10, 85, [6]), work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
+    expect(anchorOf([maxSession(6)], 'max', PROG)).toBeNull();
   });
 });

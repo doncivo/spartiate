@@ -1,4 +1,4 @@
-import type { Difficulty, RoutineDiff, SetEntry, SetKind, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
+import type { Difficulty, PlannedSet, RoutineDiff, SetEntry, SetKind, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
 import type { IsoDateTime } from '../../domain/types';
 import type { RestoreAnchor } from '../../domain/training/setRestore';
 
@@ -27,6 +27,11 @@ export interface StartWorkoutInput {
   readonly dayId?: string;
   /** `copy` : séance passée à copier (obligatoire). */
   readonly copyFromId?: string;
+  /**
+   * MAX-0340 (D-1246, D-1247, D-1250) : séance effort maximal d'un jour de routine (`source = 'routine'` obligatoire) : ces séries (rampe puis AMRAP,
+   * `maxEffortPlannedSets`) remplacent celles du jour, et la séance est marquée (`workout.max_effort = 1`, publiée avec la séance close). Vide : refusé.
+   */
+  readonly maxEffortPlan?: readonly PlannedSet[];
 }
 
 export interface AddExerciseInput {

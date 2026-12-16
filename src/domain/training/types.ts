@@ -283,6 +283,11 @@ export interface ExerciseSession {
    */
   readonly fatigueChoice?: boolean;
   /**
+   * MAX-0340 (D-1250, `workout.max_effort`) : séance effort maximal. Son AMRAP compte dans le 1RM (estimation, records, volume), mais elle n'est
+   * jamais la référence de la double progression ni une séance de comparaison (fatigue, stagnation). Absent : séance ordinaire.
+   */
+  readonly maxEffort?: boolean;
+  /**
    * I4-08 : RIR cible présenté pour cet exercice dans la séance (semaine du cycle d'une séance proposée), lu dans la prescription tracée de la
    * dernière décision ; absent : aucun. Information : le moteur ne le prend jamais pour un RIR réalisé.
    */

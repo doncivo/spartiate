@@ -74,6 +74,8 @@ export interface SessionEstimate {
   readonly sets: readonly (HistorySet & { readonly loadKg: number; readonly reps: number })[];
   /** I4-08 : choix de fatigue retenu pour cette séance (`ExerciseSession.fatigueChoice`) ; absent : non. */
   readonly fatigueChoice?: boolean;
+  /** MAX-0340 (D-1250) : séance effort maximal (`ExerciseSession.maxEffort`) : dans le 1RM, jamais référence ni comparaison ; absent : non. */
+  readonly maxEffort?: boolean;
 }
 
 export interface HistoryAnalysis {
@@ -173,6 +175,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
       validSets: sets.length,
       sets,
       ...fatigueMark(session),
+      ...(session.maxEffort === true ? { maxEffort: true } : {}),
     });
   }
   return { estimates: valid, latest, unconfirmed };

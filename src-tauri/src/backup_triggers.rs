@@ -5,7 +5,7 @@
 //! à régénérer avec ce test si la migration 0011 change (jamais, une migration publiée ne se modifie plus) ou si un déclencheur est ajouté.
 
 /// (nom, table, SQL) de chaque déclencheur, triés par nom.
-pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 123] = [
+pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 125] = [
     (
         "search_checklist_ad",
         "checklist",
@@ -2143,6 +2143,25 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'mesocycle', NEW.id, 
      END"##,
     ),
     (
+        "sync_mesocycle_max_effort_au",
+        "mesocycle",
+        r##"CREATE TRIGGER sync_mesocycle_max_effort_au AFTER UPDATE OF max_effort_ignored_block ON mesocycle
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'mesocycle', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'mesocycle', NEW.id, 'max_effort_ignored_block', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field IN ('max_effort_ignored_block', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field = 'max_effort_ignored_block')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field = 'max_effort_ignored_block'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.max_effort_ignored_block IS NOT NEW.max_effort_ignored_block
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'mesocycle' AND row_id = NEW.id AND field = 'max_effort_ignored_block' AND OLD.max_effort_ignored_block IS NOT NEW.max_effort_ignored_block;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'mesocycle', NEW.id, 'max_effort_ignored_block' WHERE OLD.max_effort_ignored_block IS NOT NEW.max_effort_ignored_block;
+     END"##,
+    ),
+    (
         "sync_mesocycle_program_au",
         "mesocycle",
         r##"CREATE TRIGGER sync_mesocycle_program_au AFTER UPDATE OF next_weeks, ramp_up ON mesocycle
@@ -2535,6 +2554,34 @@ DELETE FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NE
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'progression_profile', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
        DELETE FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
        INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'progression_profile', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+     END"##,
+    ),
+    (
+        "sync_progression_profile_max_effort_au",
+        "progression_profile",
+        r##"CREATE TRIGGER sync_progression_profile_max_effort_au AFTER UPDATE OF max_effort_1rm_kg, max_effort_workout_id ON progression_profile
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'progression_profile', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'progression_profile', NEW.id, 'max_effort_1rm_kg', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field IN ('max_effort_1rm_kg', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_1rm_kg')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_1rm_kg'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.max_effort_1rm_kg IS NOT NEW.max_effort_1rm_kg
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_1rm_kg' AND OLD.max_effort_1rm_kg IS NOT NEW.max_effort_1rm_kg;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'progression_profile', NEW.id, 'max_effort_1rm_kg' WHERE OLD.max_effort_1rm_kg IS NOT NEW.max_effort_1rm_kg;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'progression_profile', NEW.id, 'max_effort_workout_id', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field IN ('max_effort_workout_id', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_workout_id')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_workout_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.max_effort_workout_id IS NOT NEW.max_effort_workout_id
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'progression_profile' AND row_id = NEW.id AND field = 'max_effort_workout_id' AND OLD.max_effort_workout_id IS NOT NEW.max_effort_workout_id;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'progression_profile', NEW.id, 'max_effort_workout_id' WHERE OLD.max_effort_workout_id IS NOT NEW.max_effort_workout_id;
      END"##,
     ),
     (
@@ -4774,7 +4821,7 @@ pub const SUPERSEDED_TRIGGERS: [(&str, &str, &str, u32, u32); 3] = [
 /// de 1 à `APP_SCHEMA_VERSION`, même vide (migration sans déclencheur) : une version sans entrée, ou un déclencheur d'une base migrée absent
 /// d'ici, fait échouer `backup_versions.rs` (`i5_01_*`, comparaison avec `tests/fixtures/spartiate-migrations.json`). Jamais de version
 /// par défaut : un oubli ferait recréer à la restauration un déclencheur qu'une migration suivante créerait encore (« trigger already exists »).
-pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
+pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 31] = [
     // SPA-001b (migration 0001) : profil et poids.
     (
         1,
@@ -4935,6 +4982,11 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
     (27, &["sync_workout_set_distance_au"]),
     // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
     (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
+    // VIDEO-0340 et MYO-0340 (migrations 0029 et 0030) : numéros réservés, absents de ce registre tant qu'ils ne sont pas fusionnés.
+    (29, &[]),
+    (30, &[]),
+    // MAX-0340 (migration 0031) : refus du cycle et repère du 1RM, captures propres ; workout.max_effort publié avec la séance close, aucun déclencheur.
+    (31, &["sync_mesocycle_max_effort_au", "sync_progression_profile_max_effort_au"]),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de

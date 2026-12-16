@@ -129,6 +129,9 @@ export function prescribe(input: PrescribeInput): Prescription {
   if (analysis.latest?.partial === true) reasons.add('partial-session-ignored');
   if ((analysis.latest?.outliers ?? 0) > 0) reasons.add('outlier-excluded');
   const estimates = analysis.estimates;
+  // MAX-0340 (D-1250) : une séance effort maximal compte dans le 1RM et la confiance, jamais comme référence de la double progression ni
+  // comme séance comparée (fatigue, stagnation).
+  const workEstimates = estimates.filter((e) => e.maxEffort !== true);
   const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
   const confidence = confidenceOf(estimates, input.now, config);
   const latestEnd = input.history.reduce<string | null>((max, s) => (max === null || compareInstants(s.endedAt, max) > 0 ? s.endedAt : max), null);
@@ -216,7 +219,7 @@ export function prescribe(input: PrescribeInput): Prescription {
   }
   // FIX-ABERR (C-005, § 11.5) : une séance aberrante non confirmée n'est jamais la référence (fin du choix B1 de la PR #60) ; la référence est
   // la dernière séance non aberrante, jusqu'à ce qu'une seconde séance complète hors décharge confirme la charge (`analyzeHistory`).
-  const last = estimates[0];
+  const last = workEstimates[0];
   if (last === undefined || current === null) {
     reasons.add('no-history');
     return finish({
@@ -290,7 +293,7 @@ export function prescribe(input: PrescribeInput): Prescription {
   const muscle = input.muscleLastWorkedAt ?? null;
   const worked = input.history.reduce<string | null>((max, s) => (s.sets.some((x) => x.done) && (max === null || compareInstants(s.endedAt, max) > 0) ? s.endedAt : max), null);
   const evaluated = activeConstraints({
-    estimates,
+    estimates: workEstimates,
     lastWorkedAt: muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked,
     now: input.now,
     ...(input.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: input.utcOffsetMinutes } : {}),
