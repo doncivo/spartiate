@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 2,
+  "id": "wendler-531-bbb-4j",
+  "name": "5/3/1 Boring But Big 4 j",
+  "mode": "Programme",
+  "split": "upper-lower",
+  "audienceFr": "Intermédiaire, force",
+  "compatibleProfileIds": [
+    "salle-complete"
+  ],
+  "mesocycleWeeks": 4,
+  "periodization": null,
+  "progression": {
+    "method": "wendler-531",
+    "trainingMaxShare": 0.9,
+    "weeks": [
+      [
+        {
+          "percent": 0.65,
+          "reps": 5,
+          "amrap": false
+        },
+        {
+          "percent": 0.75,
+          "reps": 5,
+          "amrap": false
+        },
+        {
+          "percent": 0.85,
+          "reps": 5,
+          "amrap": true
+        }
+      ],
+      [
+        {
+          "percent": 0.7,
+          "reps": 3,
+          "amrap": false
+        },
+        {
+          "percent": 0.8,
+          "reps": 3,
+          "amrap": false
+        },
+        {
+          "percent": 0.9,
+          "reps": 3,
+          "amrap": true
+        }
+      ],
+      [
+        {
+          "percent": 0.75,
+          "reps": 5,
+          "amrap": false
+        },
+        {
+          "percent": 0.85,
+          "reps": 3,
+          "amrap": false
+        },
+        {
+          "percent": 0.95,
+          "reps": 1,
+          "amrap": true
+        }
+      ],
+      [
+        {
+          "percent": 0.4,
+          "reps": 5,
+          "amrap": false
+        },
+        {
+          "percent": 0.5,
+          "reps": 5,
+          "amrap": false
+        },
+        {
+          "percent": 0.6,
+          "reps": 5,
+          "amrap": false
+        }
+      ]
+    ]
+  },
+  "days": [
+    {
+      "dayOrder": 1,
+      "name": "Développé militaire",
+      "weekday": 1,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 3,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-main",
+            "cycleIncrementKg": 2.5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-supplemental",
+            "tmOf": "overhead-press-barbell",
+            "percentOfTm": 0.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "chin-up",
+          "sets": 5,
+          "repMin": 6,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 2,
+      "name": "Soulevé de terre",
+      "weekday": 2,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "deadlift-barbell",
+          "sets": 3,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-main",
+            "cycleIncrementKg": 5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "deadlift-barbell",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-supplemental",
+            "tmOf": "deadlift-barbell",
+            "percentOfTm": 0.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "hanging-leg-raise",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 3,
+      "name": "Développé couché",
+      "weekday": 4,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "bench-press-barbell",
+          "sets": 3,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-main",
+            "cycleIncrementKg": 2.5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "bench-press-barbell",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-supplemental",
+            "tmOf": "bench-press-barbell",
+            "percentOfTm": 0.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-dumbbell-one-arm",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 4,
+      "name": "Squat",
+      "weekday": 5,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 3,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-main",
+            "cycleIncrementKg": 5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "squat-barbell",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "wendler-supplemental",
+            "tmOf": "squat-barbell",
+            "percentOfTm": 0.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "leg-curl-machine",
+          "sets": 5,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    }
+  ]
+}
