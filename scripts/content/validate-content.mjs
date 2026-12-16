@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 /** Minimum, pas un compte exact : le catalogue s'étend (CONTENT-02, D-83) ; les 150 exercices d'origine ne sont jamais retirés. */
 export const EXPECTED_EXERCISES = 150;
-export const EXPECTED_PROGRAMS = 4;
+/** 4 programmes de départ (schéma 1) et 6 programmes connus (schéma 2, PROG-0340, D-1049). */
+export const EXPECTED_PROGRAMS = 10;
 
 export const PATTERNS = ['push-horizontal', 'push-vertical', 'pull-horizontal', 'pull-vertical', 'hinge', 'squat', 'lunge', 'carry', 'core', 'isolation'];
 export const KINDS = ['compound', 'isolation'];
@@ -87,6 +88,129 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 /** Un exercice est compatible si chaque groupe d'alternatives contient au moins un équipement disponible. */
 export function isExerciseCompatible(exercise, available) {
   return exercise.equipmentGroups.every((group) => group.some((id) => available.has(id)));
+}
+
+// --- Schéma 2 des programmes (PROG-0340, ADR 0021, D-1120) ---------------------------------------------------------------------------
+/** Méthodes de progression du schéma 2 ; même liste que `PROGRAM_METHODS` de src/domain/training/programMethods.ts. */
+export const PROGRAM_METHODS = ['double-progression', 'wendler-531', 'linear', 'gzclp', 'nsuns'];
+/** Prescriptions de ligne permises par méthode. */
+export const METHOD_LINES = {
+  'double-progression': ['double-progression'],
+  'wendler-531': ['wendler-main', 'wendler-supplemental', 'double-progression'],
+  linear: ['linear', 'double-progression'],
+  gzclp: ['gzclp'],
+  nsuns: ['percent-sets', 'double-progression'],
+};
+export const GZCLP_TIERS = ['T1', 'T2', 'T3'];
+const isShare = (v) => isNum(v) && v > 0 && v <= 1;
+const isPositive = (v) => isNum(v) && v > 0;
+const isPercentSet = (s) => isObj(s) && isShare(s.percent) && isInt(s.reps) && s.reps >= 1 && typeof s.amrap === 'boolean';
+const isStages = (v) => Array.isArray(v) && v.length > 0 && v.every((s) => isObj(s) && isInt(s.sets) && s.sets >= 1 && isInt(s.reps) && s.reps >= 1);
+
+/** Bloc `progression` d'un programme au schéma 2 ; rend la méthode, ou null si elle est inconnue. */
+function validateProgression(p, w, err) {
+  if (!isObj(p)) { err(w, 'progression : objet attendu'); return null; }
+  if (!PROGRAM_METHODS.includes(p.method)) { err(w, `méthode de progression inconnue : ${String(p.method)}`); return null; }
+  if (p.method === 'wendler-531' || p.method === 'nsuns') {
+    if (!isShare(p.trainingMaxShare)) err(w, 'progression.trainingMaxShare : nombre dans ]0, 1] attendu');
+  }
+  if (p.method === 'wendler-531') {
+    if (!Array.isArray(p.weeks) || p.weeks.length !== 4 || !p.weeks.every((wk) => Array.isArray(wk) && wk.length === 3)) {
+      err(w, 'progression.weeks : 4 semaines de 3 séries attendues');
+    } else {
+      p.weeks.forEach((wk, k) => {
+        wk.forEach((s, j) => { if (!isPercentSet(s)) err(w, `progression.weeks semaine ${k + 1} série ${j + 1} : pourcentage dans ]0, 1] et reps entières ≥ 1 attendus`); });
+        const amraps = wk.map((s) => isObj(s) && s.amrap === true);
+        if (k === 3 && amraps.some(Boolean)) err(w, 'progression.weeks semaine 4 : aucune AMRAP attendue (décharge)');
+        if (k < 3 && !(amraps[2] && !amraps[0] && !amraps[1])) err(w, `progression.weeks semaine ${k + 1} : AMRAP attendue sur la dernière série seulement`);
+      });
+    }
+  }
+  if (p.method === 'linear') {
+    if (!(isInt(p.failuresBeforeDeload) && p.failuresBeforeDeload >= 1)) err(w, 'progression.failuresBeforeDeload : entier ≥ 1 attendu');
+    if (!(isNum(p.deloadFactor) && p.deloadFactor > 0 && p.deloadFactor < 1)) err(w, 'progression.deloadFactor : nombre dans ]0, 1[ attendu');
+  }
+  if (p.method === 'gzclp') {
+    const t = p.tiers;
+    if (!isObj(t)) err(w, 'progression.tiers : objet { T1, T2, T3 } attendu');
+    else {
+      for (const tier of GZCLP_TIERS) {
+        if (!isObj(t[tier]) || !isStages(t[tier].stages)) err(w, `progression.tiers.${tier}.stages : paliers { sets, reps } entiers attendus`);
+        if (isObj(t[tier]) && typeof t[tier].amrapLastSet !== 'boolean') err(w, `progression.tiers.${tier}.amrapLastSet : booléen attendu`);
+        // Reprise publiée après le dernier palier (Q-PROG-5 B, D-1227) : T1 et T2 seulement.
+        const r = isObj(t[tier]) ? t[tier].onLastStageFailure : undefined;
+        if (tier === 'T3') { if (r !== undefined) err(w, 'progression.tiers.T3.onLastStageFailure non attendu (T3 reste au même palier)'); continue; }
+        const ok = isObj(r) && ((r.kind === 'retest-5rm' && isShare(r.restartShare)) || (r.kind === 'restart-heavier' && isNum(r.overLastFirstStageKg) && r.overLastFirstStageKg > 0));
+        if (!ok) err(w, `progression.tiers.${tier}.onLastStageFailure : { kind: 'retest-5rm', restartShare } ou { kind: 'restart-heavier', overLastFirstStageKg } attendu`);
+      }
+      if (isObj(t.T3) && !(isInt(t.T3.increaseAtReps) && t.T3.increaseAtReps >= 1)) err(w, 'progression.tiers.T3.increaseAtReps : entier ≥ 1 attendu');
+    }
+  }
+  return p.method;
+}
+
+/** Règles entre lignes d'un programme au schéma 2 (mouvements à TM, séries de progression, paliers). */
+function validateMethodLines(method, p, lines, err) {
+  if (method === 'wendler-531') {
+    const mains = new Set(lines.filter((l) => l.pres.kind === 'wendler-main').map((l) => l.line.exerciseId));
+    for (const { ew, line, pres } of lines) {
+      if (pres.kind === 'wendler-main' && line.sets !== 3) err(ew, 'mouvement principal 5/3/1 : 3 séries attendues (semaines du cycle)');
+      if (pres.kind === 'wendler-main' && !isPositive(pres.cycleIncrementKg)) err(ew, 'cycleIncrementKg : nombre > 0 attendu (hausse de la TM par cycle, Q-PROG-2)');
+      if (pres.kind === 'wendler-supplemental') {
+        if (!mains.has(pres.tmOf)) err(ew, `tmOf : ${String(pres.tmOf)} n’est pas un mouvement principal du programme`);
+        if (!isShare(pres.percentOfTm)) err(ew, 'percentOfTm : nombre dans ]0, 1] attendu');
+        if (line.repMin !== line.repMax) err(ew, 'série complémentaire : repMin = repMax attendu');
+      }
+    }
+  }
+  if (method === 'linear') {
+    for (const { ew, line, pres } of lines) {
+      if (pres.kind !== 'linear') continue;
+      if (line.repMin !== line.repMax) err(ew, 'ligne linéaire : repMin = repMax attendu');
+      if (typeof pres.amrapLastSet !== 'boolean') err(ew, 'amrapLastSet : booléen attendu');
+      if (!isPositive(pres.incrementKg)) err(ew, 'incrementKg : nombre > 0 attendu (hausse par séance réussie, Q-PROG-2)');
+    }
+  }
+  if (method === 'gzclp') {
+    for (const { ew, line, pres } of lines) {
+      if (!GZCLP_TIERS.includes(pres.tier)) { err(ew, `niveau GZCLP inconnu : ${String(pres.tier)}`); continue; }
+      const first = isObj(p.tiers) && isObj(p.tiers[pres.tier]) && Array.isArray(p.tiers[pres.tier].stages) ? p.tiers[pres.tier].stages[0] : null;
+      if (isObj(first) && !(line.sets === first.sets && line.repMin === first.reps && line.repMax === first.reps)) {
+        err(ew, `ligne ${pres.tier} : palier 1 attendu (${first.sets} × ${first.reps})`);
+      }
+      // T1 et T2 : incrément publié par mouvement ; T3 : plus petit cran du matériel (null).
+      if (pres.tier === 'T3' && pres.incrementKg !== null) err(ew, 'ligne T3 : incrementKg doit valoir null (plus petit cran du matériel)');
+      if (pres.tier !== 'T3' && !isPositive(pres.incrementKg)) err(ew, `ligne ${pres.tier} : incrementKg : nombre > 0 attendu (Q-PROG-2)`);
+    }
+  }
+  if (method === 'nsuns') {
+    const percentLines = lines.filter((l) => l.pres.kind === 'percent-sets');
+    const tmLifts = new Set(percentLines.filter((l) => l.pres.tmOf === l.line.exerciseId).map((l) => l.line.exerciseId));
+    const progressionCount = new Map([...tmLifts].map((id) => [id, 0]));
+    for (const { ew, line, pres } of percentLines) {
+      const scheme = Array.isArray(pres.sets) ? pres.sets : [];
+      if (scheme.length === 0) err(ew, 'prescription.sets : séries { percent, reps, amrap } attendues');
+      scheme.forEach((s, j) => { if (!isPercentSet(s)) err(ew, `prescription série ${j + 1} : pourcentage dans ]0, 1] et reps entières ≥ 1 attendus`); });
+      if (line.sets !== scheme.length) err(ew, `sets doit égaler le nombre de séries de la prescription (${scheme.length})`);
+      const reps = scheme.filter(isPercentSet).map((s) => s.reps);
+      if (reps.length > 0 && (line.repMin !== Math.min(...reps) || line.repMax !== Math.max(...reps))) {
+        err(ew, `repMin / repMax doivent valoir le minimum et le maximum des reps de la prescription (${Math.min(...reps)}–${Math.max(...reps)})`);
+      }
+      if (!tmLifts.has(pres.tmOf)) err(ew, `tmOf : ${String(pres.tmOf)} n’a pas de TM dans le programme`);
+      if (pres.progressionSet !== null && pres.progressionSet !== undefined) {
+        if (pres.tmOf !== line.exerciseId) err(ew, 'progressionSet permis seulement sur le mouvement qui porte sa TM');
+        else if (!(isInt(pres.progressionSet) && pres.progressionSet >= 1 && scheme[pres.progressionSet - 1]?.amrap === true)) err(ew, 'progressionSet : série AMRAP attendue (rang compté à partir de 1)');
+        else progressionCount.set(line.exerciseId, (progressionCount.get(line.exerciseId) ?? 0) + 1);
+        const table = pres.amrapTable;
+        if (!(Array.isArray(table) && table.length > 0 && table.every((t) => isObj(t) && isInt(t.minReps) && t.minReps >= 0 && isNum(t.incrementKg) && t.incrementKg >= 0))) {
+          err(ew, 'amrapTable : tranches { minReps, incrementKg } attendues sur la série de progression (Q-PROG-3)');
+        }
+      } else if (pres.amrapTable !== undefined) {
+        err(ew, 'amrapTable permis seulement avec progressionSet');
+      }
+    }
+    for (const [id, n] of progressionCount) if (n !== 1) err(lines[0]?.ew.replace(/ jour .*$/, '') ?? 'programs/', `${id} : une série de progression attendue, ${n} trouvée${n > 1 ? 's' : ''}`);
+  }
 }
 
 /**
@@ -310,22 +434,33 @@ export function validateContent(c, opts = {}) {
     if (!isStr(g.id) || !KEBAB.test(g.id)) err(w, 'champ manquant ou invalide : id');
     else if (programIds.has(g.id)) err(w, `identifiant de programme dupliqué : ${g.id}`);
     else programIds.add(g.id);
-    if (g.schemaVersion !== 1) err(w, 'schemaVersion doit valoir 1');
+    if (g.schemaVersion !== 1 && g.schemaVersion !== 2) { err(w, 'schemaVersion doit valoir 1 ou 2'); continue; }
+    // Schéma 2 (PROG-0340, ADR 0021, D-1120) : additif ; méthode de progression et prescription par ligne.
+    const v2 = g.schemaVersion === 2;
+    const method = v2 ? validateProgression(g.progression, w, err) : 'double-progression';
     if (!isStr(g.name)) err(w, 'champ manquant : name');
     if (g.mode !== 'Programme') err(w, 'mode doit valoir "Programme"');
     if (!SPLITS.includes(g.split)) err(w, `split hors liste : ${String(g.split)}`);
     if (!isStr(g.audienceFr)) err(w, 'champ manquant : audienceFr');
-    if (g.mesocycleWeeks !== 5) err(w, 'mesocycleWeeks doit valoir 5');
 
-    // périodisation commune (D-20)
-    const per = g.periodization;
-    if (!Array.isArray(per) || per.length !== PERIODIZATION.length) err(w, 'periodization : 5 semaines attendues');
-    else {
-      PERIODIZATION.forEach((ref, k) => {
-        const got = per[k];
-        const same = isObj(got) && ['week', 'workingSets', 'rirMin', 'rirMax', 'loadFactor'].every((f) => got[f] === ref[f]) && isStr(got.note);
-        if (!same) err(w, `periodization semaine ${ref.week} non conforme à D-20`);
-      });
+    // Schéma 2 : la double progression peut aussi tourner en séries fixes, sans périodisation (PHUL publié, D-1292).
+    const fixedSets = v2 && method === 'double-progression' && g.mesocycleWeeks === null && (g.periodization === null || g.periodization === undefined);
+    if (method === 'double-progression' && !fixedSets) {
+      if (g.mesocycleWeeks !== 5) err(w, 'mesocycleWeeks doit valoir 5');
+      // périodisation commune (D-20)
+      const per = g.periodization;
+      if (!Array.isArray(per) || per.length !== PERIODIZATION.length) err(w, 'periodization : 5 semaines attendues');
+      else {
+        PERIODIZATION.forEach((ref, k) => {
+          const got = per[k];
+          const same = isObj(got) && ['week', 'workingSets', 'rirMin', 'rirMax', 'loadFactor'].every((f) => got[f] === ref[f]) && isStr(got.note);
+          if (!same) err(w, `periodization semaine ${ref.week} non conforme à D-20`);
+        });
+      }
+    } else if (method !== null) {
+      const weeks = method === 'wendler-531' ? 4 : null;
+      if (g.mesocycleWeeks !== weeks) err(w, `mesocycleWeeks doit valoir ${weeks} pour la méthode ${method}`);
+      if (g.periodization !== null && g.periodization !== undefined) err(w, `periodization doit être null pour la méthode ${method}`);
     }
 
     // profils compatibles
@@ -339,6 +474,8 @@ export function validateContent(c, opts = {}) {
 
     // jours
     if (!Array.isArray(g.days) || g.days.length === 0) { err(w, 'days : tableau non vide attendu'); continue; }
+    /** Lignes de schéma 2, relues après les jours (liens entre lignes : TM, série de progression). */
+    const v2Lines = [];
     g.days.forEach((d, di) => {
       const dw = `${w} jour ${di + 1}`;
       if (!isObj(d)) return err(dw, 'objet attendu');
@@ -351,10 +488,15 @@ export function validateContent(c, opts = {}) {
         const ew = `${dw} exercice ${ei + 1}`;
         if (!isObj(e)) return err(ew, 'objet attendu');
         if (e.position !== ei + 1) err(ew, `position attendue ${ei + 1}`);
+        const pres = v2 ? e.prescription : null;
+        if (v2 && !isObj(pres)) err(ew, 'prescription manquante');
+        else if (v2 && method !== null && !(METHOD_LINES[method] ?? []).includes(pres.kind)) err(ew, `prescription ${String(pres.kind)} non permise par la méthode ${method}`);
         const ex = exercisesById.get(e.exerciseId);
         if (!ex) err(ew, `exercice inconnu : ${String(e.exerciseId)}`);
         else {
-          if (seenInDay.has(e.exerciseId)) err(ew, `exercice répété dans le jour : ${e.exerciseId}`);
+          // Un mouvement principal du 5/3/1 suivi de sa série complémentaire (Boring But Big) : seul doublon permis dans un jour.
+          const supplemental = isObj(pres) && pres.kind === 'wendler-supplemental' && pres.tmOf === e.exerciseId;
+          if (seenInDay.has(e.exerciseId) && !supplemental) err(ew, `exercice répété dans le jour : ${e.exerciseId}`);
           seenInDay.add(e.exerciseId);
           for (const pr of profiles) {
             if (Array.isArray(ex.equipmentGroups) && Array.isArray(pr.equipment) && !isExerciseCompatible(ex, new Set(pr.equipment))) {
@@ -362,7 +504,8 @@ export function validateContent(c, opts = {}) {
             }
           }
         }
-        if (!(isInt(e.sets) && e.sets >= 1 && e.sets <= 8)) err(ew, 'sets : entier 1 à 8 attendu');
+        const maxSets = isObj(pres) && pres.kind === 'percent-sets' ? 10 : 8;
+        if (!(isInt(e.sets) && e.sets >= 1 && e.sets <= maxSets)) err(ew, `sets : entier 1 à ${maxSets} attendu`);
         if (!(isInt(e.restSec) && e.restSec >= 0 && e.restSec <= 600)) err(ew, 'restSec : entier 0 à 600 attendu');
         if (e.rir !== null) err(ew, 'rir doit être null (porté par la périodisation)');
         if (ex && (ex.metric === 'time')) {
@@ -372,8 +515,14 @@ export function validateContent(c, opts = {}) {
         } else if (ex) {
           if (!(isInt(e.repMin) && isInt(e.repMax) && e.repMin >= 1 && e.repMin <= e.repMax)) err(ew, 'repMin / repMax : entiers avec 1 <= repMin <= repMax attendus');
         }
+        if (v2 && isObj(pres)) {
+          if (pres.kind !== 'double-progression' && ex && ex.metric !== 'load-reps') err(ew, `prescription ${String(pres.kind)} : exercice à charge (load-reps) attendu`);
+          if (pres.kind === 'double-progression' && pres.incrementKg !== undefined && !(isNum(pres.incrementKg) && pres.incrementKg > 0)) err(ew, 'double progression : incrementKg : nombre > 0 attendu s’il est donné (sinon le cran du matériel)');
+          v2Lines.push({ ew, line: e, pres });
+        }
       });
     });
+    if (v2 && method !== null) validateMethodLines(method, g.progression, v2Lines, err);
   }
 
   // --- strength/standards.json (STR-0300, D-740 : mouvements de référence du Strength Score maison) et clés `strengthStandardKey` ---

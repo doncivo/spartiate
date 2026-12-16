@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 2,
+  "id": "gzclp-4j",
+  "name": "GZCLP 4 j",
+  "mode": "Programme",
+  "split": "full-body",
+  "audienceFr": "Débutant à intermédiaire, force",
+  "compatibleProfileIds": [
+    "salle-complete"
+  ],
+  "mesocycleWeeks": null,
+  "periodization": null,
+  "progression": {
+    "method": "gzclp",
+    "tiers": {
+      "T1": {
+        "stages": [
+          {
+            "sets": 5,
+            "reps": 3
+          },
+          {
+            "sets": 6,
+            "reps": 2
+          },
+          {
+            "sets": 10,
+            "reps": 1
+          }
+        ],
+        "amrapLastSet": true,
+        "onLastStageFailure": {
+          "kind": "retest-5rm",
+          "restartShare": 0.85
+        }
+      },
+      "T2": {
+        "stages": [
+          {
+            "sets": 3,
+            "reps": 10
+          },
+          {
+            "sets": 3,
+            "reps": 8
+          },
+          {
+            "sets": 3,
+            "reps": 6
+          }
+        ],
+        "amrapLastSet": false,
+        "onLastStageFailure": {
+          "kind": "restart-heavier",
+          "overLastFirstStageKg": 10
+        }
+      },
+      "T3": {
+        "stages": [
+          {
+            "sets": 3,
+            "reps": 15
+          }
+        ],
+        "amrapLastSet": true,
+        "increaseAtReps": 25
+      }
+    }
+  },
+  "days": [
+    {
+      "dayOrder": 1,
+      "name": "Jour 1",
+      "weekday": 1,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 5,
+          "repMin": 3,
+          "repMax": 3,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T1",
+            "incrementKg": 5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "bench-press-barbell",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T2",
+            "incrementKg": 2.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T3",
+            "incrementKg": null
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 2,
+      "name": "Jour 2",
+      "weekday": 2,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 5,
+          "repMin": 3,
+          "repMax": 3,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T1",
+            "incrementKg": 2.5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "deadlift-barbell",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T2",
+            "incrementKg": 5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-dumbbell-one-arm",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T3",
+            "incrementKg": null
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 3,
+      "name": "Jour 3",
+      "weekday": 4,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "bench-press-barbell",
+          "sets": 5,
+          "repMin": 3,
+          "repMax": 3,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T1",
+            "incrementKg": 2.5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "squat-barbell",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T2",
+            "incrementKg": 5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T3",
+            "incrementKg": null
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 4,
+      "name": "Jour 4",
+      "weekday": 5,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "deadlift-barbell",
+          "sets": 5,
+          "repMin": 3,
+          "repMax": 3,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T1",
+            "incrementKg": 5
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T2",
+            "incrementKg": 2.5
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-dumbbell-one-arm",
+          "sets": 3,
+          "repMin": 15,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "gzclp",
+            "tier": "T3",
+            "incrementKg": null
+          }
+        }
+      ]
+    }
+  ]
+}
