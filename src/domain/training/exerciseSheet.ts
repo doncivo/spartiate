@@ -57,7 +57,8 @@ const DAY_MS = 86_400_000;
 const byRecent = (a: { readonly endedAt: string }, b: { readonly endedAt: string }): number => (a.endedAt < b.endedAt ? 1 : a.endedAt > b.endedAt ? -1 : 0);
 
 /** Séries de travail validées (répétitions saisies) d'une séance, dans l'ordre des séries. */
-const workSets = (session: ExerciseSession): HistorySet[] => session.sets.filter((s) => s.done && s.setKind === 'work' && s.reps !== null).sort((a, b) => a.position - b.position);
+// MYO-0340 (D-1218) : une mini-série n'est ni une meilleure série ni un record.
+const workSets = (session: ExerciseSession): HistorySet[] => session.sets.filter((s) => s.done && s.setKind === 'work' && s.reps !== null && (s.techniqueParentId ?? null) === null).sort((a, b) => a.position - b.position);
 
 /** Série retenue pour un record : charge et répétitions renseignées. */
 export type RecordSet = HistorySet & { readonly loadKg: number; readonly reps: number };

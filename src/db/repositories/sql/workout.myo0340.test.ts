@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildExportArchive, EXPORT_SV, parseExportArchive, type ExportData } from '../../../domain/exportImport/archive';
 import { planImport } from '../../../domain/exportImport/plan';
 import { sha256Hex } from '../../../domain/exportImport/sha256';
@@ -15,6 +15,10 @@ const B = '60000000-0000-4000-8000-0000000340b1' as DeviceId;
 const AT = '2026-12-15T17:00:00.000Z';
 const W = '3c5d7e9f-0000-4000-8000-000000000340';
 const opened: TestDb[] = [];
+// Image de la base migrée préparée une fois pour le fichier (ouverture à froid), hors du temps de chaque test.
+beforeAll(async () => {
+  await (await openBaseDb(A, AT)).close();
+});
 afterEach(async () => {
   await Promise.all(opened.splice(0).map((d) => d.close()));
 });
@@ -106,42 +110,23 @@ describe('MYO-0340 : gauche/droite', () => {
 });
 
 describe('MYO-0340 : export et import', () => {
-  async function seeded(): Promise<TestDb> {
-    const db = await open(A);
-    const { r, first, second } = await myoSession(db);
+  // Base source et archives construites une fois (deux bases par test sinon) ; chaque test importe dans une base neuve.
+  let source: TestDb;
+  let current: ExportData;
+  let older: ExportData;
+  const cols = (db: TestDb) => db.driver.select('SELECT position, reps, technique, technique_parent_id IS NOT NULL AS mini, side_left, side_right FROM workout_set ORDER BY position');
+  beforeAll(async () => {
+    source = await openBaseDb(A, AT);
+    const { r, first, second } = await myoSession(source);
     await r.updateSet(first.id, { technique: 'myo' });
     await r.validateSet(first.id, { reps: 12, loadKg: 20 });
     const m1 = await r.addMiniSet(first.id);
     await r.validateSet(m1.id, { reps: 4, loadKg: 20 });
     await r.validateSet(second.id, { reps: 8, loadKg: 20, sides: { left: 10, right: 8 } });
     await r.close(W);
-    return db;
-  }
-  const importInto = (db: TestDb, data: ExportData, mode: 'merge' | 'replace') =>
-    db.data.transaction(async (r) => {
-      const repo = await r.exportImport();
-      await repo.applyImport(planImport(await repo.readExportData(), data, mode), 2026);
-    });
-  const cols = (db: TestDb) => db.driver.select('SELECT position, reps, technique, technique_parent_id IS NOT NULL AS mini, side_left, side_right FROM workout_set ORDER BY position');
-
-  it('schéma 30 : la version d’export suit la dernière migration ; technique, mini-série et côtés reviennent tels quels', async () => {
-    expect(EXPORT_SV).toBe(30);
-    const a = await seeded();
-    const data = await (await a.data.repos.exportImport()).readExportData();
-    const built = await buildExportArchive(data, { date: AT, sv: EXPORT_SV });
-    const b = await open(B);
-    await importInto(b, (await parseExportArchive(built.bytes, { currentSv: EXPORT_SV, currentYear: 2026 })).data, 'replace');
-    expect(await cols(b)).toEqual(await cols(a));
-    expect(await cols(b)).toEqual([
-      { position: 0, reps: 12, technique: 'myo', mini: 0, side_left: null, side_right: null },
-      { position: 1, reps: 4, technique: 'myo', mini: 1, side_left: null, side_right: null },
-      { position: 2, reps: 8, technique: null, mini: 0, side_left: 10, side_right: 8 },
-    ]);
-  });
-
-  it('archive d’avant (schéma 28, sans les quatre colonnes) : lue sans perte, colonnes nulles, séries normales', async () => {
-    const a = await seeded();
-    const data = await (await a.data.repos.exportImport()).readExportData();
+    const data = await (await source.data.repos.exportImport()).readExportData();
+    current = (await parseExportArchive((await buildExportArchive(data, { date: AT, sv: EXPORT_SV })).bytes, { currentSv: EXPORT_SV, currentYear: 2026 })).data;
+    // Archive d'avant (schéma 28) : mêmes séries, sans les quatre colonnes de la 0030.
     const built = await buildExportArchive(data, { date: AT, sv: 28 });
     const json = JSON.parse(new TextDecoder().decode(readZip(built.bytes).find((e) => e.name === 'data.json')?.data)) as { training: Record<string, Record<string, unknown>[]> };
     const dropped = ['technique', 'technique_parent_id', 'side_left', 'side_right'];
@@ -151,8 +136,31 @@ describe('MYO-0340 : export et import', () => {
       { name: 'data.json', data: bytes },
       { name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify({ app: 'spartiate', sv: 28, date: AT, sha256: sha256Hex(bytes) })) },
     ]);
+    older = (await parseExportArchive(zip, { currentSv: EXPORT_SV, currentYear: 2026 })).data;
+  });
+  afterAll(async () => {
+    await source.close();
+  });
+  const importInto = (db: TestDb, data: ExportData, mode: 'merge' | 'replace') =>
+    db.data.transaction(async (r) => {
+      const repo = await r.exportImport();
+      await repo.applyImport(planImport(await repo.readExportData(), data, mode), 2026);
+    });
+
+  it('schéma 30 : la version d’export suit la dernière migration ; technique, mini-série et côtés reviennent tels quels', async () => {
+    expect(EXPORT_SV).toBe(30);
     const b = await open(B);
-    await importInto(b, (await parseExportArchive(zip, { currentSv: EXPORT_SV, currentYear: 2026 })).data, 'replace');
+    await importInto(b, current, 'replace');
+    expect(await cols(b)).toEqual([
+      { position: 0, reps: 12, technique: 'myo', mini: 0, side_left: null, side_right: null },
+      { position: 1, reps: 4, technique: 'myo', mini: 1, side_left: null, side_right: null },
+      { position: 2, reps: 8, technique: null, mini: 0, side_left: 10, side_right: 8 },
+    ]);
+  });
+
+  it('archive d’avant (schéma 28, sans les quatre colonnes) : lue sans perte, colonnes nulles, séries normales', async () => {
+    const b = await open(B);
+    await importInto(b, older, 'replace');
     expect(await cols(b)).toEqual([
       { position: 0, reps: 12, technique: null, mini: 0, side_left: null, side_right: null },
       { position: 1, reps: 4, technique: null, mini: 0, side_left: null, side_right: null },

@@ -5,7 +5,7 @@
 //! à régénérer avec ce test si la migration 0011 change (jamais, une migration publiée ne se modifie plus) ou si un déclencheur est ajouté.
 
 /// (nom, table, SQL) de chaque déclencheur, triés par nom.
-pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 123] = [
+pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 124] = [
     (
         "search_checklist_ad",
         "checklist",
@@ -4527,6 +4527,34 @@ DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'distance_m' WHERE OLD.distance_m IS NOT NEW.distance_m;
      END"##,
     ),
+    (
+        "sync_workout_set_sides_au",
+        "workout_set",
+        r##"CREATE TRIGGER sync_workout_set_sides_au AFTER UPDATE OF side_left, side_right ON workout_set
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) AND (SELECT ended_at FROM workout WHERE id = NEW.workout_id) IS NOT NULL BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'workout_set', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'workout_set', NEW.id, 'side_left', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_left', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.side_left IS NOT NEW.side_left
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left' AND OLD.side_left IS NOT NEW.side_left;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_left' WHERE OLD.side_left IS NOT NEW.side_left;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'workout_set', NEW.id, 'side_right', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_right', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.side_right IS NOT NEW.side_right
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right' AND OLD.side_right IS NOT NEW.side_right;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_right' WHERE OLD.side_right IS NOT NEW.side_right;
+     END"##,
+    ),
 ];
 
 /// Corps de déclencheurs remplacés par une migration ultérieure, valables pour une base dont la version de schéma est dans `[since, until)` :
@@ -4774,7 +4802,7 @@ pub const SUPERSEDED_TRIGGERS: [(&str, &str, &str, u32, u32); 3] = [
 /// de 1 à `APP_SCHEMA_VERSION`, même vide (migration sans déclencheur) : une version sans entrée, ou un déclencheur d'une base migrée absent
 /// d'ici, fait échouer `backup_versions.rs` (`i5_01_*`, comparaison avec `tests/fixtures/spartiate-migrations.json`). Jamais de version
 /// par défaut : un oubli ferait recréer à la restauration un déclencheur qu'une migration suivante créerait encore (« trigger already exists »).
-pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
+pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 29] = [
     // SPA-001b (migration 0001) : profil et poids.
     (
         1,
@@ -4935,6 +4963,8 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
     (27, &["sync_workout_set_distance_au"]),
     // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
     (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
+    // MYO-0340 (migration 0030) : côtés gauche/droite corrigés d'une série d'une séance close (workout_set.side_left, side_right), capturés par leur propre déclencheur ; technique sans déclencheur (séance ouverte seulement).
+    (30, &["sync_workout_set_sides_au"]),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de

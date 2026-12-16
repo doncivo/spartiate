@@ -38,7 +38,7 @@ import { todayLocal } from '../clock';
 
 export const EXPORT_APP = 'spartiate';
 /** Version de schéma écrite au manifeste et maximale acceptée à l'import : celle de la dernière migration (vérifiée par un test). */
-export const EXPORT_SV = 28;
+export const EXPORT_SV = 30;
 /** Réglages exportés (D-57 : unités, jour de check-in, thème). Les unités sont dans `profile` ; le jour de check-in n'existe pas encore (nutrition). */
 export const EXPORT_SETTING_KEYS = ['ui.theme'] as const;
 export type ExportSettingKey = (typeof EXPORT_SETTING_KEYS)[number];
@@ -105,7 +105,8 @@ export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine
 // PROG-01 (schéma 19) : `mesocycle` sans `next_weeks` ni `ramp_up`, `nutrition_target` sans cible de repos (archive sv 18).
 const LATER_COLUMNS: Readonly<Partial<Record<string, readonly string[]>>> = {
   // DATA-0293 (schéma 23) : `workout_set` sans distance, série ajoutée ni valeur d'avant correction, `progression_profile` sans surcharges (archives sv 22 et avant).
-  workout_set: ['difficulty', 'circuit_id', 'circuit_rest_sec', 'distance_m', 'added', 'corrected_from'],
+  // MYO-0340 (schéma 30, D-1170) : `workout_set` sans technique ni côtés (archives sv 29 et avant) : lus nuls (séries normales, un seul chiffre).
+  workout_set: ['difficulty', 'circuit_id', 'circuit_rest_sec', 'distance_m', 'added', 'corrected_from', 'technique', 'technique_parent_id', 'side_left', 'side_right'],
   progression_profile: ['config_overrides'],
   // SESS-0302 (schéma 24, D-658) : `workout` sans pause en cours ni cumul (archives sv 23 et avant) ; cumul nul, lu 0 par le domaine.
   workout: ['paused_at', 'paused_ms'],
@@ -527,7 +528,14 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return recoveryFactorBoundsOk(id, v);
     case 'measurement':
       return measurementBoundsOk(id, v);
-    case 'workout_set':
+    case 'workout_set': {
+      // MYO-0340 : CHECK de la migration 0030 (mini-série seulement avec une technique ; côtés entiers >= 1, les deux ou aucun).
+      const left = v['side_left'] ?? null;
+      const right = v['side_right'] ?? null;
+      const sidesOk = (left === null) === (right === null) && (left === null || (Number.isInteger(left) && Number.isInteger(right) && (left as number) >= 1 && (right as number) >= 1));
+      if (!sidesOk || ((v['technique_parent_id'] ?? null) !== null && (v['technique'] ?? null) === null)) return false;
+      return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));
+    }
     case 'routine_exercise':
       // CHECK des migrations 0013 (séries) et 0014 (lignes de routine, I6-03b) : identifiant de groupe de 1 à 64 caractères, repos de 0 à 3 600 s.
       return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));

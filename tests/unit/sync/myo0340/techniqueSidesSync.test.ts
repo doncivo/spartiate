@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createManualClock } from '../../../../src/domain/clock';
 import { setSnapshotTestHooks } from '../../../../src/sync/snapshot';
 import { createSimDevice, pair, setupFirst, syncFolders, type SimDevice, type SimSchema } from '../../../sim/syncDevice';
@@ -15,6 +15,10 @@ const W = '4d5e6f70-0000-4000-8000-000000000340';
 const OPEN = '4d5e6f70-0000-4000-8000-000000000341';
 
 let devices: SimDevice[] = [];
+// Images des bases migrées (schéma courant et schéma 28) préparées une fois pour le fichier, hors du temps de chaque test.
+beforeAll(async () => {
+  for (const schema of ['i0', 'v28'] as const) await (await createSimDevice(A_ID, { name: 'PC', schema })).close();
+});
 afterEach(async () => {
   setSnapshotTestHooks({});
   await Promise.all(devices.map((d) => d.close()));

@@ -95,6 +95,7 @@ interface JsonExercise {
   readonly pattern: string;
   readonly kind: string;
   readonly metric: string;
+  readonly unilateral?: boolean;
   readonly bodyweightFraction: number | null;
   readonly defaultRepRange: readonly number[] | null;
   readonly defaultDurationSec: number | null;
@@ -165,6 +166,8 @@ export function toEmbeddedExercise(json: JsonExercise): EmbeddedExercise {
     media,
     strengthStandardKey: json.strengthStandardKey,
     schemaVersion: json.schemaVersion,
+    // MYO-0340 (D-1221) : suivi gauche/droite des exercices unilatéraux ; clé posée seulement quand elle est vraie (exercices d'avant inchangés).
+    ...(json.unilateral === true ? { unilateral: true } : {}),
   };
 }
 

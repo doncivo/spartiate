@@ -5,6 +5,7 @@ import { analyzeHistory, isUnconfirmedOutlier } from './estimate1rm';
 import type { ExerciseSession, RoutineDay } from './types';
 import type { WorkoutSet, WorkoutWithSets } from './session';
 import { pausedMsAt, type PauseFields } from './pause';
+import { liftedReps } from './setTechnique';
 
 /**
  * Clôture d'une séance (I1-03 ; PRD § 13.5, § 13.8) : résumé (durée, séries, tonnage, records), écarts avec la routine d'origine
@@ -66,7 +67,8 @@ function countsWith(set: WorkoutSet, assisted: ReadonlySet<string>): boolean {
 
 /** Tonnage d'une série (0 hors du tonnage). */
 export function setTonnageKg(set: WorkoutSet, assisted: ReadonlySet<string> = NONE): number {
-  return countsWith(set, assisted) ? (set.loadKg as number) * (set.reps as number) : 0;
+  // MYO-0340 (D-1219, D-1222) : mini-séries comprises ; une série gauche/droite compte G + D.
+  return countsWith(set, assisted) ? (set.loadKg as number) * (liftedReps(set) as number) : 0;
 }
 
 /** Tonnage d'une liste de séries, arrondi au centième (somme de flottants). */
@@ -117,7 +119,7 @@ function sessionsOf(exerciseId: string, mine: readonly WorkoutSet[], past: reado
     workoutId,
     endedAt: workoutId === liveId ? LIVE_END : (meta.get(workoutId)?.endedAt ?? (list.reduce<string>((max, s) => { const at = s.doneAt ?? s.updatedAt; return at > max ? at : max; }, '') as IsoDateTime)),
     difficulty: null,
-    sets: list.map((s) => ({ position: s.position, setKind: s.setKind, done: s.done, reps: s.reps, loadKg: s.loadKg, rir: s.rir })),
+    sets: list.map((s) => ({ position: s.position, setKind: s.setKind, done: s.done, reps: s.reps, loadKg: s.loadKg, rir: s.rir, ...((s.techniqueParentId ?? null) !== null ? { techniqueParentId: s.techniqueParentId } : {}) })),
     ...(workoutId !== liveId && meta.get(workoutId)?.deloadExercises.has(exerciseId) === true ? { deload: true } : {}),
   }));
 }
@@ -141,7 +143,8 @@ export function personalRecords(
     // la charge totale) : un vrai progrès de lest n'est jamais écarté sans signal.
     const weighted = CATALOG_BODYWEIGHT_LOAD_IDS.has(exerciseId) || bodyweighted.has(exerciseId);
     const outlier = isUnconfirmedOutlier(analyzeHistory(sessionsOf(exerciseId, sets, history, pastMeta), DEFAULT_PROGRESSION_CONFIG, null, { outliers: !weighted }));
-    const eligible = (s: WorkoutSet): boolean => counted(s) && !outlier(s.workoutId, s.position);
+    // MYO-0340 (D-1218) : une mini-série n'établit aucun record ; une série gauche/droite compte par son côté le plus faible (`reps`, D-1222).
+    const eligible = (s: WorkoutSet): boolean => counted(s) && (s.techniqueParentId ?? null) === null && !outlier(s.workoutId, s.position);
     const mine = sets.filter((s) => eligible(s) && s.exerciseId === exerciseId);
     const past = history.filter((s) => eligible(s) && s.exerciseId === exerciseId);
     if (past.length === 0) continue;
@@ -169,7 +172,8 @@ export function summarizeWorkout(
   return {
     durationSec: workoutDurationSec(workout),
     validatedSets: live.filter((s) => s.done).length,
-    validatedWorkSets: live.filter((s) => s.done && s.setKind !== 'warmup').length,
+    // MYO-0340 (D-1219) : une série myo-reps ou rest-pause entière compte pour une série.
+    validatedWorkSets: live.filter((s) => s.done && s.setKind !== 'warmup' && (s.techniqueParentId ?? null) === null).length,
     plannedSets: live.length,
     tonnageKg: tonnageKg(live, assisted),
     records: personalRecords(live, history, assisted, bodyweighted, pastMeta),
@@ -249,7 +253,8 @@ export function routineDiff(workout: WorkoutWithSets, day: RoutineDay | null): R
   for (const s of [...workout.sets].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))) {
     // C-010 : seules les séries de travail et chronométrées forment la structure (échauffement, dégressive et partielle exclues).
     if (s.deletedAt === null && (s.setKind === 'drop' || s.setKind === 'partial')) withExtraSets.add(s.exerciseId);
-    if (s.deletedAt !== null || (s.setKind !== 'work' && s.setKind !== 'timed')) continue;
+    // MYO-0340 (D-1219) : une mini-série ne forme pas la structure (la série entière compte pour une).
+    if (s.deletedAt !== null || (s.setKind !== 'work' && s.setKind !== 'timed') || (s.techniqueParentId ?? null) !== null) continue;
     const circuitId = s.circuitId ?? null;
     const entry = counts.get(s.exerciseId) ?? { name: s.exerciseName, count: 0, first: s, blocks: [] };
     counts.set(s.exerciseId, entry);
