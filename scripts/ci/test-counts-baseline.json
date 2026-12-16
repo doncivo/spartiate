@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "note": "Planchers du nombre de tests par libellé, relevés au REL-0.34.0 sur le run tests.yml 49570362450 (main 045884dee, fusion de CSV-0340 #351, première fonction du lot 0.34). Une baisse sans ligne dans `baisses` échoue (D-986). `baisses` : { ticket, label, plancher, raison } ; le plancher est le nombre le plus bas admis. Relever `minimums` à chaque REL (jamais l'abaisser : une baisse passe par `baisses`).",
+  "note": "Planchers du nombre de tests par libellé, relevés au REL-0.34.1 sur le run tests.yml 49900123894 (main 9ca4b63ad, fusion de RESUME-0340 #356). Une baisse sans ligne dans `baisses` échoue (D-986). `baisses` : { ticket, label, plancher, raison } ; le plancher est le nombre le plus bas admis. Relever `minimums` à chaque REL (jamais l'abaisser : une baisse passe par `baisses`).",
   "minimums": {
-    "Vitest node": 10041,
-    "Vitest dom": 3414,
+    "Vitest node": 10116,
+    "Vitest dom": 3419,
     "cargo test": 932,
     "e2e pc": 102,
     "e2e iphone": 102,

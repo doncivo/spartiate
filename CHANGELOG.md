@@ -2,6 +2,16 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.1
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Deuxième publication du lot 0.34 (une par fonction, D-1072).
+
+- **« Copier le résumé de la semaine » (RESUME-0340, BL-226)** : dans Progrès › Séances, bloc du bilan, sous les conseils. Copie dans le presse-papiers un texte simple de tes séances des 7 derniers jours, aujourd'hui compris : une ligne par exercice, chaque série écrite une à une (charge, répétitions, RIR), records de la semaine ; séances closes et séries validées seulement, échauffements et notes exclus, décharges marquées « (décharge) ». Séances seules : aucune donnée corporelle, rien n'est envoyé (D-1054, D-1231 à D-1237, D-1280).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Progrès › Séances › « Copier le résumé de la semaine » : « Résumé copié : colle-le dans ta conversation avec Claude. » ; le texte collé liste tes séances des 7 derniers jours, sans poids, sommeil ni mensurations (copie dans la WebView de l'iPhone non prouvée tant que tu ne l'as pas vue).
+
 ## 0.34.0
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Première publication du lot 0.34, une publication par fonction (D-1072).
