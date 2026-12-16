@@ -15,10 +15,13 @@ import {
   type PrescriptionAdherence,
   type WeeklyVolume,
 } from '../../domain/training/progressStats';
+import { volumeZones, type BodyZone } from '../../domain/training/bodyMap';
+import { balanceRatio, balanceWindow, movementBalance, movementCategoryOf, type MovementBalance, type MovementCategory } from '../../domain/training/movementBalance';
 import type { MuscleWeight } from '../../domain/training/types';
 import type { IsoDateTime, LocalDate } from '../../domain/types';
 import type { FirstWeekday } from '../../domain/week';
-import { tPlural } from '../../i18n/plural';
+import { tBodyMap } from '../../i18n/bodyMapText';
+import { isSingular, tPlural } from '../../i18n/plural';
 import { formatDayMonth, formatTenth, tTrainingProgress } from '../../i18n/trainingProgressText';
 import { Button } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
@@ -26,9 +29,10 @@ import { useSyncedData } from '../sync/remoteChanges';
 import { CONSTANCY_TABLES, localDayOf, readConstancy, type ConstancyData } from './constancyData';
 import { StreakLines } from './TodayStreak';
 import './TrainingProgress.css';
-import { INTL_LOCALE, NONE, SEP } from '../../i18n/units';
+import { formatLocaleNumber, INTL_LOCALE, NONE, SEP } from '../../i18n/units';
 import { DisclosureRow } from '../../ui/DisclosureRow';
 import { InfoTip } from '../../ui/InfoTip';
+import { BodyMapFigure } from '../bodymap/BodyMapFigure';
 import './progressBlocks.css';
 
 /**
@@ -41,6 +45,8 @@ const READ_TABLES = [...new Set(['workout', 'workout_set', 'exercise', ...CONSTA
 
 interface Loaded {
   readonly volume: WeeklyVolume;
+  /** CARTE-0340 (D-1241, D-1242) : poussée / tirage et haut / bas sur les 4 dernières semaines complètes. */
+  readonly balance: MovementBalance;
   readonly muscleName: (id: string) => string;
   readonly constancy: ConstancyData;
   readonly streak: Constancy;
@@ -70,9 +76,13 @@ async function load(access: ReturnType<typeof useAppContainer>['data'], today: L
     readConstancy(access),
   ]);
   const [customs, workouts] = await Promise.all([customsRepo.list({ includeDeleted: true }), workoutsRepo.closedSince(localMidnightIso(weeks[0] ?? today))]);
-  const catalog = exercisesModule.default.exercises as readonly { readonly id: string; readonly muscles: readonly MuscleWeight[] }[];
+  const catalog = exercisesModule.default.exercises as readonly { readonly id: string; readonly muscles: readonly MuscleWeight[]; readonly pattern: string; readonly group?: string }[];
   const muscles = new Map<string, readonly MuscleWeight[]>();
-  for (const x of [...catalog, ...customs]) muscles.set(x.id, x.muscles.map((m) => ({ id: m.id, weight: m.weight })));
+  const categories = new Map<string, MovementCategory>();
+  for (const x of [...catalog, ...customs]) {
+    muscles.set(x.id, x.muscles.map((m) => ({ id: m.id, weight: m.weight })));
+    categories.set(x.id, movementCategoryOf({ pattern: x.pattern, group: 'group' in x ? x.group : null }));
+  }
   const names = new Map((musclesModule.default as { readonly muscles: readonly { readonly id: string; readonly nameFr: string }[] }).muscles.map((m) => [m.id, m.nameFr]));
   const closed = workouts.map((w) => ({ day: localDayOf(Date.parse(w.startedAt)), sets: w.sets }));
   // Revue : la fenêtre lue (volumeWeeks, 8) couvre les 4 semaines complètes de l'adhérence ; garde dans progressStats.prescription.test.ts.
@@ -83,8 +93,10 @@ async function load(access: ReturnType<typeof useAppContainer>['data'], today: L
     today,
     firstWeekday: first,
   });
+  const balance = movementBalance({ workouts: closed, categoryOf: (id) => categories.get(id) ?? null, ...balanceWindow(today, first) });
   return {
     volume,
+    balance,
     prescription,
     muscleName: (id) => names.get(id) ?? id,
     constancy: constancyData,
@@ -265,6 +277,7 @@ function Volume({ volume, muscleName }: Pick<Loaded, 'volume' | 'muscleName'>) {
         <p className="ct-today__text">{tTrainingProgress('volumeEmpty')}</p>
       ) : (
         <>
+          <VolumeMap volume={volume} />
           <ul className="ct-tprogress__list ct-tprogress__top">
             {ranked.slice(0, VOLUME_TOP).map((m) => (
               <li key={m.muscleId} className="ct-tprogress__row" aria-label={muscleName(m.muscleId)}>
@@ -296,6 +309,51 @@ function Volume({ volume, muscleName }: Pick<Loaded, 'volume' | 'muscleName'>) {
           </DisclosureRow>
         </>
       )}
+    </section>
+  );
+}
+
+const sets = (n: number): string => tTrainingProgress(isSingular(n) ? 'balanceSetsOne' : 'balanceSets', { n: formatLocaleNumber(n) });
+
+/**
+ * CARTE-0340 (D-1238, D-1240) : carte du volume en tête du bloc, une ligne par zone (muscle le plus travaillé de la dernière semaine
+ * complète face à la plage) : le palier est dit en mots, jamais par la couleur seule (§ 18.6).
+ */
+function VolumeMap({ volume }: Pick<Loaded, 'volume'>) {
+  const zones = volumeZones(volume.muscles);
+  const tiers: Partial<Record<BodyZone, string>> = Object.fromEntries(zones.map((z) => [z.zone, z.tier ?? 'none']));
+  const { min, max } = DEFAULT_PROGRESS_CONFIG.volumeRange;
+  return (
+    <>
+      <BodyMapFigure tiers={tiers} />
+      <ul className="ct-bodymap__list" aria-label={tBodyMap('volumeListLabel')}>
+        {zones.map((z) => {
+          const zone = tBodyMap(`zone_${z.zone}`);
+          if (z.tier === null || z.sets === null) return <li key={z.zone}>{tBodyMap('volumeZoneNone', { zone })}</li>;
+          const params = { zone, n: formatTenth(z.sets), tier: tBodyMap(`volume_${z.tier}`), min, max };
+          return <li key={z.zone}>{tBodyMap(isSingular(z.sets) ? 'volumeZoneLineOne' : 'volumeZoneLine', params)}</li>;
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** CARTE-0340 (D-1052, D-1241, D-1242) : « Équilibre des mouvements », chiffres et parts sans jugement, juste après « Volume par muscle ». */
+function BalanceCard({ balance }: Pick<Loaded, 'balance'>) {
+  const line = (a: number, b: number, key: 'balancePushPull' | 'balanceUpperLower', pair: 'balancePairPushPull' | 'balancePairUpperLower'): string => {
+    const ratio = balanceRatio(a, b);
+    if (ratio === null) return tTrainingProgress('balanceTooFew', { pair: tTrainingProgress(pair) });
+    return tTrainingProgress(key, { a: sets(ratio.a), b: sets(ratio.b), pa: formatLocaleNumber(ratio.shares[0]), pb: formatLocaleNumber(ratio.shares[1]) });
+  };
+  return (
+    <section className="ct-today__card ct-tprogress ct-flat" aria-labelledby="ct-tprogress-balance">
+      <div className="ct-pblock__head">
+        <h2 id="ct-tprogress-balance" className="ct-today__eyebrow ct-section-title">
+          {tTrainingProgress('balanceTitle')}
+        </h2>
+      </div>
+      <p className="ct-today__text">{line(balance.push, balance.pull, 'balancePushPull', 'balancePairPushPull')}</p>
+      <p className="ct-today__text">{line(balance.upper, balance.lower, 'balanceUpperLower', 'balancePairUpperLower')}</p>
     </section>
   );
 }
@@ -354,6 +412,7 @@ export function TrainingProgress({ firstWeekday = 'monday' }: { readonly firstWe
       <ConstancyCard {...state} />
       <AdherenceCard adherence={state.adherence} constancy={state.constancy} prescription={state.prescription} />
       <Volume volume={state.volume} muscleName={state.muscleName} />
+      <BalanceCard balance={state.balance} />
     </>
   );
 }

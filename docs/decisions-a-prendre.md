@@ -32,7 +32,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-563 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+564 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -57,7 +57,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (146 : 95 à trancher, 51 à confirmer seulement)
+### séance et moteur (147 : 96 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -156,6 +156,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 1 | D-781 | SESS-0302 (D-658, BL-110). | A garder · B réviser ; effet : écran |
 | 1 | D-798 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : écran |
 | 1 | D-799 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : écran |
+| 1 | D-1140 | CARTE-0340 (lot 0.34, point 4; D-1052) : calculs de la carte du corps et de l’« Équilibre des mouvements » dans src/domain/training, règles passées … | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 

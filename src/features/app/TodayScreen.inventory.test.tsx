@@ -380,6 +380,8 @@ const P = {
   checkin: () => row(tToday('checkinTitle')),
   recoInfo: () => info(tRecovery('title')),
   recoDetails: () => row(tRecovery('detailsTitle')),
+  // CARTE-0340 (D-1243) : carte du corps de la récupération, chargée à l'ouverture de « Par muscle ».
+  recoMuscles: () => row('Par muscle'),
   sleepInfo: () => info(tRecovery('sleepLabel')),
   unusualInfo: () => info(tRecoveryFactors('unusualTitle')),
   nutriInfo: () => info(tNutrition('cardTitle')),
@@ -497,6 +499,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^aujourdhui\.inhabituel\./, { s: 'full' }],
   // Récupération
   // État de chargement : la lecture de la récupération ne se termine jamais, le texte du chargement est affiché.
+  [/^aujourdhui\.recup\.par-muscle$/, { s: 'full' }],
+  [/^aujourdhui\.recup\.par-muscle-sans-seance$/, { s: 'full', path: [P.recoMuscles] }],
   [/^aujourdhui\.recup\.chargement$/, { s: 'recoveryPending' }],
   [/^aujourdhui\.recup\.(echec|reessayer)$/, { s: 'failedCards' }],
   [/^aujourdhui\.recup\.(vide-iphone|ouvrir-sante)$/, { s: 'empty', layouts: ['mobile'] }],

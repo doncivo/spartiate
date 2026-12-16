@@ -50,6 +50,15 @@ export const trainingProgressFr = {
   casePercent: '{percent} %',
   caseAddedRemovedValue: '+{added} / −{removed}',
   volumeMoreTitle: 'Tous les muscles et leur moyenne',
+  /** CARTE-0340 (D-1052, D-1241, D-1242) : « Équilibre des mouvements », 4 dernières semaines complètes, sans jugement. */
+  balanceTitle: 'Équilibre des mouvements',
+  balancePushPull: 'Poussée {a} · Tirage {b} ({pa} % / {pb} %)',
+  balanceUpperLower: 'Haut {a} · Bas {b} ({pa} % / {pb} %)',
+  balanceTooFew: '{pair} : pas assez de séances pour un rapport',
+  balancePairPushPull: 'Poussée / tirage',
+  balancePairUpperLower: 'Haut / bas',
+  balanceSetsOne: '{n} série',
+  balanceSets: '{n} séries',
   volumeLineShort: 'Cette semaine : {n}',
   prescriptionNone: 'Aucune série proposée sur les 4 dernières semaines complètes : rien à mesurer pour l’instant.',
 } as const;
