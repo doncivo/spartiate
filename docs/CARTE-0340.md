@@ -135,6 +135,7 @@ volume » (non affichée).
   écrans (ligne « pas de séance récente » retirée, `aria-hidden` retiré, bloc Équilibre retiré, fenêtre de l'équilibre sans fin, ligne
   « Par muscle » ouverte au départ). Incident : deux séries de mutants concurrentes le 15/12 ont écrasé RecoveryToday.tsx ; restauré depuis
   l'index et vérifié par diff (une série à la fois depuis).
+- Garde unusedKeys (CI run 49904775743, rouge : 17 clés construites de fr.bodyMap) : familles `zone_*`, `recovery_*`, `volume_*` déclarées dans sa WHITELIST comme les autres catalogues (appels typés par `keyof typeof bodyMapFr`) ; vert en local.
 - Départ : TodayMuscleMap.tsx ajouté à la garde « bloc à la demande, hors du départ » ; start-modules.json inchangé.
 
 ## Passe code-reviewer
