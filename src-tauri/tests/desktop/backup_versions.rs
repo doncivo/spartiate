@@ -629,10 +629,17 @@ fn i5_01_for_every_schema_version_reset_triggers_recreates_exactly_the_triggers_
 fn i5_01_every_schema_version_declares_exactly_the_triggers_it_introduces_and_every_table() {
     let fixture = migrations_fixture();
     let versions = fixture_versions(&fixture);
+    // MAX-0340 : 0029 et 0030 (VIDEO-0340, MYO-0340) réservées : leur entrée reste vide tant qu'elles ne sont pas dans la fixture.
+    for (v, names) in SPARTIATE_TRIGGERS_BY_VERSION.iter() {
+        if [29, 30].contains(v) && !versions.contains(v) {
+            assert!(names.is_empty(), "version réservée {v} : aucun déclencheur avant sa migration");
+        }
+    }
     assert_eq!(
         SPARTIATE_TRIGGERS_BY_VERSION
             .iter()
             .map(|(v, _)| *v)
+            .filter(|v| ![29, 30].contains(v) || versions.contains(v))
             .collect::<Vec<_>>(),
         versions,
         "une version de schéma sans entrée dans SPARTIATE_TRIGGERS_BY_VERSION (backup_triggers.rs)"
