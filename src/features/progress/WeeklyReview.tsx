@@ -11,7 +11,10 @@ import './progressBlocks.css';
 import { Button } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useSyncedData } from '../sync/remoteChanges';
+import { copyText } from './copyText';
 import { shareReviewText, type ReviewShareOutcome } from './reviewExport';
+import { tWeekSummary } from '../../i18n/weekSummaryText';
+import { loadWeekSummaryText } from './weekSummaryData';
 import { loadWeeklyReview, REVIEW_TABLES, type ReviewLoaded } from './weeklyReviewData';
 import './WeeklyReview.css';
 
@@ -20,7 +23,8 @@ import './WeeklyReview.css';
  * « Début de semaine »), semaines précédentes recalculées à la demande, chaque phrase avec sa source ; export Markdown local. Bloc chargé à
  * la demande avec son catalogue de textes et sa règle (jamais dans le départ). PROG-0322 (lot 0.32, D-1013, D-1030) : bloc « Cette semaine » en tête
  * de Progrès › Séances ; faits en lignes, sources et règles derrière ⓘ, thèmes sans données regroupés en une ligne, thème sans conseil masqué,
- * semaines précédentes et Exporter derrière « › ».
+ * semaines précédentes et Exporter derrière « › ». RESUME-0340 (BL-226, D-1054) : « Copier le résumé de la semaine » (séances seules, presse-papiers ;
+ * emplacement, période et format tranchés par Ali : D-1231 à D-1237, docs/RESUME-0340.md).
  */
 
 type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | ({ readonly status: 'ready' } & ReviewLoaded);
@@ -38,9 +42,13 @@ export interface WeeklyReviewProps {
   readonly firstWeekday?: FirstWeekday;
   /** Export ; défaut : feuille de partage du système, sinon téléchargement. */
   readonly share?: (text: string, fileName: string) => Promise<ReviewShareOutcome>;
+  /** RESUME-0340 : copie du résumé ; défaut : presse-papiers du système. */
+  readonly copy?: (text: string) => Promise<boolean>;
+  /** RESUME-0340 : lecture du texte du résumé ; défaut : séances de la période (repositories). */
+  readonly loadSummary?: typeof loadWeekSummaryText;
 }
 
-export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText }: WeeklyReviewProps) {
+export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText, copy = copyText, loadSummary = loadWeekSummaryText }: WeeklyReviewProps) {
   const container = useAppContainer();
   const synced = useSyncedData(REVIEW_TABLES);
   const today = todayLocal(container.clock);
@@ -48,6 +56,9 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText 
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(0);
   const [exportStatus, setExportStatus] = useState<ExportStatus>(null);
+  // RESUME-0340 (D-1153) : texte préparé avant le geste, copié sans attente dans le clic (activation de l'utilisateur gardée dans WKWebView).
+  const [summaryText, setSummaryText] = useState<string | 'failed' | null>(null);
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -63,6 +74,29 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText 
       live = false;
     };
   }, [container, today, synced, attempt, firstWeekday]);
+
+  useEffect(() => {
+    let live = true;
+    loadSummary(container.data, today, firstWeekday).then(
+      (text) => {
+        if (live) setSummaryText(text);
+      },
+      () => {
+        if (live) setSummaryText('failed');
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [container, today, synced, attempt, firstWeekday, loadSummary]);
+
+  const onCopy = (): void => {
+    if (summaryText === null || summaryText === 'failed') return;
+    copy(summaryText).then(
+      (ok) => setCopyStatus(ok ? 'copied' : 'failed'),
+      () => setCopyStatus('failed'),
+    );
+  };
 
   const review = useMemo(() => {
     if (state.status !== 'ready') return null;
@@ -148,6 +182,14 @@ export function WeeklyReview({ firstWeekday = 'monday', share = shareReviewText 
               ))}
             </ul>
           )}
+          <div className="ct-review__actions">
+            <Button variant="secondary" disabled={summaryText === null || summaryText === 'failed'} onClick={onCopy}>
+              {tWeekSummary('copy')}
+            </Button>
+            <p className="ct-today__muted ct-review__status" role="status">
+              {summaryText === 'failed' ? tWeekSummary('loadFailed') : copyStatus === null ? tWeekSummary('copyHint') : tWeekSummary(copyStatus === 'copied' ? 'copied' : 'copyFailed')}
+            </p>
+          </div>
           {selected === 0 ? null : (
             <div className="ct-review__actions">
               <Button

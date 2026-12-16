@@ -549,6 +549,8 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   [/^progres\.bilan\.exporter\.annule$/, { s: 'full', tab: 'Séances', path: [P.previous], act: exportWith(() => Promise.reject(new DOMException('fermée', 'AbortError'))) }],
   [/^progres\.bilan\.exporter\.(contenu|telecharge|echec)$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.test.tsx', 'src/features/progress/WeeklyReview.qa.test.tsx', 'src/i18n/weeklyReviewText.test.ts'] }],
   [/^progres\.bilan\.exporter$/, { s: 'full', tab: 'Séances', path: [P.previous] }],
+  // RESUME-0340 : états après le geste (copie, refus, lecture en échec) prouvés par le test du bloc.
+  [/^progres\.bilan\.copier-resume\.(copie|echec|lecture-echec)$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.resume0340.test.tsx'] }],
   [/^progres\.bilan\.precedentes\.retour$/, { s: 'full', tab: 'Séances', own: ['src/features/progress/WeeklyReview.qa.test.tsx'] }],
   [/^progres\.bilan\.precedentes\.titre$/, { s: 'full', tab: 'Séances' }],
   [/^progres\.bilan\.precedentes\.semaine$/, { s: 'full', tab: 'Séances', path: [P.previous], check: async () => (await screen.findAllByRole('button', { name: /^Semaine du / }).catch(() => [])).length >= 2 }],
