@@ -3,7 +3,7 @@ import { createUuidGenerator } from '../../domain/id';
 import { STARTER_PROGRAM_DAYS, emptyDraft, type OnboardingDraft } from '../../domain/onboarding';
 import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
-import { loadTrainingContent, programToRoutine, type TrainingContent } from '../training/content';
+import { loadTrainingContent, programMethodOf, programToRoutine, type TrainingContent } from '../training/content';
 import { finishOnboarding, loadDraft, loadStart, markCompleted, previewChanges, readBaseCounts, readPrefill, saveDraft } from './onboardingData';
 import { isEmptyBase } from '../../domain/onboarding/draft';
 
@@ -42,7 +42,10 @@ describe('onboarding : données (I3-07)', () => {
   });
 
   it('les programmes de départ embarqués ont le nombre de jours que le domaine annonce', () => {
-    for (const program of content.programs) expect(program.days.length, program.id).toBe(STARTER_PROGRAM_DAYS[program.id as keyof typeof STARTER_PROGRAM_DAYS]);
+    // PROG-0341 : les programmes connus (à méthode) ne sont pas des programmes de départ ; l'accueil ne propose que les quatre de départ.
+    const starters = content.programs.filter((p) => programMethodOf(p) === null);
+    expect(starters.map((p) => p.id).sort()).toEqual(Object.keys(STARTER_PROGRAM_DAYS).sort());
+    for (const program of starters) expect(program.days.length, program.id).toBe(STARTER_PROGRAM_DAYS[program.id as keyof typeof STARTER_PROGRAM_DAYS]);
   });
 
   describe('base vide et brouillon', () => {

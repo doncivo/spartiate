@@ -85,7 +85,8 @@ describe('migration 0014 : routine_circuit (I6-03b)', () => {
     await db.execute('DELETE FROM sync_outbox');
     await insertLine(db, 'c1', 15);
     expect(await db.select("SELECT field FROM sync_outbox WHERE table_name = 'routine_exercise'")).toEqual([{ field: '*' }]);
-    expect([...publishedColumns(SYNC_CATALOGUE.table('routine_exercise') as never)].slice(-2)).toEqual(['circuit_id', 'circuit_rest_sec']);
+    // PROG-0341 (0032) : method_prescription suit les colonnes de groupe.
+    expect([...publishedColumns(SYNC_CATALOGUE.table('routine_exercise') as never)].slice(-3)).toEqual(['circuit_id', 'circuit_rest_sec', 'method_prescription']);
   });
 
   it('modification du groupe d’une ligne existante : capturée champ par champ, horloge de base = horloge précédente de la ligne', async () => {

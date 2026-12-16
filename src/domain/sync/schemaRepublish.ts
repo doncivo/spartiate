@@ -23,6 +23,8 @@ export const SCHEMA_REPUBLISH: Readonly<Record<number, readonly string[]>> = {
   25: ['equipment_profile'],
   // RECUP-0311 (D-951) : rythme de perte ou de prise ; le profil créé au schéma 25 est reçu entier (rythme nul) après la migration de son appareil.
   26: ['profile'],
+  // PROG-0341 : méthode de la routine et de ses lignes ; une routine créée au schéma 28 est reçue entière (méthode nulle) après la migration de son appareil.
+  32: ['routine', 'routine_exercise'],
 };
 
 /**

@@ -903,26 +903,17 @@ const WATER_INTAKE_TABLE = table(
 /**
  * Catalogue PROG-0341 (BL-221, ADR 0021 ; migration 0032, schéma 32) : `program_method_state`, état de méthode des routines issues d'un programme connu,
  * écrit par les DEUX appareils (clôture d'une séance, chargement d'un programme). Identifiant NATUREL `<routine>|<emplacement>|<mouvement>` : deux
- * appareils qui créent le même état écrivent la même ligne. Parent : la routine. Fusion champ par champ par HLC, dernière écriture gagne : deux clôtures
- * hors ligne du même mouvement sur deux appareils gardent la plus récente, champ par champ (le journal des conflits en garde la trace). Aucune contrainte
- * croisée entre colonnes.
+ * appareils qui créent le même état écrivent la même ligne. Parent : la routine. L'état est un seul champ JSON `state` : deux clôtures hors ligne du même
+ * mouvement gardent l'état ENTIER de la plus récente (dernière écriture par HLC), jamais un mélange palier / charge / échecs.
  */
 const PROGRAM_METHOD_STATE_TABLE = table(
   'program_method_state',
   [
-    uuidId('routine_id'),
+    c('routine_id', 'id', false, hidden),
     c('exercise_id', 'text', false, { max: 80, conflictVisible: false }),
     c('slot', 'enum', false, { values: ['tm', 'linear', 'T1', 'T2', 'T3'], conflictVisible: false }),
-    c('load_kg', 'real', true),
-    c('tm_kg', 'real', true),
-    c('stage', 'int', false),
-    c('failures', 'int', false),
-    c('anchor_kg', 'real', true, hidden),
-    c('weeks_done', 'int', false),
-    bool('retest'),
-    bool('bump', hidden),
-    c('last_action', 'text', true, { max: 32, conflictVisible: false }),
-    c('last_workout_id', 'text', true, { max: 128, conflictVisible: false }),
+    // Relecture de la #362 (point 5) : état entier en UN champ JSON (`methodEngine.serializeMethodState`), écrit d'un bloc : jamais de mélange.
+    c('state', 'text', false, { max: 2000, conflictVisible: false }),
     createdAt,
     deletedAt,
   ],

@@ -61,8 +61,9 @@ describe('programmes connus : méthode et charges de départ', () => {
     fireEvent.change(squat, { target: { value: '60' } });
     fireEvent.click(screen.getByRole('button', { name: tTraining('startLoadsCreate') }));
     await screen.findByText(/ajouté/);
-    const rows = await db.driver.select<{ slot: string; load_kg: number | null }>('SELECT slot, load_kg FROM program_method_state WHERE load_kg IS NOT NULL');
-    expect(rows).toEqual([{ slot: 'linear', load_kg: 60 }]);
+    const routineId = (await db.driver.select<{ id: string }>('SELECT id FROM routine'))[0]?.id ?? '';
+    const { states } = await (await db.data.repos.programMethods()).states(routineId);
+    expect(states.filter((st) => st.loadKg !== null).map((st) => [st.slot, st.loadKg])).toEqual([['linear', 60]]);
     expect(await db.driver.select('SELECT progression_method AS m FROM routine')).toEqual([{ m: 'linear' }]);
   });
 

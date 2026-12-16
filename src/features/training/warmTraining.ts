@@ -27,6 +27,8 @@ export async function warmTraining(db: TestDb): Promise<void> {
     import('./media/ExerciseMedia'),
     import('./RoutineCircuitUi'),
     import('./import/ProgramImportView'),
+    import('./ProgramStartLoads'),
+    import('./session/methodReduction'),
     import('./import/PdfReader'),
     import('./library/ProgressionTuning'),
     import('./library/ExerciseCurve'),
@@ -51,6 +53,12 @@ export async function warmTraining(db: TestDb): Promise<void> {
     import('../../../content/programs/haut-bas-4j.json'),
     import('../../../content/programs/maison-halteres-3j.json'),
     import('../../../content/programs/ppl-6j.json'),
+    import('../../../content/programs/wendler-531-bbb-4j.json'),
+    import('../../../content/programs/gzclp-4j.json'),
+    import('../../../content/programs/nsuns-5j.json'),
+    import('../../../content/programs/ppl-reddit-6j.json'),
+    import('../../../content/programs/phul-4j.json'),
+    import('../../../content/programs/stronglifts-5x5.json'),
   ]);
   await readTrainingData(db.data);
   const repos = db.data.repos as unknown as Record<string, unknown>;

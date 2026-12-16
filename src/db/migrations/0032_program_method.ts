@@ -12,17 +12,18 @@ import { captureTriggers } from './0018_cardio';
  *   Deux colonnes PUBLIÉES : une ligne créée part en ligne entière (`_ai` de la 0002) ; une écriture sur une ligne existante est capturée par un
  *   déclencheur PROPRE (`AFTER UPDATE OF`, modèle de la 0020) : les corps publiés des `_au` de la 0002 ne changent pas. Un appareil resté à un
  *   schéma antérieur garde ces champs dans `sync_unknown` (ADR 0011 § 7.2). Aucune contrainte d'énumération (une méthode future reste lisible).
- * - `program_method_state` : état de méthode par routine, mouvement et emplacement (TM, charge, palier, échecs, semaines du 5/3/1 faites, test du
- *   5RM attendu, +1 cran attendu, dernière règle, dernière séance appliquée). Identifiant NATUREL `routine|emplacement|mouvement` : deux appareils
- *   qui créent le même état écrivent la même ligne. Publiée, HLC par champ, suppression logique (`deleted_at`). Aucune contrainte croisée entre
- *   colonnes (fusion champ par champ).
+ * - `program_method_state` : état de méthode par routine, mouvement et emplacement. Identifiant NATUREL `routine|emplacement|mouvement` : deux
+ *   appareils qui créent le même état écrivent la même ligne. L'état (TM, charge, palier, échecs, semaines du 5/3/1 faites, test du 5RM attendu,
+ *   +1 cran attendu, dernière règle, dernière séance appliquée) est UN SEUL champ JSON versionné `state` (relecture de la #362, point 5) : une
+ *   clôture l'écrit d'un bloc, un HLC ; la fusion garde l'état entier d'un appareil, jamais un mélange. Publiée, suppression logique.
+ * - Republication (SYNC-01) : `routine` et `routine_exercise` gagnent une colonne publiée ; elles figurent dans `SCHEMA_REPUBLISH[32]`.
  *
  * Copie figée `CAPTURE_TABLES_V32` ; déclencheurs de la table neuve sur le gabarit de la 0018 (importé, aucune instruction de la 0018 ne change).
  */
 
 /** Copie figée (version 32) des colonnes capturées : colonnes métier, `created_at` et `deleted_at`. */
 export const CAPTURE_TABLES_V32 = [
-  ['program_method_state', ['routine_id', 'exercise_id', 'slot', 'load_kg', 'tm_kg', 'stage', 'failures', 'anchor_kg', 'weeks_done', 'retest', 'bump', 'last_action', 'last_workout_id', 'created_at', 'deleted_at']],
+  ['program_method_state', ['routine_id', 'exercise_id', 'slot', 'state', 'created_at', 'deleted_at']],
 ] as const;
 
 const [[STATE, STATE_COLUMNS]] = CAPTURE_TABLES_V32;
@@ -67,16 +68,7 @@ export const migration0032ProgramMethod: Migration = {
       routine_id TEXT NOT NULL,
       exercise_id TEXT NOT NULL CHECK (length(exercise_id) BETWEEN 1 AND 200),
       slot TEXT NOT NULL CHECK (length(slot) BETWEEN 1 AND 16),
-      load_kg REAL CHECK (load_kg IS NULL OR load_kg > 0),
-      tm_kg REAL CHECK (tm_kg IS NULL OR tm_kg > 0),
-      stage INTEGER NOT NULL DEFAULT 0 CHECK (stage BETWEEN 0 AND 20),
-      failures INTEGER NOT NULL DEFAULT 0 CHECK (failures BETWEEN 0 AND 100),
-      anchor_kg REAL CHECK (anchor_kg IS NULL OR anchor_kg > 0),
-      weeks_done INTEGER NOT NULL DEFAULT 0 CHECK (weeks_done BETWEEN 0 AND 100000),
-      retest INTEGER NOT NULL DEFAULT 0 CHECK (retest IN (0, 1)),
-      bump INTEGER NOT NULL DEFAULT 0 CHECK (bump IN (0, 1)),
-      last_action TEXT CHECK (last_action IS NULL OR length(last_action) BETWEEN 1 AND 32),
-      last_workout_id TEXT,
+      state TEXT NOT NULL CHECK (length(state) BETWEEN 2 AND 2000),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT,

@@ -1,5 +1,5 @@
 import { withExerciseOverrides, ENGINE_VERSION, REASON_ORDER, type ProgressionConfig } from './config';
-import { activeConstraints, reduces, reducedTarget, type ActiveConstraints } from './constraints';
+import { activeConstraints, reduces, reducedTarget, type ActiveConstraints, type ConstraintContext } from './constraints';
 import { compareInstants, epley } from './estimate1rm';
 import { loadGrid, nextLoadAbove, roundKg, snapDown } from './loadGrid';
 import {
@@ -239,6 +239,65 @@ export function methodSlotOf(method: LineMethod, exerciseId: string): { readonly
 /** Identifiant naturel de la ligne d'état : deux appareils qui créent le même état écrivent la même ligne. */
 export const methodStateId = (routineId: string, exerciseId: string, slot: MethodSlot): string => `${routineId}|${slot}|${exerciseId}`;
 
+/**
+ * PROG-0341, relecture (point 5) : l'état d'un mouvement est publié comme UN SEUL champ JSON versionné (`program_method_state.state`) : une
+ * écriture atomique, un HLC ; un appareil ne reçoit jamais un mélange palier / charge / échecs qu'aucun n'a calculé.
+ */
+export const METHOD_STATE_VERSION = 1;
+const METHOD_ACTIONS: readonly MethodAction[] = ['start', 'increase', 'hold', 'deload', 'next-stage', 'retest-5rm', 'restart', 'week', 'cycle'];
+const positiveOrNull = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 2000);
+const countUpTo = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+
+/** Valeurs de l'état dans leurs bornes (écriture refusée sinon ; lecture : état illisible). */
+export function methodStateInBounds(s: MethodState): boolean {
+  return (
+    positiveOrNull(s.loadKg) &&
+    positiveOrNull(s.tmKg) &&
+    positiveOrNull(s.anchorKg) &&
+    countUpTo(s.stage, 20) &&
+    countUpTo(s.failures, 100) &&
+    countUpTo(s.weeksDone, 100000) &&
+    typeof s.retest === 'boolean' &&
+    typeof s.bump === 'boolean' &&
+    (s.lastAction === null || METHOD_ACTIONS.includes(s.lastAction)) &&
+    (s.lastWorkoutId === null || (typeof s.lastWorkoutId === 'string' && s.lastWorkoutId.length > 0 && s.lastWorkoutId.length <= 64))
+  );
+}
+
+/** JSON publié de l'état (sans l'exercice ni l'emplacement, portés par la ligne). */
+export function serializeMethodState(s: MethodState): string {
+  return JSON.stringify({ v: METHOD_STATE_VERSION, loadKg: s.loadKg, tmKg: s.tmKg, stage: s.stage, failures: s.failures, anchorKg: s.anchorKg, weeksDone: s.weeksDone, retest: s.retest, bump: s.bump, lastAction: s.lastAction, lastWorkoutId: s.lastWorkoutId });
+}
+
+/** Lecture stricte : version, clés et bornes ; illisible (reçu d'un autre appareil) : null, jamais un calcul faux. */
+export function readMethodState(raw: unknown, exerciseId: string, slot: MethodSlot): MethodState | null {
+  if (typeof raw !== 'string' || raw.length > 2000) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (o['v'] !== METHOD_STATE_VERSION) return null;
+  const state = {
+    exerciseId,
+    slot,
+    loadKg: o['loadKg'] as number | null,
+    tmKg: o['tmKg'] as number | null,
+    stage: o['stage'] as number,
+    failures: o['failures'] as number,
+    anchorKg: o['anchorKg'] as number | null,
+    weeksDone: o['weeksDone'] as number,
+    retest: o['retest'] as boolean,
+    bump: o['bump'] as boolean,
+    lastAction: o['lastAction'] as MethodAction | null,
+    lastWorkoutId: o['lastWorkoutId'] as string | null,
+  } satisfies MethodState;
+  return METHOD_SLOTS.includes(slot) && methodStateInBounds(state) ? state : null;
+}
+
 export function emptyMethodState(exerciseId: string, slot: MethodSlot): MethodState {
   return { exerciseId, slot, loadKg: null, tmKg: null, stage: 0, failures: 0, anchorKg: null, weeksDone: 0, retest: false, bump: false, lastAction: null, lastWorkoutId: null };
 }
@@ -422,19 +481,7 @@ export function prescribeMethod(input: PrescribeInput, plan: MethodPlan): Prescr
       inactivityCut: 0,
     });
   }
-  const worked = input.history.reduce<string | null>((max, s) => (s.sets.some((x) => x.done) && (max === null || compareInstants(s.endedAt, max) > 0) ? s.endedAt : max), null);
-  const muscle = input.muscleLastWorkedAt ?? null;
-  const c = activeConstraints({
-    estimates: [],
-    lastWorkedAt: muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked,
-    now: input.now,
-    ...(input.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: input.utcOffsetMinutes } : {}),
-    deload: input.deload === true,
-    recovery: input.recovery,
-    config,
-    ...(input.deload === true && input.deloadSets !== undefined ? { deloadSets: input.deloadSets } : {}),
-    ...(input.deload === true && input.deloadLoad !== undefined ? { deloadLoad: input.deloadLoad } : {}),
-  });
+  const c = methodConstraintsOf(input, config);
   let raw = plan.sets.map((s) => ({ reps: s.reps, loadKg: s.loadKg as number, amrap: s.amrap }));
   const reduced = reduces(c);
   if (reduced) {
@@ -637,3 +684,32 @@ export function startState(field: { readonly exerciseId: string; readonly slot: 
 export function keepsMethod(exercise: { readonly metric: string; readonly assisted?: boolean } | undefined): boolean {
   return exercise !== undefined && exercise.metric === 'load-reps' && exercise.assisted !== true;
 }
+
+/**
+ * PROG-0341, relecture (point 3) : séance allégée, calculée à la clôture depuis les contraintes actives (décharge du cycle, inactivité,
+ * récupération basse d'une journée rouge acceptée), jamais depuis l'existence d'une décision enregistrée. Fatigue et stagnation ne comptent pas
+ * (`prescribeMethod` ne les applique pas non plus).
+ */
+export function isReducedSession(ctx: Omit<ConstraintContext, 'estimates'>): boolean {
+  return reduces(activeConstraints({ ...ctx, estimates: [] }));
+}
+
+/** Contraintes du § 11.2 appliquées à une ligne à méthode (même entrée que la séance) : fatigue et stagnation exclues. */
+function methodConstraintsOf(input: PrescribeInput, config: ProgressionConfig): ActiveConstraints {
+  const worked = input.history.reduce<string | null>((max, s) => (s.sets.some((x) => x.done) && (max === null || compareInstants(s.endedAt, max) > 0) ? s.endedAt : max), null);
+  const muscle = input.muscleLastWorkedAt ?? null;
+  return activeConstraints({
+    estimates: [],
+    lastWorkedAt: muscle !== null && (worked === null || compareInstants(muscle, worked) > 0) ? muscle : worked,
+    now: input.now,
+    ...(input.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: input.utcOffsetMinutes } : {}),
+    deload: input.deload === true,
+    recovery: input.recovery,
+    config,
+    ...(input.deload === true && input.deloadSets !== undefined ? { deloadSets: input.deloadSets } : {}),
+    ...(input.deload === true && input.deloadLoad !== undefined ? { deloadLoad: input.deloadLoad } : {}),
+  });
+}
+
+/** Séance allégée pour une ligne à méthode, depuis l'entrée du moteur reconstruite à la clôture (même lecture que la séance). */
+export const isReducedMethodInput = (input: PrescribeInput): boolean => reduces(methodConstraintsOf(input, withExerciseOverrides(input.config, input.exercise.configOverrides)));

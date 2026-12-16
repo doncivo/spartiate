@@ -13,5 +13,19 @@ export interface ProgramMethodRepository {
    * Clôture d'une séance issue d'une routine à méthode : états suivants depuis les séries faites (`closeExerciseMethods`), dans la transaction de la
    * clôture. Rend le nombre d'états écrits (0 : séance libre, routine ordinaire, séance partielle ou déjà appliquée).
    */
-  applyClosedWorkout(workoutId: string): Promise<number>;
+  applyClosedWorkout(workoutId: string, options?: ApplyMethodOptions): Promise<number>;
+}
+
+/** PROG-0341, relecture (point 4) : lectures écartées à la clôture, consignées par l'appelant (journal technique : `logFailure('training', event)`). */
+export const METHOD_LINE_UNREADABLE = 'program-method-line-unreadable';
+export const METHOD_STATE_UNREADABLE = 'program-method-state-unreadable';
+export type MethodReadEvent = typeof METHOD_LINE_UNREADABLE | typeof METHOD_STATE_UNREADABLE;
+
+export interface ApplyMethodOptions {
+  /**
+   * PROG-0341, relecture (point 3) : mouvements d'une séance allégée, calculés à la clôture par l'appelant depuis les contraintes actives
+   * (`isReducedSession` : décharge du cycle, inactivité, récupération basse) ; absent : aucun.
+   */
+  readonly reduced?: ReadonlySet<string>;
+  readonly report?: (event: MethodReadEvent) => void;
 }

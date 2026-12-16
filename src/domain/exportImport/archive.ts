@@ -25,6 +25,7 @@ import { toFavorite } from '../nutrition/favorites';
 import { waterEntryOk } from '../nutrition/water';
 import { exclusionId, isExclusionExerciseId, isMethodStateId } from '../../domain/sync/naturalIds';
 import { injuryFromColumns } from '../training/injuries';
+import { readMethodState, type MethodSlot } from '../training/methodEngine';
 import { toCardioKind, validateCardioSession, type CardioSessionInput } from '../cardio/session';
 import { parseSupplementTimes, validateSupplementDraft } from '../nutrition/supplements';
 import { isId, isIsoDateTime, isLocalDate, isLocalTime } from '../types';
@@ -543,14 +544,8 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return (
         isMethodStateId(id) &&
         id === `${String(v['routine_id'])}|${String(v['slot'])}|${String(v['exercise_id'])}` &&
-        ['load_kg', 'tm_kg', 'anchor_kg'].every((c) => v[c] === null || numberIn(v[c], 0, 10000)) &&
-        ['load_kg', 'tm_kg', 'anchor_kg'].every((c) => v[c] === null || (v[c] as number) > 0) &&
-        intIn(v['stage'], 0, 20) &&
-        intIn(v['failures'], 0, 100) &&
-        intIn(v['weeks_done'], 0, 100000) &&
-        [0, 1, true, false].includes(v['retest'] as number) &&
-        [0, 1, true, false].includes(v['bump'] as number) &&
-        (v['last_action'] === null || textLength(v['last_action'], 1, 32))
+        // Relecture de la #362 (point 5) : état entier en un champ JSON, lu strictement (version, clés, bornes).
+        readMethodState(v['state'], String(v['exercise_id']), v['slot'] as MethodSlot) !== null
       );
     case 'workout_set':
       // CHECK des migrations 0013 (séries) et 0014 (lignes de routine, I6-03b) : identifiant de groupe de 1 à 64 caractères, repos de 0 à 3 600 s.

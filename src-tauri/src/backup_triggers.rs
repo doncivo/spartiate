@@ -2488,95 +2488,14 @@ INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
 DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'slot' AND OLD.slot IS NOT NEW.slot;
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'slot' WHERE OLD.slot IS NOT NEW.slot;
 INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'load_kg', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('load_kg', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'load_kg')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'load_kg'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.load_kg IS NOT NEW.load_kg
+       SELECT 'program_method_state', NEW.id, 'state', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('state', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.state IS NOT NEW.state
        ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'load_kg' AND OLD.load_kg IS NOT NEW.load_kg;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'load_kg' WHERE OLD.load_kg IS NOT NEW.load_kg;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'tm_kg', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('tm_kg', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'tm_kg')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'tm_kg'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.tm_kg IS NOT NEW.tm_kg
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'tm_kg' AND OLD.tm_kg IS NOT NEW.tm_kg;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'tm_kg' WHERE OLD.tm_kg IS NOT NEW.tm_kg;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'stage', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('stage', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'stage')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'stage'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.stage IS NOT NEW.stage
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'stage' AND OLD.stage IS NOT NEW.stage;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'stage' WHERE OLD.stage IS NOT NEW.stage;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'failures', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('failures', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'failures')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'failures'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.failures IS NOT NEW.failures
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'failures' AND OLD.failures IS NOT NEW.failures;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'failures' WHERE OLD.failures IS NOT NEW.failures;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'anchor_kg', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('anchor_kg', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'anchor_kg')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'anchor_kg'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.anchor_kg IS NOT NEW.anchor_kg
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'anchor_kg' AND OLD.anchor_kg IS NOT NEW.anchor_kg;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'anchor_kg' WHERE OLD.anchor_kg IS NOT NEW.anchor_kg;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'weeks_done', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('weeks_done', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'weeks_done')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'weeks_done'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.weeks_done IS NOT NEW.weeks_done
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'weeks_done' AND OLD.weeks_done IS NOT NEW.weeks_done;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'weeks_done' WHERE OLD.weeks_done IS NOT NEW.weeks_done;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'retest', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('retest', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'retest')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'retest'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.retest IS NOT NEW.retest
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'retest' AND OLD.retest IS NOT NEW.retest;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'retest' WHERE OLD.retest IS NOT NEW.retest;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'bump', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('bump', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'bump')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'bump'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.bump IS NOT NEW.bump
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'bump' AND OLD.bump IS NOT NEW.bump;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'bump' WHERE OLD.bump IS NOT NEW.bump;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'last_action', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('last_action', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_action')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_action'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.last_action IS NOT NEW.last_action
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_action' AND OLD.last_action IS NOT NEW.last_action;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'last_action' WHERE OLD.last_action IS NOT NEW.last_action;
-INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
-       SELECT 'program_method_state', NEW.id, 'last_workout_id', NEW.hlc,
-         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('last_workout_id', '*'))
-           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_workout_id')
-           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_workout_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
-       WHERE OLD.last_workout_id IS NOT NEW.last_workout_id
-       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
-DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'last_workout_id' AND OLD.last_workout_id IS NOT NEW.last_workout_id;
-INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'last_workout_id' WHERE OLD.last_workout_id IS NOT NEW.last_workout_id;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state' AND OLD.state IS NOT NEW.state;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'state' WHERE OLD.state IS NOT NEW.state;
 INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
        SELECT 'program_method_state', NEW.id, 'created_at', NEW.hlc,
          CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('created_at', '*'))

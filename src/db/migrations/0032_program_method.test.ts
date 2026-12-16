@@ -61,9 +61,9 @@ describe('migration 0032 : méthode des programmes connus (PROG-0341, schéma 32
     await db.close();
   });
 
-  it('copie figée des colonnes capturées', () => {
+  it('copie figée des colonnes capturées : l’état est UN champ JSON (relecture de la #362, point 5)', () => {
     expect(CAPTURE_TABLES_V32[0][0]).toBe('program_method_state');
-    expect(CAPTURE_TABLES_V32[0][1]).toEqual(['routine_id', 'exercise_id', 'slot', 'load_kg', 'tm_kg', 'stage', 'failures', 'anchor_kg', 'weeks_done', 'retest', 'bump', 'last_action', 'last_workout_id', 'created_at', 'deleted_at']);
+    expect(CAPTURE_TABLES_V32[0][1]).toEqual(['routine_id', 'exercise_id', 'slot', 'state', 'created_at', 'deleted_at']);
   });
 
   it('écriture des colonnes ajoutées : capturée champ par champ (déclencheurs propres)', async () => {
@@ -80,22 +80,22 @@ describe('migration 0032 : méthode des programmes connus (PROG-0341, schéma 32
     await db.close();
   });
 
-  it('état : insertion publiée en ligne entière, mise à jour champ par champ ; CHECK des bornes', async () => {
+  it('état : insertion publiée en ligne entière, mise à jour publiée en un seul champ `state` ; CHECK de longueur', async () => {
     const db = await openSqliteWasmDriver();
     await migrate(db, migrations);
     await withRoutine(db);
     await db.execute('DELETE FROM sync_outbox');
     const id = `${R}|tm|squat-barbell`;
-    await db.execute('INSERT INTO program_method_state (id, routine_id, exercise_id, slot, tm_kg, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [id, R, 'squat-barbell', 'tm', 100, AT, AT, DEV, h(20)]);
-    await db.execute('UPDATE program_method_state SET weeks_done = 1, hlc = ? WHERE id = ?', [h(21), id]);
+    await db.execute('INSERT INTO program_method_state (id, routine_id, exercise_id, slot, state, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [id, R, 'squat-barbell', 'tm', '{"v":1}', AT, AT, DEV, h(20)]);
+    await db.execute("UPDATE program_method_state SET state = '{\"v\":1,\"weeksDone\":1}', hlc = ? WHERE id = ?", [h(21), id]);
     expect(await outbox(db)).toEqual([
       { table_name: 'program_method_state', row_id: id, field: '*' },
-      { table_name: 'program_method_state', row_id: id, field: 'weeks_done' },
+      { table_name: 'program_method_state', row_id: id, field: 'state' },
     ]);
     const bad = (sql: string) => expect(db.execute(sql, [id])).rejects.toThrow();
-    await bad('UPDATE program_method_state SET tm_kg = 0 WHERE id = ?');
-    await bad('UPDATE program_method_state SET retest = 2 WHERE id = ?');
-    await bad('UPDATE program_method_state SET stage = 21 WHERE id = ?');
+    await bad("UPDATE program_method_state SET state = '' WHERE id = ?");
+    await bad(`UPDATE program_method_state SET state = '${'x'.repeat(2001)}' WHERE id = ?`);
+    await bad('UPDATE program_method_state SET state = NULL WHERE id = ?');
     await db.close();
   });
 });

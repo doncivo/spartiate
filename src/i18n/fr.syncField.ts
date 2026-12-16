@@ -284,5 +284,5 @@ export const syncFieldFr = {
   // EAU-0330 : verre d'eau ; seule l'annulation (suppression logique) figure au journal des conflits.
   water_intake: { deleted_at: 'annulation' },
   // PROG-0341 : état de méthode d'un programme connu.
-  program_method_state: { load_kg: 'charge', tm_kg: 'training max', stage: 'palier', failures: 'échecs consécutifs', weeks_done: 'semaines faites', retest: 'test du 5RM attendu', deleted_at: 'suppression' },
+  program_method_state: { deleted_at: 'suppression' },
 } as const;
