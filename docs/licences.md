@@ -124,6 +124,19 @@ Ajoutées en dépendances directes **sans nouvelle entrée dans `Cargo.lock`** (
 - Attribution affichée sous l'image : « Illustration : utkb (wger.de), CC BY-SA 4.0, creativecommons.org/licenses/by-sa/4.0 ; image réduite et passée en niveaux de gris ».
   Le pictogramme de la planche est retiré (la photo est prioritaire). Total du catalogue : 102 exercices sur 196. **H-9 reste UNVERIFIED** (D-36).
 
+# Licences — programmes connus (PROG-0340, BL-221, D-1049)
+
+- Fichiers : `content/programs/wendler-531-bbb-4j.json`, `gzclp-4j.json`, `nsuns-5j.json`, `ppl-reddit-6j.json`, `phul-4j.json`, `stronglifts-5x5.json`.
+  Contenu écrit dans le dépôt : structure des séances, séries, répétitions et pourcentages des méthodes publiées, exercices de notre bibliothèque ;
+  aucun texte, tableur, image ni logo tiers recopié.
+- Méthodes reprises (structure et règles, non protégées en elles-mêmes) ; les noms sont cités pour identifier la méthode, sans affiliation :
+  5/3/1 et « Boring But Big » (Jim Wendler, *5/3/1*, 2009) ; GZCLP (méthode GZCL de Cody Lefever, adaptation linéaire publiée en 2016) ;
+  nSuns 5/3/1 LP (feuille publiée par l'utilisateur Reddit « nSuns », 2016) ; PPL de Reddit (programme publié par l'utilisateur Reddit
+  « Metallicadpa », 2016) ; PHUL (Brandon Campbell, « Power Hypertrophy Upper Lower ») ; StrongLifts 5×5 (Mehdi Hadim, stronglifts.com).
+  « 5/3/1 » et « StrongLifts » sont des marques de leurs auteurs.
+- Valeurs vérifiées le 15/12 sur les sources publiées citées par URL dans docs/PROG-0340-programmes.md (sources d'origine inaccessibles signalées,
+  écarts entre sources listés) ; Ali relit ce document avant toute publication (D-1049, D-1123).
+
 # Licences — Strength Score maison (STR-0300, D-675)
 
 - Aucune donnée tierce : le Strength Score est calculé par un moteur maison (`src/domain/training/strengthScore.ts`) à partir des séances de l'utilisateur, de son poids de corps et de seuils proposés par Claude à partir de nos formules (`src/domain/training/config.ts`, docs/STR-0300-seuils.md ; validés par Ali, Q-42, D-744).
