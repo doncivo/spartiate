@@ -27,6 +27,8 @@ const DAY_ONLY = new Intl.DateTimeFormat(INTL_LOCALE, { day: 'numeric', timeZone
 const WEEKDAY_DAY_MONTH = new Intl.DateTimeFormat(INTL_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 const num = (n: number): string => formatLocaleNumber(n, { maximumFractionDigits: 2 });
+/** Mètres groupés par milliers (U+202F), même formateur que trainingText (formatMeters = formatQuantity), sans importer son catalogue. */
+const formatMeters = formatQuantity;
 
 /** « du 9 au 15 décembre 2026 », « du 30 novembre au 6 décembre 2026 », « du 26 décembre 2026 au 1er janvier 2027 ». */
 function rangeParams(start: string, end: string): { start: string; end: string } {
@@ -48,7 +50,7 @@ export function weekSummarySetText(set: WeekSummarySet, field: LoadField): strin
   if (set.reps !== null) parts.push(load === null ? tWeekSummary('reps', { reps: num(set.reps) }) : tWeekSummary('loadReps', { load, reps: num(set.reps) }));
   else if (load !== null) parts.push(load);
   const duration = set.durationSec === null ? null : tWeekSummary('duration', { sec: num(set.durationSec) });
-  const distance = set.distanceM === null ? null : tWeekSummary('distance', { m: formatQuantity(set.distanceM) });
+  const distance = set.distanceM === null ? null : tWeekSummary('distance', { m: formatMeters(set.distanceM) });
   if (distance !== null && duration !== null) parts.push(tWeekSummary('distanceDuration', { distance, duration }));
   else if (distance !== null) parts.push(distance);
   else if (duration !== null) parts.push(duration);
@@ -78,8 +80,8 @@ export function weekSummaryText(summary: WeekSummary): string {
   const lines = [tWeekSummary('header', rangeParams(summary.start, summary.end))];
   if (summary.sessions.length === 0) lines.push(tWeekSummary('none'));
   else {
-    const sessions = tPlural(tWeekSummary, summary.sessions.length, 'sessionOne', 'sessions');
-    const sets = tPlural(tWeekSummary, summary.setCount, 'setOne', 'sets');
+    const sessions = tPlural(tWeekSummary, summary.sessions.length, 'sessionsOne', 'sessions');
+    const sets = tPlural(tWeekSummary, summary.setCount, 'setsOne', 'sets');
     lines.push(tWeekSummary('counts', { sessions, sets }));
     for (const session of summary.sessions) lines.push('', ...sessionLines(session));
   }

@@ -1,0 +1,869 @@
+{
+  "schemaVersion": 2,
+  "id": "nsuns-5j",
+  "name": "nSuns 5/3/1 LP 5 j",
+  "mode": "Programme",
+  "split": "upper-lower",
+  "audienceFr": "Intermédiaire, force et volume",
+  "compatibleProfileIds": [
+    "salle-complete"
+  ],
+  "mesocycleWeeks": null,
+  "periodization": null,
+  "progression": {
+    "method": "nsuns",
+    "trainingMaxShare": 0.9
+  },
+  "days": [
+    {
+      "dayOrder": 1,
+      "name": "Développé couché (volume)",
+      "weekday": 1,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "bench-press-barbell",
+          "sets": 9,
+          "repMin": 4,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 150,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "bench-press-barbell",
+            "sets": [
+              {
+                "percent": 0.65,
+                "reps": 8,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.8,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.65,
+                "reps": 8,
+                "amrap": true
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 8,
+          "repMin": 3,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "overhead-press-barbell",
+            "sets": [
+              {
+                "percent": 0.5,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 8,
+                "amrap": false
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "lat-pulldown",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "lateral-raise-dumbbell",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 2,
+      "name": "Squat",
+      "weekday": 2,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "squat-barbell",
+          "sets": 9,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "squat-barbell",
+            "sets": [
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.95,
+                "reps": 1,
+                "amrap": true
+              },
+              {
+                "percent": 0.9,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.8,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.65,
+                "reps": 5,
+                "amrap": true
+              }
+            ],
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 7.5
+              }
+            ]
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "sumo-deadlift",
+          "sets": 8,
+          "repMin": 3,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "deadlift-barbell",
+            "sets": [
+              {
+                "percent": 0.5,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 8,
+                "amrap": false
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "leg-curl-machine",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "hanging-leg-raise",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 3,
+      "name": "Développé militaire",
+      "weekday": 3,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "overhead-press-barbell",
+          "sets": 9,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 150,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "overhead-press-barbell",
+            "sets": [
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.95,
+                "reps": 1,
+                "amrap": true
+              },
+              {
+                "percent": 0.9,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.8,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.65,
+                "reps": 5,
+                "amrap": true
+              }
+            ],
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 5
+              }
+            ]
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "incline-press-barbell",
+          "sets": 8,
+          "repMin": 3,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "bench-press-barbell",
+            "sets": [
+              {
+                "percent": 0.4,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.5,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 8,
+                "amrap": false
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "chin-up",
+          "sets": 3,
+          "repMin": 6,
+          "repMax": 10,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "face-pull",
+          "sets": 3,
+          "repMin": 12,
+          "repMax": 20,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 4,
+      "name": "Soulevé de terre",
+      "weekday": 4,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "deadlift-barbell",
+          "sets": 9,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 180,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "deadlift-barbell",
+            "sets": [
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.95,
+                "reps": 1,
+                "amrap": true
+              },
+              {
+                "percent": 0.9,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.8,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.65,
+                "reps": 3,
+                "amrap": true
+              }
+            ],
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 7.5
+              }
+            ]
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "front-squat-barbell",
+          "sets": 8,
+          "repMin": 3,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 120,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "squat-barbell",
+            "sets": [
+              {
+                "percent": 0.35,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.45,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.55,
+                "reps": 8,
+                "amrap": false
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-barbell",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "hanging-leg-raise",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    },
+    {
+      "dayOrder": 5,
+      "name": "Développé couché (lourd)",
+      "weekday": 5,
+      "exercises": [
+        {
+          "position": 1,
+          "exerciseId": "bench-press-barbell",
+          "sets": 9,
+          "repMin": 1,
+          "repMax": 5,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 150,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "bench-press-barbell",
+            "sets": [
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.95,
+                "reps": 1,
+                "amrap": true
+              },
+              {
+                "percent": 0.9,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.85,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.8,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.75,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.7,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.65,
+                "reps": 5,
+                "amrap": true
+              }
+            ],
+            "progressionSet": 3,
+            "amrapTable": [
+              {
+                "minReps": 2,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 4,
+                "incrementKg": 2.5
+              },
+              {
+                "minReps": 6,
+                "incrementKg": 5
+              }
+            ]
+          }
+        },
+        {
+          "position": 2,
+          "exerciseId": "close-grip-bench-press",
+          "sets": 8,
+          "repMin": 3,
+          "repMax": 8,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "percent-sets",
+            "tmOf": "bench-press-barbell",
+            "sets": [
+              {
+                "percent": 0.4,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.5,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 3,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 5,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 7,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 4,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 6,
+                "amrap": false
+              },
+              {
+                "percent": 0.6,
+                "reps": 8,
+                "amrap": false
+              }
+            ],
+            "progressionSet": null
+          }
+        },
+        {
+          "position": 3,
+          "exerciseId": "row-dumbbell-one-arm",
+          "sets": 3,
+          "repMin": 8,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 90,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 4,
+          "exerciseId": "curl-dumbbell",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 12,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        },
+        {
+          "position": 5,
+          "exerciseId": "triceps-pushdown-cable",
+          "sets": 3,
+          "repMin": 10,
+          "repMax": 15,
+          "durationSec": null,
+          "distanceM": null,
+          "restSec": 60,
+          "rir": null,
+          "prescription": {
+            "kind": "double-progression"
+          }
+        }
+      ]
+    }
+  ]
+}
