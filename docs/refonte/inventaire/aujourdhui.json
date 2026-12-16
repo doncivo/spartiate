@@ -3165,7 +3165,7 @@
       },
       "condition": "résumé présent",
       "plateforme": "les-deux",
-      "fichier": "src/features/recovery/RecoveryToday.tsx",
+      "fichier": "src/features/recovery/RecoveryToday.tsx:225",
       "cible": "Aujourd’hui › Récupération › Par muscle"
     },
     {
@@ -3177,7 +3177,7 @@
       "selecteur": null,
       "condition": "résumé présent, zone sans ligne muscle_recovery",
       "plateforme": "les-deux",
-      "fichier": "src/features/bodymap/TodayMuscleMap.tsx",
+      "fichier": "src/features/bodymap/TodayMuscleMap.tsx:92",
       "cible": "Aujourd’hui › Récupération › Par muscle"
     }
   ]

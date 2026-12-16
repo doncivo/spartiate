@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { MuscleRecoveryRow, RecoveryDaySummary } from '../../domain/recovery';
 import type { DeviceId } from '../../domain/types';
@@ -36,7 +36,8 @@ const summary: RecoveryDaySummary = {
   explanationKeys: [],
   computedAt: '2026-11-10T07:00:00.000Z',
 };
-const muscle = (muscleId: string, group: string, percent: number, hours: number, lastWorkedAt: string): MuscleRecoveryRow => ({
+const muscle = (muscleId: string, group: string, percent: number, hours: number, lastWorkedAt: string): MuscleRecoveryRow & { readonly day: string } => ({
+  day: '2026-11-10',
   muscleId,
   group,
   percent,
@@ -52,6 +53,11 @@ const mount = () =>
     </AppContainerProvider>,
   );
 
+// Module de la carte et catalogue des muscles transformés une fois avant les tests : le premier import à froid de Vite n'entre pas dans
+// l'attente des sondes (même bloc à la demande, déjà en cache ensuite ; aucun délai ajouté).
+beforeAll(async () => {
+  await Promise.all([import('./TodayMuscleMap'), import('../../../content/exercises/muscles.json')]);
+});
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, NOW);
 });

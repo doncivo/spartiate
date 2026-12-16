@@ -11,6 +11,7 @@ import { DisclosureRow } from '../../ui/DisclosureRow';
 import { allEmpty, EmptyLine } from '../../ui/EmptyLine';
 import { InfoTip } from '../../ui/InfoTip';
 import { useAppContainer } from '../app/AppContainerContext';
+import { lazyScreen } from '../app/lazyScreens';
 import type { AppContainer } from '../app/container';
 import { useNavigationStore } from '../app/navigation';
 import { useSyncedData } from '../sync/remoteChanges';
@@ -36,6 +37,9 @@ type Ready = {
   readonly unusual: UnusualValues | null;
 };
 type Load = { readonly status: 'loading' } | { readonly status: 'failed' } | Ready;
+
+/** CARTE-0340 (D-1243) : carte du corps chargée à l'ouverture de « Par muscle », avec son catalogue (jamais au premier affichage). */
+const TodayMuscleMap = lazyScreen<{ readonly day: LocalDate }>(() => import('../bodymap/TodayMuscleMap').then((m) => ({ default: m.TodayMuscleMap })), undefined, { onDemand: true });
 
 const DAY_MS = 86_400_000;
 /** Jours relus pour l'alerte « valeurs inhabituelles » : le jour le plus récent, sa veille et une marge. */
@@ -217,6 +221,9 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
             {/* PROGRES-c (§ 16.3) : zone cible stockée avec le résumé, et son sens en texte (jamais la couleur seule). */}
             {s.targetZone !== null ? <p className="ct-today__text">{tRecovery('targetZone', { from: s.targetZone.from, to: s.targetZone.to })}</p> : null}
           </div>
+        </DisclosureRow>
+        <DisclosureRow title={tRecovery('muscleMapRow')}>
+          <TodayMuscleMap day={s.day as LocalDate} />
         </DisclosureRow>
       </section>
     </>

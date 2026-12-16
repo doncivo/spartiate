@@ -76,6 +76,16 @@ gardée dessous, elle sert de texte accessible), puis le bloc « Équilibre des 
 B — Aujourd'hui : bloc propre « Carte du corps » sous Récupération, replié ; Progrès : sous-onglet nouveau « Carte » (carte, volume et
 équilibre) ; Recommandation : A (aucun bloc nouveau sur Aujourd'hui, chargement à l'ouverture, Progrès sans onglet de plus).
 
+## Réponses d'Ali (15/12) : tout en A
+
+Q-CARTE-1 à 6 = Q-103 à Q-108, tranchées A : D-1238 (dessin, 11 zones, table de rattachement), D-1239 (récupération : muscle le moins
+récupéré, < 50 / 50–99 / 100, « pas de séance récente »), D-1240 (volume : dernière semaine complète, muscle le plus travaillé, plage 10–20),
+D-1241 (classement par `pattern`), D-1242 (4 semaines complètes, parts sans jugement, < 10 séries = « pas assez de séances »), D-1243
+(emplacements). Lectures de l'agent, sans texte ni calcul nouveau : « pas assez de séances » est dit par rapport, précédé de son nom
+(« Poussée / tirage : … », « Haut / bas : … ») ; l'heure du 100 % est dite par le jour de la semaine (au plus 6 jours plus tard, 96 h × 1,5) ;
+une isolation d'exercice personnalisé (sans groupe) reste hors du haut / bas ; étiquette d'accessibilité de la liste du volume : « Carte du
+volume » (non affichée).
+
 ## Passe agent du module (training, recovery) : ce qui ne dépend pas des réponses
 
 - src/domain/training/bodyMap.ts : les 11 zones de la silhouette existante (`BODY_ZONES`), `groupByZone` (répartit des lignes par
@@ -98,6 +108,17 @@ B — Aujourd'hui : bloc propre « Carte du corps » sous Récupération, repli�
 - Bundle : aucun module importé par le départ ni par un écran (les deux modules ne sont importés que par leurs tests) ;
   start-modules.json inchangé. `npm run test:bundle` : 217 / 218, seul échec IMPORT-0303 (pdfjs-dist), artefact connu de la jonction
   node_modules (déjà noté en SEMAINE-0330), laissé à la CI. Inventaires Aujourd'hui et Progrès inchangés (aucun écran touché).
+
+## Passe agent du module, second tour : écrans (après les réponses)
+
+- Domaine : `MUSCLE_ZONE`, `zoneOfMuscle`, `recoveryTier`, `recoveryZones`, `volumeZones` (bodyMap.ts) ; `movementCategoryOf`,
+  `balanceWindow`, `balanceRatio` (movementBalance.ts).
+- Aujourd'hui : ligne « Par muscle » dans la carte Récupération (RecoveryToday.tsx), dont le contenu `TodayMuscleMap` est un bloc à la
+  demande (import dynamique à l'ouverture, catalogue fr.bodyMap avec lui) ; lignes du jour du résumé affiché, relues à l'heure (C-062).
+- Progrès › Séances : carte en tête de « Volume par muscle » (une ligne par zone) et bloc « Équilibre des mouvements » juste après.
+- Silhouette : src/features/bodymap/BodyMapFigure.tsx (masquée aux technologies d'assistance), couleurs par tokens (bodyMap.css :
+  `--ct-color-danger`, `--ct-color-bronze`, `--ct-color-ok`, `--ct-color-surface-raised`).
+- Inventaires : aujourdhui.json (+2), progres.json (+3), planchers relevés (210, 366), sondes DOM ajoutées.
 
 ## Passe code-reviewer
 

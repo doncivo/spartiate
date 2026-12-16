@@ -6289,7 +6289,7 @@
       },
       "condition": "lecture réussie, au moins un muscle",
       "plateforme": "les-deux",
-      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "fichier": "src/features/progress/TrainingProgress.tsx:280",
       "cible": "Progrès › Séances › Volume par muscle › carte"
     },
     {
@@ -6305,7 +6305,7 @@
       },
       "condition": "lecture réussie",
       "plateforme": "les-deux",
-      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "fichier": "src/features/progress/TrainingProgress.tsx:352",
       "cible": "Progrès › Séances › Équilibre des mouvements"
     },
     {
@@ -6322,7 +6322,7 @@
       "selecteur": null,
       "condition": "lecture réussie",
       "plateforme": "les-deux",
-      "fichier": "src/features/progress/TrainingProgress.tsx",
+      "fichier": "src/features/progress/TrainingProgress.tsx:356",
       "cible": "Progrès › Séances › Équilibre des mouvements"
     }
   ]
