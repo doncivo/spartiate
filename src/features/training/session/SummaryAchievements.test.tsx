@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DeviceId } from '../../../domain/types';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DeviceId, LocalDate } from '../../../domain/types';
+import { readAchievements } from '../../progress/achievementsData';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
 import type { ClosedWorkout } from '../../../db/repositories/workoutRepository';
 import { tAchievements } from '../../../i18n/achievementsText';
@@ -25,8 +26,14 @@ async function benchAt(at: string, loadKg = 60): Promise<ClosedWorkout> {
 
 const summary = (closed: ClosedWorkout) => render(<WorkoutSummary access={db.data} closed={closed} onClose={vi.fn()} onJournal={vi.fn()} />);
 
+/** FIX-0302b : modules chargés à la demande par la lecture des succès préchauffés avant les attentes (aucun délai allongé). */
+beforeAll(async () => {
+  await Promise.all([import('../../../../content/exercises/exercises.json'), import('../../../../content/strength/standards.json'), import('./SummaryAchievements')]);
+});
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-10-01T08:00:00.000Z');
+  // FIX-0302b : dépôts lus par les succès préchauffés (fabriques à la demande) avant les attentes.
+  await readAchievements(db.data, '2026-10-01' as LocalDate, 'monday');
 });
 afterEach(async () => {
   cleanup();

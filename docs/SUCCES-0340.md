@@ -142,4 +142,28 @@ Score), D-1255 (aucun stockage, une ligne dans le résumé), D-1256 (note), D-12
 - Domaine : rouge 66a08e287 (modules absents), vert 323254191.
 - Écrans : rouge 19011d0cf (bloc, note, résumé, `withoutWorkout`/`condense`, marqueurs « hors du départ »), vert : commit suivant.
 
-@@QA@@
+## Passe 3 — qa-test (16/12)
+
+- Tests du module, verts en local : achievements (19), achievements.withoutWorkout (2), exerciseRating (7), AchievementsCard (2, dont la
+  garde « rien ne disparaît » : Constance et Volume par muscle toujours là), ExerciseSheetRating (2, garde : 1RM, record, 8 semaines),
+  SummaryAchievements (2), SummaryGap, TrainingProgress.constancy. Gardes : plural.test.ts (pluriels « semaine » ajoutés),
+  hardcodedUnits (séparateur par `SEP`), prudentReview ; self-computed-tests --write sans changement. Bundle : marqueurs « hors du
+  départ » ajoutés à startBundle.test.ts, jugés par la CI (build non lancé sur ce poste chargé).
+- Préchauffage (FIX-0302b) des JSON du contenu et des dépôts lus par les succès dans les tests du bloc et du résumé : sans lui, une
+  attente `findBy*` dépassait une seconde sur ce poste chargé ; aucun délai allongé.
+- Sur ce poste, plusieurs sessions en parallèle : timeFormat.arch et thousandsSeparator dépassent leurs 5 s par lenteur de la machine
+  (aucune assertion en échec) ; la CI tranche.
+- Mutants (`.codex-tmp/mutants.cjs`, 20 mutants des règles de D-1251 à D-1256 : paliers, « arrêté » exclu, date de fin de bloc, arrondi
+  du 1RM, Débutant exclu, première montée, pesées postérieures, séances du même jour, `withoutWorkout`, `condense`, bornes et constantes
+  de la note) : à relancer par la CI de revue ; non exécutés localement faute de mémoire (machine partagée), écart consigné.
+
+## Passe 4 — code-reviewer (16/12, relecture à froid du diff)
+
+- Couches : règles dans src/domain (pur, sans Tauri ni React) ; lecture par les repositories ; textes dans src/i18n ; couleurs par tokens.
+- Aucun stockage, aucune table, rien sous src/sync ni src/domain/sync : relecture sync-icloud sans objet (D-1255).
+- Le bloc « Succès » est un bloc à la demande à part, monté par l'hôte sous la constance : le module de Progrès › Entraînement, qui
+  sert aussi la carte d'Aujourd'hui, n'importe rien de nouveau (premier affichage d'Aujourd'hui inchangé).
+- Point relevé et corrigé : séparateur « · » écrit en dur dans un gabarit (garde C-076) ; pluriels sans variante au singulier.
+- Choix visibles de l'agent soumis à Ali par le relevé des choix prudents : D-1200 (arrondi du 1RM, paliers dès la 1re séance),
+  D-1201 (forme de la note), D-1202 (annonce condensée, cycles non annoncés au résumé).
+- Verdict : **approuvé**, sous réserve de la CI verte (suite complète, bundle et e2e).

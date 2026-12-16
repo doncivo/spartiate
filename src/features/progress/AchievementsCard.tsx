@@ -6,6 +6,7 @@ import { STRENGTH_GROUPS } from '../../domain/training/config';
 import type { FirstWeekday } from '../../domain/week';
 import { formatAchievementDay, formatAchievementLoad, tAchievements } from '../../i18n/achievementsText';
 import { tPlural } from '../../i18n/plural';
+import { SEP } from '../../i18n/units';
 import { Button } from '../../ui';
 import { DisclosureRow } from '../../ui/DisclosureRow';
 import { InfoTip } from '../../ui/InfoTip';
@@ -39,14 +40,13 @@ function Families({ result, pairs }: { readonly result: AchievementsResult; read
         <li className="ct-tprogress__row">
           <span className="ct-tprogress__name">{result.streak.best === 0 ? tAchievements('streakNone') : tPlural(tAchievements, result.streak.best, 'streakLineOne', 'streakLine')}</span>
           <span className="ct-tprogress__value">
-            {streakReached === undefined ? tAchievements('streakNext', { n: result.streak.next }) : `${dateOf(streakReached)} · ${tAchievements('streakNext', { n: result.streak.next })}`}
+            {[...(streakReached === undefined ? [] : [dateOf(streakReached)]), tPlural(tAchievements, result.streak.next, 'streakNextOne', 'streakNext')].join(SEP)}
           </span>
         </li>
         <li className="ct-tprogress__row">
           <span className="ct-tprogress__name">{result.cycles.count === 0 ? tAchievements('cyclesNone') : tPlural(tAchievements, result.cycles.count, 'cyclesLineOne', 'cyclesLine')}</span>
           <span className="ct-tprogress__value">
-            {cycleReached === undefined ? '' : `${dateOf(cycleReached)} · `}
-            {tPlural(tAchievements, result.cycles.next, 'cyclesNextOne', 'cyclesNext')}
+            {[...(cycleReached === undefined ? [] : [dateOf(cycleReached)]), tPlural(tAchievements, result.cycles.next, 'cyclesNextOne', 'cyclesNext')].join(SEP)}
           </span>
         </li>
       </ul>

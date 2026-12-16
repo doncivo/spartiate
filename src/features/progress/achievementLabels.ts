@@ -36,7 +36,7 @@ export const achievementDay = (a: Achievement): LocalDate => (a.kind === 'streak
 export function achievementText(a: Achievement, pairs: ReadonlySet<string>): string {
   switch (a.kind) {
     case 'streak':
-      return tAchievements('itemStreak', { n: a.weeks });
+      return tPlural(tAchievements, a.weeks, 'itemStreakOne', 'itemStreak');
     case 'cycles':
       return tPlural(tAchievements, a.count, 'itemCyclesOne', 'itemCycles');
     case 'oneRm':

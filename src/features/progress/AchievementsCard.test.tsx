@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -35,6 +35,10 @@ async function benchAt(at: string): Promise<void> {
   await db.data.transaction(async (repos) => (await repos.workouts()).close(w.id));
 }
 
+/** FIX-0302b : modules chargés à la demande par la lecture des succès préchauffés avant les attentes (aucun délai allongé). */
+beforeAll(async () => {
+  await Promise.all([import('../../../content/exercises/exercises.json'), import('../../../content/strength/standards.json'), import('./AchievementsCard'), import('./TrainingProgress')]);
+});
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-10-01T08:00:00.000Z');
 });

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ExerciseSession } from '../../../domain/training/types';
+import type { Exercise, ExerciseSession } from '../../../domain/training/types';
 import type { IsoDateTime } from '../../../domain/types';
 import { tTraining } from '../../../i18n/trainingText';
 import { SheetFigures } from './ExerciseSheetStats';
@@ -11,7 +11,9 @@ import { SheetFigures } from './ExerciseSheetStats';
  */
 const at = (day: string): IsoDateTime => `${day}T18:00:00.000Z` as IsoDateTime;
 const NOW = at('2026-12-15');
-const LOAD = { metric: 'load-reps', bodyweightFraction: null, equipment: ['barbell'] } as const;
+/** Seuls `metric`, `bodyweightFraction` et `equipment` sont lus par la fiche (`sheetStats`). */
+const exercise = (over: Partial<Exercise>): Exercise => ({ metric: 'load-reps', bodyweightFraction: null, equipment: ['barbell'], ...over }) as Exercise;
+const LOAD = exercise({});
 const session = (day: string, loadKg: number): ExerciseSession => ({ workoutId: `w-${day}`, endedAt: at(day), difficulty: null, sets: [{ position: 1, setKind: 'work', done: true, reps: 10, loadKg, rir: null }] });
 
 afterEach(cleanup);
@@ -30,7 +32,7 @@ describe('fiche — note de l’exercice', () => {
     render(<SheetFigures history={[session('2026-11-10', 75), session('2026-12-01', 81)]} exercise={LOAD} held={null} now={NOW} />);
     expect(screen.getByText(tTraining('sheetRatingNone', { n: 2 }))).toBeInTheDocument();
     cleanup();
-    render(<SheetFigures history={[session('2026-11-10', 75)]} exercise={{ metric: 'load-reps', bodyweightFraction: 1, equipment: [] }} held={null} now={NOW} />);
+    render(<SheetFigures history={[session('2026-11-10', 75)]} exercise={exercise({ bodyweightFraction: 1, equipment: [] })} held={null} now={NOW} />);
     expect(screen.queryByRole('button', { name: `Explication : ${tTraining('sheetRating')}` })).toBeNull();
   });
 });
