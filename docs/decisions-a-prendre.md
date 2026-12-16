@@ -24,6 +24,8 @@ Q-81 à Q-123 tranchées par Ali le 15/12 : A partout sauf Q-87 A et a, Q-89 (va
 
 Q-124 à Q-134 (textes du résumé, lien vidéo, programmes) tranchées par Ali le 15/12 : A partout (D-1280 à D-1290) ; Q-127 : source d’origine du PPL en archive.
 
+Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : A (D-1296).
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
