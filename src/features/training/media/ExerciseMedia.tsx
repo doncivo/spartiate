@@ -20,7 +20,7 @@ export default function ExerciseMedia({
 }: {
   readonly exercise: Exercise;
   /** VIDEO-0340 (D-1195) : liens choisis par Ali ; absent, seul le lien proposé compte. */
-  readonly videoLinks?: VideoLinksLoader;
+  readonly videoLinks?: VideoLinksLoader | undefined;
   /** VIDEO-0340 (D-1281) : saisie du lien, sur la fiche seulement. */
   readonly editable?: boolean;
 }) {

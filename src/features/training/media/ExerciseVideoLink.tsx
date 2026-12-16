@@ -11,7 +11,7 @@ export type VideoLinksLoader = () => Promise<ExerciseVideoLinkRepository>;
 export interface ExerciseVideoLinkProps {
   readonly exercise: Exercise;
   /** VIDEO-0340 (D-1195) : liens choisis par Ali (table publiée). Absent : seul le lien proposé du contenu compte. */
-  readonly videoLinks?: VideoLinksLoader;
+  readonly videoLinks?: VideoLinksLoader | undefined;
   /** VIDEO-0340 (D-1281) : saisie du lien, sur la fiche seulement (jamais en séance). */
   readonly editable?: boolean;
 }
