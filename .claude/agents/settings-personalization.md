@@ -57,7 +57,8 @@ Tu développes les réglages et l'onglet Plus de Spartiate, ainsi que l'onboardi
 
 ## Tests et preuves à fournir
 
-- `npx vitest run --coverage.enabled=false src/features/settings src/features/more` : réglages persistés et relus après redémarrage, thème, onboarding ignorable et relançable, état updater non configuré sans appel réseau (test SPA-001a).
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/features/settings`, `src/features/more`) : réglages persistés et relus après redémarrage, thème, onboarding ignorable et relançable, état updater non configuré sans appel réseau (test SPA-001a).
 - SPA-005 : test e2e CI « export → reset → import » avec hash `data.json` identique, lignes rejetées rapportées ; `manifest.json` validé.
 - Sauvegarde / restauration : tests existants adaptés (`backup.test.tsx`, `restoreFlow`), restauration refusée pour une version de schéma supérieure.
 - Capture PC (conteneur de laboratoire) : Plus → Profil, Poids, Appareils et synchro ; capture iPhone d'Ali : À propos avec date d'expiration (SPA-004).

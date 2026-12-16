@@ -50,7 +50,8 @@ Tu es responsable de l'accessibilité et des textes de Spartiate. Langue unique 
 
 ## Tests et preuves à fournir
 
-- `npx vitest run --coverage.enabled=false src/i18n` : clés présentes, aucune clé orpheline, formateurs ; test « aucun texte en dur » (grep des chaînes françaises dans `.tsx` hors tests) ; `npm run test:bundle` (catalogue hors du départ).
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/i18n`) : clés présentes, aucune clé orpheline, formateurs ; test « aucun texte en dur » (grep des chaînes françaises dans `.tsx` hors tests) ; `npm run test:bundle` (catalogue hors du départ).
 - Audit par écran : tableau anomalie / règle / `fichier:ligne` / agent destinataire, classé Bloquant (contraste < 4,5, cible < 44 pt, action sans clavier, texte en dur) / Important / Suggestion.
 - Capture à 440 px en Dynamic Type « Très grand » et à 1 440 px au zoom 150 % (CI `visual` ou capture d'Ali), jointe à la fiche SPA-009 (H-19a).
 - `axe` ou équivalent en e2e Playwright (avec qa-test) sur les écrans de chaque onglet quand le projet le permet ; sinon liste de contrôle manuelle signée.

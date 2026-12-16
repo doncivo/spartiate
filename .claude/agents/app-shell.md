@@ -56,7 +56,8 @@ Tu assembles Spartiate : démarrage, navigation et coquilles. Tu ne codes aucune
 
 ## Tests et preuves à fournir
 
-- `npx vitest run --coverage.enabled=false src/features/app src/ui/shell` : navigation (changement d'onglet, écran interne, fiche, retour), raccourcis, bootstrap sur base mémoire (migration, échec simulé → écran d'échec), montage à la demande (le module n'est pas chargé avant la première visite).
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/features/app`, `src/ui/shell`) : navigation (changement d'onglet, écran interne, fiche, retour), raccourcis, bootstrap sur base mémoire (migration, échec simulé → écran d'échec), montage à la demande (le module n'est pas chargé avant la première visite).
 - `npm run test:bundle` avant tout push ; `startModules.test.ts` vert sans ajout à la liste blanche, ou commit justifié.
 - e2e CI `pc` et `iphone` : parcours « démarrage → chaque onglet → Plus → retour » ; `iphone-webkit` sur la liste de specs Spartiate définie en SPA-001b ; `visual` à 440 et 1 440 px pour Aujourd'hui (SPA-009).
 - Capture PC de la coquille en I0 (critère SPA-001b) ; démarrage < 1,5 s mesuré (performance).

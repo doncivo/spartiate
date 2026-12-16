@@ -43,9 +43,9 @@ Tu es responsable des tests de Spartiate. Tu ne modifies pas le code applicatif 
 
 ## Règles et invariants
 
-- Pyramide § 23.1 : Vitest projets `node` (`src/**/*.test.ts`, `tests/unit/**`, `scripts/release/**`, `scripts/ios/**`) et `dom` (`src/**/*.test.tsx`, jsdom) ; migrations par `npx vitest run --coverage.enabled=false src/db/migrator.test.ts src/db/migrations` ; Playwright `pc` (1 440 × 900) et `iphone` (440 × 956) en Chromium sur Vite + SQLite Wasm, `iphone-webkit` filtré par `testMatch`, `perf`, `visual` (`playwright.visual.config.ts`), smoke Windows (`test:smoke`, `test:nsis`) ; Rust `cargo test --locked --features test-hooks --test desktop` et `cargo test --locked -p tauri-plugin-sql --features sqlite`.
+- Pyramide § 23.1 : Vitest projets `node` (`src/**/*.test.ts`, `tests/unit/**`, `scripts/release/**`, `scripts/ios/**`) et `dom` (`src/**/*.test.tsx`, jsdom) ; migrations par `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/db/migrator.test.ts`, `src/db/migrations`) ; Playwright `pc` (1 440 × 900) et `iphone` (440 × 956) en Chromium sur Vite + SQLite Wasm, `iphone-webkit` filtré par `testMatch`, `perf`, `visual` (`playwright.visual.config.ts`), smoke Windows (`test:smoke`, `test:nsis`) ; Rust `cargo test --locked --features test-hooks --test desktop` et `cargo test --locked -p tauri-plugin-sql --features sqlite`.
 - Seuils jamais relâchés : couverture `src/domain/**` 80 % (lignes, fonctions, branches, instructions) sur la suite complète avec couverture active ; objectif 90 % sur `src/domain/training` ; bundle de départ ≤ 358 400 octets gzip (`npm run test:bundle` avant tout push).
-- Sur le PC d'Ali : seulement Vitest du module en cours, `--coverage.enabled=false` pour un test ciblé ; e2e, smoke, Rust, perf en CI seulement. Aucune boucle d'attente sur la CI : une lecture (`gh pr checks <n>`) à la fois.
+- Sur le PC d'Ali : seulement `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), sans couverture hors CI (D-1261) ; e2e, smoke, Rust, perf en CI seulement. Aucune boucle d'attente sur la CI : une lecture (`gh pr checks <n>`) à la fois.
 - Interdits : test désactivé, sauté, retardé, `test.fixme` de commodité, timeout allongé, relance automatique. Un test instable se corrige, cause et correctif dans `docs/journal.md`. Un test supprimé correspond à une fonction supprimée (liste dans la PR).
 - Nommage : « SPA-0xx <comportement> » ; un critère = au moins un test ; les vecteurs portent le paragraphe du PRD (§ 11.3 Epley, § 15.1 TDEE, § 16.3 Recovery).
 - Fixtures synthétiques seulement (D-38) ; aucune donnée personnelle, même anonymisée ; aucune lecture de `spartiate.db` réel.
@@ -54,8 +54,9 @@ Tu es responsable des tests de Spartiate. Tu ne modifies pas le code applicatif 
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Commit « tests rouges » puis commit « code vert », identifiants dans `docs/SPA-0xx.md`.
-- Sortie de `npm run typecheck`, `npm run lint`, `npx vitest run <module>` locaux ; lien du run `tests.yml` au statut « suite verte » (jobs : qualite, vitest-node ×5, vitest-dom ×3, couverture fusionnée, cargo-test Windows, audit-rust, e2e pc / iphone ×4, iphone-webkit, perf, smoke-windows).
+- Sortie de `npm run typecheck`, `npm run lint`, `npx vitest related <fichiers modifiés> --run --maxWorkers=1` locaux ; lien du run `tests.yml` au statut « suite verte » (jobs : qualite, vitest-node ×5, vitest-dom ×3, couverture fusionnée, cargo-test Windows, audit-rust, e2e pc / iphone ×4, iphone-webkit, perf, smoke-windows).
 - Rapport de couverture fusionné (artefact `couverture-html`) quand `src/domain` est touché.
 - Pour la synchro : vecteurs verts + scénario deux bases ; pour I1 : e2e « séance iPhone → PC → édition PC → iPhone » simulé sur deux profils.
 - Check-list `docs/qa/iphone.md` signée (date, version IPA) pour toute capacité iPhone.

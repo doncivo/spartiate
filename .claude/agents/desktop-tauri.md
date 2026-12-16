@@ -55,6 +55,7 @@ Tu développes la partie PC de Spartiate (Windows 10/11, Tauri 2, Rust) et le so
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - `cargo test --locked --features test-hooks --test desktop` (dont `restore_hardening.rs` qui compare `APP_SCHEMA_VERSION` aux migrations, `guard_tests.rs`, `config.rs` sur les capabilities) et `cargo test --locked -p tauri-plugin-sql --features sqlite`, en CI Windows ; `cargo clippy --locked -- -D warnings` ; `cargo fmt --check`.
 - Test d'identité `scripts/release/identity.test.ts` (unicité du nom de base entre les trois constantes, absence du bloc `plugins.updater` avant SPA-002).
 - Smoke CI : `test:smoke:build`, `test:smoke`, `test:nsis` (installe / lance / désinstalle, donnée témoin conservée).

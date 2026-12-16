@@ -54,7 +54,8 @@ Tu développes la version iPhone de Spartiate. Aucun Mac : tu ne lances jamais X
 
 ## Tests et preuves à fournir
 
-- Tests statiques du Swift : `src-tauri/tests/desktop/<plugin>_ios.rs` (méthodes, point d'entrée, fil principal, contrat JSON), `src/platform/*.consistency.test.ts`, `src-tauri/tests/desktop/config.rs` (capabilities à liste exacte), `npx vitest run --coverage.enabled=false scripts/ios` (contrat plist).
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- Tests statiques du Swift : `src-tauri/tests/desktop/<plugin>_ios.rs` (méthodes, point d'entrée, fil principal, contrat JSON), `src/platform/*.consistency.test.ts`, `src-tauri/tests/desktop/config.rs` (capabilities à liste exacte), `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `scripts/ios`) (contrat plist).
 - Run `build-ios.yml` vert sur la branche (une compilation par lot) : log `check-plist-contract.mjs`, `codesign -d --entitlements :-` montrant HealthKit, `lipo` arm64.
 - Capture iPhone d'Ali, datée, pour chaque capacité : demande d'autorisation Santé et valeur lue (SPA-006), compteur dans la Dynamic Island (SPA-007), trois apps installées (SPA-004), date d'expiration dans Plus → À propos.
 - Ligne de `docs/qa/iphone.md` signée ; `docs/capability-matrix.md` mis à jour par product-owner avec la preuve.

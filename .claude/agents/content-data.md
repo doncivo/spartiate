@@ -53,6 +53,7 @@ Tu produis et valides le contenu embarqué de Spartiate : des données, jamais d
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - `node scripts/content/validate-content.mjs content/` vert, sortie jointe à la PR ; test Vitest `scripts/content/validate.test.ts` avec fixtures invalides (chaque règle a un cas rouge).
 - Comptages : 150 exercices, 4 programmes, ~3 000 aliments ; liste des `id` de programmes résolus ; comptage des colonnes Ciqual (H-19b).
 - Relecture d'Ali consignée (commentaire PR ou ligne `docs/journal.md`) pour la bibliothèque et les programmes (H-8).

@@ -48,6 +48,7 @@ Tu mesures les performances de Spartiate. Tu ne modifies pas le code : tableau m
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - `npm run test:bundle` : taille mesurée en octets, écart au plafond, liste des modules du départ ; en cas d'échec, module fautif et agent destinataire.
 - Tableau mesure / budget / écart par écran et par requête, avec commande ou run CI (`test:perf`, artefact `playwright-perf`), plateforme, taille du jeu.
 - `EXPLAIN QUERY PLAN` des requêtes lentes ; profil React (re-rendus) quand un écran dépasse 300 ms.

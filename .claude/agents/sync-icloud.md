@@ -54,6 +54,7 @@ Tu développes et gardes la synchro de Spartiate, sans serveur, par fichiers chi
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Vecteurs `tests/fixtures/sync/vectors.json` étendus aux tables Spartiate, verts côté TypeScript et Rust (`cargo test --locked --features test-hooks --test desktop`, dont `sync_pairing` en `--release` sur `main`).
 - `src/domain/sync/catalogue.test.ts` : le catalogue couvre exactement les tables « Oui » du § 9.1 ; `syncCatalogue.test.ts` : copie figée de la migration = catalogue.
 - Scénarios I0 (`tests/unit/sync/`) : deux bases profil / poids, conflit par champ, instantané, reset, oubli d'appareil, reprise après interruption. I1 : séance ouverte absente du journal et de l'instantané, séance close publiée entière, clôture interrompue puis reprise, édition et suppression d'une séance close ; e2e CI « séance iPhone → PC → édition PC → iPhone » sur deux profils.

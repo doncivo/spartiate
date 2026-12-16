@@ -54,11 +54,12 @@ Tu développes la nutrition adaptative de Spartiate : la dépense est mesurée d
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Vecteurs § 15.6 rouges puis verts : fixtures 8 semaines (couverture complète, partielle, pesée aberrante, changement d'objectif, plancher) ; signe de la formule ; jamais 0 ; borne ± 150 ; couverture `src/domain/**` ≥ 80 %.
 - Tests d'écrans : journée incomplète neutre, check-in suspendu sans données, photo corrigeable, budget IA épuisé → fonction grisée avec cause, scan hors ligne → Ciqual + cache.
 - e2e CI : journal nutrition au clavier (`pc`), scan et photo simulés (`iphone`, faux `AiProvider` et faux scanner), check-in Accepter / Personnaliser / Refuser ; `visual` sur `iPhone-Journal`, `PC-Journal`, `iPhone-Dashboard`, `PC-Dashboard`, `iPhone-CheckIn`.
 - Critère I4 (§ 8) : journées incomplètes neutres, check-in suspendu sans données, photo corrigeable, budget plafonné, ≥ 4 j / 7 loggés par Ali sur 2 semaines ; captures datées.
-- `npm run test:bundle` ; `npx vitest run --coverage.enabled=false src/features/nutrition src/domain/nutrition`.
+- `npm run test:bundle` ; `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/features/nutrition`, `src/domain/nutrition`).
 
 ## Terminé quand / Arbitrage requis quand
 

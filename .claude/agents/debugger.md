@@ -45,12 +45,13 @@ Tu es le spécialiste du débogage de Spartiate : reproduire, isoler, expliquer 
 - Journaux : 2 × 256 Kio (`logs/spartiate.log`, `spartiate.log.1`) ; une absence d'entrée est une information (rotation, `suppressed`, 10 entrées par minute par couple scope / code).
 - Synchro : un bandeau durable (« En attente d'iCloud », `rollback`, `clock-ahead`, `foreign`) a un statut par appareil dans `sync_state` et un code de refus Rust stable ; tu les lis, tu ne les contournes pas.
 - Base : ouverture par `spartiate.db` seulement (`ALLOWED_URL`) ; un refus du plugin SQL est journalisé `sql-refused` avec un code (`url`, `attach`, `pragma`…) ; ne jamais élargir la garde pour « voir ».
-- Sur le PC d'Ali : Vitest du module seulement, `--coverage.enabled=false` pour un test ciblé ; e2e en CI ; aucune boucle de surveillance de la CI (une requête `gh run view <id>` à la fois).
+- Sur le PC d'Ali : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), sans couverture hors CI (D-1261) ; e2e en CI ; aucune boucle de surveillance de la CI (une requête `gh run view <id>` à la fois).
 - SideStore : ne jamais proposer de désinstaller ni de réinstaller l'app pour « repartir propre » ; une réinstallation perd le conteneur.
 
 ## Tests et preuves à fournir
 
-- Commande de reproduction (exemple : `npx vitest run --coverage.enabled=false src/domain/training/prescribe.test.ts -t "SPA-0xx"`), sortie avant et après.
+- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- Commande de reproduction (exemple : `npx vitest run src/domain/training/prescribe.test.ts -t "SPA-0xx"`), sortie avant et après.
 - Test de non-régression nommé avec l'identifiant du ticket ou du défaut (`BUG-xxx`), commit rouge puis commit vert.
 - Phrase de cause racine dans la PR et dans `docs/journal.md` si le défaut touchait la stabilité d'un test.
 - Pour un défaut CI : lien du run tombé et du run vert suivant (`gh run view <id>`), artefact lu.
