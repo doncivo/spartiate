@@ -63,3 +63,99 @@ describe('ExerciseMedia : bouton vidéo (VIDEO-0340)', () => {
     expect(screen.queryByText(/réseau requis/)).toBeNull();
   });
 });
+
+// VIDEO-0340 (D-1281, Q-125 A) : lien modifiable sur la fiche seulement ; « Revenir au lien proposé » pour un exercice du contenu, « Retirer le lien »
+// pour un exercice créé par Ali ; en séance, le lien choisi est lu mais aucune saisie n'apparaît.
+function fakeLinks(initial: Record<string, string> = {}, failSet = false) {
+  const links = new Map(Object.entries(initial));
+  const repo = {
+    list: vi.fn(async () => new Map(links) as ReadonlyMap<string, string>),
+    set: vi.fn(async (id: string, url: string) => {
+      if (failSet) throw new Error('écriture refusée');
+      links.set(id, url.trim());
+    }),
+    clear: vi.fn(async (id: string) => {
+      links.delete(id);
+    }),
+  };
+  return { repo, load: () => Promise.resolve(repo) };
+}
+
+function custom(): Exercise {
+  const { origin: _o, ...rest } = exercise(null);
+  return { ...rest, origin: 'custom', id: 'b3f1c2d4-0000-4000-8000-000000000001', nameFr: 'Exercice perso' } as unknown as Exercise;
+}
+
+describe('ExerciseMedia : lien vidéo modifiable sur la fiche (VIDEO-0340, D-1281)', () => {
+  afterEach(() => setVideoLinkOpener(undefined));
+
+  it('changer le lien puis revenir au lien proposé : une écriture par geste, le bouton ouvre le lien en vigueur', async () => {
+    const open = vi.fn(async () => undefined);
+    setVideoLinkOpener({ open });
+    const { repo, load } = fakeLinks();
+    render(<ExerciseMedia exercise={exercise('https://youtu.be/abc')} videoLinks={load} editable />);
+    expect(screen.queryByRole('button', { name: 'Revenir au lien proposé' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer le lien' }));
+    const field = screen.getByLabelText('Lien vidéo (https)') as HTMLInputElement;
+    expect(field.value).toBe('https://youtu.be/abc');
+    fireEvent.change(field, { target: { value: '  https://example.org/v  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(repo.set).toHaveBeenCalledWith('exercice-sans-image', 'https://example.org/v'));
+    expect(screen.queryByLabelText('Lien vidéo (https)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir la vidéo : Exercice d’essai' }));
+    await waitFor(() => expect(open).toHaveBeenLastCalledWith('https://example.org/v'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Revenir au lien proposé' }));
+    await waitFor(() => expect(repo.clear).toHaveBeenCalledWith('exercice-sans-image'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Revenir au lien proposé' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Voir la vidéo : Exercice d’essai' }));
+    await waitFor(() => expect(open).toHaveBeenLastCalledWith('https://youtu.be/abc'));
+    expect(repo.set).toHaveBeenCalledTimes(1);
+    expect(repo.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('adresse refusée (http, vide) : rien n’est écrit, l’erreur est dite', async () => {
+    setVideoLinkOpener({ open: vi.fn(async () => undefined) });
+    const { repo, load } = fakeLinks();
+    render(<ExerciseMedia exercise={exercise('https://youtu.be/abc')} videoLinks={load} editable />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer le lien' }));
+    fireEvent.change(screen.getByLabelText('Lien vidéo (https)'), { target: { value: 'http://example.org/v' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Adresse https attendue.');
+    expect(repo.set).not.toHaveBeenCalled();
+  });
+
+  it('écriture en échec : dite à l’écran, champ conservé', async () => {
+    setVideoLinkOpener({ open: vi.fn(async () => undefined) });
+    const { load } = fakeLinks({}, true);
+    render(<ExerciseMedia exercise={exercise('https://youtu.be/abc')} videoLinks={load} editable />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Changer le lien' }));
+    fireEvent.change(screen.getByLabelText('Lien vidéo (https)'), { target: { value: 'https://example.org/v' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Enregistrement impossible. Réessaie.');
+    expect(screen.getByLabelText('Lien vidéo (https)')).toBeTruthy();
+  });
+
+  it('exercice créé par Ali : « Retirer le lien » (jamais « Revenir au lien proposé »), puis plus de bouton vidéo', async () => {
+    setVideoLinkOpener({ open: vi.fn(async () => undefined) });
+    const ex = custom();
+    const { repo, load } = fakeLinks({ [ex.id]: 'https://example.org/perso' });
+    render(<ExerciseMedia exercise={ex} videoLinks={load} editable />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer le lien' }));
+    expect(screen.queryByRole('button', { name: 'Revenir au lien proposé' })).toBeNull();
+    await waitFor(() => expect(repo.clear).toHaveBeenCalledWith(ex.id));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Voir la vidéo/ })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Changer le lien' })).toBeTruthy();
+  });
+
+  it('en séance (sans édition) : le lien choisi est ouvert, aucune saisie', async () => {
+    const open = vi.fn(async () => undefined);
+    setVideoLinkOpener({ open });
+    const { load } = fakeLinks({ 'exercice-sans-image': 'https://example.org/choisi' });
+    render(<ExerciseMedia exercise={exercise('https://youtu.be/abc')} videoLinks={load} />);
+    await waitFor(() => expect(load).toBeDefined());
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir la vidéo : Exercice d’essai' }));
+    await waitFor(() => expect(open).toHaveBeenLastCalledWith('https://example.org/choisi'));
+    expect(screen.queryByRole('button', { name: 'Changer le lien' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Revenir au lien proposé' })).toBeNull();
+  });
+});
