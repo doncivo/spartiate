@@ -544,6 +544,13 @@ export const trainingFr = {
   sheetOneRm: '1RM estimé',
   sheetOneRmMeta: 'confiance {percent} % · {n} séances',
   sheetOneRmMetaOne: 'confiance {percent} % · {n} séance',
+  /** SUCCES-0340 (D-1256, D-1257) : note de l'exercice, à côté du 1RM estimé, calcul derrière ⓘ. */
+  sheetRating: 'Note',
+  sheetRatingValue: 'Note {score} / 10',
+  sheetRatingParts: 'stabilité {stability} / 5 · progression {progression} / 5',
+  sheetRatingNone: 'Note : pas assez de séances ({n} sur 3 en 12 semaines)',
+  sheetRatingInfo:
+    'Note sur 10. Moitié stabilité : vos 1RM estimés des 12 dernières semaines varient peu d’une séance à l’autre. Moitié progression : +10 % de 1RM en 12 semaines donne le maximum, −10 % donne zéro. Il faut au moins 3 séances, hors échauffements, dégressives, partielles et décharges.',
   sheetRecord: 'Record',
   sheetRecordValue: '{load} × {reps}',
   sheetTrend: '8 semaines',

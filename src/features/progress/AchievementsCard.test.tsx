@@ -8,6 +8,7 @@ import { tAchievements } from '../../i18n/achievementsText';
 import { tTrainingProgress } from '../../i18n/trainingProgressText';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
+import { AchievementsCard } from './AchievementsCard';
 import { TrainingProgress } from './TrainingProgress';
 
 /**
@@ -46,7 +47,7 @@ describe('Progrès › Entraînement — Succès', () => {
   it('4 semaines d’affilée, palier de 1RM 70 kg (prochain 80 kg), Strength Score sans profil ; règle derrière ⓘ ; liste complète derrière « › »', async () => {
     for (const at of ['2026-10-27T12:00:00.000Z', '2026-11-03T12:00:00.000Z', '2026-11-10T12:00:00.000Z', '2026-11-17T12:00:00.000Z']) await benchAt(at);
     db.clock.set('2026-11-18T12:00:00.000Z');
-    mount(<TrainingProgress />);
+    mount(<TrainingProgress afterConstancy={<AchievementsCard />} />);
     const card = await screen.findByRole('region', { name: tAchievements('title') });
     expect(await within(card).findByText(tAchievements('streakLine', { n: 4 }))).toBeInTheDocument();
     expect(within(card).getByText(`17/11/2026 · ${tAchievements('streakNext', { n: 8 })}`)).toBeInTheDocument();
@@ -62,7 +63,7 @@ describe('Progrès › Entraînement — Succès', () => {
 
   it('aucune séance : rien d’acquis, premiers paliers dits ; rien ne disparaît (constance, adhérence, volume)', async () => {
     db.clock.set('2026-11-18T12:00:00.000Z');
-    mount(<TrainingProgress />);
+    mount(<TrainingProgress afterConstancy={<AchievementsCard />} />);
     const card = await screen.findByRole('region', { name: tAchievements('title') });
     expect(await within(card).findByText(tAchievements('streakNone'))).toBeInTheDocument();
     expect(within(card).getByText(tAchievements('streakNext', { n: 4 }))).toBeInTheDocument();

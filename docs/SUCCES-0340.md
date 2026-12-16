@@ -2,9 +2,8 @@
 
 Taille L (400 k). Chapitres : 17 (§ 17.1 indicateurs : records, constance, Strength Score), 11 (§ 11.3 1RM estimé et confiance),
 12 (§ 12.2 mésocycle, § 12.6 pauses), 14 (§ 14.2 fiche exercice), 18 (§ 18.2 Progrès), 9 et 20 seulement si les succès sont stockés.
-Branche `SUCCES-0340`, PR en brouillon. **État : arrêté après la passe product-owner (D-1110).** La liste des succès, leurs paliers,
-la formule de la note, l'endroit où tout s'affiche et les textes de l'ⓘ changent ce qu'Ali voit. Aucun code n'est écrit avant que
-les questions Q-SUCCES-1 à Q-SUCCES-7 soient tranchées. Aucune D- technique créée (D-1200 à D-1209 restent libres).
+Branche `SUCCES-0340`, PR #360. **État : code écrit, quatre passes consignées ci-dessous ; fusion après CI verte.** Réponses d'Ali du
+15/12 : Q-SUCCES-1 à Q-SUCCES-7 = A partout (Q-116 à Q-122, D-1251 à D-1257). D- techniques : D-1200 à D-1202.
 
 ## Passe 1 — product-owner (15/12)
 
@@ -108,21 +107,39 @@ C — un écran « Succès » à part dans Progrès (ouvert à la demande), et l
 Recommandation : A. Rien n'est ajouté à Aujourd'hui (bundle de départ intact), et les textes sont dans src/i18n, chargés à la
 demande avec leur bloc.
 
-### Ce qui ne dépend d'aucune réponse
+### Réponses d'Ali (15/12)
 
-Rien qui vaille un commit. Chaque module pur (paliers, recalcul, note) a besoin des paliers, de la définition ou de la formule
-tranchés plus haut. Écrire un squelette maintenant voudrait dire coder des choix avant les réponses, ce que D-1110 interdit.
+Toutes en A : D-1251 (semaine complète, cycle terminé), D-1252 (paliers de constance), D-1253 (paliers de 1RM), D-1254 (Strength
+Score), D-1255 (aucun stockage, une ligne dans le résumé), D-1256 (note), D-1257 (affichage, textes ⓘ).
 
-### Plan une fois les réponses connues (pour la reprise)
+### Plan suivi
 
 1. domain-logic : `src/domain/training/achievements.ts` (pur, à la demande, hors de l'index du domaine), avec des vecteurs inventés.
    Il réutilise `constancy`, `analyzeHistory` / `current1rmFromSessions` et `strengthScore`, sans aucune règle copiée.
    `exerciseRating.ts` calcule la note. Test rouge puis code, avec un mutant par règle.
 2. training / ui : bloc « Succès » et note de la fiche, `InfoTip`, catalogue i18n chargé avec le bloc, assertion « hors du départ »,
    garde « rien ne disparaît » pour Progrès et la fiche.
-3. Si Q-SUCCES-5 = C : migration après 0030, `syncTables.ts`, passe sync-icloud (D-26).
+3. Q-SUCCES-5 = A : aucune migration, aucune table, aucune synchro ; relecture sync-icloud sans objet (rien sous src/sync ni
+   src/domain/sync).
 4. qa-test, puis code-reviewer, consignés ici.
 
-## Passes 2 à 4
+## Passe 2 — agent du module (domain-logic, training, ui ; 15-16/12)
 
-Non commencées : elles attendent les réponses aux questions Q-SUCCES-1 à Q-SUCCES-7.
+- `src/domain/training/achievements.ts` (pur) : `streakAchievements` évalue `constancy` au jour de chaque séance (même règle que la série
+  affichée) ; `cycleCompletions` lit `mesocycleState` pour les blocs illimités ; `oneRmAchievements` recalcule le 1RM de la fiche après
+  chaque séance ; `strengthAchievements` rejoue `strengthScore` à la fin de chaque séance d'un mouvement de référence (pesées antérieures
+  seulement). `newAchievements` / `withoutWorkout` / `condense` font l'annonce du résumé.
+- `src/domain/training/exerciseRating.ts` (pur) : formule de D-1256 sur les 1RM de séance d'`analyzeHistory`.
+- `src/features/progress/achievementsData.ts` : lecture (constance, cycles, historiques, profil, pesées). `AchievementsCard.tsx` :
+  bloc à la demande à part, monté par l'hôte sous la constance (le module de Progrès › Entraînement sert aussi la carte d'Aujourd'hui :
+  rien n'y est ajouté). `SummaryAchievements.tsx` : la ligne du résumé. Note sous le 1RM de la fiche (`ExerciseSheetStats.tsx`).
+- Catalogue `src/i18n/fr.achievements.ts` (à la demande) ; textes de la note dans `fr.training.ts` (à la demande) ; CSS avec tokens.
+- D- techniques : D-1200 (1RM arrondi au kg comme à l'écran), D-1201 (affichage de la note), D-1202 (annonce condensée, cycles non
+  annoncés au résumé, forme du bloc) ; prudent-review.mjs --write passé.
+
+## Preuves rouge puis vert
+
+- Domaine : rouge 66a08e287 (modules absents), vert 323254191.
+- Écrans : rouge 19011d0cf (bloc, note, résumé, `withoutWorkout`/`condense`, marqueurs « hors du départ »), vert : commit suivant.
+
+@@QA@@

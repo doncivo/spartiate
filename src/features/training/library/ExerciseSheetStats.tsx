@@ -5,6 +5,8 @@ import { confidencePercent } from '../../../domain/training/explain';
 import { formatExerciseLoad, formatNumber, formatShortDay, tTraining, type TrainingTextKey, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { HeroFigure, SectionTitle } from '../../../ui';
 import type { Held } from '../loadDisplay';
+import { exerciseRating } from '../../../domain/training/exerciseRating';
+import { InfoTip } from '../../../ui/InfoTip';
 import { sheetStats, type SheetOneRm, type SheetSession, type SheetTrend } from '../../../domain/training/exerciseSheet';
 
 /**
@@ -116,6 +118,22 @@ function Trend({ points, held }: { readonly points: SheetTrend['points']; readon
   );
 }
 
+/** SUCCES-0340 (D-1256, D-1257) : note de l'exercice sur 10 sous le 1RM estimé ; calcul derrière ⓘ. */
+function Rating({ history, now }: { readonly history: readonly ExerciseSession[]; readonly now: IsoDateTime }) {
+  const rating = exerciseRating(history, now);
+  return (
+    <div className="ct-sheet__rating">
+      <p className="ct-sheet__rating-value">
+        {rating.kind === 'value' ? tTraining('sheetRatingValue', { score: formatNumber(rating.score) }) : tTraining('sheetRatingNone', { n: rating.sessions })}
+      </p>
+      <InfoTip subject={tTraining('sheetRating')} text={tTraining('sheetRatingInfo')} />
+      {rating.kind === 'value' ? (
+        <p className="ct-training__muted ct-sheet__rating-parts">{tTraining('sheetRatingParts', { stability: formatNumber(rating.stability), progression: formatNumber(rating.progression) })}</p>
+      ) : null}
+    </div>
+  );
+}
+
 /** 1RM estimé (chiffre héros), record, 8 semaines. */
 export function SheetFigures({ history, exercise, held, now }: StatsProps) {
   if (history === 'loading') return <Loading />;
@@ -149,6 +167,7 @@ export function SheetFigures({ history, exercise, held, now }: StatsProps) {
               <p className="ct-training__muted">
                 {tPlural(tTraining, oneRm.sessions, 'sheetOneRmMetaOne', 'sheetOneRmMeta', { percent: confidencePercent(oneRm.confidence) })}
               </p>
+              <Rating history={history} now={now} />
             </>
           ) : (
             <>

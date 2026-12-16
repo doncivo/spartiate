@@ -234,3 +234,33 @@ export function newAchievements(after: readonly Achievement[], before: readonly 
   return after.filter((a) => !known.has(a.key));
 }
 
+/**
+ * Historique sans la séance `workoutId` (début local `day`) : base du « avant » de l'annonce du résumé (D-1255). Une seule occurrence du
+ * jour est retirée de la constance (une séance = une entrée) ; les séances de l'exercice et des mouvements de référence sont filtrées.
+ */
+export function withoutWorkout(input: AchievementsInput, workoutId: string, day: LocalDate): AchievementsInput {
+  const index = input.streak.days.indexOf(day);
+  const days = index < 0 ? input.streak.days : [...input.streak.days.slice(0, index), ...input.streak.days.slice(index + 1)];
+  const drop = (history: readonly ExerciseSession[]): ExerciseSession[] => history.filter((s) => s.workoutId !== workoutId);
+  return {
+    ...input,
+    streak: { ...input.streak, days },
+    oneRm: input.oneRm.map((e) => ({ ...e, history: drop(e.history) })),
+    strength: input.strength === null ? null : { ...input.strength, exercises: input.strength.exercises.map((e) => ({ ...e, history: drop(e.history) })) },
+  };
+}
+
+/** Famille d'un succès : la série, les cycles, un exercice, une portée du Strength Score. */
+const familyOf = (a: Achievement): string => (a.kind === 'oneRm' ? `oneRm:${a.exerciseId}` : a.kind === 'strength' ? `strength:${a.scope}` : a.kind);
+const rankOf = (a: Achievement): number => (a.kind === 'streak' ? a.weeks : a.kind === 'cycles' ? a.count : a.kind === 'oneRm' ? a.kg : levelRank(a.level));
+
+/** Annonce en une ligne (D-1255, D-1202) : le plus haut palier de chaque famille, dans l'ordre de `list`. */
+export function condense(list: readonly Achievement[]): Achievement[] {
+  const top = new Map<string, Achievement>();
+  for (const a of list) {
+    const current = top.get(familyOf(a));
+    if (current === undefined || rankOf(a) > rankOf(current)) top.set(familyOf(a), a);
+  }
+  const kept = new Set(top.values());
+  return list.filter((a) => kept.has(a));
+}
