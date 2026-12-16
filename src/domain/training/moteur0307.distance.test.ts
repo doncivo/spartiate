@@ -18,8 +18,8 @@ const ladderInput = (meters: readonly (number | null)[], loadKg: number | null =
 
 describe('MOTEUR-0307 : distance, vecteurs', () => {
   it('ENGINE_VERSION 6 → 7 (D-901) : les exercices de distance sont prescrits', () => {
-    expect(ENGINE_VERSION).toBe(7);
-    expect(prescribe(ladderInput([30, 30, 30])).engineVersion).toBe(7);
+    expect(ENGINE_VERSION).toBe(8); // PROG-0341 (D-1300) : 7 → 8.
+    expect(prescribe(ladderInput([30, 30, 30])).engineVersion).toBe(8);
   });
 
   it('pas de mètres : 10 % arrondi en dessous, au moins 1 m (surcharge `maxGainPerSession` comprise)', () => {

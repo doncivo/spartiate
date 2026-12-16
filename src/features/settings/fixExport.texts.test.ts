@@ -37,6 +37,8 @@ const KEYWORD: Readonly<Record<string, readonly [Family, RegExp]>> = {
   routine: ['wipedTraining', /routines/],
   routine_day: ['wipedTraining', /programmes/],
   routine_exercise: ['wipedTraining', /programmes/],
+  // PROG-0341 : états de méthode des programmes connus, effacés avec les programmes.
+  program_method_state: ['wipedTraining', /programmes/],
   workout: ['wipedTraining', /séances et séries/],
   workout_set: ['wipedTraining', /séances et séries/],
   progression_profile: ['wipedTraining', /progression et décisions/],

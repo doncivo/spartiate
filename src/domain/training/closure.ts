@@ -276,9 +276,10 @@ export function routineDiff(workout: WorkoutWithSets, day: RoutineDay | null): R
   }
   const doneOnlyExtra = (l: (typeof lines)[number]): boolean => withExtraSets.has(l.exerciseId) && !counts.has(l.exerciseId);
   const removed: RoutineDiffRemoved[] = lines.filter((l) => (done.get(l.id) ?? 0) === 0 && !doneOnlyExtra(l)).map((l) => ({ lineId: l.id, exerciseId: l.exerciseId, exerciseName: l.exerciseName }));
+  // PROG-0341 (D-1303) : une ligne à méthode (palier GZCLP, semaine du 5/3/1) a ses séries fixées par la méthode : jamais proposée en changement.
   const setsChanged: RoutineDiffSets[] = lines.flatMap((l) => {
     const to = done.get(l.id) ?? 0;
-    return to > 0 && to !== l.sets ? [{ lineId: l.id, exerciseId: l.exerciseId, exerciseName: l.exerciseName, from: l.sets, to }] : [];
+    return to > 0 && to !== l.sets && (l.methodPrescription ?? null) === null ? [{ lineId: l.id, exerciseId: l.exerciseId, exerciseName: l.exerciseName, from: l.sets, to }] : [];
   });
   return { added, removed, setsChanged, hasChanges: added.length + removed.length + setsChanged.length > 0 };
 }

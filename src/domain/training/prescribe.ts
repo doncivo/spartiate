@@ -414,11 +414,13 @@ export function prescribe(input: PrescribeInput): Prescription {
     } else {
       if (easy) reasons.add('easy-confirms');
       let next: number | null;
+      // PROG-0341 (D-1291) : hausse minimale publiée par un programme connu (barre +2,5 kg, presse +5 kg) ; absente : un cran.
+      const minIncrement = !assisted && input.minIncrementKg !== undefined && input.minIncrementKg > 0 ? input.minIncrementKg : 0;
       if (available === null) {
         reasons.add('increment-unknown');
         // FIX-ASSIST : assisté, le cran BAISSE l'assistance (cran supposé de 2,5 kg sans grille), jamais sous le demi-kilo d'arrondi.
-        next = assisted ? (refLoad - config.unknownIncrementKg >= config.unknownGridRoundingKg - EPS ? roundKg(refLoad - config.unknownIncrementKg) : null) : refLoad + config.unknownIncrementKg;
-      } else next = assisted ? nextLoadBelow(refLoad, available) : nextLoadAbove(refLoad, available);
+        next = assisted ? (refLoad - config.unknownIncrementKg >= config.unknownGridRoundingKg - EPS ? roundKg(refLoad - config.unknownIncrementKg) : null) : refLoad + Math.max(config.unknownIncrementKg, minIncrement);
+      } else next = assisted ? nextLoadBelow(refLoad, available) : nextLoadAbove(minIncrement > 0 ? refLoad + minIncrement - 1e-6 : refLoad, available);
       if (next === null && assisted) {
         // Assistance minimale du matériel : aucun cran possible, une répétition de plus (comme au maximum du matériel).
         reasons.delete('increment-unknown');

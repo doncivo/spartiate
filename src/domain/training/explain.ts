@@ -126,6 +126,10 @@ export function explainPrescription(p: Prescription): Explanation {
     }
     case 'to-enter':
       return { key: 'toEnter', params: {} };
+    case 'method':
+      // PROG-0341 (Q-131 A) : la phrase de méthode (méthode, étape) est rendue par programMethodText ; ici, repli neutre sur la charge retenue.
+      if (p.loadKg === null) return { key: 'toEnter', params: {} };
+      return unloaded ? { key: 'decisionNoLoad', params: {} } : { key: 'decision', params: { load: p.loadKg } };
     case 'unsupported':
       return { key: 'unsupported', params: {} };
     case 'decision':

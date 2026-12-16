@@ -24,7 +24,7 @@ import { parseNumber, tTraining } from '../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon, useLayout } from '../../ui';
 import { ContextMenuZone } from '../../ui/ContextMenu';
 import { InfoTip } from '../../ui/InfoTip';
-import { programToRoutine, type StarterProgram } from './content';
+import { programMethodLines, programMethodOf, programToRoutine, type StarterProgram } from './content';
 import { ExerciseList } from './LibraryView';
 import type { TrainingData } from './trainingState';
 
@@ -33,6 +33,12 @@ const RoutineCircuitHeader = lazy(() => import('./RoutineCircuitUi').then((m) =>
 const RoutineCircuitForm = lazy(() => import('./RoutineCircuitUi').then((m) => ({ default: m.RoutineCircuitForm })));
 // IMPORT-029 : import d'un programme collé ou photographié, bloc à la demande avec son catalogue de textes (fr.programImport).
 const ProgramImportView = lazy(() => import('./import/ProgramImportView').then((m) => ({ default: m.ProgramImportView })));
+// PROG-0341 (Q-130 A) : charges de départ d'un programme connu, bloc à la demande.
+const ProgramStartLoads = lazy(() => import('./ProgramStartLoads').then((m) => ({ default: m.ProgramStartLoads })));
+
+/** PROG-0341 (Q-88 A) : méthode d'un programme connu, dite sur sa carte. */
+const METHOD_KEYS = { 'wendler-531': 'methodWendler', linear: 'methodLinear', gzclp: 'methodGzclp', nsuns: 'methodNsuns', 'double-progression': 'methodDouble' } as const;
+const methodLabel = (method: string | null): string | null => (method !== null && method in METHOD_KEYS ? tTraining(METHOD_KEYS[method as keyof typeof METHOD_KEYS]) : null);
 
 /**
  * Écran « Routines » (§ 14, § 12.5 ; maquettes iPhone-Routine, PC-Routine) : liste, programmes de départ (une transaction par ajout, noms
@@ -711,12 +717,14 @@ function ProgramCard({ data, program, busy, onAdd }: { readonly data: TrainingDa
     })),
   );
   const incompatible = new Set(incompatibleRoutineLines(lines, data.active, data.content.catalog, data.allCustoms).map((l) => l.exerciseId)).size;
+  const method = methodLabel(programMethodOf(program));
   return (
     <li className="ct-training__card ct-flat">
       <h3 className="ct-training__subheading">{program.name}</h3>
       <p className="ct-training__muted">
         {program.audienceFr} · {tPlural(tTraining, program.days.length, 'programDaysOne', 'programDays')}
       </p>
+      {method !== null && <p className="ct-training__muted">{tTraining('programMethod', { method })}</p>}
       {incompatible > 0 && <p className="ct-training__warn">{tPlural(tTraining, incompatible, 'programIncompatibleOne', 'programIncompatible')}</p>}
       <Button variant="secondary" disabled={busy} onClick={onAdd}>
         {tTraining('programAdd', { name: program.name })}
@@ -740,6 +748,8 @@ export function RoutinesView({ data, access, ids, reload }: RoutinesViewProps) {
   } | null>(null);
   const [programs, setPrograms] = useState(false);
   const [importing, setImporting] = useState(false);
+  /** PROG-0341 : programme connu en attente de ses charges de départ. */
+  const [starting, setStarting] = useState<{ readonly program: StarterProgram } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // SEANCE-0292 (C-077) : une création à la fois (un double appui arrive avant le redessin qui désactive les boutons).
@@ -833,6 +843,26 @@ export function RoutinesView({ data, access, ids, reload }: RoutinesViewProps) {
     );
   }
 
+  if (starting) {
+    return (
+      <Suspense fallback={<p className="ct-training__muted">{tTraining('loading')}</p>}>
+        <ProgramStartLoads
+          data={data}
+          access={access}
+          ids={ids}
+          program={starting.program}
+          onCancel={() => setStarting(null)}
+          onCreated={async (id, message) => {
+            await refresh();
+            setStarting(null);
+            setPrograms(false);
+            await openTree(id, message);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (importing) {
     return (
       <Suspense fallback={<p className="ct-training__muted">{tTraining('loading')}</p>}>
@@ -882,7 +912,14 @@ export function RoutinesView({ data, access, ids, reload }: RoutinesViewProps) {
           <InfoTip subject={tTraining('programsTitle')} text={tTraining('programsHint')} />
           <ul className="ct-training__cards">
             {data.content.programs.map((program) => (
-              <ProgramCard key={program.id} data={data} program={program} busy={busy} onAdd={() => void create(program)} />
+              <ProgramCard
+                key={program.id}
+                data={data}
+                program={program}
+                busy={busy}
+                // PROG-0341 (Q-130 A) : un programme connu à charges de départ passe par la liste « Charges de départ » avant la routine.
+                onAdd={() => (programMethodLines(program).some((l) => l.method.kind !== 'double-progression') ? setStarting({ program }) : void create(program))}
+              />
             ))}
           </ul>
         </section>

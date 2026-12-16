@@ -2,6 +2,9 @@ import { tPlural } from '../../../i18n/plural';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { confidenceBand, confidencePercent, constraintAlerts, explainOption, explainPrescription, explanationNotes, isUnloaded } from '../../../domain/training/explain';
 import { prescribe } from '../../../domain/training/prescribe';
+import { prescribeMethod } from '../../../domain/training/methodEngine';
+import { methodPlanText, methodSetsText } from '../../../i18n/programMethodText';
+import { loadMethodContext, NO_METHOD, type MethodContext } from './methodContext';
 import { holdForDeclaredFatigue, type DeclaredFatigue } from '../../../domain/training/declaredFatigue';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
 import { loadGrid } from '../../../domain/training/loadGrid';
@@ -94,6 +97,8 @@ interface Loaded {
   readonly bodyweightKg: number | null;
   /** MOTEUR-0307 (§ 11, D-902) : surcharges de l'exercice ; vide : valeurs du moteur. */
   readonly configOverrides: NonNullable<PrescriptionContext['configOverrides']>;
+  /** PROG-0341 (ADR 0021) : méthode du programme connu pour cet exercice (plan, hausse minimale publiée, ligne illisible). */
+  readonly method: MethodContext;
 }
 
 type Load = { readonly status: 'loading' } | { readonly status: 'error' } | ({ readonly status: 'ready' } & Loaded);
@@ -197,7 +202,10 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         if (!alive) return;
         const plan = cycleDeload ? cycle.state.plan : null;
         const cycleDeloadPlan = plan?.deloadSets !== undefined && plan.deloadLoad !== undefined ? { sets: plan.deloadSets, load: plan.deloadLoad } : null;
-        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), lastPositionRank, bodyweightKg, configOverrides });
+        // PROG-0341 : lecture impossible de la méthode : dite à l'écran, la ligne suit la double progression (jamais un échec silencieux).
+        const method = await loadMethodContext(access, workout, exerciseId, exercise, equipment).catch((): MethodContext => ({ ...NO_METHOD, unreadable: true }));
+        if (!alive) return;
+        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), lastPositionRank, bodyweightKg, configOverrides, method });
       } catch {
         if (alive) setLoad({ status: 'error' });
       }
@@ -245,8 +253,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
   const prescription = useMemo((): Prescription | null => {
     if (load.status !== 'ready' || recovery === 'loading') return null;
     // Entrée partagée avec l'aperçu de la carte « Séance du jour » (FIX-0223) : la séance et la carte voient la même proposition.
-    const proposed = prescribe(
-      prescriptionInputOf({
+    const input = prescriptionInputOf({
         exerciseId,
         exercise,
         context: load,
@@ -260,8 +267,10 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         positionRank,
         // C-025 : inactivité comptée en jours civils du fuseau de l'appareil.
         utcOffsetMinutes: -new Date(clock.nowMs()).getTimezoneOffset(),
-      }),
-    );
+      });
+    // PROG-0341 (ADR 0021) : ligne à méthode d'un programme connu : la méthode remplace la double progression ; hausse minimale publiée sinon.
+    const method = load.method;
+    const proposed = method.plan !== null ? prescribeMethod(input, method.plan) : prescribe(method.minIncrementKg === null ? input : { ...input, minIncrementKg: method.minIncrementKg });
     // SESS-01d : « Fatigué » déclaré, une hausse prévue reste à la charge de référence (arrondie au matériel actif).
     return holdForDeclaredFatigue(proposed, declaredFatigue, { assisted: isAssistedEquipment(exercise?.equipment), loads: exercise === undefined ? null : (loadGrid(exercise.equipment, equipment)?.loads ?? null) });
     // L'instant de calcul est celui du chargement : la proposition ne change pas pendant la séance.
@@ -292,7 +301,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
    * la décision suit la séance (D-27), le recalibrage est consigné par `applyClosedWorkout` à la clôture.
    */
   const decide = useCallback(
-    async (accepted: boolean, chosen: { readonly loadKg: number; readonly reps: readonly number[] } | null): Promise<void> => {
+    async (accepted: boolean, chosen: { readonly loadKg: number; readonly reps: readonly number[]; readonly loads?: readonly (number | null)[] } | null): Promise<void> => {
       if (prescription === null || load.status !== 'ready') return;
       setError(null);
       setBusy(true);
@@ -321,7 +330,9 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
           for (const [i, s] of work.slice(0, chosen.reps.length).entries()) {
             if (s.done || s.reps !== null || s.loadKg !== null || s.durationSec !== null || (s.distanceM ?? null) !== null) continue;
             const value = chosen.reps[i] ?? null;
-            await workouts.updateSet(s.id, timedValue ? { loadKg, durationSec: value } : distanceValue ? { loadKg, distanceM: value } : { loadKg, reps: value });
+            // PROG-0341 : proposition à méthode, une charge par série (5/3/1, nSuns).
+            const setLoad = chosen.loads?.[i] ?? loadKg;
+            await workouts.updateSet(s.id, timedValue ? { loadKg: setLoad, durationSec: value } : distanceValue ? { loadKg: setLoad, distanceM: value } : { loadKg: setLoad, reps: value });
           }
           // I2-03 : rampe sur la charge retenue, avant la première série de travail (rien si l'exercice en a déjà une).
           const ramp = rampFor(chosen.loadKg);
@@ -381,11 +392,15 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     if (load.status === 'loading' || recovery === 'loading') return <p className="ct-progression__muted" role="status">{tProgression('loading')}</p>;
     if (load.status === 'error' || prescription === null) return <p className="ct-progression__muted">{tProgression('loadError')}</p>;
     const p = prescription;
-    const explanation = explainPrescription(p);
-    // I2-04 : précisions (séance partielle ignorée, matériel à vérifier) dans la même phrase, lues d'un trait.
-    const notes = explanationNotes(p).map((n) => progressionNoteText(n, held));
-    const sentence = [explanationText(explanation, held), ...notes].join(' ');
-    const value = p.status === 'unsupported' ? tProgression('noProposal') : p.loadKg === null ? tProgression('toEnter') : valueText(p.metric, p.loadKg, p.sets.map((s) => s.reps), held);
+    // PROG-0341 (Q-131 A) : proposition à méthode : la méthode et l'étape, une charge par série, la série « + » au maximum.
+    const methodPlan = p.method ?? null;
+    const unreadableMethod = load.status === 'ready' && load.method.unreadable ? tProgression('methodUnreadable') : null;
+    const sentence =
+      methodPlan !== null
+        ? methodPlanText(methodPlan)
+        : [explanationText(explainPrescription(p), held), ...explanationNotes(p).map((n) => progressionNoteText(n, held)), ...(unreadableMethod === null ? [] : [unreadableMethod])].join(' ');
+    const value =
+      methodPlan !== null ? methodSetsText(p.sets, held) : p.status === 'unsupported' ? tProgression('noProposal') : p.loadKg === null ? tProgression('toEnter') : valueText(p.metric, p.loadKg, p.sets.map((s) => s.reps), held);
     const proposed = p.status === 'prescribed' && p.loadKg !== null;
     const alerts = constraintAlerts(p);
     const ramp = proposed && ownDecision === null && p.loadKg !== null ? rampFor(p.loadKg) : [];
@@ -418,6 +433,12 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
           <p className="ct-progression__value ct-session__num">{value}</p>
           <InfoTip subject={tProgression('title')} text={reason.join(' ')} />
         </div>
+        {methodPlan !== null ? <p className="ct-progression__sentence">{sentence}</p> : null}
+        {unreadableMethod !== null ? (
+          <p className="ct-progression__hint" role="status">
+            {unreadableMethod}
+          </p>
+        ) : null}
         {proposed && p.loadKg !== null && exercise !== undefined && (p.metric ?? 'load-reps') === 'load-reps' && held === null ? (
           <Suspense fallback={null}>
             <PlatesDisclosure exercise={exercise} profile={equipment} initialKg={p.loadKg} />
@@ -443,7 +464,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         ) : proposed && p.loadKg !== null && editing === null ? (
           <>
             <div className="ct-progression__actions">
-              <Button disabled={busy} onClick={() => void decide(true, { loadKg: p.loadKg ?? 0, reps: p.sets.map((s) => s.reps) })}>
+              <Button disabled={busy} onClick={() => void decide(true, { loadKg: p.loadKg ?? 0, reps: p.sets.map((s) => s.reps), ...(p.method === undefined ? {} : { loads: p.sets.map((s) => s.loadKg) }) })}>
                 {tProgression('accept')}
               </Button>
               <Button variant="secondary" disabled={busy} onClick={() => setEditing({ load: kg(p.loadKg ?? 0), reps: String(p.sets[0]?.reps ?? target.repMin) })}>

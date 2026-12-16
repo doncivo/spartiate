@@ -14,6 +14,8 @@ export async function closeWorkout(access: DataAccess, workoutId: string, option
     if (!result.alreadyClosed) await repos.settings.set('training.routineUpdateAsk', result.routineDiff.hasChanges ? workoutId : null);
     // I2-01 (relecture de la #61, point B) : recalibrage « Facile » consigné à la clôture seulement, dans la même transaction.
     if (!result.alreadyClosed) await (await repos.progression()).applyClosedWorkout(workoutId, (event) => logFailure('training', event));
+    // PROG-0341 (ADR 0021) : état de méthode des programmes connus (TM, palier, échecs, semaine du 5/3/1), dans la même transaction.
+    if (!result.alreadyClosed) await (await repos.programMethods()).applyClosedWorkout(workoutId);
     return result;
   });
   // FIX-0243 : les cartes déjà montées (nutrition, « Séance du jour ») se relisent ; la séance close est lisible (transaction faite).

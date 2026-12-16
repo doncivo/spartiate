@@ -18,6 +18,7 @@ const VOLUMES: Readonly<Record<TrainingTable, number>> = {
   routine: 12,
   routine_day: 60,
   routine_exercise: 480,
+  program_method_state: 20,
   workout: 5 * 52,
   workout_set: 5 * 52 * 30,
   progression_profile: 120,

@@ -303,7 +303,7 @@ describe('noms inconnus et ordre des tables (sections 3.3, 7.2, 8)', () => {
   });
 
   it('32 tables publiées (EAU-0330 : + water_intake ; SYNC-0291 : + exercise_exclusion et injury ; I6-05 : + compléments et prises ; catalogue I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-06) dans l’ordre topologique : parent avant enfant', () => {
-    expect(SYNC_TABLE_ORDER).toHaveLength(32); // EAU-0330 : water_intake en dernier. // SYNC-0291 : exercise_exclusion puis injury en dernier. // I6-06 : cardio_session en dernier. // I6-05 : supplement et supplement_intake après data_reset.
+    expect(SYNC_TABLE_ORDER).toHaveLength(33); // PROG-0341 : program_method_state en dernier. EAU-0330 : water_intake en dernier. // SYNC-0291 : exercise_exclusion puis injury en dernier. // I6-06 : cardio_session en dernier. // I6-05 : supplement et supplement_intake après data_reset.
     expect(SYNC_TABLE_ORDER.indexOf('food')).toBeLessThan(SYNC_TABLE_ORDER.indexOf('food_portion'));
     expect(SYNC_TABLE_ORDER.indexOf('recipe')).toBeLessThan(SYNC_TABLE_ORDER.indexOf('recipe_ingredient'));
     expect(SYNC_TABLE_ORDER.indexOf('workout')).toBeLessThan(SYNC_TABLE_ORDER.indexOf('workout_set'));

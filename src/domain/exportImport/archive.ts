@@ -23,7 +23,7 @@ import type { ThemeChoice } from '../model/settings';
 import { isPhotoFileName, isStoredMeasurementKind, isStoredMeasurementValue } from '../bodyProgress/measurements';
 import { toFavorite } from '../nutrition/favorites';
 import { waterEntryOk } from '../nutrition/water';
-import { exclusionId, isExclusionExerciseId } from '../../domain/sync/naturalIds';
+import { exclusionId, isExclusionExerciseId, isMethodStateId } from '../../domain/sync/naturalIds';
 import { injuryFromColumns } from '../training/injuries';
 import { toCardioKind, validateCardioSession, type CardioSessionInput } from '../cardio/session';
 import { parseSupplementTimes, validateSupplementDraft } from '../nutrition/supplements';
@@ -38,7 +38,7 @@ import { todayLocal } from '../clock';
 
 export const EXPORT_APP = 'spartiate';
 /** Version de schéma écrite au manifeste et maximale acceptée à l'import : celle de la dernière migration (vérifiée par un test). */
-export const EXPORT_SV = 28;
+export const EXPORT_SV = 32;
 /** Réglages exportés (D-57 : unités, jour de check-in, thème). Les unités sont dans `profile` ; le jour de check-in n'existe pas encore (nutrition). */
 export const EXPORT_SETTING_KEYS = ['ui.theme'] as const;
 export type ExportSettingKey = (typeof EXPORT_SETTING_KEYS)[number];
@@ -96,7 +96,7 @@ function cardioRowOk(v: Readonly<Record<string, unknown>>): boolean {
   return validateCardioSession(input, '9999-12-31T23:59:59.999Z').length === 0;
 }
 
-export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake'] as const;
+export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake', 'program_method_state'] as const;
 /**
  * Colonnes ajoutées après la première version exportée de leur table : absentes d'une archive plus ancienne (0.3.0 : `workout_set` sans
  * `difficulty` ; schéma 12 : sans `circuit_id` ni `circuit_rest_sec` ; schéma 13 : `routine_exercise` sans ces deux colonnes, I6-03b), lues comme nulles et notées `absent` (FIX-0171 : la valeur locale d'une
@@ -111,7 +111,9 @@ const LATER_COLUMNS: Readonly<Partial<Record<string, readonly string[]>>> = {
   workout: ['paused_at', 'paused_ms'],
   // EQUIP-0302 (schéma 25, D-674) : `equipment_profile` sans poids du gilet (archives sv 24 et avant) : lu nul (non renseigné).
   equipment_profile: ['vest_kg'],
-  routine_exercise: ['circuit_id', 'circuit_rest_sec'],
+  // PROG-0341 (schéma 32) : méthode d'un programme connu sur la ligne et la routine (archives sv 31 et avant : lues nulles, double progression).
+  routine_exercise: ['circuit_id', 'circuit_rest_sec', 'method_prescription'],
+  routine: ['progression_method'],
   mesocycle: ['next_weeks', 'ramp_up'],
   nutrition_target: ['rest_kcal', 'rest_carb_g', 'training_days'],
   // PROG-04 (schéma 20) : `routine_day` sans `weekday` (archives sv 18 et 19).
@@ -154,6 +156,8 @@ export const TABLE_SINCE_SV: Readonly<Partial<Record<TrainingTable, number>>> = 
   injury: 21,
   // EAU-0330 (D-1026) : verres d'eau publiés au schéma 28 ; une archive 0.32.x (sv 27) ne les a jamais vus.
   water_intake: 28,
+  // PROG-0341 : état de méthode des programmes connus publié au schéma 32 ; une archive plus ancienne ne l'a jamais vu.
+  program_method_state: 32,
 };
 
 /**
@@ -527,8 +531,28 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return recoveryFactorBoundsOk(id, v);
     case 'measurement':
       return measurementBoundsOk(id, v);
-    case 'workout_set':
     case 'routine_exercise':
+      // PROG-0341 : CHECK de la migration 0032 (méthode de 2 à 4 000 caractères, lue strictement par le domaine à l'usage).
+      if (!(v['method_prescription'] === null || v['method_prescription'] === undefined || textLength(v['method_prescription'], 2, 4000))) return false;
+      return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));
+    case 'routine':
+      // PROG-0341 : CHECK de la migration 0032 (méthode de 1 à 40 caractères).
+      return v['progression_method'] === null || v['progression_method'] === undefined || textLength(v['progression_method'], 1, 40);
+    case 'program_method_state':
+      // PROG-0341 : identifiant naturel <routine>|<emplacement>|<mouvement> et CHECK de la migration 0032.
+      return (
+        isMethodStateId(id) &&
+        id === `${String(v['routine_id'])}|${String(v['slot'])}|${String(v['exercise_id'])}` &&
+        ['load_kg', 'tm_kg', 'anchor_kg'].every((c) => v[c] === null || numberIn(v[c], 0, 10000)) &&
+        ['load_kg', 'tm_kg', 'anchor_kg'].every((c) => v[c] === null || (v[c] as number) > 0) &&
+        intIn(v['stage'], 0, 20) &&
+        intIn(v['failures'], 0, 100) &&
+        intIn(v['weeks_done'], 0, 100000) &&
+        [0, 1, true, false].includes(v['retest'] as number) &&
+        [0, 1, true, false].includes(v['bump'] as number) &&
+        (v['last_action'] === null || textLength(v['last_action'], 1, 32))
+      );
+    case 'workout_set':
       // CHECK des migrations 0013 (séries) et 0014 (lignes de routine, I6-03b) : identifiant de groupe de 1 à 64 caractères, repos de 0 à 3 600 s.
       return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));
     case 'supplement': {

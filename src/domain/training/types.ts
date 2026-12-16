@@ -1,6 +1,7 @@
 import type { DeviceId, Hlc, IsoDateTime } from '../types';
 import type { ProgressionConfig, TunableKey } from './config';
 import type { SetKind } from './session';
+import type { MethodPlan } from './methodEngine';
 
 /**
  * Types de la bibliothèque d'exercices, des profils de matériel et des routines (PRD § 14, § 20.2 ; D-71, P-09). Module pur.
@@ -194,6 +195,11 @@ export interface RoutineExerciseSpec {
   readonly circuitId?: string | null;
   /** I6-03b : repos entre deux exercices du groupe (secondes, 0 = aucun) ; null hors groupe. Le repos de fin de tour est `restSec`. */
   readonly circuitRestSec?: number | null;
+  /**
+   * PROG-0341 (migration 0032) : JSON de la méthode de la ligne d'un programme connu (`methodEngine.ts`, lu par `readLineMethod`) ; absent ou null :
+   * ligne ordinaire (double progression du § 11).
+   */
+  readonly methodPrescription?: string | null;
 }
 
 export interface RoutineDaySpec {
@@ -208,6 +214,8 @@ export interface RoutineDaySpec {
 export interface RoutineSpec {
   readonly name: string;
   readonly mode: RoutineMode;
+  /** PROG-0341 (migration 0032) : méthode du programme connu chargé ; absent ou null : double progression. */
+  readonly progressionMethod?: string | null;
   readonly days: readonly RoutineDaySpec[];
 }
 
@@ -236,6 +244,8 @@ export interface Routine extends RowMeta {
   readonly id: string;
   readonly name: string;
   readonly mode: RoutineMode;
+  /** PROG-0341 : méthode du programme connu ; null : double progression. */
+  readonly progressionMethod?: string | null;
 }
 export interface RoutineTree extends Routine {
   readonly days: readonly RoutineDay[];
@@ -383,6 +393,11 @@ export interface PrescribeInput {
   readonly bodyweightKg?: number | null;
   /** C-025 : décalage du fuseau local en minutes (UTC+1 : 60) ; absent : UTC. Sert à compter l'inactivité en jours civils. */
   readonly utcOffsetMinutes?: number;
+  /**
+   * PROG-0341 (D-1291) : hausse minimale de la double progression publiée par un programme connu (barre +2,5 kg, presse +5 kg) : la charge
+   * suivante est la plus petite de la grille à au moins `référence + minIncrementKg`. Absent : un cran du matériel (§ 11.3).
+   */
+  readonly minIncrementKg?: number;
 }
 
 /** Codes de raison, dans l'ordre normatif du § 11.2 (voir `REASON_ORDER`). */
@@ -453,7 +468,9 @@ export type PrescriptionHeadline =
   | 'time-ladder'
   // MOTEUR-0307 (BL-112) : mètres ajoutés à toutes les séries (charge suivante impossible ou au-delà de +10 %), ou à une seule.
   | 'distance-increase'
-  | 'distance-ladder';
+  | 'distance-ladder'
+  // PROG-0341 (ADR 0021) : ligne à méthode d'un programme connu ; l'étape est dans `method`.
+  | 'method';
 
 /**
  * Choix facultatif présenté avec la proposition (I2-02, D-72 points 7 et 8), jamais appliqué d'office : Ali le choisit ou l'ignore.
@@ -471,6 +488,8 @@ export interface PrescribedSet {
   readonly reps: number;
   /** Null : « à saisir ». */
   readonly loadKg: number | null;
+  /** PROG-0341 (D-1287) : série « + », au maximum de répétitions ; absent : non. */
+  readonly amrap?: boolean;
 }
 
 /** Performance de référence (dernière séance valide) : charge, reps par série (complétées à `target.sets`), meilleure série Epley. */
@@ -518,6 +537,8 @@ export interface Prescription {
    * `sets[i].reps` est une distance en mètres entiers, `loadKg` la charge tenue.
    */
   readonly metric?: 'bodyweight-reps' | 'time' | 'distance';
+  /** PROG-0341 (ADR 0021) : plan de la méthode d'un programme connu (séries par charge, étape dite) ; absent : double progression. */
+  readonly method?: MethodPlan;
   readonly engineVersion: number;
   readonly activeConfig: ProgressionConfig;
 }

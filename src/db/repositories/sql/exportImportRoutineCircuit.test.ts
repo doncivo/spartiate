@@ -86,7 +86,7 @@ const firstLine = (t: Record<string, Record<string, unknown>[]>): Record<string,
 
 describe('export / import des groupes de routine (I6-03b)', () => {
   it('schéma 14 ; l’export porte le groupe et le repos du groupe sur chaque ligne de routine', async () => {
-    expect(EXPORT_SV).toBe(28); // EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
+    expect(EXPORT_SV).toBe(32); // PROG-0341 : schéma 32 (méthode des programmes). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
     // Historique : // SYNC-0291 : schéma 21 ; PROG-04 : schéma 20 ; PROG-01 : schéma 19 ; FIX-0181 : schéma 15 (favoris publiés) ; RESET-01 : schéma 16 (data_reset, jamais exportée) ; I6-05 : schéma 17 (compléments). ; I6-06 : schéma 18 (cardio).
     const data = await read(await withRoutine(A));
     const rows = data.training?.routine_exercise ?? [];
@@ -161,9 +161,11 @@ describe('export / import des groupes de routine (I6-03b)', () => {
 
   it('export complet : `routine_exercise.csv` porte les deux colonnes, relues dans le fichier', async () => {
     const db = await withRoutine(A);
-    expect(fullExportColumns('routine_exercise').slice(-2).map((c) => [c.name, c.type, c.unit, c.nullable])).toEqual([
+    // PROG-0341 : `method_prescription` (méthode d'un programme connu) les suit.
+    expect(fullExportColumns('routine_exercise').slice(-3).map((c) => [c.name, c.type, c.unit, c.nullable])).toEqual([
       ['circuit_id', 'text', null, true],
       ['circuit_rest_sec', 'int', 's', true],
+      ['method_prescription', 'text', null, true],
     ]);
     const built = await buildFullExport(await read(db), { date: '2026-11-12T10:00:00.000Z', sv: EXPORT_SV, appVersion: '0.18.0' });
     const files = new Map(readZip(built.bytes, IMPORT_ZIP_LIMITS).map((e) => [e.name, new TextDecoder('utf-8', { ignoreBOM: true }).decode(e.data)]));

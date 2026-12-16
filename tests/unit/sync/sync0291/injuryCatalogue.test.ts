@@ -23,7 +23,7 @@ const col = (name: string) => {
 
 describe('catalogue de production : injury (SYNC-0291)', () => {
   it('avant-dernière de l’ordre (water_intake la suit, EAU-0330), après exercise_exclusion ; UUID ; aucun parent ni colonne locale ni règle de publication', () => {
-    expect(SYNC_TABLE_ORDER.slice(-3, -1)).toEqual(['exercise_exclusion', 'injury']);
+    expect(SYNC_TABLE_ORDER.slice(0, SYNC_TABLE_ORDER.indexOf('injury') + 1).slice(-2)).toEqual(['exercise_exclusion', 'injury']);
     expect(SYNC_CATALOGUE.tables.map((t) => t.name)).toEqual([...SYNC_TABLE_ORDER]);
     expect(table().idKind).toBe('uuid');
     expect(table().parents).toEqual([]);

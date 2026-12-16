@@ -208,8 +208,8 @@ describe('MOTEUR-0281a : contraintes, validation, référence', () => {
       expect(ranks.every((r) => r >= 0)).toBe(true);
       expect([...ranks].sort((x, y) => x - y)).toEqual(ranks);
     }
-    expect(ENGINE_VERSION).toBe(7); // SEANCE-0292b (D-542) : 4 → 5 ; SEANCE-0299 (D-681) : 5 → 6 ; MOTEUR-0307 (D-901) : 6 → 7
-    expect(bw({ history }).engineVersion).toBe(7);
+    expect(ENGINE_VERSION).toBe(8); // PROG-0341 (D-1300) : 7 → 8 ; SEANCE-0292b (D-542) : 4 → 5 ; SEANCE-0299 (D-681) : 5 → 6 ; MOTEUR-0307 (D-901) : 6 → 7
+    expect(bw({ history }).engineVersion).toBe(8);
   });
 
   // MOTEUR-0307 (D-900) : les portés sont prescrits en mètres (séries d'avant : mètres saisis dans les répétitions).
