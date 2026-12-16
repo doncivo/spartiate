@@ -30,8 +30,6 @@ export const CYCLE_EVERY = 10;
 export const ONE_RM_FIRST_KG = 20;
 export const ONE_RM_STEP_KG = 10;
 export const ONE_RM_DUMBBELL_STEP_KG = 5;
-/** Niveaux qui donnent un succès : tous sauf Débutant (D-1254). */
-export const STRENGTH_ACHIEVEMENT_LEVELS: readonly StrengthLevel[] = STRENGTH_LEVELS.slice(1);
 
 /** Paliers d'une suite fixe prolongée tous les `every` après sa dernière valeur, jusqu'à `value` comprise. */
 export function milestonesUpTo(value: number, base: readonly number[], every: number): number[] {

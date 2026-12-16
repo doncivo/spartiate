@@ -134,6 +134,12 @@ describe('paliers de 1RM (D-1253)', () => {
     expect(p.next).toBe(30);
   });
 
+  it('1RM arrondi au kg comme à l’écran (D-1200) : 74,7 × 10 → 99,6, affiché 100 → palier 100 atteint', () => {
+    const p = oneRmAchievements({ id: 'bench', nameFr: 'Développé couché', step: 10, history: [session('2026-10-01', 74.7)] });
+    expect(p.best).toBe(100);
+    expect(p.next).toBe(110);
+  });
+
   it('aucune séance valide : aucun palier', () => {
     expect(oneRmAchievements({ id: 'x', nameFr: 'X', step: 10, history: [] })).toEqual({ exerciseId: 'x', nameFr: 'X', best: null, next: 20, reached: [] });
   });

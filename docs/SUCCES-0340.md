@@ -153,9 +153,17 @@ Score), D-1255 (aucun stockage, une ligne dans le résumé), D-1256 (note), D-12
   attente `findBy*` dépassait une seconde sur ce poste chargé ; aucun délai allongé.
 - Sur ce poste, plusieurs sessions en parallèle : timeFormat.arch et thousandsSeparator dépassent leurs 5 s par lenteur de la machine
   (aucune assertion en échec) ; la CI tranche.
-- Mutants (`.codex-tmp/mutants.cjs`, 20 mutants des règles de D-1251 à D-1256 : paliers, « arrêté » exclu, date de fin de bloc, arrondi
-  du 1RM, Débutant exclu, première montée, pesées postérieures, séances du même jour, `withoutWorkout`, `condense`, bornes et constantes
-  de la note) : à relancer par la CI de revue ; non exécutés localement faute de mémoire (machine partagée), écart consigné.
+- Mutants (`.codex-tmp/mutants.cjs`, 16/12), un à la fois, sur achievements.test.ts, achievements.withoutWorkout.test.ts et
+  exerciseRating.test.ts (`--maxWorkers=1`) : 20 lancés.
+  - ROUGE (16) : paliers de semaines, prolongation tous les 52, tous les 10 cycles, premier palier 20 kg, « arrêté » exclu, date de fin
+    de bloc, montée depuis le niveau précédent, pesées postérieures ignorées, `withoutWorkout`, `condense`, CV / 0,2, variation / 10 %,
+    3 séances minimum, fenêtre de 84 jours, séance future ignorée, bornes 0 à 5.
+  - Survivant puis ROUGE : arrondi du 1RM (`Math.round` → `Math.floor`) : test ajouté (74,7 × 10 → 99,6, affiché 100, palier 100 ;
+    rouge sous le mutant, vert avec le code).
+  - Survivant : constante `STRENGTH_ACHIEVEMENT_LEVELS` jamais lue : retirée (code mort) ; mutant remplacé par « Débutant compté »
+    (niveau de départ −1), ROUGE.
+  - Survivants équivalents (2), sans test à ajouter : `sorted[i + 1] === today` (n'évalue qu'une fois par jour : optimisation, même
+    résultat) et `streak <= best` → `<` (une série égale n'ajoute aucun palier).
 
 ## Passe 4 — code-reviewer (16/12, relecture à froid du diff)
 
