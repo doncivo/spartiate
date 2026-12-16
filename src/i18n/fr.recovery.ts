@@ -10,6 +10,8 @@ export const recoveryFr = {
   muscleGroup_chest: 'Torse',
   muscleGroup_back: 'Dos',
   muscleGroup_legs: 'Jambes',
+  /** CARTE-0340 (D-1243) : ligne repliable de la carte du corps, chargée à l'ouverture. */
+  muscleMapRow: 'Par muscle',
   loading: 'Chargement de la récupération…',
   loadFailed: 'Lecture impossible des données de récupération.',
   retry: 'Réessayer',
