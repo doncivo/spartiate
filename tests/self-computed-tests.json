@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 54,
+  "total": 57,
   "fichiers": {
     "src/db/migrator.test.ts": {
       "recalcul": 2
@@ -84,6 +84,10 @@
     "src/domain/training/programImport.test.ts": {
       "determinisme": 1,
       "recalcul": 1
+    },
+    "src/domain/training/programMethods.test.ts": {
+      "recalcul": 2,
+      "determinisme": 1
     },
     "src/domain/training/sessionGestures.test.ts": {
       "determinisme": 1

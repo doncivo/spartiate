@@ -22,13 +22,17 @@ Q-72 à Q-80 tranchées par Ali le 15/12 : A partout sauf Q-77 B (D-1190 à D-11
 
 Q-81 à Q-123 tranchées par Ali le 15/12 : A partout sauf Q-87 A et a, Q-89 (valeurs publiées vérifiées sur les sources), Q-91 B, Q-92 B (D-1216 à D-1258).
 
+Q-124 à Q-134 (textes du résumé, lien vidéo, programmes) tranchées par Ali le 15/12 : A partout (D-1280 à D-1290) ; Q-127 : source d’origine du PPL en archive.
+
+Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : A (D-1296).
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-559 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+563 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -53,7 +57,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (145 : 94 à trancher, 51 à confirmer seulement)
+### séance et moteur (146 : 95 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -139,6 +143,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 2 | D-791 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : moteur |
 | 2 | D-901 | MOTEUR-0307 : ENGINE_VERSION 6 → 7. | A garder · B réviser ; effet : moteur |
 | 2 | D-998 | MOTEUR-0311 : valeur d'avant de la distance dans corrected_from. | A garder · B réviser ; effet : moteur |
+| 2 | D-1150 | RESUME-0340 : le modèle du résumé de la semaine recopie chaque valeur champ par champ, jamais un objet (D-1054). | A garder · B réviser ; effet : moteur |
 | 1 | D-271 | PROG-01 (0.24.0) : cible des jours de repos. | A garder · B réviser ; effet : chiffre |
 | 1 | D-351 | FIX-PROGRAMME (0.28.0) : « Revoir mes réglages » part de la durée réelle du cycle et ne l'écrase plus (C-117, C-064; complète D-315 ). | A garder · B réviser ; effet : écran |
 | 1 | D-455 | PROGRES-0291 (BL-114) : plage de séries jugée sur la dernière semaine complète. | A garder · B réviser ; effet : écran |
@@ -466,7 +471,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (83 : 42 à trancher, 41 à confirmer seulement)
+### écrans (86 : 43 à trancher, 43 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -512,6 +517,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-884 | SEANCE-0307 (C-009). | A garder · B réviser ; effet : chiffre |
 | 1 | D-920 | CLEAN-0311 (BL-004, C-132) : catalogues de textes hérités retirés de fr.ts. | A garder · B réviser ; effet : écran |
 | 1 | D-1099 | Eau : affichage. | A garder · B réviser ; effet : écran |
+| 1 | D-1153 | RESUME-0340 : texte préparé à l'ouverture du bloc, copié sans attente dans le clic. | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -558,6 +564,8 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1019 | Maquettes validées par Ali. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1151 | RESUME-0340 : texte du résumé rendu dans src/i18n/weekSummaryText.ts, modèle pur dans src/domain. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1152 | RESUME-0340 : copie par navigator.clipboard.writeText, repli par execCommand('copy') sur une zone de texte hors écran … | à confirmer seulement (aucun effet visible repéré) |
 
 ### CI et outillage (103 : 48 à trancher, 55 à confirmer seulement)
 
