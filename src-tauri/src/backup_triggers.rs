@@ -4986,7 +4986,13 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 31] = [
     (29, &[]),
     (30, &[]),
     // MAX-0340 (migration 0031) : refus du cycle et repère du 1RM, captures propres ; workout.max_effort publié avec la séance close, aucun déclencheur.
-    (31, &["sync_mesocycle_max_effort_au", "sync_progression_profile_max_effort_au"]),
+    (
+        31,
+        &[
+            "sync_mesocycle_max_effort_au",
+            "sync_progression_profile_max_effort_au",
+        ],
+    ),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de

@@ -746,7 +746,10 @@ fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
 fn max0340_the_max_effort_triggers_exist_only_from_version_31() {
     for (name, table) in [
         ("sync_mesocycle_max_effort_au", "mesocycle"),
-        ("sync_progression_profile_max_effort_au", "progression_profile"),
+        (
+            "sync_progression_profile_max_effort_au",
+            "progression_profile",
+        ),
     ] {
         assert_eq!(trigger_body_for(name, table, LATEST_VERSION - 1), None);
         assert!(trigger_body_for(name, table, LATEST_VERSION).is_some());
