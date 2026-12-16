@@ -3,6 +3,8 @@ import type { WeekPlan } from '../../../domain/training/mesocycle';
 import { estimateSessionSec } from '../../../domain/training/generateSession';
 import { positionRanks } from '../../../domain/training/positionRank';
 import { prescribe } from '../../../domain/training/prescribe';
+import { prescribeMethod } from '../../../domain/training/methodEngine';
+import { loadMethodContext } from './methodContext';
 import { prescriptionInputOf, routineLineTarget } from '../../../domain/training/prescriptionInput';
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
 import type { IsoDateTime } from '../../../domain/types';
@@ -59,8 +61,9 @@ export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDa
         held.set(line.id, heldFor(exercise, data.active));
         try {
           const context = await loadPrescriptionContext(access, line.exerciseId, exercise, musclesOf);
-          const p = prescribe(
-            prescriptionInputOf({
+          // PROG-0341 : même méthode que la séance (programme connu) ; hausse minimale publiée sinon.
+          const method = await loadMethodContext(access, { routineId: day.routineId, routineDayId: day.id }, line.exerciseId, exercise, data.active);
+          const input = prescriptionInputOf({
               exerciseId: line.exerciseId,
               exercise,
               context,
@@ -75,8 +78,8 @@ export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDa
               positionRank: ranks.get(line.exerciseId) ?? 1,
               // C-025 : même fuseau que la séance active.
               utcOffsetMinutes: -new Date(options.nowMs).getTimezoneOffset(),
-            }),
-          );
+            });
+          const p = method.plan !== null ? prescribeMethod(input, method.plan) : prescribe(method.minIncrementKg === null ? input : { ...input, minIncrementKg: method.minIncrementKg });
           loads.set(line.id, p.status === 'prescribed' && p.loadKg !== null && p.loadKg > 0 ? p.loadKg : null);
         } catch {
           loads.set(line.id, null);

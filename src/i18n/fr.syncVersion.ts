@@ -66,6 +66,7 @@ export const syncVersionFr = {
     exerciseExclusion: 'exercices écartés',
     injury: 'gênes déclarées',
     waterIntake: 'verres d’eau',
+    programMethodState: 'états des programmes',
     other: 'autres éléments',
   },
 } as const;

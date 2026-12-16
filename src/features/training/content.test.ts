@@ -13,12 +13,12 @@ const must = <T,>(value: T | undefined): T => {
 };
 
 describe('contenu embarqué de l’entraînement', () => {
-  it('au moins 150 exercices (D-83), 4 programmes, 3 profils ; profil par défaut « Salle complète » (FIX-0173, identifiant conservé) ; chargé une seule fois', async () => {
+  it('au moins 150 exercices (D-83), 4 programmes de départ puis 6 programmes connus (PROG-0341), 3 profils ; profil par défaut « Salle complète » (FIX-0173, identifiant conservé) ; chargé une seule fois', async () => {
     const first = loadTrainingContent();
     expect(loadTrainingContent()).toBe(first);
     const content = await first;
     expect(content.catalog.list().length).toBeGreaterThanOrEqual(150);
-    expect(content.programs.map((p) => p.id)).toEqual(['full-body-3j', 'haut-bas-4j', 'ppl-6j', 'maison-halteres-3j']);
+    expect(content.programs.map((p) => p.id)).toEqual(['full-body-3j', 'haut-bas-4j', 'ppl-6j', 'maison-halteres-3j', 'wendler-531-bbb-4j', 'gzclp-4j', 'nsuns-5j', 'ppl-reddit-6j', 'phul-4j', 'stronglifts-5x5']);
     expect(content.profiles.map((p) => [p.id, p.name])).toEqual([
       ['salle-complete', 'Salle complète'],
       ['maison-halteres', 'Maison haltères'],

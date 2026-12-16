@@ -15,6 +15,7 @@ import { SYNC_TABLE_ORDER } from './format';
 import {
   expectedDayCompletenessId,
   expectedExclusionId,
+  expectedMethodStateId,
   expectedFavoriteId,
   expectedIntakeId,
   expectedMuscleRecoveryId,
@@ -25,6 +26,7 @@ import {
   expectedWeightId,
   isDayCompletenessId,
   isExclusionId,
+  isMethodStateId,
   isFavoriteId,
   isIntakeId,
   isMuscleRecoveryId,
@@ -364,7 +366,18 @@ const EQUIPMENT_PROFILE_TABLE = table(
   { titleSource: { kind: 'own', column: 'name' } },
 );
 
-const ROUTINE_TABLE = table('routine', [c('name', 'text', false, { max: 120 }), c('mode', 'enum', false, { values: ['libre', 'programme'] }), createdAt, deletedAt], { titleSource: { kind: 'own', column: 'name' } });
+const ROUTINE_TABLE = table(
+  'routine',
+  [
+    c('name', 'text', false, { max: 120 }),
+    c('mode', 'enum', false, { values: ['libre', 'programme'] }),
+    createdAt,
+    deletedAt,
+    // PROG-0341 (schéma 32) : méthode du programme connu chargé (nulle : double progression) ; écrite au chargement, capturée par `sync_routine_method_au`.
+    c('progression_method', 'text', true, { max: 40, conflictVisible: false }),
+  ],
+  { titleSource: { kind: 'own', column: 'name' } },
+);
 
 const ROUTINE_DAY_TABLE = table(
   'routine_day',
@@ -396,6 +409,8 @@ const ROUTINE_EXERCISE_TABLE = table(
     // écriture locale (« Rétablir » compris) est capturée par `sync_routine_exercise_circuit_au`.
     c('circuit_id', 'text', true, { max: 64 }),
     c('circuit_rest_sec', 'int', true),
+    // PROG-0341 (schéma 32) : JSON versionné de la méthode de la ligne (lu strictement par le domaine) ; capturé par `sync_routine_exercise_method_au`.
+    c('method_prescription', 'text', true, { max: 4000, conflictVisible: false }),
   ],
   { parents: [{ column: 'routine_day_id', table: 'routine_day' }], titleSource: { kind: 'own', column: 'exercise_name' } },
 );
@@ -885,6 +900,26 @@ const WATER_INTAKE_TABLE = table(
   { titleSource: { kind: 'own', column: 'date' } },
 );
 
+/**
+ * Catalogue PROG-0341 (BL-221, ADR 0021 ; migration 0032, schéma 32) : `program_method_state`, état de méthode des routines issues d'un programme connu,
+ * écrit par les DEUX appareils (clôture d'une séance, chargement d'un programme). Identifiant NATUREL `<routine>|<emplacement>|<mouvement>` : deux
+ * appareils qui créent le même état écrivent la même ligne. Parent : la routine. L'état est un seul champ JSON `state` : deux clôtures hors ligne du même
+ * mouvement gardent l'état ENTIER de la plus récente (dernière écriture par HLC), jamais un mélange palier / charge / échecs.
+ */
+const PROGRAM_METHOD_STATE_TABLE = table(
+  'program_method_state',
+  [
+    c('routine_id', 'id', false, hidden),
+    c('exercise_id', 'text', false, { max: 80, conflictVisible: false }),
+    c('slot', 'enum', false, { values: ['tm', 'linear', 'T1', 'T2', 'T3'], conflictVisible: false }),
+    // Relecture de la #362 (point 5) : état entier en UN champ JSON (`methodEngine.serializeMethodState`), écrit d'un bloc : jamais de mélange.
+    c('state', 'text', false, { max: 2000, conflictVisible: false }),
+    createdAt,
+    deletedAt,
+  ],
+  { idKind: 'natural', natural: { is: isMethodStateId, expected: (row) => expectedMethodStateId(row) }, parents: [{ column: 'routine_id', table: 'routine' }], titleSource: { kind: 'own', column: 'exercise_id' } },
+);
+
 /** Catalogue de production (I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-05 + I6-06 + SYNC-0291 + EAU-0330) : l'ordre est `SYNC_TABLE_ORDER`. `settings` n'est pas publié (D-55). */
 export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
   tables: [
@@ -920,6 +955,7 @@ export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
     EXERCISE_EXCLUSION_TABLE,
     INJURY_TABLE,
     WATER_INTAKE_TABLE,
+    PROGRAM_METHOD_STATE_TABLE,
   ],
   order: SYNC_TABLE_ORDER,
 });

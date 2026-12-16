@@ -25,6 +25,7 @@ import type { FoodFavoriteRepository } from './foodFavoriteRepository';
 import type { ExerciseExclusionRepository } from './exerciseExclusionRepository';
 import type { InjuryRepository } from './injuryRepository';
 import type { WaterIntakeRepository } from './waterIntakeRepository';
+import type { ProgramMethodRepository } from './programMethodRepository';
 import type { DataResetRepository } from './dataResetRepository';
 import type { SupplementRepository } from './supplementRepository';
 import type { CardioRepository } from './cardioRepository';
@@ -86,6 +87,8 @@ export interface Repositories {
   readonly injuries: () => Promise<InjuryRepository>;
   /** EAU-0330 (D-1026) : verres d'eau (publiés, écrits par les deux appareils), chargés à la demande. */
   readonly waterIntakes: () => Promise<WaterIntakeRepository>;
+  /** PROG-0341 (ADR 0021) : état de méthode des routines issues d'un programme connu (publié), chargé à la demande. */
+  readonly programMethods: () => Promise<ProgramMethodRepository>;
   /** I6-05 (D-210) : compléments et prises (publiés, écrits par les deux appareils), chargés à la demande. */
   readonly supplements: () => Promise<SupplementRepository>;
   /** I6-02 : mensurations (publiées, écrites par les deux appareils), chargées à la demande. */

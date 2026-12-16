@@ -1,4 +1,6 @@
 import { restoreOrder } from '../../../domain/training/setRestore';
+import { methodStateId, plannedSetCount, readLineMethod } from '../../../domain/training/methodEngine';
+import { rowToMethodState, type StateRow } from './programMethodRepository';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import type { WriteStamper } from '../../../domain/hlc';
 import {
@@ -101,6 +103,8 @@ interface RoutineLineRow extends SqlRow {
   // I6-03b (migration 0014) : absentes d'une base plus ancienne (lecture par `SELECT *`).
   readonly circuit_id?: string | null;
   readonly circuit_rest_sec?: number | null;
+  // PROG-0341 (migration 0032) : absente d'une base plus ancienne (lecture par `SELECT *`).
+  readonly method_prescription?: string | null;
 }
 
 const rowToWorkout = (row: WorkoutRow): Workout => ({
@@ -324,12 +328,23 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         'SELECT * FROM routine_exercise WHERE routine_day_id = ? AND deleted_at IS NULL ORDER BY position, id',
         [input.dayId],
       );
-      const specs: RoutineExerciseSpec[] = lines.map((l) => ({
+      // PROG-0341 (D-1303) : ligne GZCLP, séries et répétitions du palier courant (ou test du 5RM) lues dans l'état de méthode ; autre ligne : la routine.
+      const stageOf = async (l: RoutineLineRow): Promise<{ readonly sets: number; readonly reps: number | null }> => {
+        const method = readLineMethod(l.method_prescription ?? null).method;
+        if (method === null || method.kind !== 'gzclp') return { sets: l.sets, reps: null };
+        const row = (await db.select<StateRow>('SELECT * FROM program_method_state WHERE id = ? AND deleted_at IS NULL', [methodStateId(input.routineId as string, l.exercise_id, method.tier)]))[0];
+        const state = row ? rowToMethodState(row) : null;
+        const sets = plannedSetCount({ method, sets: l.sets, repMin: l.rep_min, repMax: l.rep_max }, state);
+        const stage = method.stages[Math.min(state?.stage ?? 0, method.stages.length - 1)];
+        return { sets, reps: method.tier === 'T1' && state?.retest === true ? 5 : (stage?.reps ?? null) };
+      };
+      const staged = await Promise.all(lines.map(stageOf));
+      const specs: RoutineExerciseSpec[] = lines.map((l, i) => ({
         exerciseId: l.exercise_id,
         exerciseName: l.exercise_name,
-        sets: l.sets,
-        repMin: l.rep_min,
-        repMax: l.rep_max,
+        sets: staged[i]?.sets ?? l.sets,
+        repMin: staged[i]?.reps ?? l.rep_min,
+        repMax: staged[i]?.reps ?? l.rep_max,
         rir: l.rir,
         restSec: l.rest_sec,
         position: l.position,
@@ -1011,8 +1026,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       return diffFor(await loadOrThrow(workoutId));
     },
 
-    async applyRoutineUpdate(workoutId) {
-      const outer = atomic((r) => r.applyRoutineUpdate(workoutId));
+    async applyRoutineUpdate(workoutId, options) {
+      const outer = atomic((r) => r.applyRoutineUpdate(workoutId, options));
       if (outer) return outer;
       await requireClosed(workoutId);
       const workout = await loadOrThrow(workoutId);
@@ -1022,10 +1037,15 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const routines = createTrainingRoutineRepository(db, stamper);
       for (const line of diff.removed) await routines.removeExercise(line.lineId);
       for (const change of diff.setsChanged) await routines.updateExercise(change.lineId, { sets: Math.min(change.to, SETS_MAX) });
+      // PROG-0341 (Q-134 A) : méthodes des lignes retirées, reportées dans l'ordre sur les exercices ajoutés qui restent à charge.
+      const freed = diff.removed.flatMap((r) => day.exercises.find((l) => l.id === r.lineId)?.methodPrescription ?? []);
+      let method: 'kept' | 'dropped' | undefined;
       let position = Math.max(-1, ...day.exercises.map((l) => l.position));
       for (const added of diff.added) {
         position += 1;
         const repMin = added.repMin ?? DEFAULT_REP_MIN;
+        const carried = freed.length > 0 ? freed.shift() : undefined;
+        if (carried !== undefined) method = options?.keepsMethod?.(added.exerciseId) === true ? (method ?? 'kept') : 'dropped';
         await routines.addExercise(day.id, {
           id: ids.next(),
           exerciseId: added.exerciseId,
@@ -1036,9 +1056,10 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
           rir: null,
           restSec: added.restSec ?? DEFAULT_REST_SEC,
           position,
+          ...(carried !== undefined && options?.keepsMethod?.(added.exerciseId) === true ? { methodPrescription: carried } : {}),
         });
       }
-      return diff;
+      return method === undefined ? diff : { ...diff, method };
     },
   };
 }

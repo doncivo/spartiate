@@ -41,7 +41,7 @@ describe('C-005 moteur : une séance aberrante non confirmée ne devient jamais 
   });
   // MOTEUR-0281a : version 4 (poids du corps et chronométrés prescrits) ; FIX-ABERR ne l'avait pas changée.
   it('ENGINE_VERSION : 4 depuis MOTEUR-0281a (FIX-ABERR n’a modifié aucune constante, D-284), 5 depuis SEANCE-0292b (D-542), 6 depuis SEANCE-0299 (D-681), 7 depuis MOTEUR-0307 (D-901)', () => {
-    expect(ENGINE_VERSION).toBe(7);
+    expect(ENGINE_VERSION).toBe(8); // PROG-0341 (D-1300) : 7 → 8.
   });
 });
 

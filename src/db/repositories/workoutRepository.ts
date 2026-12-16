@@ -212,7 +212,11 @@ export interface WorkoutRepository {
    * seulement » n'appelle rien. Séance close seulement (`'invalid'` sinon) ; routine ou jour disparu : aucun écart, rien n'est écrit. Tout ou rien :
    * hors transaction, il ouvre la sienne. Renvoie les écarts appliqués.
    */
-  applyRoutineUpdate(workoutId: string): Promise<RoutineDiff>;
+  /**
+   * PROG-0341 (Q-134 A, D-1290) : `keepsMethod` dit si un exercice ajouté (remplaçant d'une ligne à méthode retirée du même jour) reste à charge ; la
+   * méthode de la ligne retirée lui est alors reportée, sinon il entre en double progression. `method` du résultat : ce qui a eu lieu (absent : rien).
+   */
+  applyRoutineUpdate(workoutId: string, options?: { readonly keepsMethod?: (exerciseId: string) => boolean }): Promise<RoutineDiff & { readonly method?: 'kept' | 'dropped' }>;
   /** Écarts de la séance avec son jour de routine (lecture seule, pour poser la question). */
   routineChanges(workoutId: string): Promise<RoutineDiff>;
 }

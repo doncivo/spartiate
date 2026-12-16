@@ -78,8 +78,11 @@ fn error_code(path: &Path) -> &'static str {
 const CARDIO_VERSION: u32 = 18;
 /// SYNC-0291 : version de la migration 0021 (exercices écartés et gênes publiés).
 const EXCLUSION_VERSION: u32 = 21;
-/// EAU-0330 : version de la migration 0028 (verres d’eau publiés), la dernière du registre.
-const LATEST_VERSION: u32 = 28;
+/// PROG-0341 : version de la migration 0032 (méthode des programmes connus, état de méthode publié), la dernière du registre (0029 à 0031
+/// réservées à d'autres tickets du lot 0.34).
+const LATEST_VERSION: u32 = 32;
+/// EAU-0330 : version de la migration 0028 (verres d’eau publiés).
+const WATER_VERSION: u32 = 28;
 
 /// SYNC-0291 : les déclencheurs de capture des exercices écartés et des gênes n'existent qu'à partir de la version 21.
 #[test]
@@ -732,9 +735,23 @@ fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
     for suffix in ["ai", "au"] {
         let name = format!("sync_water_intake_{suffix}");
         assert_eq!(
-            trigger_body_for(&name, "water_intake", LATEST_VERSION - 1),
+            trigger_body_for(&name, "water_intake", WATER_VERSION - 1),
             None
         );
-        assert!(trigger_body_for(&name, "water_intake", LATEST_VERSION).is_some());
+        assert!(trigger_body_for(&name, "water_intake", WATER_VERSION).is_some());
+    }
+}
+
+/// PROG-0341 : les déclencheurs de la méthode des programmes connus n'existent qu'à partir de la version 32.
+#[test]
+fn prog0341_the_program_method_triggers_exist_only_from_version_32() {
+    for (name, table) in [
+        ("sync_routine_method_au", "routine"),
+        ("sync_routine_exercise_method_au", "routine_exercise"),
+        ("sync_program_method_state_ai", "program_method_state"),
+        ("sync_program_method_state_au", "program_method_state"),
+    ] {
+        assert_eq!(trigger_body_for(name, table, LATEST_VERSION - 1), None);
+        assert!(trigger_body_for(name, table, LATEST_VERSION).is_some());
     }
 }

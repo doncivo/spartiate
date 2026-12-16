@@ -20,7 +20,7 @@ afterEach(async () => {
 
 describe('catalogue de production étendu', () => {
   it('ordre topologique : profile, body_weight, exercise, equipment_profile, routine, routine_day, routine_exercise, puis workout, workout_set (I1-03), puis progression_profile, recommendation_decision (I2-01), puis mesocycle (I3-02), puis food, food_portion, meal_entry, nutrition_target (I4-02), puis day_completeness, recipe, recipe_ingredient (I4-07), puis recovery_day, muscle_recovery (I5-01), puis recovery_factor (I6-01), puis measurement, progress_photo (I6-02), puis food_favorite (FIX-0181), puis data_reset (RESET-01), puis cardio_session (I6-06)', () => {
-    const expected = ['profile', 'body_weight', 'exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'data_reset', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake']; // SYNC-0291 : exercices écartés et gênes (0021).
+    const expected = ['profile', 'body_weight', 'exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'data_reset', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake', 'program_method_state']; // SYNC-0291 : exercices écartés et gênes (0021).
     expect([...SYNC_TABLE_ORDER]).toEqual(expected);
     expect(SYNC_CATALOGUE.tables.map((t) => t.name)).toEqual(expected);
     expect(SYNC_CATALOGUE.table('settings')).toBeUndefined();
@@ -42,7 +42,7 @@ describe('catalogue de production étendu', () => {
     expect(SYNC_CATALOGUE.table('routine_exercise')?.parents).toEqual([{ column: 'routine_day_id', table: 'routine_day' }]);
     expect(SYNC_CATALOGUE.table('exercise')?.parents).toEqual([]);
     expect(SYNC_CATALOGUE.childRelations('exercise')).toEqual([]);
-    expect(SYNC_CATALOGUE.childRelations('routine').map((r) => `${r.table.name}.${r.column}`)).toEqual(['routine_day.routine_id']);
+    expect(SYNC_CATALOGUE.childRelations('routine').map((r) => `${r.table.name}.${r.column}`)).toEqual(['routine_day.routine_id', 'program_method_state.routine_id']); // PROG-0341 : états de méthode.
     expect(SYNC_CATALOGUE.column('routine_exercise', 'exercise_id')?.type).toBe('text');
     expect(SYNC_CATALOGUE.rank('routine_exercise')).toBeGreaterThan(SYNC_CATALOGUE.rank('routine_day'));
   });

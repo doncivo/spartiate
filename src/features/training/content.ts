@@ -14,6 +14,7 @@ import {
   type StackRange,
 } from '../../domain/training';
 import type { IdGenerator } from '../../domain/id';
+import { lineMethodFromContent, serializeLineMethod, type LineMethod } from '../../domain/training/methodEngine';
 
 /**
  * Contenu embarqué de l'entraînement (content/, I1-01) : 150 exercices, muscles, matériel, profils de matériel et programmes de départ. Chargé
@@ -53,6 +54,8 @@ export interface ProgramLine {
   readonly durationSec: number | null;
   readonly restSec: number;
   readonly rir: number | null;
+  /** PROG-0340 (schéma 2) : prescription de méthode de la ligne d'un programme connu ; absente au schéma 1. */
+  readonly prescription?: unknown;
 }
 export interface ProgramDay {
   readonly dayOrder: number;
@@ -65,6 +68,26 @@ export interface StarterProgram {
   readonly audienceFr: string;
   readonly compatibleProfileIds: readonly string[];
   readonly days: readonly ProgramDay[];
+  /** PROG-0340 : 1 (programme de départ) ou 2 (programme connu, avec méthode) ; absent : 1. */
+  readonly schemaVersion?: number;
+  /** PROG-0340 (schéma 2) : bloc `progression` (méthode et constantes publiées). */
+  readonly progression?: { readonly method?: string; readonly trainingMaxShare?: number } & Readonly<Record<string, unknown>>;
+}
+
+/** PROG-0341 : méthode d'un programme connu (schéma 2), null pour un programme de départ. */
+export function programMethodOf(program: StarterProgram): string | null {
+  return program.schemaVersion === 2 && typeof program.progression?.method === 'string' ? program.progression.method : null;
+}
+
+/** PROG-0341 : lignes à méthode d'un programme connu (constantes de la méthode copiées), dans l'ordre des jours. */
+export function programMethodLines(program: StarterProgram): { readonly exerciseId: string; readonly method: LineMethod }[] {
+  if (programMethodOf(program) === null) return [];
+  return program.days.flatMap((d) =>
+    d.exercises.flatMap((l) => {
+      const method = lineMethodFromContent(program.progression, l.prescription);
+      return method === null ? [] : [{ exerciseId: l.exerciseId, method }];
+    }),
+  );
 }
 
 export interface TrainingContent {
@@ -233,10 +256,13 @@ export function duplicateEmbeddedProfile(profile: EmbeddedProfile, ids: IdGenera
  * (`durationSec`, PRD § 14.1). Le programme chargé devient une routine ordinaire, modifiable.
  */
 export function programToRoutine(program: StarterProgram, catalog: ExerciseCatalog, ids: IdGenerator): RoutineInput {
+  // PROG-0341 (ADR 0021) : programme connu, méthode portée par la routine et chaque ligne (JSON versionné, constantes copiées).
+  const method = programMethodOf(program);
   return {
     id: ids.next(),
     name: program.name,
     mode: 'programme',
+    ...(method === null ? {} : { progressionMethod: method }),
     days: program.days.map((day) => ({
       id: ids.next(),
       name: day.name,
@@ -253,13 +279,20 @@ export function programToRoutine(program: StarterProgram, catalog: ExerciseCatal
           rir: line.rir,
           restSec: line.restSec,
           position: line.position,
+          ...(() => {
+            const lineMethod = method === null ? null : lineMethodFromContent(program.progression, line.prescription);
+            return lineMethod === null ? {} : { methodPrescription: serializeLineMethod(lineMethod) };
+          })(),
         };
       }),
     })),
   };
 }
 
-/** Programmes dans l'ordre d'affichage : Full Body, Haut / Bas, PPL, Maison haltères. */
+/**
+ * Programmes dans l'ordre d'affichage : Full Body, Haut / Bas, PPL, Maison haltères, puis les programmes connus validés par Ali (D-1295, PROG-0341) :
+ * 5/3/1 BBB, GZCLP, nSuns, PPL de Reddit, PHUL, StrongLifts 5×5.
+ */
 async function load(): Promise<TrainingContent> {
   const [exercises, muscles, equipment, profiles, ...programs] = await Promise.all([
     import('../../../content/exercises/exercises.json'),
@@ -270,6 +303,12 @@ async function load(): Promise<TrainingContent> {
     import('../../../content/programs/haut-bas-4j.json'),
     import('../../../content/programs/ppl-6j.json'),
     import('../../../content/programs/maison-halteres-3j.json'),
+    import('../../../content/programs/wendler-531-bbb-4j.json'),
+    import('../../../content/programs/gzclp-4j.json'),
+    import('../../../content/programs/nsuns-5j.json'),
+    import('../../../content/programs/ppl-reddit-6j.json'),
+    import('../../../content/programs/phul-4j.json'),
+    import('../../../content/programs/stronglifts-5x5.json'),
   ]);
   const list = (exercises.default as unknown as { exercises: readonly JsonExercise[] }).exercises.map(toEmbeddedExercise);
   const catalog = createExerciseCatalog(list);

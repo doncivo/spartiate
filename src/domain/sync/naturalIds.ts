@@ -243,3 +243,24 @@ export function expectedIntakeId(row: ReadonlyMap<string, unknown>): string | nu
   const id = intakeId(supplementId, date, moment);
   return isIntakeId(id) ? id : null;
 }
+
+/**
+ * PROG-0341 (migration 0032) : état de méthode d'un programme connu, un par routine, emplacement et mouvement, `<routine>|<emplacement>|<mouvement>` ;
+ * routine = UUID, emplacement parmi `tm`, `linear`, `T1`, `T2`, `T3`, mouvement = identifiant embarqué ou UUID sans `|`, au plus 80 caractères
+ * (identifiant entier ≤ 128 = `MAX_SYNC_ID_LENGTH`). Même forme que `methodStateId` (domaine de l'entraînement).
+ */
+export const METHOD_STATE_SLOTS = ['tm', 'linear', 'T1', 'T2', 'T3'] as const;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const isMethodExerciseId = (exerciseId: string): boolean => exerciseId.length >= 1 && exerciseId.length <= 80 && !exerciseId.includes('|');
+export function isMethodStateId(id: string): boolean {
+  const parts = id.split('|');
+  return parts.length === 3 && UUID_RE.test(parts[0] as string) && (METHOD_STATE_SLOTS as readonly string[]).includes(parts[1] as string) && isMethodExerciseId(parts[2] as string);
+}
+export function expectedMethodStateId(row: ReadonlyMap<string, unknown>): string | null {
+  const routine = row.get('routine_id');
+  const slot = row.get('slot');
+  const exercise = row.get('exercise_id');
+  if (typeof routine !== 'string' || typeof slot !== 'string' || typeof exercise !== 'string') return null;
+  const id = `${routine}|${slot}|${exercise}`;
+  return isMethodStateId(id) ? id : null;
+}

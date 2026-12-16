@@ -13,6 +13,8 @@ import { nextProgramDay } from '../../../domain/training/programDay';
 import { CATALOG_ASSISTED_IDS, isAssistedEquipment } from '../../../domain/training/assisted';
 import { formatExerciseLoad } from '../../../i18n/trainingText';
 import { tSession } from '../../../i18n/trainingSessionText';
+import { keepsMethod } from '../../../domain/training/methodEngine';
+import { loadTrainingContent } from '../content';
 import { renderSummaryImage, shareSummaryImage, summaryCard, type ShareOutcome, type SummaryCard } from './summaryShare';
 
 /**
@@ -23,6 +25,8 @@ import { renderSummaryImage, shareSummaryImage, summaryCard, type ShareOutcome, 
  */
 
 type RoutineStep = 'ask' | 'busy' | 'updated' | 'kept';
+/** PROG-0341 (Q-134 A) : méthode d'une ligne remplacée, gardée ou passée en double progression (dit à l'écran). */
+type MethodOutcome = 'kept' | 'dropped' | null;
 
 function diffLines(diff: RoutineDiff): string[] {
   return [
@@ -63,6 +67,7 @@ function gapParts(gap: ExerciseGap, held: Held): string[] {
 export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = () => null, shareImage }: WorkoutSummaryProps) {
   const { workout, summary, routineDiff } = closed;
   const [step, setStep] = useState<RoutineStep>('ask');
+  const [methodOutcome, setMethodOutcome] = useState<MethodOutcome>(null);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const live = useRef(true);
@@ -139,9 +144,15 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
     setError(null);
     setStep('busy');
     try {
-      await access.transaction(async (repos) => (await repos.workouts()).applyRoutineUpdate(workout.id));
+      // PROG-0341 (Q-134 A) : un exercice remplaçant garde la méthode s'il reste à charge.
+      const [content, customs] = await Promise.all([loadTrainingContent().catch(() => null), (async () => (await access.repos.exercises()).list({ includeDeleted: true }))().catch(() => [])]);
+      const keeps = (id: string): boolean => keepsMethod(content?.catalog.get(id) ?? customs.find((c) => c.id === id));
+      const result = await access.transaction(async (repos) => (await repos.workouts()).applyRoutineUpdate(workout.id, { keepsMethod: keeps }));
       settle();
-      if (live.current) setStep('updated');
+      if (live.current) {
+        setMethodOutcome(result.method ?? null);
+        setStep('updated');
+      }
     } catch {
       if (live.current) {
         setStep('ask');
@@ -241,6 +252,11 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
       {step === 'updated' || step === 'kept' ? (
         <p className="ct-session__muted" role="status">
           {tTraining(step === 'updated' ? 'routineUpdated' : 'routineKept')}
+        </p>
+      ) : null}
+      {step === 'updated' && methodOutcome !== null ? (
+        <p className="ct-session__muted" role="status">
+          {tTraining(methodOutcome === 'kept' ? 'methodKept' : 'methodDropped')}
         </p>
       ) : null}
 

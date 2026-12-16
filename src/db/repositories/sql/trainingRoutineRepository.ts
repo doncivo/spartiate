@@ -21,6 +21,8 @@ import { readSyncMeta, type SyncRow } from './sqlHelpers';
 interface RoutineRow extends SqlRow, SyncRow {
   readonly name: string;
   readonly mode: string;
+  // PROG-0341 (migration 0032) : absente d'une base plus ancienne (lecture tolérante).
+  readonly progression_method?: string | null;
 }
 interface DayRow extends SqlRow, SyncRow {
   readonly routine_id: string;
@@ -42,9 +44,11 @@ interface LineRow extends SqlRow, SyncRow {
   // I6-03b (migration 0014) : absentes d'une base plus ancienne (lecture tolérante).
   readonly circuit_id?: string | null;
   readonly circuit_rest_sec?: number | null;
+  // PROG-0341 (migration 0032) : absente d'une base plus ancienne (lecture tolérante).
+  readonly method_prescription?: string | null;
 }
 
-const rowToRoutine = (row: RoutineRow): Routine => ({ id: row.id, name: row.name, mode: row.mode as RoutineMode, ...readSyncMeta(row) });
+const rowToRoutine = (row: RoutineRow): Routine => ({ id: row.id, name: row.name, mode: row.mode as RoutineMode, progressionMethod: row.progression_method ?? null, ...readSyncMeta(row) });
 const rowToLine = (row: LineRow): RoutineExercise => ({
   id: row.id,
   routineDayId: row.routine_day_id,
@@ -58,6 +62,7 @@ const rowToLine = (row: LineRow): RoutineExercise => ({
   position: row.position,
   circuitId: row.circuit_id ?? null,
   circuitRestSec: row.circuit_rest_sec ?? null,
+  methodPrescription: row.method_prescription ?? null,
   ...readSyncMeta(row),
 });
 const rowToDay = (row: DayRow, lines: readonly LineRow[]): RoutineDay => ({
@@ -98,9 +103,10 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
     return rowToDay(day, lines);
   };
 
-  const insertRoutine = async (id: string, name: string, mode: RoutineMode): Promise<void> => {
+  const insertRoutine = async (id: string, name: string, mode: RoutineMode, method: string | null = null): Promise<void> => {
     const stamp = stamper.next();
-    await db.execute('INSERT INTO routine (id, name, mode, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, name.trim(), mode, stamp.at, stamp.at, stamp.deviceId, stamp.hlc]);
+    // PROG-0341 : la colonne n'est écrite que pour une routine issue d'un programme connu (une routine ordinaire s'écrit comme avant).
+    await db.execute(`INSERT INTO routine (id, name, mode${method === null ? '' : ', progression_method'}, created_at, updated_at, device_id, hlc) VALUES (?, ?, ?${method === null ? '' : ', ?'}, ?, ?, ?, ?)`, [id, name.trim(), mode, ...(method === null ? [] : [method]), stamp.at, stamp.at, stamp.deviceId, stamp.hlc]);
   };
   const insertDay = async (routineId: string, day: Omit<RoutineDayInput, 'exercises'>): Promise<void> => {
     const stamp = stamper.next();
@@ -122,9 +128,11 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
     const stamp = stamper.next();
     // Les colonnes de groupe (0014) ne sont écrites que pour une ligne de groupe : une ligne libre s'écrit comme avant.
     const grouped = line.circuitId !== undefined && line.circuitId !== null;
+    // PROG-0341 : la méthode n'est écrite que pour une ligne qui en a une.
+    const method = line.methodPrescription ?? null;
     await db.execute(
-      `INSERT INTO routine_exercise (id, routine_day_id, exercise_id, exercise_name, sets, rep_min, rep_max, rir, rest_sec, position${grouped ? ', circuit_id, circuit_rest_sec' : ''}, created_at, updated_at, device_id, hlc)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?${grouped ? ', ?, ?' : ''}, ?, ?, ?, ?)`,
+      `INSERT INTO routine_exercise (id, routine_day_id, exercise_id, exercise_name, sets, rep_min, rep_max, rir, rest_sec, position${grouped ? ', circuit_id, circuit_rest_sec' : ''}${method === null ? '' : ', method_prescription'}, created_at, updated_at, device_id, hlc)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?${grouped ? ', ?, ?' : ''}${method === null ? '' : ', ?'}, ?, ?, ?, ?)`,
       [
         line.id,
         dayId,
@@ -137,6 +145,7 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
         line.restSec,
         line.position,
         ...(grouped ? [line.circuitId as string, line.circuitRestSec ?? null] : []),
+        ...(method === null ? [] : [method]),
         stamp.at,
         stamp.at,
         stamp.deviceId,
@@ -170,7 +179,7 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
         if (await exists('routine_day', day.id)) throw new RepositoryError('conflict', 'routine_day', day.id);
         for (const line of day.exercises) if (await exists('routine_exercise', line.id)) throw new RepositoryError('conflict', 'routine_exercise', line.id);
       }
-      await insertRoutine(input.id, input.name, input.mode);
+      await insertRoutine(input.id, input.name, input.mode, input.progressionMethod ?? null);
       for (const day of input.days) {
         await insertDay(input.id, day);
         for (const line of day.exercises) await insertLine(day.id, line);
@@ -259,13 +268,16 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
         position: patch.position ?? current.position,
         circuitId: patch.circuitId === undefined ? (current.circuitId ?? null) : patch.circuitId,
         circuitRestSec: patch.circuitRestSec === undefined ? (current.circuitRestSec ?? null) : patch.circuitRestSec,
+        methodPrescription: patch.methodPrescription === undefined ? (current.methodPrescription ?? null) : patch.methodPrescription,
       };
       if (validateRoutineLine(next).length > 0) invalid('routine_exercise', id);
       // I6-03b : les colonnes de groupe ne sont écrites que si le patch les nomme (capturées par `sync_routine_exercise_circuit_au`, 0014).
       const circuit = patch.circuitId !== undefined || patch.circuitRestSec !== undefined;
+      // PROG-0341 (Q-134 A) : la méthode n'est écrite que si le patch la nomme (capturée par `sync_routine_exercise_method_au`, 0032).
+      const method = patch.methodPrescription !== undefined;
       const stamp = stamper.next();
       await db.execute(
-        `UPDATE routine_exercise SET exercise_id = ?, exercise_name = ?, sets = ?, rep_min = ?, rep_max = ?, rir = ?, rest_sec = ?, position = ?${circuit ? ', circuit_id = ?, circuit_rest_sec = ?' : ''}, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        `UPDATE routine_exercise SET exercise_id = ?, exercise_name = ?, sets = ?, rep_min = ?, rep_max = ?, rir = ?, rest_sec = ?, position = ?${circuit ? ', circuit_id = ?, circuit_rest_sec = ?' : ''}${method ? ', method_prescription = ?' : ''}, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
         [
           next.exerciseId,
           next.exerciseName.trim(),
@@ -276,6 +288,7 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
           next.restSec,
           next.position,
           ...(circuit ? [next.circuitId ?? null, next.circuitRestSec ?? null] : []),
+          ...(method ? [next.methodPrescription ?? null] : []),
           stamp.at,
           stamp.deviceId,
           stamp.hlc,

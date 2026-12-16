@@ -37,7 +37,11 @@ describe('migration 0018 : cardio (I6-06, schéma 18)', () => {
     expect(INDEX).toBeGreaterThanOrEqual(17);
     expect(migration0018Cardio.version).toBe(INDEX + 1);
     expect(migration0018Cardio.name).toBe('cardio');
-    expect(migrations.map((m) => m.version)).toEqual(migrations.map((_, i) => i + 1));
+    // PROG-0341 (D-1300) : 29 à 31 réservées à VIDEO, MYO et MAX (lot 0.34), livrées avant la fusion de la 0032 ; même liste que
+    // RESERVED_VERSIONS de src-tauri/tests/desktop/backup_versions.rs, vidée avec elle par le ticket qui livre chacune.
+    const RESERVED_VERSIONS = [29, 30, 31];
+    const last = migrations.at(-1)?.version ?? 0;
+    expect(migrations.map((m) => m.version)).toEqual(Array.from({ length: last }, (_, i) => i + 1).filter((v) => !RESERVED_VERSIONS.includes(v)));
   });
 
   it('base précédente → 0018 : deux tables vides, un index, deux déclencheurs, rien mis en file, AUCUN objet existant modifié', async () => {

@@ -75,6 +75,7 @@ fn make_db(path: &Path, version: u32, bodies_version: u32) {
         "exercise_exclusion",
         "injury",
         "water_intake",
+        "program_method_state",
         "search_index_doc",
     ] {
         conn.execute_batch(&format!(
@@ -560,13 +561,19 @@ fn triggers_of(path: &Path) -> Vec<(String, String, String)> {
     rows
 }
 
+/// PROG-0341 : numéros de migration réservés à d'autres tickets du lot 0.34 et non encore livrés (le migrateur admet les trous, versions
+/// strictement croissantes). Chaque ticket qui livre l'un d'eux le retire d'ici en régénérant la fixture.
+const RESERVED_VERSIONS: [u32; 3] = [29, 30, 31];
+
 #[test]
 fn i5_01_the_migrations_fixture_covers_every_schema_version_up_to_the_app_one() {
     let fixture = migrations_fixture();
     // Une version de schéma sans entrée (migration 0010 ajoutée sans régénérer la fixture, ou APP_SCHEMA_VERSION oubliée) échoue ici.
     assert_eq!(
         fixture_versions(&fixture),
-        (1..=APP_SCHEMA_VERSION).collect::<Vec<_>>(),
+        (1..=APP_SCHEMA_VERSION)
+            .filter(|v| !RESERVED_VERSIONS.contains(v))
+            .collect::<Vec<_>>(),
         "fixture périmée ou APP_SCHEMA_VERSION non alignée : node scripts/backup/export-migrations-fixture.mjs"
     );
 }

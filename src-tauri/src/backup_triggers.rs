@@ -5,7 +5,7 @@
 //! à régénérer avec ce test si la migration 0011 change (jamais, une migration publiée ne se modifie plus) ou si un déclencheur est ajouté.
 
 /// (nom, table, SQL) de chaque déclencheur, triés par nom.
-pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 123] = [
+pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 127] = [
     (
         "search_checklist_ad",
         "checklist",
@@ -2443,6 +2443,82 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'profile', NEW.id, 'g
      END"##,
     ),
     (
+        "sync_program_method_state_ai",
+        "program_method_state",
+        r##"CREATE TRIGGER sync_program_method_state_ai AFTER INSERT ON program_method_state
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       DELETE FROM sync_tombstone WHERE table_name = 'program_method_state' AND row_id = NEW.id;
+       DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*';
+       INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('program_method_state', NEW.id, '*');
+     END"##,
+    ),
+    (
+        "sync_program_method_state_au",
+        "program_method_state",
+        r##"CREATE TRIGGER sync_program_method_state_au AFTER UPDATE ON program_method_state
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'program_method_state', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'routine_id', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('routine_id', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'routine_id')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'routine_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.routine_id IS NOT NEW.routine_id
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'routine_id' AND OLD.routine_id IS NOT NEW.routine_id;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'routine_id' WHERE OLD.routine_id IS NOT NEW.routine_id;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'exercise_id', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('exercise_id', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'exercise_id')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'exercise_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.exercise_id IS NOT NEW.exercise_id
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'exercise_id' AND OLD.exercise_id IS NOT NEW.exercise_id;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'exercise_id' WHERE OLD.exercise_id IS NOT NEW.exercise_id;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'slot', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('slot', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'slot')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'slot'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.slot IS NOT NEW.slot
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'slot' AND OLD.slot IS NOT NEW.slot;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'slot' WHERE OLD.slot IS NOT NEW.slot;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'state', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('state', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.state IS NOT NEW.state
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'state' AND OLD.state IS NOT NEW.state;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'state' WHERE OLD.state IS NOT NEW.state;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'created_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('created_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'created_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.created_at IS NOT NEW.created_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'program_method_state', NEW.id, 'deleted_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field IN ('deleted_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'deleted_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.deleted_at IS NOT NEW.deleted_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
+       DELETE FROM sync_outbox WHERE table_name = 'program_method_state' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+       INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'program_method_state', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+     END"##,
+    ),
+    (
         "sync_progress_photo_ai",
         "progress_photo",
         r##"CREATE TRIGGER sync_progress_photo_ai AFTER INSERT ON progress_photo WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN DELETE FROM sync_tombstone WHERE table_name = 'progress_photo' AND row_id = NEW.id; DELETE FROM sync_outbox WHERE table_name = 'progress_photo' AND row_id = NEW.id AND field = '*'; INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('progress_photo', NEW.id, '*'); END"##,
@@ -3473,6 +3549,25 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine_exercise', N
      END"##,
     ),
     (
+        "sync_routine_exercise_method_au",
+        "routine_exercise",
+        r##"CREATE TRIGGER sync_routine_exercise_method_au AFTER UPDATE OF method_prescription ON routine_exercise
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'routine_exercise', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'routine_exercise', NEW.id, 'method_prescription', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field IN ('method_prescription', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field = 'method_prescription')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field = 'method_prescription'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.method_prescription IS NOT NEW.method_prescription
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'routine_exercise' AND row_id = NEW.id AND field = 'method_prescription' AND OLD.method_prescription IS NOT NEW.method_prescription;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine_exercise', NEW.id, 'method_prescription' WHERE OLD.method_prescription IS NOT NEW.method_prescription;
+     END"##,
+    ),
+    (
         "sync_routine_log_ai",
         "routine_log",
         r##"CREATE TRIGGER sync_routine_log_ai AFTER INSERT ON routine_log WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
@@ -3535,6 +3630,25 @@ INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine_exercise', N
        INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine_log', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
        DELETE FROM sync_outbox WHERE table_name = 'routine_log' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
        INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine_log', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+     END"##,
+    ),
+    (
+        "sync_routine_method_au",
+        "routine",
+        r##"CREATE TRIGGER sync_routine_method_au AFTER UPDATE OF progression_method ON routine
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'routine', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'routine' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'routine', NEW.id, 'progression_method', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'routine' AND row_id = NEW.id AND field IN ('progression_method', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'routine' AND row_id = NEW.id AND field = 'progression_method')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'routine' AND row_id = NEW.id AND field = 'progression_method'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'routine' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.progression_method IS NOT NEW.progression_method
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'routine' AND row_id = NEW.id AND field = 'progression_method' AND OLD.progression_method IS NOT NEW.progression_method;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'routine', NEW.id, 'progression_method' WHERE OLD.progression_method IS NOT NEW.progression_method;
      END"##,
     ),
     (
@@ -4774,7 +4888,7 @@ pub const SUPERSEDED_TRIGGERS: [(&str, &str, &str, u32, u32); 3] = [
 /// de 1 à `APP_SCHEMA_VERSION`, même vide (migration sans déclencheur) : une version sans entrée, ou un déclencheur d'une base migrée absent
 /// d'ici, fait échouer `backup_versions.rs` (`i5_01_*`, comparaison avec `tests/fixtures/spartiate-migrations.json`). Jamais de version
 /// par défaut : un oubli ferait recréer à la restauration un déclencheur qu'une migration suivante créerait encore (« trigger already exists »).
-pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
+pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 29] = [
     // SPA-001b (migration 0001) : profil et poids.
     (
         1,
@@ -4935,13 +5049,24 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
     (27, &["sync_workout_set_distance_au"]),
     // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
     (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
+    // PROG-0341 (migration 0032) : méthode des programmes connus (routine.progression_method, routine_exercise.method_prescription) et état de
+    // méthode publié (program_method_state).
+    (
+        32,
+        &[
+            "sync_routine_method_au",
+            "sync_routine_exercise_method_au",
+            "sync_program_method_state_ai",
+            "sync_program_method_state_au",
+        ],
+    ),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de
 /// `SPARTIATE_TRIGGERS_BY_VERSION`) n'est jamais admis ni recréé sur l'une d'elles, à aucune version : `sync_settings_*` (valables à partir de la
 /// version 15 dans l'ancien projet) ne reviennent pas sur `settings`, ni `search_routine_*` sur `routine`. Tenue égale aux tables d'une base
 /// migrée par `backup_versions.rs` (une table nouvelle, `recovery_day` par exemple, doit être ajoutée ici).
-pub const SPARTIATE_TABLES: [&str; 48] = [
+pub const SPARTIATE_TABLES: [&str; 49] = [
     "body_weight",
     "cardio_session",
     "cardio_track",
@@ -4962,6 +5087,7 @@ pub const SPARTIATE_TABLES: [&str; 48] = [
     "muscle_recovery",
     "nutrition_target",
     "profile",
+    "program_method_state",
     "progress_photo",
     "progress_photo_file",
     "progression_profile",

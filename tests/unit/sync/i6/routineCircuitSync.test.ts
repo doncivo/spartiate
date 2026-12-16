@@ -77,7 +77,8 @@ if (!id || !rest) throw new Error('colonnes absentes');
 describe('(a) catalogue', () => {
   it('colonnes publiées après position et les deux dates : circuit_id (texte nul, 64 au plus), circuit_rest_sec (entier nul), visibles au journal des conflits', () => {
     const cols = [...publishedColumns(SYNC_CATALOGUE.table('routine_exercise') as never)];
-    expect(cols.slice(-2)).toEqual(['circuit_id', 'circuit_rest_sec']);
+    // PROG-0341 (0032) : method_prescription suit les colonnes de groupe.
+    expect(cols.slice(-3)).toEqual(['circuit_id', 'circuit_rest_sec', 'method_prescription']);
     expect(SYNC_CATALOGUE.isValidValue(id, null)).toBe(true);
     expect(SYNC_CATALOGUE.isValidValue(id, 'c1')).toBe(true);
     expect(SYNC_CATALOGUE.isValidValue(id, 'x'.repeat(65))).toBe(false);
@@ -137,6 +138,9 @@ describe('(d) appareil resté au schéma 13 (ADR 0011 §7.2)', () => {
     expect(kept).toEqual([
       { table_name: 'routine_exercise', field: 'circuit_id' },
       { table_name: 'routine_exercise', field: 'circuit_rest_sec' },
+      // PROG-0341 (migration 0032) : méthode de la ligne et de la routine, publiées avec la ligne entière, gardées à part elles aussi.
+      { table_name: 'routine_exercise', field: 'method_prescription' },
+      { table_name: 'routine', field: 'progression_method' },
       // PROG-04 (migration 0020) : le jour de la semaine, publié avec la ligne entière, est lui aussi gardé à part sur un appareil au schéma 13.
       { table_name: 'routine_day', field: 'weekday' },
     ]);
@@ -166,7 +170,8 @@ describe('(e) vecteur chiffré (tests/fixtures/sync/vectors.json)', () => {
       if (!t) throw new Error(op.t);
       expect(op.t).toBe('routine_exercise');
       expect(SYNC_CATALOGUE.isValidRowId(t, op.id)).toBe(true);
-      expect([...op.f.keys()].sort()).toEqual([...publishedColumns(t)].sort());
+      // PROG-0341 : method_prescription (migration 0032) est postérieure au vecteur du schéma 14.
+      expect([...op.f.keys()].sort()).toEqual([...publishedColumns(t)].filter((c) => c !== 'method_prescription').sort());
       for (const [col, [value]] of op.f) {
         const c = SYNC_CATALOGUE.column(op.t, col);
         expect(c && SYNC_CATALOGUE.isValidValue(c, value), `${op.t}.${col}`).toBe(true);

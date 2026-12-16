@@ -9,7 +9,8 @@ import type { PrescriptionHeadline, ProposalOptionKind, ReasonCode } from './typ
 // SEANCE-0292b (D-542) : 4 → 5, D-496 (charge hors grille ramenée sur la grille) et D-539 (sans charge : fatigue, stagnation, décote).
 // SEANCE-0299 (D-681) : 5 → 6, D-657 (décision d'Ali réduite par la décharge, la pause et la récupération basse).
 // MOTEUR-0307 (D-901) : 6 → 7, exercices de distance prescrits (D-900).
-export const ENGINE_VERSION = 7;
+// PROG-0341 (D-1300) : 7 → 8, lignes à méthode des programmes connus (ADR 0021) et hausse minimale publiée de la double progression (D-1291).
+export const ENGINE_VERSION = 8;
 
 export interface ProgressionConfig {
   /** Au-delà, une série pèse `lowQualityWeight` dans l'estimation (§ 11.3). */
@@ -239,6 +240,7 @@ export const PRESCRIPTION_HEADLINES: readonly PrescriptionHeadline[] = [
   'time-ladder',
   'distance-increase',
   'distance-ladder',
+  'method',
 ];
 
 /** Étape d'une rampe d'échauffement : fraction de la charge de travail et répétitions (arrondies en dessous à l'usage). */

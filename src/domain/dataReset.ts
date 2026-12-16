@@ -68,6 +68,7 @@ export const RESET_TABLES: Readonly<Record<string, ResetFate>> = {
   // vivants de l'appareil qui efface sont réinsérés APRÈS l'horizon (`resetAllData`, src/sync/dataReset.ts) : protocole inchangé.
   exercise_exclusion: 'kept',
   injury: 'wiped', // SYNC-0291 (D-466) : donnée de santé, effacée partout.
+  program_method_state: 'wiped', // PROG-0341 : état des programmes connus, effacé avec les routines.
   water_intake: 'wiped', // EAU-0330 (D-1026) : verres d'eau de l'utilisateur, effacés partout comme le journal alimentaire.
   // Locales.
   progress_photo_file: 'wiped',

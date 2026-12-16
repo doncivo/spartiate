@@ -84,7 +84,7 @@ let counter = 0;
  * 17 migrations (la moitié du coût d'un test à deux appareils).
  */
 /** `legacy` : ancien schéma et ancien catalogue (banc de test, D-67) ; `i0` : migration 0001 réelle et catalogue de production. */
-export type SimSchema = 'legacy' | 'i0' | 'v3' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10' | 'v11' | 'v12' | 'v13' | 'v14' | 'v15' | 'v16' | 'v17' | 'v18' | 'v19' | 'v20' | 'v21' | 'v22' | 'v23' | 'v24' | 'v25' | 'v26' | 'v27';
+export type SimSchema = 'legacy' | 'i0' | 'v3' | 'v5' | 'v6' | 'v7' | 'v8' | 'v9' | 'v10' | 'v11' | 'v12' | 'v13' | 'v14' | 'v15' | 'v16' | 'v17' | 'v18' | 'v19' | 'v20' | 'v21' | 'v22' | 'v23' | 'v24' | 'v25' | 'v26' | 'v27' | 'v28';
 
 /**
  * I1-03 : `v3` : base et catalogue d'une app arrêtée à la migration 0003 (séance locale, ni `workout` ni `workout_set` publiées), `sv` = 3 :
@@ -99,6 +99,9 @@ const DATA0293_COLUMNS: Readonly<Record<string, readonly string[]>> = { workout_
 /** SESS-0302 (schéma 24) : `workout` sans pause en cours ni cumul, pour toute base avant la 0024. */
 /** EQUIP-0302 (schéma 25) : `equipment_profile` sans poids du gilet, pour toute base avant la 0025. */
 /** RECUP-0311 (schéma 26) : `profile` sans rythme de perte ou de prise, pour toute base avant la 0026. */
+/** PROG-0341 (schéma 32) : tables publiées sans les colonnes de la 0032 (`routine.progression_method`, `routine_exercise.method_prescription`), base de tout catalogue antérieur. */
+const PROG0341_COLUMNS: Readonly<Record<string, string>> = { routine: 'progression_method', routine_exercise: 'method_prescription' };
+const SYNC_CATALOGUE_V28_TABLES = SYNC_CATALOGUE.tables.map((t) => (PROG0341_COLUMNS[t.name] ? { ...t, columns: t.columns.filter((c) => c.name !== PROG0341_COLUMNS[t.name]) } : t));
 const beforeRecup0311 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => tables.map((t) => (t.name === 'profile' ? { ...t, columns: t.columns.filter((c) => c.name !== 'goal_rate_kg') } : t));
 const beforeEquip0302 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => beforeRecup0311(tables).map((t) => (t.name === 'equipment_profile' ? { ...t, columns: t.columns.filter((c) => c.name !== 'vest_kg') } : t));
 const beforeSess0302 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => beforeEquip0302(tables).map((t) => (t.name === 'workout' ? { ...t, columns: t.columns.filter((c) => c.name !== 'paused_at' && c.name !== 'paused_ms') } : t));
@@ -108,67 +111,75 @@ const beforeProg04 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][])
 const beforeProg01 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => beforeProg04(tables).map((t) => (PROG01_COLUMNS[t.name] ? { ...t, columns: t.columns.filter((c) => !(PROG01_COLUMNS[t.name] ?? []).includes(c.name)) } : t));
 const beforeRoutineCircuit = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => beforeProg01(tables).map((t) => (t.name === 'routine_exercise' ? { ...t, columns: t.columns.filter((c) => c.name !== 'circuit_id' && c.name !== 'circuit_rest_sec') } : t));
 const beforeCircuit = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => beforeRoutineCircuit(tables).map((t) => (t.name === 'workout_set' ? { ...t, columns: t.columns.filter((c) => c.name !== 'circuit_id' && c.name !== 'circuit_rest_sec') } : t));
-export const V3_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 7)), order: SYNC_TABLE_ORDER.slice(0, 7) });
+export const V3_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 7)), order: SYNC_TABLE_ORDER.slice(0, 7) });
 /**
  * I2-01 (PR 2/2) : `v5` : base et catalogue de la 0.3.0 (migration 0005 : tables de progression LOCALES, absentes du catalogue ; séries sans
  * difficulté publiée), `sv` = 5 : appareil pas encore mis à jour qui reçoit profils, décisions et difficultés d'un appareil en 0.3.1.
  */
 export const V5_CATALOGUE = createCatalogue({
-  tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 9)).map((t) => (t.name === 'workout_set' ? { ...t, columns: t.columns.filter((c) => c.name !== 'difficulty') } : t)),
+  tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 9)).map((t) => (t.name === 'workout_set' ? { ...t, columns: t.columns.filter((c) => c.name !== 'difficulty') } : t)),
   order: SYNC_TABLE_ORDER.slice(0, 9),
 });
 /** I3-02 : `v6` : base et catalogue sans mésocycle (migration 0006), `sv` = 6 : appareil pas encore mis à jour qui reçoit des cycles. */
-export const V6_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 11)), order: SYNC_TABLE_ORDER.slice(0, 11) });
+export const V6_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 11)), order: SYNC_TABLE_ORDER.slice(0, 11) });
 /** I4-02 : `v7` : base et catalogue sans nutrition (migration 0007), `sv` = 7 : appareil pas encore mis à jour qui reçoit fiches, portions, entrées et cibles. */
-export const V7_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 12)), order: SYNC_TABLE_ORDER.slice(0, 12) });
+export const V7_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 12)), order: SYNC_TABLE_ORDER.slice(0, 12) });
 /** I4-07 : `v8` : base et catalogue sans recettes ni journée complète (migration 0008), `sv` = 8 : appareil pas encore mis à jour qui reçoit `recipe`, `recipe_ingredient` et `day_completeness`. */
-export const V8_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 16)), order: SYNC_TABLE_ORDER.slice(0, 16) });
+export const V8_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 16)), order: SYNC_TABLE_ORDER.slice(0, 16) });
 /** I5-01 : `v9` : base et catalogue sans résumés de récupération (migration 0009), `sv` = 9 : PC pas encore mis à jour qui reçoit `recovery_day` et `muscle_recovery`. */
-export const V9_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 19)), order: SYNC_TABLE_ORDER.slice(0, 19) });
+export const V9_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 19)), order: SYNC_TABLE_ORDER.slice(0, 19) });
 /** I6-01 : `v10` : base et catalogue sans journal de facteurs (migration 0010), `sv` = 10 : appareil pas encore mis à jour qui reçoit `recovery_factor`. */
-export const V10_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 21)), order: SYNC_TABLE_ORDER.slice(0, 21) });
+export const V10_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 21)), order: SYNC_TABLE_ORDER.slice(0, 21) });
 /** I6-02 : `v11` : base et catalogue sans mensurations ni photos (migration 0011), `sv` = 11 : appareil pas encore mis à jour qui reçoit `measurement` et `progress_photo`. */
-export const V11_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 22)), order: SYNC_TABLE_ORDER.slice(0, 22) });
+export const V11_CATALOGUE = createCatalogue({ tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 22)), order: SYNC_TABLE_ORDER.slice(0, 22) });
 /** I6-03 : `v12` : base et catalogue sans groupe de circuit (migration 0012 : `workout_set` sans `circuit_id` ni `circuit_rest_sec`), `sv` = 12 : appareil pas encore mis à jour qui reçoit des séries groupées. */
 export const V12_CATALOGUE = createCatalogue({
-  tables: beforeCircuit(SYNC_CATALOGUE.tables.slice(0, 24)),
+  tables: beforeCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 24)),
   order: SYNC_TABLE_ORDER.slice(0, 24),
 });
 /** I6-03b : `v13` : base et catalogue sans groupe de routine (migration 0013 : `routine_exercise` sans `circuit_id` ni `circuit_rest_sec`), `sv` = 13 : appareil pas encore mis à jour qui reçoit des lignes de routine groupées. */
-export const V13_CATALOGUE = createCatalogue({ tables: beforeRoutineCircuit(SYNC_CATALOGUE.tables.slice(0, 24)), order: SYNC_TABLE_ORDER.slice(0, 24) });
+export const V13_CATALOGUE = createCatalogue({ tables: beforeRoutineCircuit(SYNC_CATALOGUE_V28_TABLES.slice(0, 24)), order: SYNC_TABLE_ORDER.slice(0, 24) });
 /** FIX-0181 : `v14` : base et catalogue sans favoris publiés (migration 0014, D-79 : favoris locaux), `sv` = 14 : appareil pas encore mis à jour qui reçoit `food_favorite`. */
-export const V14_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE.tables.slice(0, 24)), order: SYNC_TABLE_ORDER.slice(0, 24) });
+export const V14_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE_V28_TABLES.slice(0, 24)), order: SYNC_TABLE_ORDER.slice(0, 24) });
 /** RESET-01 : `v15` : base et catalogue sans remise à zéro publiée (migration 0015), `sv` = 15 : appareil pas encore mis à jour qui reçoit `data_reset`. */
-export const V15_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE.tables.slice(0, 25)), order: SYNC_TABLE_ORDER.slice(0, 25) });
+export const V15_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE_V28_TABLES.slice(0, 25)), order: SYNC_TABLE_ORDER.slice(0, 25) });
 /** I6-05 : `v16` : base et catalogue sans compléments (migration 0016), `sv` = 16 : appareil pas encore mis à jour qui reçoit `supplement` et `supplement_intake`. */
-export const V16_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE.tables.slice(0, 26)), order: SYNC_TABLE_ORDER.slice(0, 26) });
+export const V16_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE_V28_TABLES.slice(0, 26)), order: SYNC_TABLE_ORDER.slice(0, 26) });
 /** I6-05 : schéma de l'appareil resté avant la migration des compléments (à renuméroter avec elle). */
 export const PRE_SUPPLEMENT_SCHEMA: SimSchema = 'v16';
 /** I6-06 : `v17` : base et catalogue sans séances cardio publiées (migration 0017), `sv` = 17 : appareil pas encore mis à jour qui reçoit `cardio_session`. */
-export const V17_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE.tables.slice(0, 28)), order: SYNC_TABLE_ORDER.slice(0, 28) });
+export const V17_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE_V28_TABLES.slice(0, 28)), order: SYNC_TABLE_ORDER.slice(0, 28) });
 /** SYNC-01 (D-275) : `v18` : base et catalogue d'avant la migration 0019 (PROG-01), `sv` = 18 : appareil pas encore mis à jour qui CRÉE des cycles et des cibles sans leurs colonnes de la 0019. */
-export const V18_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE.tables.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
-export const V19_CATALOGUE = createCatalogue({ tables: beforeProg04(SYNC_CATALOGUE.tables.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
+export const V18_CATALOGUE = createCatalogue({ tables: beforeProg01(SYNC_CATALOGUE_V28_TABLES.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
+export const V19_CATALOGUE = createCatalogue({ tables: beforeProg04(SYNC_CATALOGUE_V28_TABLES.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
 /** SYNC-0291 (schéma 21) : `v20` : base et catalogue de la 0.29.0 (migration 0020), `sv` = 20 : appareil pas encore mis à jour qui reçoit `exercise_exclusion` et `injury`. */
-export const V20_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE.tables.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
+export const V20_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE_V28_TABLES.slice(0, 29)), order: SYNC_TABLE_ORDER.slice(0, 29) });
 /** EAU-0330 : nombre de tables publiées avant `water_intake` (migration 0028) ; les catalogues des appareils plus anciens s'arrêtent là. */
 const PRE_EAU = 31;
 /** DATA-0292 (schéma 22) : `v21` : base et catalogue de la 0.29.1 (migration 0021), `sv` = 21 : même catalogue que le courant (la 0022 ne publie rien) ; appareil pas encore mis à jour qui reçoit des écritures en `sv` 22. */
-export const V21_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+export const V21_CATALOGUE = createCatalogue({ tables: beforeData0293(SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** DATA-0293 (schéma 23) : `v22` : base et catalogue de la 0.29.2 (migration 0022), `sv` = 22 : appareil pas encore mis à jour qui reçoit des séries et des profils avec les colonnes de la 0023. */
 export const V22_CATALOGUE = V21_CATALOGUE;
 /** SESS-0302 (schéma 24) : `v23` : base et catalogue de la 0.30.x (migration 0023), `sv` = 23 : appareil pas encore mis à jour qui reçoit des séances closes avec pause. */
-export const V23_CATALOGUE = createCatalogue({ tables: beforeSess0302(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+export const V23_CATALOGUE = createCatalogue({ tables: beforeSess0302(SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** RECUP-0311 (schéma 26) : `v25` : base et catalogue de la 0.31.1 (migration 0025), `sv` = 25 : appareil pas encore mis à jour qui reçoit un profil avec rythme. */
-export const V25_CATALOGUE = createCatalogue({ tables: beforeRecup0311(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+export const V25_CATALOGUE = createCatalogue({ tables: beforeRecup0311(SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** EQUIP-0302 (schéma 25) : `v24` : base et catalogue de la 0.30.2 (migration 0024), `sv` = 24 : appareil pas encore mis à jour qui reçoit des profils avec poids du gilet. */
-export const V24_CATALOGUE = createCatalogue({ tables: beforeEquip0302(SYNC_CATALOGUE.tables.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+export const V24_CATALOGUE = createCatalogue({ tables: beforeEquip0302(SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU)), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** MOTEUR-0311 (schéma 27) : `v26` : base et catalogue de la 0.31.1 (migration 0026), `sv` = 26 : même catalogue que le courant (la 0027 ne publie aucune colonne nouvelle, seulement un déclencheur) ; appareil pas encore mis à jour qui reçoit une distance corrigée. */
-export const V26_CATALOGUE = createCatalogue({ tables: SYNC_CATALOGUE.tables.slice(0, PRE_EAU), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
+export const V26_CATALOGUE = createCatalogue({ tables: SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU), order: SYNC_TABLE_ORDER.slice(0, PRE_EAU) });
 /** EAU-0330 (schéma 28) : `v27` : base et catalogue de la 0.32.x (migration 0027), `sv` = 27 : appareil pas encore mis à jour qui reçoit `water_intake`. */
 export const V27_CATALOGUE = V26_CATALOGUE;
-const SCHEMA_CATALOGUES = { v27: V27_CATALOGUE, v26: V26_CATALOGUE, v25: V25_CATALOGUE, v24: V24_CATALOGUE, v23: V23_CATALOGUE, v22: V22_CATALOGUE, v21: V21_CATALOGUE, v20: V20_CATALOGUE, v19: V19_CATALOGUE, v18: V18_CATALOGUE, v3: V3_CATALOGUE, v5: V5_CATALOGUE, v6: V6_CATALOGUE, v7: V7_CATALOGUE, v8: V8_CATALOGUE, v9: V9_CATALOGUE, v10: V10_CATALOGUE, v11: V11_CATALOGUE, v12: V12_CATALOGUE, v13: V13_CATALOGUE, v14: V14_CATALOGUE, v15: V15_CATALOGUE, v16: V16_CATALOGUE, v17: V17_CATALOGUE } as const;
-const schemaMigrations = (schema: SimSchema) => (schema === 'i0' ? i0Migrations : schema === 'v3' ? i0Migrations.slice(0, 3) : schema === 'v5' ? i0Migrations.slice(0, 5) : schema === 'v6' ? i0Migrations.slice(0, 6) : schema === 'v7' ? i0Migrations.slice(0, 7) : schema === 'v8' ? i0Migrations.slice(0, 8) : schema === 'v9' ? i0Migrations.slice(0, 9) : schema === 'v10' ? i0Migrations.slice(0, 10) : schema === 'v11' ? i0Migrations.slice(0, 11) : schema === 'v12' ? i0Migrations.slice(0, 12) : schema === 'v13' ? i0Migrations.slice(0, 13) : schema === 'v14' ? i0Migrations.slice(0, 14) : schema === 'v15' ? i0Migrations.slice(0, 15) : schema === 'v16' ? i0Migrations.slice(0, 16) : schema === 'v17' ? i0Migrations.slice(0, 17) : schema === 'v18' ? i0Migrations.slice(0, 18) : schema === 'v19' ? i0Migrations.slice(0, 19) : schema === 'v27' ? i0Migrations.slice(0, 27) : schema === 'v26' ? i0Migrations.slice(0, 26) : schema === 'v25' ? i0Migrations.slice(0, 25) : schema === 'v24' ? i0Migrations.slice(0, 24) : schema === 'v23' ? i0Migrations.slice(0, 23) : schema === 'v22' ? i0Migrations.slice(0, 22) : schema === 'v21' ? i0Migrations.slice(0, 21) : schema === 'v20' ? i0Migrations.slice(0, 20) : legacyMigrationList);
+/**
+ * PROG-0341 (schéma 32) : `v28` : base et catalogue de la 0.33.x (migration 0028), `sv` = 28 : appareil pas encore mis à jour qui reçoit
+ * `program_method_state`, `routine.progression_method` et `routine_exercise.method_prescription`.
+ */
+export const V28_CATALOGUE = createCatalogue({
+  tables: SYNC_CATALOGUE_V28_TABLES.slice(0, PRE_EAU + 1),
+  order: SYNC_TABLE_ORDER.slice(0, PRE_EAU + 1),
+});
+const SCHEMA_CATALOGUES = { v28: V28_CATALOGUE, v27: V27_CATALOGUE, v26: V26_CATALOGUE, v25: V25_CATALOGUE, v24: V24_CATALOGUE, v23: V23_CATALOGUE, v22: V22_CATALOGUE, v21: V21_CATALOGUE, v20: V20_CATALOGUE, v19: V19_CATALOGUE, v18: V18_CATALOGUE, v3: V3_CATALOGUE, v5: V5_CATALOGUE, v6: V6_CATALOGUE, v7: V7_CATALOGUE, v8: V8_CATALOGUE, v9: V9_CATALOGUE, v10: V10_CATALOGUE, v11: V11_CATALOGUE, v12: V12_CATALOGUE, v13: V13_CATALOGUE, v14: V14_CATALOGUE, v15: V15_CATALOGUE, v16: V16_CATALOGUE, v17: V17_CATALOGUE } as const;
+const schemaMigrations = (schema: SimSchema) => (schema === 'i0' ? i0Migrations : schema === 'v3' ? i0Migrations.slice(0, 3) : schema === 'v5' ? i0Migrations.slice(0, 5) : schema === 'v6' ? i0Migrations.slice(0, 6) : schema === 'v7' ? i0Migrations.slice(0, 7) : schema === 'v8' ? i0Migrations.slice(0, 8) : schema === 'v9' ? i0Migrations.slice(0, 9) : schema === 'v10' ? i0Migrations.slice(0, 10) : schema === 'v11' ? i0Migrations.slice(0, 11) : schema === 'v12' ? i0Migrations.slice(0, 12) : schema === 'v13' ? i0Migrations.slice(0, 13) : schema === 'v14' ? i0Migrations.slice(0, 14) : schema === 'v15' ? i0Migrations.slice(0, 15) : schema === 'v16' ? i0Migrations.slice(0, 16) : schema === 'v17' ? i0Migrations.slice(0, 17) : schema === 'v18' ? i0Migrations.slice(0, 18) : schema === 'v19' ? i0Migrations.slice(0, 19) : schema === 'v28' ? i0Migrations.slice(0, 28) : schema === 'v27' ? i0Migrations.slice(0, 27) : schema === 'v26' ? i0Migrations.slice(0, 26) : schema === 'v25' ? i0Migrations.slice(0, 25) : schema === 'v24' ? i0Migrations.slice(0, 24) : schema === 'v23' ? i0Migrations.slice(0, 23) : schema === 'v22' ? i0Migrations.slice(0, 22) : schema === 'v21' ? i0Migrations.slice(0, 21) : schema === 'v20' ? i0Migrations.slice(0, 20) : legacyMigrationList);
 const migratedImages: Partial<Record<SimSchema, Promise<Uint8Array>>> = {};
 function migratedDatabaseImage(schema: SimSchema = fileSchema): Promise<Uint8Array> {
   const migrations = schemaMigrations(schema);

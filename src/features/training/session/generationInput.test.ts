@@ -4,7 +4,7 @@ import { createUuidGenerator } from '../../../domain/id';
 import { allExercises } from '../../../domain/training';
 import { generateSession } from '../../../domain/training/generateSession';
 import type { IsoDateTime } from '../../../domain/types';
-import { loadTrainingContent, programToRoutine } from '../content';
+import { loadTrainingContent, programMethodOf, programToRoutine } from '../content';
 import { buildGenerationInput, defaultGenerationSettings, defaultSplitFor } from './generationInput';
 
 /**
@@ -28,7 +28,10 @@ describe('entrée de génération depuis le contenu embarqué', () => {
     const content = await loadTrainingContent();
     const ids = createUuidGenerator();
     const exercises = allExercises(content.catalog, []);
-    for (const program of content.programs) {
+    // PROG-0341 : les six programmes connus (à méthode) suivent leur source, pas le split par défaut ; seuls les quatre de départ sont gardés ici.
+    const starters = content.programs.filter((p) => programMethodOf(p) === null);
+    expect(starters).toHaveLength(4);
+    for (const program of starters) {
       const routine = programToRoutine(program, content.catalog, ids);
       expect(defaultSplitFor(routine.days.length), program.id).toBe(splitOf(program.id));
       const profile = content.profiles.find((p) => p.id === program.compatibleProfileIds[0]);

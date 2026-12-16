@@ -148,6 +148,7 @@ Routines.
 | `id` | text | — | non |  |
 | `name` | text | — | non |  |
 | `mode` | enum | — | non |  |
+| `progression_method` | text | — | oui | méthode d’un programme connu (`wendler-531`, `linear`, `gzclp`, `nsuns`, `double-progression`), PROG-0341 ; vide : routine ordinaire |
 
 ### `csv/routine_day.csv`
 
@@ -179,6 +180,7 @@ Lignes d’exercice d’un jour de routine (`routine_day_id` renvoie à `routine
 | `position` | int | — | non |  |
 | `circuit_id` | text | — | oui | identifiant du groupe (superset, triset, circuit) ; vide hors groupe |
 | `circuit_rest_sec` | int | s | oui | repos entre deux exercices d’un même tour ; 0 = aucun ; vide hors groupe |
+| `method_prescription` | text | — | oui | méthode de la ligne d’un programme connu (JSON versionné), PROG-0341 ; vide : double progression |
 
 ### `csv/workout.csv`
 
@@ -567,6 +569,18 @@ Verres d’eau (EAU-0330, schéma 28), écrits sur l’un ou l’autre appareil 
 | `date` | date | — | non | jour local du geste |
 | `time` | time | — | non | heure locale, 24 h |
 | `ml` | int | ml | non | 1 à 5 000 |
+
+### `csv/program_method_state.csv`
+
+État de méthode des routines issues d’un programme connu (PROG-0341, schéma 32), un par routine, emplacement et mouvement ; écrit à la clôture d’une séance et au chargement du programme.
+
+| Colonne | Type | Unité | NULL possible | Remarque |
+| --- | --- | --- | --- | --- |
+| `id` | text | — | non | routine, emplacement et mouvement joints par une barre verticale |
+| `routine_id` | text | — | non | renvoie à `routine.csv` |
+| `exercise_id` | text | — | non |  |
+| `slot` | enum | — | non | `tm`, `linear`, `T1`, `T2`, `T3` |
+| `state` | text | — | non | état entier en JSON versionné (TM, charge, palier, échecs, semaines du 5/3/1 faites, test du 5RM attendu) |
 
 ### `csv/engine_config.csv`
 
