@@ -597,7 +597,7 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 |----|---------|-------------------------|--------|
 | BL-221 | point 1 (D-1049) | Programmes connus en contenu : 5/3/1, GZCL, nSuns, PPL hypertrophie, Haut/Bas hypertrophie, StrongLifts 5×5 ; extension additive du schéma ; relecture d'Ali avant publication | à faire (0.34.0, entraînement, L) |
 | BL-222 | point 2 (D-1050) | Lien vidéo par exercice (196 liens relus par Ali), ouvert dans le navigateur, modifiable depuis la fiche, bouton sur la fiche et en séance | à faire (0.34.0, entraînement, M) |
-| BL-223 | point 3 (D-1051) | Myo-reps, rest-pause, gauche/droite séparés ; 1RM, volume, records ; migration et relecture sync-icloud | à faire (0.34.0, entraînement et synchro, L) |
+| BL-223 | point 3 (D-1051) | Myo-reps, rest-pause, gauche/droite séparés ; 1RM, volume, records ; migration et relecture sync-icloud | PR #354 (MYO-0340, 0.34.x, entraînement et synchro, L) |
 | BL-224 | point 4 (D-1052) | Carte du corps : récupération du jour (Aujourd'hui), volume de la semaine face à la cible (Progrès) ; Équilibre des mouvements sur 4 semaines | à faire (0.34.0, progrès, L) |
 | BL-225 | point 5 (D-1053) | Séance effort maximal après la décharge : séries progressives, AMRAP, 1RM du cycle suivant recalé | à faire (0.34.0, entraînement, M) |
 | BL-226 | point 6 (D-1054) | « Copier le résumé de la semaine » : séances seules, sans donnée corporelle ni réseau | à faire (0.34.0, entraînement, S) |

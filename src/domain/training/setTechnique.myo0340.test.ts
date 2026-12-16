@@ -3,12 +3,13 @@ import { input, session, set as hset, target } from '../../../tests/fixtures/tra
 import { setRow, workoutRow } from '../../../tests/fixtures/training/workout';
 import type { LocalDate } from '../types';
 import { personalRecords, summarizeWorkout, tonnageKg } from './closure';
-import { isEligibleSet } from './estimate1rm';
+import { analyzeHistory, isEligibleSet } from './estimate1rm';
+import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { setKindChoiceOf, setKindPatch } from './failureSet';
 import { prescribe } from './prescribe';
 import { weeklyMuscleVolume, type ProgressWorkout } from './progressStats';
 import { planFromPastWorkout, validateSetBounds, type WorkoutSet, type WorkoutWithSets } from './session';
-import { MINI_REST_SEC, isMiniSet, isTechniqueLead, liftedReps, sidedEntry, techniqueRestSeconds, tracksSides } from './setTechnique';
+import { MINI_REST_SEC, engineSession, isMiniSet, isTechniqueLead, liftedReps, sidedEntry, techniqueRestSeconds, tracksSides } from './setTechnique';
 import type { EmbeddedExercise, ExerciseSession } from './types';
 
 /**
@@ -89,6 +90,20 @@ describe('moteur (D-1220, D-1171)', () => {
     ],
   });
   const plain: ExerciseSession = { ...session(3, 60, []), sets: [hset(60, 10, { position: 0 }), hset(60, 10, { position: 1, rir: 2 }), hset(60, 10, { position: 2, rir: 2 })] };
+
+  it('moteur : la séance lue garde l’activation sans technique ni RIR, sans ses mini-séries', () => {
+    const read = engineSession(myo(0));
+    expect(read.sets.map((s) => [s.reps, s.rir, s.technique ?? null, s.techniqueParentId ?? null])).toEqual([
+      [10, null, null, null],
+      [10, 2, null, null],
+      [10, 2, null, null],
+    ]);
+  });
+
+  it('séance faite d’une activation et de trois mini-séries : complète (1 série de travail sur 1), pas « partielle »', () => {
+    const only: ExerciseSession = { ...myo(1), sets: myo(1).sets.slice(0, 4) };
+    expect(analyzeHistory([only], DEFAULT_PROGRESSION_CONFIG).latest?.partial).toBe(false);
+  });
 
   it('activation lue comme une série normale, mini-séries ignorées, RIR 0 de l’activation sans effet : même prescription qu’à 10-10-10', () => {
     const withMyo = prescribe(input({ history: [myo(0)], target: target(8, 10) }));
