@@ -1,9 +1,9 @@
 # VIDEO-0340 — Vidéos d'exercices par lien externe (lot 0.34, point 2 ; BL-222, D-1050, D-1074)
 
-Statut : **code prêt pour la CI, saisie du lien depuis la fiche en attente de Q-VIDEO-6** (D-1110). Réponses d'Ali du 15/12 : Q-VIDEO-1 A (D-1194),
+Statut : **code complet, en CI** (Q-VIDEO-6 = Q-125 A, D-1281 ; Q-126 A, D-1282). Réponses d'Ali du 15/12 : Q-VIDEO-1 A (D-1194),
 Q-VIDEO-2 B (D-1195), Q-VIDEO-3 A (D-1196), Q-VIDEO-4 A (D-1197), Q-VIDEO-5 A (D-1198). Branche `VIDEO-0340` depuis `origin/main` `9ef14330a`,
 schéma 28 → **29** (migration 0029). Budget L (périmètre étendu par les réponses). Chapitres PRD : 14 (bibliothèque), 13 (séance), 18 (écrans), 20
-(schéma), 9 (synchro), 22 (sécurité). Décisions techniques : D-1130 à D-1133. Passes : product-owner, training (+ data-model, desktop-tauri, ios-mobile),
+(schéma), 9 (synchro), 22 (sécurité). Décisions techniques : D-1130 à D-1135. Passes : product-owner, training (+ data-model, desktop-tauri, ios-mobile),
 sync-icloud (D-26, périmètre écrit), security-privacy (capability), qa-test, code-reviewer.
 
 ## Passe product-owner : critères
@@ -20,12 +20,12 @@ sync-icloud (D-26, périmètre écrit), security-privacy (capability), qa-test, 
 | 8 | Migration 0029 strictement additive ; catalogue = copie figée ; Rust : schéma 29, déclencheurs de référence, fixtures. | `0029_exercise_video_link.test.ts`, `videoLinkCatalogue.test.ts`, `training_schema.rs`, `restore_hardening.rs`, `h18_restore_backup.rs` | fait |
 | 9 | Export / import : table dans l'archive (sv 29) et l'export complet ; archive 0.33.x lue sans perte ; ligne incohérente refusée. | `exportImportVideoLink.test.ts` | fait |
 | 10 | Adresse validée https par le domaine avant toute écriture, à la lecture, à l'import et par le CHECK. | `videoLink.test.ts`, dépôt, export, migration | fait |
-| 11 | Saisie du lien depuis la fiche (champ, enregistrer, revenir au lien proposé). | — | **attend Q-VIDEO-6** |
+| 11 | Saisie du lien depuis la fiche seulement (D-1281) : « Changer le lien », champ « Lien vidéo (https) », « Enregistrer », « Revenir au lien proposé » ou « Retirer le lien » (exercice perso) ; en séance, lien choisi lu sans saisie. | `ExerciseVideoLink.test.tsx` (5 cas), inventaire `entrainement.json` | fait |
 | 12 | Bundle de départ ≤ 358 400 octets gzip ; tout le nouveau code à la demande. | `npm run test:bundle` (CI) | à vérifier en CI |
 
 ## Questions pour Ali
 
-Q-VIDEO-1 à Q-VIDEO-5 : tranchées le 15/12 (D-1194 à D-1198).
+Q-VIDEO-1 à Q-VIDEO-5 : tranchées le 15/12 (D-1194 à D-1198). Q-VIDEO-6 (Q-125) : **A** (D-1281) ; Q-126 : **A** (D-1282, « liens vidéo choisis » dans « Ce qui est effacé »).
 
 - **Q-VIDEO-6 : saisie du lien depuis la fiche** (comportement et textes d'un écran, D-1110 ; le stockage est prêt).
   A — sur la fiche seulement (pas en séance), sous « Voir la vidéo » : lien « Changer le lien » qui ouvre un champ « Lien vidéo (https) » prérempli,
@@ -47,8 +47,8 @@ Q-VIDEO-1 à Q-VIDEO-5 : tranchées le 15/12 (D-1194 à D-1198).
   local : le Swift relu est celui du plugin officiel (`OpenerPlugin.open` → `UIApplication.open`).
 - **Stockage** (D-1195, D-1198, D-1133) : migration 0029 `exercise_video_link`, dépôt `exerciseVideoLinks()` (`list`, `set`, `clear`, signal de
   synchro), catalogue, ordre, export (`EXPORT_SV` 29), remise à zéro (effacée, libellé « liens vidéo choisis »), libellés de synchro, simulateur `v28`.
-- **Écran** : bouton dans le bloc à la demande `ExerciseMedia` (fiche et séance) ; il lit le lien proposé du contenu. La lecture du lien choisi et sa
-  saisie arrivent avec Q-VIDEO-6 (aucun lien choisi ne peut exister avant).
+- **Écran** : bouton dans le bloc à la demande `ExerciseMedia` (fiche et séance) ; il lit le lien proposé du contenu. Il lit le lien en vigueur
+  (choisi, sinon proposé) ; la saisie (D-1281, D-1135) n'existe que sur la fiche (`editable`), jamais en séance.
 
 ## Passe sync-icloud (D-26) : périmètre écrit et non-régression
 
@@ -79,9 +79,13 @@ tombstones, reprise, reset, oubli d'appareil). Fichiers de synchro touchés : `s
 - Lenteur locale : les tests d'export (eau et vidéo) dépassent 5 s quand la machine est chargée ; le test de refus réutilise une seule base cible
   (rien n'y est écrit) au lieu d'en ouvrir une par cas. Aucun délai allongé.
 
+- Rouge 3 (saisie D-1281) : 5 tests en échec dans `ExerciseVideoLink.test.tsx` ; vert 3 : commit suivant. CI #353 (run 49578578075) corrigée :
+  déclencheurs de la version 29 déclarés dans `SPARTIATE_TRIGGERS_BY_VERSION` (cause des refus « ancien projet » de h18, i5_01, c143),
+  enregistrement iOS de l'opener dans son propre bloc (garde sync_8), gel des capabilities étendu à `video-links.json` (D-1134).
+
 ## Passe code-reviewer
 
-Relecture du diff à froid (couches, sécurité, synchro, tests) : **approuvé** pour ce qui est codé ; le ticket reste ouvert sur Q-VIDEO-6 (critère 11).
+Relecture du diff à froid (couches, sécurité, synchro, tests) : **approuvé**, critère 11 compris (second tour, saisie D-1281).
 
 - Couches : domaine pur (`videoLink.ts`, `naturalIds.ts`) ; accès base par le seul dépôt `exerciseVideoLinks()` ; ouverture par la seule façade
   `src/platform/videoLink` ; l'écran ne connaît ni Tauri ni la base.
@@ -92,5 +96,7 @@ Relecture du diff à froid (couches, sécurité, synchro, tests) : **approuvé**
 - Données : migration additive (aucun objet existant modifié, test) ; archive 0.33.x lue sans perte ; « Repartir de zéro » efface, comme la règle D-181.
 - Tests figés réécrits, dans le commit de code, parce que le schéma passe à 29 : comptes de déclencheurs (75 → 77), de tables publiées (32 → 33),
   `EXPORT_SV` (28 → 29), positions relatives d'`injury` et `water_intake`, sv du manifeste ; aucune assertion retirée.
+- Second tour (saisie) : le lien choisi est rattaché à son exercice (jamais celui du précédent) ; lecture en échec = lien proposé ; aucune couleur
+  en dur ; textes dans `fr.trainingMedia` (catalogue à la demande).
 - Défaut corrigé à la revue (premier tour) : échec d'ouverture rattaché au lien (`failedUrl`). Reste à vérifier par la CI : `cargo test` (config.rs,
   training_schema.rs, restore_hardening.rs, h18), bundle, e2e.

@@ -128,10 +128,8 @@ pub fn run() {
     // iPhone (ADR 0011 §22 point 7, §23 point 2) : plugin folder-bookmark (appelé par Rust seul), scan du QR (JS), service de synchro.
     // I6-06 (D-222) : plugin officiel geolocation (JS, capability geolocation-ios.json), GPS du cardio au premier plan seulement.
     // Android non géré, volontairement : ni plugin ni commandes (seuls le PC Windows et l'iPhone sont livrés).
-    // VIDEO-0340 (D-1196, D-1132) : plugin officiel opener (liens vidéo https, capability video-links.json), enregistré en premier du bloc iOS.
     #[cfg(target_os = "ios")]
     let builder = builder
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_folder_bookmark::init())
         .plugin(tauri_plugin_barcode_scanner::init())
         .plugin(tauri_plugin_geolocation::init())
@@ -141,6 +139,9 @@ pub fn run() {
         .plugin(tauri_plugin_apple_intelligence::init())
         .manage(ocr::vision::VisionState::default())
         .manage(sync::commands_ios::SyncState::default());
+    // VIDEO-0340 (D-1196, D-1132) : plugin officiel opener (liens vidéo https, capability video-links.json), iPhone ; sur le PC, desktop.rs l'enregistre.
+    #[cfg(target_os = "ios")]
+    let builder = builder.plugin(tauri_plugin_opener::init());
     // FILES-IOS-01 : plugin ct-files (sélecteur « Enregistrer dans Fichiers », appelé par Rust seul) et état de l'export ; purge des
     // temporaires restants au démarrage (`ios_setup`).
     #[cfg(target_os = "ios")]

@@ -4832,7 +4832,7 @@ pub const SUPERSEDED_TRIGGERS: [(&str, &str, &str, u32, u32); 3] = [
 /// de 1 à `APP_SCHEMA_VERSION`, même vide (migration sans déclencheur) : une version sans entrée, ou un déclencheur d'une base migrée absent
 /// d'ici, fait échouer `backup_versions.rs` (`i5_01_*`, comparaison avec `tests/fixtures/spartiate-migrations.json`). Jamais de version
 /// par défaut : un oubli ferait recréer à la restauration un déclencheur qu'une migration suivante créerait encore (« trigger already exists »).
-pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
+pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 29] = [
     // SPA-001b (migration 0001) : profil et poids.
     (
         1,
@@ -4993,13 +4993,17 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 28] = [
     (27, &["sync_workout_set_distance_au"]),
     // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
     (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
+    (
+        29,
+        &["sync_exercise_video_link_ai", "sync_exercise_video_link_au"],
+    ),
 ];
 
 /// I5-01 point 1.1 : tables créées par les migrations Spartiate (toutes versions). Un déclencheur hérité de l'ancien projet (nom absent de
 /// `SPARTIATE_TRIGGERS_BY_VERSION`) n'est jamais admis ni recréé sur l'une d'elles, à aucune version : `sync_settings_*` (valables à partir de la
 /// version 15 dans l'ancien projet) ne reviennent pas sur `settings`, ni `search_routine_*` sur `routine`. Tenue égale aux tables d'une base
 /// migrée par `backup_versions.rs` (une table nouvelle, `recovery_day` par exemple, doit être ajoutée ici).
-pub const SPARTIATE_TABLES: [&str; 48] = [
+pub const SPARTIATE_TABLES: [&str; 49] = [
     "body_weight",
     "cardio_session",
     "cardio_track",
@@ -5010,6 +5014,7 @@ pub const SPARTIATE_TABLES: [&str; 48] = [
     "equipment_profile",
     "exercise",
     "exercise_exclusion",
+    "exercise_video_link",
     "food",
     "food_favorite",
     "food_portion",

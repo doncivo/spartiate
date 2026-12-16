@@ -22,7 +22,7 @@ describe('capability des liens vidéo (VIDEO-0340)', () => {
     expect(pcSection).not.toMatch(/^tauri-plugin-opener\b/m);
     expect(cargo.slice(0, cargo.indexOf('[target.'))).toMatch(/^tauri-plugin-opener = "2"$/m);
     const lib = read('src-tauri/src/lib.rs');
-    expect(lib).toMatch(/#\[cfg\(target_os = "ios"\)\]\s*let builder = builder\s*\.plugin\(tauri_plugin_opener::init\(\)\)/);
+    expect(lib).toMatch(/#\[cfg\(target_os = "ios"\)\]\s*let builder = builder\.plugin\(tauri_plugin_opener::init\(\)\);/);
     const workflow = read('.github/workflows/build-ios.yml');
     const pcList = /for pc in ([^;]+); do/.exec(workflow)?.[1] ?? '';
     expect(pcList.split(/\s+/)).not.toContain('tauri-plugin-opener');

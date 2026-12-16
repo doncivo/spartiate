@@ -297,7 +297,7 @@ function ExerciseDetail({ data, access, exercise, onBack, onOpen, onEdit, onDele
   const instructions = (
     <>
       <Suspense fallback={null}>
-        <ExerciseMedia key={exercise.id} exercise={exercise} />
+        <ExerciseMedia key={exercise.id} exercise={exercise} videoLinks={access.exerciseVideoLinks} editable />
       </Suspense>
       {hasInstructions ? (
         <section className="ct-sheet__section">

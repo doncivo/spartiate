@@ -62,3 +62,34 @@
   margin: var(--ct-space-1) 0 0;
   color: var(--ct-color-danger);
 }
+
+/* VIDEO-0340 (D-1281) : saisie du lien vidéo sur la fiche ; jetons seulement. */
+.ct-exmedia__video-edit,
+.ct-exmedia__video-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ct-space-2);
+  margin-top: var(--ct-space-2);
+}
+
+.ct-exmedia__video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ct-space-2);
+}
+
+.ct-exmedia__video-label {
+  font-size: var(--ct-font-size-sm);
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-exmedia__video-input {
+  min-height: 44px;
+  padding: var(--ct-space-2) var(--ct-space-3);
+  font: inherit;
+  color: var(--ct-color-text);
+  background: var(--ct-color-surface);
+  border: 1px solid var(--ct-color-border);
+  border-radius: var(--ct-radius-md);
+  min-width: 0;
+}
