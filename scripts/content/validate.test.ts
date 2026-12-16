@@ -281,10 +281,10 @@ describe('validateContent : jeu minimal', () => {
     expect(run(b).join('\n')).not.toMatch(/nom proche/);
   });
 
-  it('applique les comptages attendus par défaut (150 exercices, 4 programmes)', () => {
+  it('applique les comptages attendus par défaut (150 exercices, 10 programmes, PROG-0340)', () => {
     const out = run(bundle(), {}).join('\n');
     expect(out).toMatch(/au moins 150 exercices attendus, 3 trouvés/);
-    expect(out).toMatch(/4 programmes attendus, 1 trouvés/);
+    expect(out).toMatch(/10 programmes attendus, 1 trouvés/);
   });
 
   it('isExerciseCompatible respecte les alternatives « ou »', () => {
@@ -451,6 +451,225 @@ describe('validateContent : médias d’exercice (I6-07)', () => {
   });
 });
 
+// --- Schéma 2 des programmes (PROG-0340, BL-221, D-1049, ADR 0021, D-1120) ---
+const P = (percent: number, reps: number, amrap = false): Json => ({ percent, reps, amrap });
+const DP = { kind: 'double-progression' };
+function pline(position: number, exerciseId: string, over: Json = {}): Json {
+  return { position, exerciseId, sets: 3, repMin: 6, repMax: 10, durationSec: null, distanceM: null, restSec: 120, rir: null, prescription: DP, ...over };
+}
+function v2(progression: Json, exercises: Json[], over: Json = {}): Json {
+  const b = bundle();
+  const base = b['programs'][0].data;
+  b['programs'][0].data = { ...base, schemaVersion: 2, mesocycleWeeks: null, periodization: null, progression, days: [{ dayOrder: 1, name: 'Jour', weekday: 1, exercises }], ...over };
+  return b;
+}
+const WENDLER_WEEKS = [
+  [P(0.65, 5), P(0.75, 5), P(0.85, 5, true)],
+  [P(0.7, 3), P(0.8, 3), P(0.9, 3, true)],
+  [P(0.75, 5), P(0.85, 3), P(0.95, 1, true)],
+  [P(0.4, 5), P(0.5, 5), P(0.6, 5)],
+];
+const wendler = (): Json => v2(
+  { method: 'wendler-531', trainingMaxShare: 0.9, weeks: clone(WENDLER_WEEKS) },
+  [
+    pline(1, 'ex-a', { sets: 3, repMin: 1, repMax: 5, prescription: { kind: 'wendler-main', cycleIncrementKg: 2.5 } }),
+    pline(2, 'ex-a', { sets: 5, repMin: 10, repMax: 10, prescription: { kind: 'wendler-supplemental', tmOf: 'ex-a', percentOfTm: 0.5 } }),
+    pline(3, 'ex-b'),
+  ],
+  { mesocycleWeeks: 4 },
+);
+const linear = (): Json => v2(
+  { method: 'linear', failuresBeforeDeload: 3, deloadFactor: 0.9 },
+  [pline(1, 'ex-a', { sets: 5, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: false, incrementKg: 2.5 } }), pline(2, 'ex-b')],
+);
+const GZ_TIERS = {
+  T1: { stages: [{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }], amrapLastSet: true, onLastStageFailure: { kind: 'retest-5rm', restartShare: 0.85 } },
+  T2: { stages: [{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }], amrapLastSet: false, onLastStageFailure: { kind: 'restart-heavier', overLastFirstStageKg: 10 } },
+  T3: { stages: [{ sets: 3, reps: 15 }], amrapLastSet: true, increaseAtReps: 25 },
+};
+const gzclp = (): Json => v2(
+  { method: 'gzclp', tiers: clone(GZ_TIERS) },
+  [
+    pline(1, 'ex-a', { sets: 5, repMin: 3, repMax: 3, prescription: { kind: 'gzclp', tier: 'T1', incrementKg: 5 } }),
+    pline(2, 'ex-b', { sets: 3, repMin: 10, repMax: 10, prescription: { kind: 'gzclp', tier: 'T2', incrementKg: 2.5 } }),
+  ],
+);
+const NS_T1 = [P(0.75, 5), P(0.85, 3), P(0.95, 1, true), P(0.9, 3), P(0.85, 3), P(0.8, 3), P(0.75, 5), P(0.7, 5), P(0.65, 5, true)];
+const NS_T2 = [P(0.5, 5), P(0.6, 5), P(0.7, 3), P(0.7, 5), P(0.7, 7), P(0.7, 4), P(0.7, 6), P(0.7, 8)];
+const nsuns = (): Json => v2(
+  { method: 'nsuns', trainingMaxShare: 0.9 },
+  [
+    pline(1, 'ex-a', { sets: 9, repMin: 1, repMax: 5, prescription: { kind: 'percent-sets', tmOf: 'ex-a', sets: clone(NS_T1), progressionSet: 3, amrapTable: [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 5 }] } }),
+    pline(2, 'ex-b', { sets: 8, repMin: 3, repMax: 8, prescription: { kind: 'percent-sets', tmOf: 'ex-a', sets: clone(NS_T2), progressionSet: null } }),
+  ],
+);
+const lineOf = (b: Json, i: number): Json => b['programs'][0].data.days[0].exercises[i];
+
+describe('validateContent : programmes au schéma 2 (PROG-0340)', () => {
+  it('accepte un programme valide de chaque méthode', () => {
+    for (const [name, b] of [['wendler', wendler()], ['linear', linear()], ['gzclp', gzclp()], ['nsuns', nsuns()]] as const) expect(run(b), name).toEqual([]);
+    const dp = v2({ method: 'double-progression' }, [pline(1, 'ex-a')], { mesocycleWeeks: 5, periodization: PERIODIZATION.map((p) => ({ ...p, note: 'n' })) });
+    expect(run(dp)).toEqual([]);
+  });
+
+  it('refuse une version de schéma inconnue, un bloc progression absent ou une méthode inconnue', () => {
+    const b = linear();
+    b['programs'][0].data.schemaVersion = 3;
+    expect(run(b).join('\n')).toMatch(/schemaVersion doit valoir 1 ou 2/);
+    const c = linear();
+    delete c['programs'][0].data.progression;
+    expect(run(c).join('\n')).toMatch(/progression : objet attendu/);
+    const d = linear();
+    d['programs'][0].data.progression.method = 'texas';
+    expect(run(d).join('\n')).toMatch(/méthode de progression inconnue : texas/);
+  });
+
+  it('refuse une ligne sans prescription ou dont la prescription n’est pas permise par la méthode', () => {
+    const b = linear();
+    delete lineOf(b, 1).prescription;
+    expect(run(b).join('\n')).toMatch(/exercice 2 : prescription manquante/);
+    const c = linear();
+    lineOf(c, 1).prescription = { kind: 'gzclp', tier: 'T1' };
+    expect(run(c).join('\n')).toMatch(/prescription gzclp non permise par la méthode linear/);
+  });
+
+  it('double progression au schéma 2 : périodisation D-20 obligatoire, comme le schéma 1', () => {
+    const b = v2({ method: 'double-progression' }, [pline(1, 'ex-a')], { mesocycleWeeks: 5, periodization: PERIODIZATION.map((p) => ({ ...p, note: 'n' })) });
+    b['programs'][0].data.periodization[1].rirMin = 4;
+    expect(run(b).join('\n')).toMatch(/periodization semaine 2 non conforme à D-20/);
+  });
+
+  it('5/3/1 : 4 semaines de 3 séries, AMRAP sur la dernière série des semaines 1 à 3 seulement, TM dans ]0, 1], cycle de 4 semaines', () => {
+    const a = wendler();
+    a['programs'][0].data.progression.weeks.pop();
+    expect(run(a).join('\n')).toMatch(/weeks : 4 semaines de 3 séries attendues/);
+    const b = wendler();
+    b['programs'][0].data.progression.weeks[3][2].amrap = true;
+    expect(run(b).join('\n')).toMatch(/semaine 4 : aucune AMRAP attendue/);
+    const c = wendler();
+    c['programs'][0].data.progression.weeks[0][2].amrap = false;
+    expect(run(c).join('\n')).toMatch(/semaine 1 : AMRAP attendue sur la dernière série seulement/);
+    const d = wendler();
+    d['programs'][0].data.progression.trainingMaxShare = 1.2;
+    expect(run(d).join('\n')).toMatch(/trainingMaxShare : nombre dans \]0, 1\] attendu/);
+    const e = wendler();
+    e['programs'][0].data.mesocycleWeeks = 5;
+    expect(run(e).join('\n')).toMatch(/mesocycleWeeks doit valoir 4 pour la méthode wendler-531/);
+    const f = wendler();
+    f['programs'][0].data.progression.weeks[1][0].percent = 0;
+    expect(run(f).join('\n')).toMatch(/semaine 2 série 1 : pourcentage dans \]0, 1\] et reps entières ≥ 1 attendus/);
+  });
+
+  it('5/3/1 : la série complémentaire vise un mouvement principal du programme ; un doublon de jour n’est permis que pour elle', () => {
+    const a = wendler();
+    lineOf(a, 1).prescription.tmOf = 'ex-b';
+    expect(run(a).join('\n')).toMatch(/tmOf : ex-b n’est pas un mouvement principal du programme/);
+    const b = wendler();
+    lineOf(b, 1).prescription.percentOfTm = 0;
+    expect(run(b).join('\n')).toMatch(/percentOfTm : nombre dans \]0, 1\] attendu/);
+    const c = wendler();
+    lineOf(c, 2).exerciseId = 'ex-a';
+    expect(run(c).join('\n')).toMatch(/exercice répété dans le jour : ex-a/);
+    const d = wendler();
+    lineOf(d, 0).sets = 4;
+    expect(run(d).join('\n')).toMatch(/mouvement principal 5\/3\/1 : 3 séries attendues/);
+  });
+
+  it('linéaire : plage fermée (repMin = repMax), échecs avant décharge entier ≥ 1, facteur de décharge dans ]0, 1[', () => {
+    const a = linear();
+    lineOf(a, 0).repMax = 8;
+    expect(run(a).join('\n')).toMatch(/ligne linéaire : repMin = repMax attendu/);
+    const b = linear();
+    b['programs'][0].data.progression.failuresBeforeDeload = 0;
+    expect(run(b).join('\n')).toMatch(/failuresBeforeDeload : entier ≥ 1 attendu/);
+    const c = linear();
+    c['programs'][0].data.progression.deloadFactor = 1;
+    expect(run(c).join('\n')).toMatch(/deloadFactor : nombre dans \]0, 1\[ attendu/);
+    const d = linear();
+    d['programs'][0].data.mesocycleWeeks = 5;
+    expect(run(d).join('\n')).toMatch(/mesocycleWeeks doit valoir null pour la méthode linear/);
+  });
+
+  it('GZCLP : niveaux T1, T2, T3 décrits, ligne au palier 1 de son niveau, seuil T3', () => {
+    const a = gzclp();
+    lineOf(a, 0).sets = 6;
+    expect(run(a).join('\n')).toMatch(/ligne T1 : palier 1 attendu \(5 × 3\)/);
+    const b = gzclp();
+    lineOf(b, 1).prescription.tier = 'T4';
+    expect(run(b).join('\n')).toMatch(/niveau GZCLP inconnu : T4/);
+    const c = gzclp();
+    delete c['programs'][0].data.progression.tiers.T3.increaseAtReps;
+    expect(run(c).join('\n')).toMatch(/tiers\.T3\.increaseAtReps : entier ≥ 1 attendu/);
+    const d = gzclp();
+    d['programs'][0].data.progression.tiers.T2.stages = [];
+    expect(run(d).join('\n')).toMatch(/tiers\.T2\.stages : paliers \{ sets, reps \} entiers attendus/);
+  });
+
+  it('nSuns : séries en % de la TM, une série de progression AMRAP par mouvement à TM, tmOf connu, 10 séries au plus', () => {
+    const a = nsuns();
+    lineOf(a, 0).sets = 8;
+    expect(run(a).join('\n')).toMatch(/sets doit égaler le nombre de séries de la prescription \(9\)/);
+    const b = nsuns();
+    lineOf(b, 1).prescription.sets[0].percent = 1.5;
+    expect(run(b).join('\n')).toMatch(/série 1 : pourcentage dans \]0, 1\] et reps entières ≥ 1 attendus/);
+    const c = nsuns();
+    lineOf(c, 1).prescription.tmOf = 'ex-c';
+    expect(run(c).join('\n')).toMatch(/tmOf : ex-c n’a pas de TM dans le programme/);
+    const d = nsuns();
+    lineOf(d, 0).prescription.progressionSet = null;
+    expect(run(d).join('\n')).toMatch(/ex-a : une série de progression attendue, 0 trouvée/);
+    const e = nsuns();
+    lineOf(e, 0).prescription.progressionSet = 1;
+    expect(run(e).join('\n')).toMatch(/progressionSet : série AMRAP attendue/);
+    const f = nsuns();
+    lineOf(f, 1).prescription.progressionSet = 7;
+    expect(run(f).join('\n')).toMatch(/progressionSet permis seulement sur le mouvement qui porte sa TM/);
+    const g = nsuns();
+    const eleven = [...NS_T1, P(0.6, 5), P(0.55, 5)];
+    lineOf(g, 0).prescription.sets = clone(eleven);
+    lineOf(g, 0).sets = 11;
+    expect(run(g).join('\n')).toMatch(/sets : entier 1 à 10 attendu/);
+    const h = nsuns();
+    lineOf(h, 0).repMin = 2;
+    expect(run(h).join('\n')).toMatch(/repMin \/ repMax doivent valoir le minimum et le maximum des reps de la prescription \(1–5\)/);
+  });
+
+  it('incréments publiés (Q-PROG-2, D-1224) : obligatoires et positifs sur les lignes à progression de charge', () => {
+    const a = linear();
+    delete lineOf(a, 0).prescription.incrementKg;
+    expect(run(a).join('\n')).toMatch(/incrementKg : nombre > 0 attendu/);
+    const b = wendler();
+    lineOf(b, 0).prescription.cycleIncrementKg = 0;
+    expect(run(b).join('\n')).toMatch(/cycleIncrementKg : nombre > 0 attendu/);
+    const c = gzclp();
+    lineOf(c, 1).prescription.incrementKg = null;
+    expect(run(c).join('\n')).toMatch(/ligne T2 : incrementKg : nombre > 0 attendu/);
+    const d = nsuns();
+    delete lineOf(d, 0).prescription.amrapTable;
+    expect(run(d).join('\n')).toMatch(/amrapTable : tranches \{ minReps, incrementKg \} attendues sur la série de progression/);
+    const e = nsuns();
+    lineOf(e, 1).prescription.amrapTable = [{ minReps: 2, incrementKg: 2.5 }];
+    expect(run(e).join('\n')).toMatch(/amrapTable permis seulement avec progressionSet/);
+  });
+
+  it('GZCLP : reprise après le dernier palier publiée (Q-PROG-5 B, D-1227) : T1 test du 5RM, T2 reprise plus lourde ; T3 au cran', () => {
+    const a = gzclp();
+    delete a['programs'][0].data.progression.tiers.T1.onLastStageFailure;
+    expect(run(a).join('\n')).toMatch(/tiers\.T1\.onLastStageFailure : \{ kind: 'retest-5rm', restartShare \} ou \{ kind: 'restart-heavier', overLastFirstStageKg \} attendu/);
+    const b = gzclp();
+    b['programs'][0].data.progression.tiers.T1.onLastStageFailure.restartShare = 1.5;
+    expect(run(b).join('\n')).toMatch(/tiers\.T1\.onLastStageFailure/);
+    const c = gzclp();
+    c['programs'][0].data.progression.tiers.T3.onLastStageFailure = { kind: 'retest-5rm', restartShare: 0.85 };
+    expect(run(c).join('\n')).toMatch(/tiers\.T3\.onLastStageFailure non attendu/);
+    const d = gzclp();
+    lineOf(d, 1).prescription.tier = 'T3';
+    lineOf(d, 1).sets = 3; lineOf(d, 1).repMin = 15; lineOf(d, 1).repMax = 15;
+    lineOf(d, 1).prescription.incrementKg = 2.5;
+    expect(run(d).join('\n')).toMatch(/ligne T3 : incrementKg doit valoir null \(plus petit cran du matériel\)/);
+  });
+});
+
 // --- Contenu réel ---
 const real = validateContentDir(CONTENT);
 const load = (...p: string[]) => JSON.parse(readFileSync(resolve(CONTENT, ...p), 'utf8')) as Json;
@@ -465,9 +684,9 @@ describe('contenu embarqué réel', () => {
     expect(real.errors).toEqual([]);
   });
 
-  it('compte au moins 150 exercices (extension CONTENT-02, D-83) et 4 programmes', () => {
+  it('compte au moins 150 exercices (extension CONTENT-02, D-83) et 10 programmes (4 de départ, 6 connus : PROG-0340)', () => {
     expect(real.stats['exercises']).toBeGreaterThanOrEqual(150);
-    expect(real.stats).toMatchObject({ programs: 4, profiles: 3 });
+    expect(real.stats).toMatchObject({ programs: 10, profiles: 3 });
   });
 
   // I6-07 (D-237) : remplace « n'embarque aucun média » ; D-71 (4) reste respectée : licence vérifiée, sinon aucun média.
@@ -623,7 +842,7 @@ describe('contenu embarqué réel', () => {
 describe('CLI validate-content.mjs', () => {
   it('sort avec le code 0 sur le contenu réel', () => {
     const r = spawnSync(process.execPath, [resolve(ROOT, 'scripts', 'content', 'validate-content.mjs'), CONTENT], { encoding: 'utf8' });
-    expect(r.stdout).toMatch(/OK \((\d+) exercices, 4 programmes/);
+    expect(r.stdout).toMatch(/OK \((\d+) exercices, 10 programmes/);
     expect(r.status).toBe(0);
   });
 
@@ -809,5 +1028,154 @@ describe('contenu réel : liens vidéo (VIDEO-0340, D-1194)', () => {
     expect(exercises).toHaveLength(196);
     for (const e of exercises) expect(e['videoUrl'], e['id']).toBe(videoSearchUrl(e['aliasesEn'][0]));
     expect(videoSearchUrl('bench press barbell')).toBe('https://www.youtube.com/results?search_query=bench+press+barbell+exercise+technique');
+  });
+});
+
+const BIG_LIFTS = new Set(['squat-barbell', 'deadlift-barbell']);
+describe('contenu réel : programmes connus (PROG-0340, D-1049)', () => {
+  const KNOWN: Record<string, string> = {
+    'wendler-531-bbb-4j.json': 'wendler-531',
+    'gzclp-4j.json': 'gzclp',
+    'nsuns-5j.json': 'nsuns',
+    'ppl-reddit-6j.json': 'linear',
+    'phul-4j.json': 'double-progression',
+    'stronglifts-5x5.json': 'linear',
+  };
+  const names = (prog: Json, day: number): string[] => (prog['days'][day].exercises as Json[]).map((e) => `${e['exerciseId']} ${e['sets']}×${e['repMin'] === e['repMax'] ? e['repMin'] : `${e['repMin']}-${e['repMax']}`}`);
+
+  it('six programmes au schéma 2 avec leur méthode ; les quatre de départ restent au schéma 1', () => {
+    for (const [file, method] of Object.entries(KNOWN)) {
+      const prog = load('programs', file);
+      expect(prog['schemaVersion'], file).toBe(2);
+      expect(prog['progression'].method, file).toBe(method);
+      expect(prog['compatibleProfileIds'], file).toEqual(['salle-complete']);
+    }
+    for (const file of ['full-body-3j.json', 'haut-bas-4j.json', 'ppl-6j.json', 'maison-halteres-3j.json']) expect(load('programs', file)['schemaVersion'], file).toBe(1);
+  });
+
+  // Réécrit (D-1224, D-1225) : figeait l'absence d'incréments tant que Q-PROG-2 et Q-PROG-3 étaient ouvertes.
+  it('incréments publiés de chaque programme (Q-PROG-2, sources dans docs/PROG-0340-programmes.md) et tranches nSuns (Q-PROG-3 A)', () => {
+    const inc = (file: string): string[] => (load('programs', file)['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].kind !== 'double-progression' && e['prescription'].kind !== 'wendler-supplemental' && e['prescription'].kind !== 'percent-sets').map((e) => `${e['exerciseId']} ${e['prescription'].incrementKg ?? e['prescription'].cycleIncrementKg ?? 'cran'}`));
+    const uniq = (xs: string[]) => [...new Set(xs)].sort();
+    expect(uniq(inc('stronglifts-5x5.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'row-barbell 2.5', 'squat-barbell 2.5']);
+    expect(uniq(inc('ppl-reddit-6j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'row-barbell 2.5', 'squat-barbell 2.5']);
+    expect(uniq(inc('gzclp-4j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'lat-pulldown cran', 'overhead-press-barbell 2.5', 'row-dumbbell-one-arm cran', 'squat-barbell 5']);
+    expect(uniq(inc('wendler-531-bbb-4j.json'))).toEqual(['bench-press-barbell 2.5', 'deadlift-barbell 5', 'overhead-press-barbell 2.5', 'squat-barbell 5']);
+    const UPPER = [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 2.5 }, { minReps: 6, incrementKg: 5 }];
+    const LOWER = [{ minReps: 2, incrementKg: 2.5 }, { minReps: 4, incrementKg: 5 }, { minReps: 6, incrementKg: 7.5 }];
+    const tables = (load('programs', 'nsuns-5j.json')['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].progressionSet != null).map((e) => [e['exerciseId'], e['prescription'].amrapTable]));
+    expect(Object.fromEntries(tables)).toEqual({ 'squat-barbell': LOWER, 'overhead-press-barbell': UPPER, 'deadlift-barbell': LOWER, 'bench-press-barbell': UPPER });
+  });
+
+  it('5/3/1 : cycle de 4 semaines publié, TM 90 %, quatre mouvements principaux suivis de 5×10 à 50 % (Boring But Big)', () => {
+    const prog = load('programs', 'wendler-531-bbb-4j.json');
+    expect(prog['mesocycleWeeks']).toBe(4);
+    expect(prog['progression'].trainingMaxShare).toBe(0.9);
+    expect((prog['progression'].weeks as Json[][]).map((w) => w.map((s) => `${s['percent']}×${s['reps']}${s['amrap'] ? '+' : ''}`))).toEqual([
+      ['0.65×5', '0.75×5', '0.85×5+'],
+      ['0.7×3', '0.8×3', '0.9×3+'],
+      ['0.75×5', '0.85×3', '0.95×1+'],
+      ['0.4×5', '0.5×5', '0.6×5'],
+    ]);
+    const mains = (prog['days'] as Json[]).map((d) => d['exercises'][0]);
+    expect(mains.map((e) => e['exerciseId'])).toEqual(['overhead-press-barbell', 'deadlift-barbell', 'bench-press-barbell', 'squat-barbell']);
+    for (const d of prog['days'] as Json[]) {
+      const [main, bbb] = d['exercises'] as Json[];
+      expect(main?.['prescription']).toEqual({ kind: 'wendler-main', cycleIncrementKg: BIG_LIFTS.has(String(main?.['exerciseId'])) ? 5 : 2.5 });
+      expect(bbb?.['prescription']).toEqual({ kind: 'wendler-supplemental', tmOf: main?.['exerciseId'], percentOfTm: 0.5 });
+      expect([bbb?.['sets'], bbb?.['repMin'], bbb?.['repMax']]).toEqual([5, 10, 10]);
+    }
+  });
+
+  it('StrongLifts 5×5 : séances A et B alternées, 5×5 sauf soulevé de terre 1×5, −10 % après 3 échecs', () => {
+    const prog = load('programs', 'stronglifts-5x5.json');
+    expect(prog['progression']).toEqual({ method: 'linear', failuresBeforeDeload: 3, deloadFactor: 0.9 });
+    expect(names(prog, 0)).toEqual(['squat-barbell 5×5', 'bench-press-barbell 5×5', 'row-barbell 5×5']);
+    expect(names(prog, 1)).toEqual(['squat-barbell 5×5', 'overhead-press-barbell 5×5', 'deadlift-barbell 1×5']);
+  });
+
+  it('GZCLP : T1, T2, T3 par jour, paliers publiés', () => {
+    const prog = load('programs', 'gzclp-4j.json');
+    const tiers = prog['progression'].tiers as Json;
+    expect(tiers['T1'].stages).toEqual([{ sets: 5, reps: 3 }, { sets: 6, reps: 2 }, { sets: 10, reps: 1 }]);
+    expect(tiers['T2'].stages).toEqual([{ sets: 3, reps: 10 }, { sets: 3, reps: 8 }, { sets: 3, reps: 6 }]);
+    expect(tiers['T3']).toEqual({ stages: [{ sets: 3, reps: 15 }], amrapLastSet: true, increaseAtReps: 25 });
+    expect(tiers['T1'].onLastStageFailure).toEqual({ kind: 'retest-5rm', restartShare: 0.85 });
+    expect(tiers['T2'].onLastStageFailure).toEqual({ kind: 'restart-heavier', overLastFirstStageKg: 10 });
+    const byDay = (prog['days'] as Json[]).map((d) => (d['exercises'] as Json[]).map((e) => `${e['prescription'].tier} ${e['exerciseId']}`));
+    expect(byDay).toEqual([
+      ['T1 squat-barbell', 'T2 bench-press-barbell', 'T3 lat-pulldown'],
+      ['T1 overhead-press-barbell', 'T2 deadlift-barbell', 'T3 row-dumbbell-one-arm'],
+      ['T1 bench-press-barbell', 'T2 squat-barbell', 'T3 lat-pulldown'],
+      ['T1 deadlift-barbell', 'T2 overhead-press-barbell', 'T3 row-dumbbell-one-arm'],
+    ]);
+  });
+
+  it('nSuns 5 j : T1 à 9 séries (une série 1+ de progression par mouvement), T2 à 8 séries sur la TM du mouvement associé', () => {
+    const prog = load('programs', 'nsuns-5j.json');
+    const pairs = (prog['days'] as Json[]).map((d) => {
+      const [t1, t2] = d['exercises'] as Json[];
+      return `${t1?.['exerciseId']}/${t1?.['sets']} + ${t2?.['exerciseId']}/${t2?.['sets']} sur ${t2?.['prescription'].tmOf}`;
+    });
+    expect(pairs).toEqual([
+      'bench-press-barbell/9 + overhead-press-barbell/8 sur overhead-press-barbell',
+      'squat-barbell/9 + sumo-deadlift/8 sur deadlift-barbell',
+      'overhead-press-barbell/9 + incline-press-barbell/8 sur bench-press-barbell',
+      'deadlift-barbell/9 + front-squat-barbell/8 sur squat-barbell',
+      'bench-press-barbell/9 + close-grip-bench-press/8 sur bench-press-barbell',
+    ]);
+  });
+
+  it('PPL de Reddit : 6 jours, mouvement principal linéaire 4×5 + 1×5+ ; PHUL : 4 jours en double progression, séries fixes (D-1292)', () => {
+    const ppl = load('programs', 'ppl-reddit-6j.json');
+    expect((ppl['days'] as Json[]).map((d) => d['name'])).toEqual(['Tirage A', 'Poussée A', 'Jambes A', 'Tirage B', 'Poussée B', 'Jambes B']);
+    expect(ppl['days'][1].exercises[0]).toMatchObject({ exerciseId: 'bench-press-barbell', sets: 5, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: true } });
+    expect(ppl['days'][0].exercises[0]).toMatchObject({ exerciseId: 'deadlift-barbell', sets: 1, repMin: 5, repMax: 5, prescription: { kind: 'linear', amrapLastSet: true } });
+    // Élévations latérales : 3 séries en superset avec l'extension à la poulie, 3 avec l'extension au-dessus de la tête = 6 × 15–20 (source : docs/PROG-0340-programmes.md).
+    expect(ppl['days'][1].exercises.find((e: Json) => e['exerciseId'] === 'lateral-raise-dumbbell')).toMatchObject({ sets: 6, repMin: 15, repMax: 20 });
+    const phul = load('programs', 'phul-4j.json');
+    // D-1292 : séries fixes du PHUL publié, sans la périodisation D-20 (décharges par les règles générales de l'app).
+    expect([phul['mesocycleWeeks'], phul['periodization']]).toEqual([null, null]);
+    expect((phul['days'] as Json[]).map((d) => d['name'])).toEqual(['Haut puissance', 'Bas puissance', 'Haut hypertrophie', 'Bas hypertrophie']);
+  });
+});
+
+describe('contenu réel : PHUL et accessoires, valeurs publiées (PROG-0340, D-1224, sources dans docs/PROG-0340-programmes.md)', () => {
+  const rows = (file: string, day: number): string[] => (load('programs', file)['days'][day].exercises as Json[]).map((e) => `${e['exerciseId']} ${e['sets']}×${e['repMin']}-${e['repMax']} +${e['prescription'].incrementKg ?? 'cran'}`);
+  // D-1291 : +2,5 kg pour les exercices à la barre, +5 kg pour la presse à cuisses, le plus petit cran du matériel pour le reste.
+  it('PHUL : exercices, séries × reps et repos de la version publiée ; barre +2,5 kg, presse +5 kg, reste au cran', () => {
+    expect(rows('phul-4j.json', 0)).toEqual([
+      'bench-press-barbell 3×3-5 +2.5', 'incline-press-dumbbell 3×6-10 +cran', 'row-barbell 3×3-5 +2.5', 'lat-pulldown 3×6-10 +cran',
+      'overhead-press-barbell 3×5-8 +2.5', 'curl-barbell 2×6-10 +2.5', 'skull-crusher 2×6-10 +2.5',
+    ]);
+    expect(rows('phul-4j.json', 1)).toEqual(['squat-barbell 3×3-5 +2.5', 'deadlift-barbell 3×3-5 +2.5', 'leg-press 4×10-15 +5', 'leg-curl-lying 3×6-10 +cran', 'calf-raise-standing 4×6-10 +cran']);
+    expect(rows('phul-4j.json', 2)).toEqual([
+      'incline-press-barbell 3×8-12 +2.5', 'fly-flat-dumbbell 3×8-12 +cran', 'seated-row-cable 3×8-12 +cran', 'row-dumbbell-one-arm 3×8-12 +cran',
+      'lateral-raise-dumbbell 3×8-12 +cran', 'curl-incline-dumbbell 3×8-12 +cran', 'triceps-pushdown-cable 3×8-12 +cran',
+    ]);
+    expect(rows('phul-4j.json', 3)).toEqual([
+      'front-squat-barbell 3×8-12 +2.5', 'walking-lunge 3×8-12 +cran', 'leg-extension-machine 3×10-15 +cran', 'leg-curl-seated 3×10-15 +cran',
+      'calf-raise-seated 3×8-12 +cran', 'calf-raise-leg-press 3×8-12 +cran',
+    ]);
+    expect((load('programs', 'phul-4j.json')['days'] as Json[]).map((d) => (d['exercises'] as Json[]).map((e) => e['restSec']))).toEqual([
+      [120, 90, 120, 90, 120, 60, 60], [120, 120, 90, 90, 90], [90, 60, 90, 90, 60, 60, 60], [90, 90, 60, 60, 60, 60],
+    ]);
+  });
+  it('PPL de Reddit : accessoires à la barre +2,5 kg, presse à cuisses +5 kg, haltères, poulie et machines au cran', () => {
+    const acc = (load('programs', 'ppl-reddit-6j.json')['days'] as Json[]).flatMap((d) => (d['exercises'] as Json[]).filter((e) => e['prescription'].kind === 'double-progression').map((e) => `${e['exerciseId']} +${e['prescription'].incrementKg ?? 'cran'}`));
+    expect([...new Set(acc)].sort()).toEqual([
+      'bench-press-barbell +2.5', 'calf-raise-standing +cran', 'curl-dumbbell +cran', 'face-pull +cran', 'hammer-curl +cran', 'incline-press-dumbbell +cran', 'lat-pulldown +cran',
+      'lateral-raise-dumbbell +cran', 'leg-curl-machine +cran', 'leg-press +5', 'overhead-press-barbell +2.5', 'overhead-triceps-extension-cable +cran', 'romanian-deadlift-barbell +2.5',
+      'seated-row-cable +cran', 'triceps-pushdown-cable +cran',
+    ]);
+  });
+  it('double progression au schéma 2 sans périodisation (séries fixes) : mesocycleWeeks et periodization null', () => {
+    expect(run(v2({ method: 'double-progression' }, [pline(1, 'ex-a')]))).toEqual([]);
+    const b = v2({ method: 'double-progression' }, [pline(1, 'ex-a')], { mesocycleWeeks: 5 });
+    expect(run(b).join('\n')).toMatch(/periodization : 5 semaines attendues/);
+  });
+  it('double progression : incrementKg facultatif, sinon le cran du matériel (§ 11.3) ; refusé s’il n’est pas > 0', () => {
+    const b = v2({ method: 'double-progression' }, [pline(1, 'ex-a', { prescription: { kind: 'double-progression', incrementKg: 0 } })], { mesocycleWeeks: 5, periodization: PERIODIZATION.map((p) => ({ ...p, note: 'n' })) });
+    expect(run(b).join('\n')).toMatch(/double progression : incrementKg : nombre > 0 attendu s’il est donné/);
   });
 });

@@ -18,103 +18,13 @@ Q-67 tranchée par Ali le 11/12 : A (D-1068, seuils du soulevé de terre roumain
 
 Q-68 à Q-71 tranchées par Ali le 15/12 : B, A, A, A (D-1112 à D-1115).
 
-**Myo-reps, rest-pause et gauche/droite (MYO-0340, BL-223, D-1051, PR #354 en brouillon, fiche docs/MYO-0340.md).** Règles déjà fixées et citées : § 11.3 (dégressives et partielles hors tonnage et 1RM), § 11.2 (5) (RIR ≤ 1 bloque la hausse), 1RM, records et tonnage sur les séries de travail. Sans réponse : rien n'est codé.
-
-**Q-81 (MYO-0340) : saisie d'une série myo-reps ou rest-pause.** A — une ligne d'activation (ou initiale), puis une ligne cochable par mini-série, charge pré-remplie, nombre de mini-séries libre ; B — une seule ligne avec la liste « 15 + 5 + 5 + 4 » ; C — activation plus un champ « répétitions des mini-séries au total ». Recommandation : A.
-
-**Q-82 (MYO-0340) : repos entre mini-séries.** A — fixe, 20 s en myo-reps et 15 s en rest-pause, « +30 s » et « Passer » gardés, repos normal après la dernière ; B — réglable en séance ; C — aucun minuteur. Recommandation : A.
-
-**Q-83 (MYO-0340) : 1RM et records.** A — seule l'activation (ou la série initiale) compte, mini-séries exclues ; B — la série entière compte avec le total des répétitions (Epley surestime) ; C — rien ne compte, comme une dégressive. Recommandation : A.
-
-**Q-84 (MYO-0340) : volume.** A — une série myo-reps ou rest-pause entière vaut 1 série ; B — activation 1 et chaque mini-série ⅓ ; C — chaque ligne vaut 1. Dans les trois cas, tous les kg soulevés comptent au tonnage. Recommandation : A.
-
-**Q-85 (MYO-0340) : moteur de progression.** A — l'activation est lue comme une série normale, son RIR ≤ 1 ne bloque pas la hausse, mini-séries hors progression et hors fatigue, type choisi en séance seulement ; B — la charge monte quand le total des répétitions atteint une cible (ex. 30), type choisissable aussi dans la routine ; C — hors moteur. Recommandation : A.
-
-**Q-86 (MYO-0340) : gauche/droite, exercices et saisie.** A — les 43 exercices unilatéraux du contenu sauf la marche du fermier, deux champs G et D sur une ligne, même charge, une coche ; B — deux lignes par série ; C — un interrupteur par exercice. Exercices personnels hors ticket. Recommandation : A.
-
-**Q-87 (MYO-0340) : gauche/droite, calculs.** A — le côté le plus faible sert au 1RM, aux records et à la progression ; B — la moyenne des deux ; C — un 1RM par côté. Et pour les kg soulevés : a — charge × (G + D) ; b — charge × côté faible. Recommandation : A et b.
-
 Q-72 à Q-80 tranchées par Ali le 15/12 : A partout sauf Q-77 B (D-1190 à D-1198).
 
-**Programmes connus (PROG-0340, BL-221, D-1049, PR #355).** Six programmes au schéma 2 livrés en contenu, pas encore proposés dans l'app (D-1122) ; résumé à relire par Ali : docs/PROG-0340-programmes.md (structures et pourcentages repris de mémoire des sources publiées, à vérifier). Sans réponse : rien n'est visible.
+Q-81 à Q-123 tranchées par Ali le 15/12 : A partout sauf Q-87 A et a, Q-89 (valeurs publiées vérifiées sur les sources), Q-91 B, Q-92 B (D-1216 à D-1258).
 
-**Q-88 (PROG-0340) : entrée des programmes dans l'app.** A — ticket suivant PROG-0341 : migration additive (méthode portée par la routine ; état par exercice : TM, palier, échecs), moteur branché par méthode (ADR 0021), programmes visibles avec leur méthode ; B — chargés tout de suite comme routines ordinaires en double progression (D-20), la méthode n'étant qu'un texte. Recommandation : A.
+Q-124 à Q-134 (textes du résumé, lien vidéo, programmes) tranchées par Ali le 15/12 : A partout (D-1280 à D-1290) ; Q-127 : source d’origine du PPL en archive.
 
-**Q-89 (PROG-0340) : hausse à chaque réussite.** A — valeurs publiées en kg : +2,5 kg haut du corps, +5 kg squat et soulevé de terre (5×5 et PPL par séance, 5/3/1 par cycle, GZCLP T1/T2 par séance, T3 +1 cran) ; B — +1 cran du matériel partout, 2 crans pour squat et soulevé de terre. Recommandation : A.
-
-**Q-90 (PROG-0340) : nSuns, hausse de la TM selon les répétitions de la série 1+.** A — 0–1 : +0 ; 2–3 : +2,5 kg ; 4–5 : +2,5 kg haut / +5 kg bas ; 6 et plus : +5 kg haut / +7,5 kg bas ; B — 0–1 : +0 ; 2–3 : +2,5 kg ; 4 et plus : +5 kg partout. Recommandation : A.
-
-**Q-91 (PROG-0340) : charges de départ.** A — calculées depuis le 1RM estimé (TM 90 % ; GZCLP T1 85 % et T2 65 % du 5RM ; 5×5 et PPL : 5RM × 0,9), sinon départ prudent du § 11.3 ; B — saisies par Ali au chargement, préremplies par A ; C — barre vide (20 kg) pour le 5×5, A pour les autres. Recommandation : B.
-
-**Q-92 (PROG-0340) : GZCLP, échec au dernier palier.** A — retour au palier 1 à 85 % de la charge courante ; B — test du 5RM proposé, puis T1 = 85 % et T2 = 65 % du 5RM. Recommandation : A.
-
-**Q-93 (PROG-0340) : 5/3/1, assistance.** A — Boring But Big (5×10 à 50 % de la TM) + 1 accessoire (contenu écrit ainsi, D-1123) ; B — 5/3/1 seul + 2 accessoires en double progression. Recommandation : A.
-
-**Q-94 (PROG-0340) : « PPL hypertrophie » et « Haut/Bas hypertrophie ».** A — PPL de Reddit (Metallicadpa) et PHUL (contenu écrit ainsi, D-1123) ; B — deux versions hypertrophie maison en double progression (D-20). Recommandation : A.
-
-**Q-95 (PROG-0340) : contraintes du § 11 après la méthode.** A — oui, en baisse seulement (journée rouge, allègement, inactivité, pause, arrondi au matériel), la méthode remplaçant double progression et stagnation ; B — non, la méthode seule. Recommandation : A.
-
-**« Copier le résumé de la semaine » (RESUME-0340, BL-226, D-1054, PR #356 en brouillon).** Exemple complet (données inventées) dans docs/RESUME-0340.md : « Spartiate — mes séances du 9 au 15 décembre 2026 / 3 séances, 38 séries. / Mercredi 9 décembre — Haut A / - Développé couché : 80 kg × 8 (RIR 2) ; 80 kg × 7 (RIR 1) / … / Records : … / Séances seules : aucune donnée corporelle (poids, sommeil, HRV, FC, mensurations). » Sans réponse : rien n'est publié.
-
-**Q-96 (RESUME-0340) : emplacement du bouton.** A — Progrès › Séances, bloc du bilan, sous les conseils ; B — Entraînement › Journal, en tête de liste. Recommandation : A.
-
-**Q-97 (RESUME-0340) : quelle semaine.** A — les 7 derniers jours, aujourd'hui compris (jamais vide le lundi) ; B — la semaine en cours selon « Début de semaine », jusqu'à aujourd'hui ; C — la dernière semaine complète, celle du bilan. Recommandation : A.
-
-**Q-98 (RESUME-0340) : format.** A — texte simple, une ligne par exercice, chaque série écrite une à une ; B — séries identiques regroupées (« 3 × 8 à 80 kg ») ; C — tableau Markdown, une ligne par série. Recommandation : A.
-
-**Q-99 (RESUME-0340) : échauffements.** A — exclus ; B — inclus, marqués. Recommandation : A.
-
-**Q-100 (RESUME-0340) : séance en cours et séries non validées.** A — séances closes et séries validées seulement ; B — la séance en cours aussi. Recommandation : A.
-
-**Q-101 (RESUME-0340) : séances de décharge.** A — incluses, marquées « (décharge) » ; B — exclues. Recommandation : A.
-
-**Q-102 (RESUME-0340) : notes de séance.** A — exclues (texte libre, peut contenir une donnée corporelle) ; B — incluses. Recommandation : A.
-
-**Carte du corps et Équilibre des mouvements (CARTE-0340, BL-224, D-1052, PR #357 en brouillon, fiche docs/CARTE-0340.md).** Calculs purs livrés, aucun écran. Sans réponse : rien n'est visible.
-
-**Q-103 (CARTE-0340) : dessin.** A — silhouette face/dos existante, 11 zones, chaque muscle de muscles.json rattaché à une zone, liste détaillée par muscle sous la carte ; B — nouveau dessin d'environ 20 zones. Recommandation : A.
-
-**Q-104 (CARTE-0340) : vue récupération.** A — une zone prend son muscle le moins récupéré ; paliers < 50 % « à ménager » (seuil de la Recovery Split), 50–99 % « en récupération », 100 % « récupéré » ; zone sans séance : « pas de séance récente » ; B — même règle en 4 paliers 0–49 / 50–79 / 80–99 / 100. Chaque palier a aussi son texte (jamais la couleur seule). Recommandation : A.
-
-**Q-105 (CARTE-0340) : vue volume face à la plage 10–20 séries (D-448).** A — dernière semaine complète, comme D-455 ; paliers sous / dans / au-dessus de la plage ; une zone prend son muscle le plus travaillé (pas la somme) ; B — semaine en cours. Recommandation : A.
-
-**Q-106 (CARTE-0340) : classement poussée/tirage et haut/bas.** A — par le `pattern` du contenu, 1 série = 1 : poussée = push-*, tirage = pull-* ; haut = poussée, tirage et isolations du haut ; bas = squat, fente, charnière et isolations du bas ; gainage et portés hors des deux ; isolations hors poussée/tirage ; B — isolations rangées par groupe (pectoraux, triceps → poussée ; dos, biceps → tirage) ; C — A, compté en tonnage. Recommandation : A.
-
-**Q-107 (CARTE-0340) : fenêtre et lecture de l'équilibre.** A — 4 dernières semaines complètes, chiffres et parts en %, sans jugement ; moins de 10 séries classées = « pas assez de séances » ; B — A plus « écart marqué » au-delà de 60 % (hypothèse non prouvée) ; C — 4 semaines glissantes, semaine en cours comprise. Recommandation : A.
-
-**Q-108 (CARTE-0340) : emplacements.** A — Aujourd'hui : ligne repliable « Par muscle » dans la carte Récupération, chargée à l'ouverture ; Progrès › Séances : carte en tête de « Volume par muscle », puis « Équilibre des mouvements » ; B — bloc propre sur Aujourd'hui et sous-onglet « Carte » dans Progrès. Recommandation : A.
-
-**Séance effort maximal (MAX-0340, BL-225, D-1053, PR #358 en brouillon, fiche docs/MAX-0340.md).** Règles déjà fixées et citées : mouvement principal = composé ou `kind` absent (`isSecondaryExercise`), Epley et 1RM courant, plafond +10 %, rampe d'échauffement § 13.8. Aucun code avant la réponse.
-
-**Q-109 (MAX-0340) : quand elle est proposée.** A — cycle fini, bilan pas encore fait, au plus 14 jours après la décharge ; cycle illimité : 1re semaine de chaque bloc ; jamais après « Terminer maintenant » ; B — comme A, jamais en cycle illimité ; C — comme A, sans limite de jours. Recommandation : A.
-
-**Q-110 (MAX-0340) : où, et refus.** A — carte Séance du jour (Lancer, Ignorer, ⓘ) et bilan de l'écran Cycle ; refus publié sur le cycle (migration, relecture sync-icloud) ; bilan fait sans la séance = refus ; B — comme A, refus gardé sur l'appareil seulement ; C — bilan de l'écran Cycle seulement, rien à stocker. Recommandation : A.
-
-**Q-111 (MAX-0340) : mouvements.** A — une séance par jour de la routine, réduite au 1er composé chargé de chaque mouvement de base, sans isolations, poids du corps, chrono, distance, assistés ni exercices évités pour une gêne ; B — une seule séance pour toute la routine ; C — comme A, avec les autres exercices aux valeurs de la semaine 1. Recommandation : A.
-
-**Q-112 (MAX-0340) : déroulé.** A — rampe d'échauffement existante (40 % × 8, 60 % × 5, 80 % × 2), puis AMRAP à 85 % du 1RM courant arrondi vers le bas, arrêt à la dernière répétition propre, repos 180 s ; sans 1RM connu : exercice retiré ; B — rampe dédiée 50/65/75/85 %, puis AMRAP à 85 % ; C — AMRAP à la charge de la dernière semaine de travail. Recommandation : A.
-
-**Q-113 (MAX-0340) : recalage du 1RM.** A — Epley de l'AMRAP borné à ± 10 % du 1RM courant, gardé comme repère publié sans réécrire de série ; semaine 1 suivante = 1RM recalé / (1 + (haut de plage + RIR) / 30), arrondi vers le bas ; AMRAP raté ou séance ignorée : rien ne change ; B — séance ordinaire comptée dans la moyenne, rien de stocké, charges du cycle suivant inchangées ; C — comme A, hausse ≤ +5 % et baisse non bornée. Recommandation : A.
-
-**Q-114 (MAX-0340) : récupération.** A — récupération basse ce jour-là : séance non proposée (« reportée : récupération basse », ⓘ), jamais « Alléger », reproposée le lendemain ; jamais en pause ; une séance commencée n'est jamais modifiée ; B — proposée avec avertissement, journée rouge → AMRAP × 0,95 ; C — la récupération ne change rien. Recommandation : A.
-
-**Q-115 (MAX-0340) : statistiques et textes.** A — l'AMRAP compte comme une série de travail (records, volume, constance, 1RM, Strength Score), les séries progressives comme échauffement ; séance marquée « Effort maximal », jamais référence de la double progression ; textes de la fiche ; B — séance entière hors records et volume ; C — comme A, textes à reformuler par Ali. Recommandation : A.
-
-**Succès et note par exercice (SUCCES-0340, BL-228, D-1056, D-1058, PR #360 en brouillon, fiche docs/SUCCES-0340.md).** L'amplitude du mouvement n'est saisie nulle part aujourd'hui (seul indice : le type de série « Partielle »). Aucun code avant la réponse.
-
-**Q-116 (SUCCES-0340) : semaine complète et cycle terminé.** A — semaine complète = la règle de la série actuelle (objectif du programme, 1 séance sans programme, semaine avec pause gelée) ; cycle terminé = clos au bilan (répéter, régénérer ou changer), pas « arrêté » ; un cycle illimité compte un cycle par bloc fini ; B — même semaine ; seul compte un cycle dont toutes les semaines sont complètes ; C — semaine complète = séances prévues et séries proposées toutes faites. Recommandation : A.
-
-**Q-117 (SUCCES-0340) : paliers de constance.** A — 4, 8, 12, 26, 52 semaines d'affilée puis toutes les 52 ; cycles 1, 3, 5, 10 puis tous les 10 ; un succès reste acquis ; B — toutes les 4 semaines, un succès par cycle ; C — paliers de A, perdus quand la série casse. Recommandation : A.
-
-**Q-118 (SUCCES-0340) : paliers de 1RM.** A — chaque multiple de 10 kg du 1RM estimé dès 20 kg (5 kg aux haltères, D-261) ; poids du corps et lestés exclus ; B — paliers ronds sur les seuls mouvements de référence du Strength Score ; C — multiples du poids de corps (donnée corporelle, déconseillé). Recommandation : A.
-
-**Q-119 (SUCCES-0340) : Strength Score.** A — première montée de niveau, au global et dans chacun des 8 groupes ; acquis même si le niveau redescend ; B — global seulement ; C — A, plus un palier tous les 10 points. Recommandation : A.
-
-**Q-120 (SUCCES-0340) : stockage et annonce.** A — recalculés depuis l'historique, sans table ni synchro ; une ligne dans le résumé de fin de séance, aucune notification ; B — A, plus une annonce en séance pour les paliers de 1RM ; C — table publiée (migration, relecture sync-icloud). Recommandation : A.
-
-**Q-121 (SUCCES-0340) : note par exercice.** A — amplitude lue comme la progression du 1RM ; note sur 10 = stabilité 5 × (1 − CV / 0,2) + progression 2,5 + 2,5 × (variation sur 12 semaines / 10 %), chaque partie bornée de 0 à 5, au moins 3 séances valides ; B — vraie amplitude du mouvement : nouvelle saisie par série (migration, synchro) ; C — amplitude = part des séries non « Partielle ». Recommandation : A.
-
-**Q-122 (SUCCES-0340) : affichage et textes ⓘ.** A — bloc « Succès » dans Progrès › Entraînement ; note sur la fiche exercice à côté du 1RM ; textes ⓘ de la fiche ; B — A, plus une ligne sur Aujourd'hui ; C — écran Succès à part, note sur la courbe seulement. Recommandation : A.
+Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : A (D-1296).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
@@ -122,7 +32,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-563 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+569 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -147,7 +57,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (145 : 94 à trancher, 51 à confirmer seulement)
+### séance et moteur (146 : 95 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -233,6 +143,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 2 | D-791 | EQUIP-0302 (D-674, BL-175). | A garder · B réviser ; effet : moteur |
 | 2 | D-901 | MOTEUR-0307 : ENGINE_VERSION 6 → 7. | A garder · B réviser ; effet : moteur |
 | 2 | D-998 | MOTEUR-0311 : valeur d'avant de la distance dans corrected_from. | A garder · B réviser ; effet : moteur |
+| 2 | D-1150 | RESUME-0340 : le modèle du résumé de la semaine recopie chaque valeur champ par champ, jamais un objet (D-1054). | A garder · B réviser ; effet : moteur |
 | 1 | D-271 | PROG-01 (0.24.0) : cible des jours de repos. | A garder · B réviser ; effet : chiffre |
 | 1 | D-351 | FIX-PROGRAMME (0.28.0) : « Revoir mes réglages » part de la durée réelle du cycle et ne l'écrase plus (C-117, C-064; complète D-315 ). | A garder · B réviser ; effet : écran |
 | 1 | D-455 | PROGRES-0291 (BL-114) : plage de séries jugée sur la dernière semaine complète. | A garder · B réviser ; effet : écran |
@@ -561,7 +472,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (85 : 44 à trancher, 41 à confirmer seulement)
+### écrans (88 : 45 à trancher, 43 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -609,6 +520,7 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-1099 | Eau : affichage. | A garder · B réviser ; effet : écran |
 | 1 | D-1130 | VIDEO-0340 (lot 0.34, point 2) : contrat du lien vidéo (D-1050). | A garder · B réviser ; effet : écran |
 | 1 | D-1131 | VIDEO-0340 : ouverture du lien par un seul point d'appel, src/platform/videoLink (ADR 0001). | A garder · B réviser ; effet : écran |
+| 1 | D-1153 | RESUME-0340 : texte préparé à l'ouverture du bloc, copié sans attente dans le clic. | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -655,8 +567,10 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-804 | FIX-0304 (BL-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-859 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1019 | Maquettes validées par Ali. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1151 | RESUME-0340 : texte du résumé rendu dans src/i18n/weekSummaryText.ts, modèle pur dans src/domain. | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1152 | RESUME-0340 : copie par navigator.clipboard.writeText, repli par execCommand('copy') sur une zone de texte hors écran … | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (104 : 48 à trancher, 56 à confirmer seulement)
+### CI et outillage (106 : 48 à trancher, 58 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -769,5 +683,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-994 | CI-0311c : lancement manuel de build-windows.yml, l'artefact devient Spartiate-windows-unsigned; sign et publish ne tournent jamais hors tag. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-995 | CI-0311c : la signature en job distinct ne se prouve que par le prochain vrai tag (v0.31.2); retour arrière = annuler le commit « CI-0311c : … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1132 | VIDEO-0340 : ouvreur des liens vidéo sur le PC et l'iPhone (D-1196, amende D-1131 et ADR 0007). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1134 | VIDEO-0340 : gel des capabilities étendu à video-links.json (D-1132). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1135 | VIDEO-0340 : saisie du lien sur la fiche (D-1281, D-1282). | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->
