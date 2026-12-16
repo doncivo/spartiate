@@ -38,3 +38,41 @@ describe('séance effort maximal dans le moteur (D-1250)', () => {
     expect(p.reasons).not.toContain('fatigue');
   });
 });
+
+describe('semaine 1 du cycle suivant depuis le repère (D-1248, D-1296)', () => {
+  const work = session(10, 70, [8, 8, 8]);
+  const max = session(3, 85, [6], { maxEffort: true });
+  const anchor = { e1rmKg: 102, workoutId: max.workoutId };
+
+  it('toutes les séries à 102 / (1 + (10 + 2) / 30) = 72,86 → 72,5 kg, répétitions au haut de la plage ; phrase de la séance effort maximal', () => {
+    const p = prescribe(input({ history: [max, work], target: { ...target(8, 10), rir: 2 }, maxEffortAnchor: anchor }));
+    expect(p.headline).toBe('max-effort');
+    expect(p.sets).toEqual([
+      { reps: 10, loadKg: 72.5 },
+      { reps: 10, loadKg: 72.5 },
+      { reps: 10, loadKg: 72.5 },
+    ]);
+    expect(p.reasons).toContain('max-effort-reference');
+    expect(p.reference).toMatchObject({ loadKg: 72.5, e1rmKg: 102 });
+  });
+
+  it('une séance ordinaire a suivi la séance effort maximal : repère ignoré, double progression ordinaire', () => {
+    const after = session(1, 72.5, [10, 10, 10]);
+    const p = prescribe(input({ history: [after, max, work], target: { ...target(8, 10), rir: 2 }, maxEffortAnchor: anchor }));
+    expect(p.headline).not.toBe('max-effort');
+    expect(p.reasons).not.toContain('max-effort-reference');
+  });
+
+  it('décharge : réduite comme une décision (séries ÷ 2, charge × 0,8), raison gardée', () => {
+    const p = prescribe(input({ history: [max, work], target: { ...target(8, 10), rir: 2 }, maxEffortAnchor: anchor, deload: true }));
+    expect(p.headline).toBe('deload');
+    expect(p.reasons).toContain('max-effort-reference');
+    expect(p.sets.length).toBe(1);
+    expect(p.loadKg).toBeLessThanOrEqual(72.5 * 0.8);
+  });
+
+  it('sans repère : comportement d\'avant', () => {
+    const p = prescribe(input({ history: [max, work], target: { ...target(8, 10), rir: 2 } }));
+    expect(p.headline).toBe('rep-ladder');
+  });
+});

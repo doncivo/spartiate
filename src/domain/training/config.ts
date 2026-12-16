@@ -188,6 +188,7 @@ export const REASON_ORDER: readonly ReasonCode[] = [
   'no-history',
   'decision-reference',
   'revert-previous',
+  'max-effort-reference',
   'history-reference',
   'provisional',
   'top-reached',
@@ -223,6 +224,7 @@ export const REASON_ORDER: readonly ReasonCode[] = [
 export const PRESCRIPTION_HEADLINES: readonly PrescriptionHeadline[] = [
   'to-enter',
   'decision',
+  'max-effort',
   'increase',
   'rep-ladder',
   'recalibration',

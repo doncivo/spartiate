@@ -24,6 +24,7 @@ import type { TodaySessionPreview } from './todaySessionPreview';
 import { lightenedChoice } from './redDayState';
 import '../../app/TodayScreen.css';
 import './Session.css';
+import type * as MaxEffortModule from '../maxEffort/MaxEffortCard';
 
 /**
  * Carte « Séance » (I1-02, § 13.1) d'Aujourd'hui et de l'accueil de l'Entraînement : une séance ouverte (locale) est proposée par
@@ -63,7 +64,14 @@ interface RestDay {
   readonly nextName: string;
   readonly nextWeekday: number;
 }
-type Load = { readonly status: 'loading' | 'failed' } | { readonly status: 'ready'; readonly open: WorkoutWithSets | null; readonly program: ProgramDay | RestDay | null; readonly marker: CycleWeekMarker | null };
+/** MAX-0340 : carte et proposition de la séance effort maximal, chargées à la demande (rien du moteur dans le départ). */
+interface MaxEffortSlot {
+  readonly Card: typeof MaxEffortModule.MaxEffortCard;
+  readonly proposal: NonNullable<Awaited<ReturnType<typeof MaxEffortModule.loadMaxEffortProposal>>>;
+}
+type Load =
+  | { readonly status: 'loading' | 'failed' }
+  | { readonly status: 'ready'; readonly open: WorkoutWithSets | null; readonly program: ProgramDay | RestDay | null; readonly marker: CycleWeekMarker | null; readonly maxEffort?: MaxEffortSlot | null };
 
 const byPosition = (day: RoutineDay) => [...day.exercises].sort((a, b) => a.position - b.position);
 
@@ -194,11 +202,22 @@ export function TodaySessionCard() {
         const open = await (await data.repos.workouts()).getOpen();
         const cycle = await loadCurrentCycle(data, localDayOf(clock.nowMs()));
         const program = open === null ? await programDayOf(cycle) : null;
-        if (live) setLoad({ status: 'ready', open, program, marker: cycle === null ? null : cycleWeekMarker(cycle.state) });
+        // MAX-0340 (D-1244, D-1245) : séance effort maximal proposée pendant sa fenêtre ; lecture impossible : la carte d'avant.
+        const maxEffort = open === null && cycle !== null ? await maxEffortOf(cycle.record) : null;
+        if (live) setLoad({ status: 'ready', open, program, marker: cycle === null ? null : cycleWeekMarker(cycle.state), maxEffort });
       } catch {
         if (live) setLoad({ status: 'failed' });
       }
     })();
+    async function maxEffortOf(record: NonNullable<Awaited<ReturnType<typeof loadCurrentCycle>>>['record']): Promise<MaxEffortSlot | null> {
+      try {
+        const m = await import('../maxEffort/MaxEffortCard');
+        const proposal = await m.loadMaxEffortProposal(data, record, localDayOf(clock.nowMs()));
+        return proposal === null ? null : { Card: m.MaxEffortCard, proposal };
+      } catch {
+        return null;
+      }
+    }
     /** Jour désigné par le cycle actif ; null sans cycle actif, routine illisible ou sans jour garni (carte d'avant). */
     async function programDayOf(cycle: Awaited<ReturnType<typeof loadCurrentCycle>>): Promise<ProgramDay | RestDay | null> {
       if (cycle === null || cycle.state.phase !== 'active') return null;
@@ -256,6 +275,19 @@ export function TodaySessionCard() {
     );
   if (load.status !== 'ready') return null;
   const { open, program, marker } = load;
+  if (open === null && load.maxEffort) {
+    const { Card, proposal } = load.maxEffort;
+    return (
+      <Card
+        access={data}
+        proposal={proposal}
+        pc={pc}
+        onStarted={() => navigate({ tab: 'training', screen: 'session' })}
+        onIgnored={() => setAttempt((n) => n + 1)}
+        onOther={() => navigate({ tab: 'training', screen: 'session' })}
+      />
+    );
+  }
 
   /** TODAY-0321 : « Jeudi — Poussée » devient « Poussée » (le jour est déjà dit par la phrase) ; tout autre nom reste entier. */
   function withoutLeadingDay(name: string, days: readonly string[]): string {

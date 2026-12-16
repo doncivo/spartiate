@@ -70,7 +70,7 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
       ['workout', ['max_effort']],
       ['progression_profile', ['max_effort_1rm_kg', 'max_effort_workout_id']],
     ] as const) {
-      const rows = await db.select<{ dflt_value: unknown }>(`SELECT dflt_value FROM pragma_table_info('${table}') WHERE name IN (${cols.map((c) => `'${c}'`).join(', ')})`);
+      const rows = await db.select<{ dflt_value: string | null }>(`SELECT dflt_value FROM pragma_table_info('${table}') WHERE name IN (${cols.map((c) => `'${c}'`).join(', ')})`);
       expect(rows).toEqual(cols.map(() => ({ dflt_value: null })));
     }
     await expect(db.execute('UPDATE mesocycle SET max_effort_ignored_block = -1')).rejects.toThrow();

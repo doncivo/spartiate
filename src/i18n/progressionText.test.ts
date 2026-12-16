@@ -11,7 +11,7 @@ import { alertText, explanationText, optionText, progressionInput, progressionNo
  * (`ExplanationParams`, `NoteParams`, `AlertParams`, `OptionParams` dans src/domain/training/explain.ts) et le texte ne reçoit que ces paires.
  * Les rendus ci-dessous ont été relevés sur le code d'avant (paramètres libres) : aucun texte affiché ne change.
  */
-const ALL = { load: 62.5, delta: 2.5, cut: 10, sets: 3, reps: 8, set: 2, rir: 2, sec: 45, m: 20, top: 12, rank: 2, ratio: 150, sessions: 4, kept: 60, pause: inactivityPauseDays(DEFAULT_PROGRESSION_CONFIG) } as const;
+const ALL = { load: 62.5, delta: 2.5, cut: 10, sets: 3, reps: 8, set: 2, rir: 2, sec: 45, m: 20, top: 12, rank: 2, ratio: 150, sessions: 4, kept: 60, kg: 102, pause: inactivityPauseDays(DEFAULT_PROGRESSION_CONFIG) } as const;
 const golden = rendus as Record<string, string>;
 
 /** Paramètres de la table du domaine pour une clé : les noms `{x}` du texte parmi `ALL`, comme l'émetteur les donne. */

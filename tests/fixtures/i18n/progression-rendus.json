@@ -17,6 +17,8 @@
  "key:explainToEnter": "Aucune séance de référence : saisis la charge, la proposition viendra ensuite.",
  "key:explainUnsupported": "Pas de charge proposée pour ce type d’exercice : saisis tes valeurs.",
  "key:explainDecision": "Ta dernière décision : 62.5, reprise telle quelle.",
+ "key:explainMaxEffort": "Charge recalée par la séance effort maximal (1RM 102 kg)",
+ "key:noteMaxEffortReference": "Charge recalée par la séance effort maximal (1RM 102 kg)",
  "key:explainIncrease": "+2.5 kg : 3 × 8 atteint la dernière fois.",
  "key:explainDeclaredFatigue": "Charge maintenue à 62.5 : « Fatigué » déclaré au démarrage, aucune hausse aujourd’hui.",
  "key:explainIncreasePair": "+2.5 kg par haltère : 3 × 8 atteint la dernière fois.",

@@ -14,6 +14,7 @@ import { HistoryDetail } from './HistoryDetail';
 import '../session/Session.css';
 import './History.css';
 import { SEP } from '../../../i18n/units';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
 
 /**
  * Journal des séances (I1-03, § 13.8 « Historique éditable ») : séances closes, récentes d'abord (date, nom, durée, séries, volume), puis le
@@ -128,6 +129,8 @@ export function HistoryView({ data, access }: { readonly data: TrainingData; rea
                     <span className="ct-training__row-name">{item.workout.name === '' ? tTraining('sessionFree') : item.workout.name}</span>
                     <span className="ct-training__row-meta ct-session__num">
                       {[
+                        // MAX-0340 (D-1250) : séance effort maximal marquée dans le journal.
+                        item.workout.maxEffort === true ? tMaxEffort('marker') : null,
                         formatDay(item.workout.endedAt ?? item.workout.startedAt),
                         item.durationSec === null ? null : formatClock(item.durationSec * 1000),
                         tPlural(tTraining, item.sets, 'historySetsOne', 'historySets'),

@@ -4,6 +4,7 @@ import { analyzeHistory, compareInstants, current1rmFromSessions, epley, totalLo
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
+import { maxEffortAnchorValid, weekOneLoad } from './maxEffort';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
 /**
@@ -215,6 +216,75 @@ export function prescribe(input: PrescribeInput): Prescription {
       estimated1rmKg: current,
       confidence,
       recalibration: null,
+    });
+  }
+  // MAX-0340 (D-1248, D-1296) : semaine 1 après une séance effort maximal : toutes les séries à `1RM recalé / (1 + (haut de plage + RIR) / 30)`,
+  // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire n'a suivi. Décharge, inactivité et récupération basse
+  // la réduisent comme une décision (même chemin que BL-171) ; fatigue et stagnation ne s'appliquent pas. Assisté ou grille inconnue : rien.
+  const anchor = input.maxEffortAnchor ?? null;
+  const anchorLoads = anchor === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);
+  const anchorLoad = anchor === null || anchorLoads === null || !maxEffortAnchorValid(anchor.workoutId, input.history) ? null : weekOneLoad(anchor.e1rmKg, target.repMax, target.rir, anchorLoads);
+  if (anchor !== null && anchorLoads !== null && anchorLoad !== null) {
+    reasons.delete('partial-session-ignored');
+    reasons.delete('outlier-excluded');
+    reasons.add('max-effort-reference');
+    const ref: PrescriptionReference = { loadKg: anchorLoad, reps: Array.from({ length: target.sets }, () => target.repMax), e1rmKg: anchor.e1rmKg };
+    const workedAt = input.history.reduce<string | null>((max, s) => (s.sets.some((x) => x.done) && (max === null || compareInstants(s.endedAt, max) > 0) ? s.endedAt : max), null);
+    const muscleAt = input.muscleLastWorkedAt ?? null;
+    const c = activeConstraints({
+      estimates: [],
+      lastWorkedAt: muscleAt !== null && (workedAt === null || compareInstants(muscleAt, workedAt) > 0) ? muscleAt : workedAt,
+      now: input.now,
+      ...(input.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: input.utcOffsetMinutes } : {}),
+      deload: input.deload === true,
+      recovery: input.recovery,
+      config,
+      ...(input.deload === true && input.deloadSets !== undefined ? { deloadSets: input.deloadSets } : {}),
+      ...(input.deload === true && input.deloadLoad !== undefined ? { deloadLoad: input.deloadLoad } : {}),
+    });
+    if (!reduces(c)) {
+      return finish({
+        status: 'prescribed',
+        headline: 'max-effort',
+        sets: ref.reps.map((reps) => ({ reps, loadKg: anchorLoad })),
+        loadKg: anchorLoad,
+        deltaKg: null,
+        reference: ref,
+        ladderSetIndex: null,
+        estimated1rmKg: current,
+        confidence,
+        recalibration: null,
+      });
+    }
+    addConstraintReasons(c, reasons);
+    if (c.lowRecovery && input.recovery?.redDay === true) reasons.add('recovery-red-day');
+    const reduced = reducedTarget(c, ref, input.exercise.kind, config, false);
+    if (reduced.recoverySetRemoved) reasons.add('recovery-set-removed');
+    const discountOnly = c.inactivityCut > 0 && !c.deload && !c.lowRecovery;
+    const snapped =
+      reduced.targetKg >= anchorLoad - EPS
+        ? { loadKg: anchorLoad, reps: reduced.reps, extraRep: false }
+        : discountOnly
+          ? snapDiscount(anchorLoad, reduced.targetKg, reduced.reps, anchorLoads, config)
+          : c.redDay || c.deload
+            ? snapDownAtLeastMin(reduced.targetKg, reduced.reps, anchorLoads, anchorLoad, config)
+            : snapToEquipment(reduced.targetKg, reduced.reps, anchorLoads, config);
+    if (snapped.extraRep) reasons.add('snap-extra-rep');
+    const loadKg = roundKg(Math.min(snapped.loadKg, anchorLoad));
+    return finish({
+      status: 'prescribed',
+      headline: reducedHeadline(c),
+      sets: snapped.reps.map((reps) => ({ reps, loadKg })),
+      loadKg,
+      deltaKg: roundKg(loadKg - anchorLoad),
+      reference: ref,
+      ladderSetIndex: null,
+      estimated1rmKg: current,
+      confidence,
+      recalibration: null,
+      deload: c.deload,
+      rirTarget: c.deload ? Math.max(target.rir ?? 0, config.deloadRirAtLeast) : target.rir,
+      inactivityCut: c.inactivityCut,
     });
   }
   // FIX-ABERR (C-005, § 11.5) : une séance aberrante non confirmée n'est jamais la référence (fin du choix B1 de la PR #60) ; la référence est

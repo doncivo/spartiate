@@ -75,6 +75,8 @@ const rowToProfile = (row: ProfileRow): ProgressionProfileRecord => ({
   confidence: row.confidence,
   lastEasyRecalibrationAt: row.last_easy_recalibration_at as IsoDateTime | null,
   engineVersion: row.engine_version,
+  // MAX-0340 (D-1248) : repère complet et dans les bornes seulement.
+  ...(row.max_effort_1rm_kg != null && Number.isFinite(row.max_effort_1rm_kg) && row.max_effort_1rm_kg > 0 && row.max_effort_workout_id ? { maxEffortAnchor: { e1rmKg: row.max_effort_1rm_kg, workoutId: row.max_effort_workout_id } } : {}),
   ...readSyncMeta(row),
 });
 const parseOrNull = (text: string): unknown => {
