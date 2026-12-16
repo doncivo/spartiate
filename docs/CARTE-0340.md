@@ -120,8 +120,31 @@ volume » (non affichée).
   `--ct-color-danger`, `--ct-color-bronze`, `--ct-color-ok`, `--ct-color-surface-raised`).
 - Inventaires : aujourdhui.json (+2), progres.json (+3), planchers relevés (210, 366), sondes DOM ajoutées.
 
+## Passe qa-test, second tour
+
+- Rouge : ddaeb792e (20 tests rouges : 13 du domaine, 7 DOM ; inventaires et garde du départ). Vert : commit de code (sauvegarde 8e29b4775
+  après l'arrêt du PC du 15/12, vérifiée : contenu identique à l'index d'avant l'arrêt), puis commit de reprise.
+- Ciblés verts : bodyMap, movementBalance (27), TodayMuscleMap (4), TrainingProgress.carte0340 (4), RecoveryToday, TrainingProgress.volume ;
+  plural, thousandsSeparator, hardcodedUnits verts ; inventaires DOM d'Aujourd'hui et de Progrès (TodayScreen.inventory,
+  SectionNoticeProgress.refonte et .inventory) verts ; inventory.test.ts : formes d'aujourdhui et progres vertes, autres cas en dépassement
+  de 5 s sur ce PC chargé (lecture de tout le dépôt), comme timeFormat.arch : laissés à la CI.
+- Correctif de test (avant tout code) : les lignes `muscle_recovery` du test ne portaient pas de `day` (refusées par le dépôt) ; premiers
+  imports à froid (bloc de la carte, catalogues, dépôts) faits en `beforeAll`, sans délai ni attente allongée.
+- Mutants (un à la fois, fichier restauré et vérifié) : 7 sur 7 tués au domaine (moins récupéré → plus récupéré, plus travaillé → moins,
+  zone à 0 série colorée, adducteurs → fessiers, charnière hors du bas, minimum de 10 retiré, fenêtre jusqu'à aujourd'hui) ; 5 sur 5 aux
+  écrans (ligne « pas de séance récente » retirée, `aria-hidden` retiré, bloc Équilibre retiré, fenêtre de l'équilibre sans fin, ligne
+  « Par muscle » ouverte au départ). Incident : deux séries de mutants concurrentes le 15/12 ont écrasé RecoveryToday.tsx ; restauré depuis
+  l'index et vérifié par diff (une série à la fois depuis).
+- Départ : TodayMuscleMap.tsx ajouté à la garde « bloc à la demande, hors du départ » ; start-modules.json inchangé.
+
 ## Passe code-reviewer
 
 - Relecture à froid du diff (domaine seul) : approuvé pour la partie livrée. Pur (aucun import React, Tauri, db), couches respectées,
   entrées non modifiées, aucun texte ni couleur. `groupByZone` ne remplit pas les zones vides (une zone sans ligne reste « inconnue »,
-  conforme au critère 2). Reste à relire : branchement des écrans après réponses à Q-CARTE-1 à 6 (même ticket).
+  conforme au critère 2).
+- Second tour, relecture à froid du diff complet : **approuvé**. Couches : calculs dans src/domain (bodyMap.ts, movementBalance.ts), lecture par
+  les dépôts existants, aucune table. Règles conformes à D-1238 à D-1243 (seuil 50 tiré de `RECOVERY_SPLIT_CONFIG`, plage de
+  `DEFAULT_PROGRESS_CONFIG`, aucune constante recopiée dans l'écran). § 18.6 : silhouette masquée, chaque zone dite en mots. Nombres par
+  `formatLocaleNumber` / `formatTenth`, heures par `formatTime`, textes dans fr.bodyMap / fr.recovery / fr.trainingProgress, couleurs
+  par tokens. Lecture rafraîchie à la synchro (`muscle_recovery`). Points non bloquants : tracé de la silhouette copié une troisième fois
+  (onboarding, bibliothèque, carte) pour garder les blocs séparés ; renvois fichier:ligne anciens de RecoveryToday décalés de 4 lignes.

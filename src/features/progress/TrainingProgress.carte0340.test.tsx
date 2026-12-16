@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -39,6 +39,14 @@ async function seed(): Promise<void> {
   await db.data.transaction(async (repos) => (await repos.workouts()).close(W));
 }
 
+// Modules lus à la demande par l'écran (catalogues embarqués, dépôts) importés une fois avant les tests : le coût du premier import à froid
+// de Vite n'entre pas dans l'attente des sondes. Aucun délai ajouté, aucune attente allongée.
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE, '2026-11-09T08:00:00.000Z');
+  const { repos } = warm.data;
+  await Promise.all([import('../../../content/exercises/exercises.json'), import('../../../content/exercises/muscles.json'), repos.exercises(), repos.workouts(), repos.mesocycles(), repos.trainingRoutines()]);
+  await warm.close();
+});
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-11-09T08:00:00.000Z');
 });
