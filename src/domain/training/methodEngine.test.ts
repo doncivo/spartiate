@@ -14,6 +14,7 @@ import {
   methodSlotOf,
   methodStateId,
   plannedSetCount,
+  isReducedSession,
   prescribeMethod,
   readLineMethod,
   serializeLineMethod,
@@ -274,4 +275,12 @@ it('déterminisme : même entrée → même prescription', () => {
   const b = prescribeMethod(input({ now: NOW, history: [session(3, 90, [5])], target: target(1, 5) }), plan);
   expect(a).toEqual(b);
   expect(daysAgo(0)).toBe(NOW);
+});
+describe('PROG-0341, relecture (point 3) : séance allégée calculée à la clôture depuis les contraintes actives', () => {
+  const base = { lastWorkedAt: '2026-12-14T08:00:00.000Z', now: '2026-12-16T08:00:00.000Z', utcOffsetMinutes: 0, deload: false, recovery: null, config };
+  it('séance ordinaire : non allégée', () => expect(isReducedSession(base)).toBe(false));
+  it('décharge active (cycle) : allégée', () => expect(isReducedSession({ ...base, deload: true })).toBe(true));
+  it('inactivité (30 jours) : allégée', () => expect(isReducedSession({ ...base, lastWorkedAt: '2026-11-16T08:00:00.000Z' })).toBe(true));
+  it('journée rouge acceptée (récupération basse) : allégée', () => expect(isReducedSession({ ...base, recovery: { recovery: 20, sleepHours: null, restingHrDelta: null, redDay: true } })).toBe(true));
+  it('aucune séance passée : non allégée (pas d’inactivité comptée)', () => expect(isReducedSession({ ...base, lastWorkedAt: null })).toBe(false));
 });

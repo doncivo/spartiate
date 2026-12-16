@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import gzclp from '../../../../content/programs/gzclp-4j.json';
+import nsuns from '../../../../content/programs/nsuns-5j.json';
 import stronglifts from '../../../../content/programs/stronglifts-5x5.json';
 import { createExerciseCatalog } from '../../../domain/training';
 import { emptyMethodState, readLineMethod, startState } from '../../../domain/training/methodEngine';
@@ -23,7 +24,7 @@ async function loadProgram(program: StarterProgram) {
   await db.data.transaction(async (r) => (await r.trainingRoutines()).create(routine));
   return routine;
 }
-async function closeWith(routineId: string, dayId: string, sets: readonly { loadKg: number; reps: number }[], exerciseId: string) {
+async function closeWith(routineId: string, dayId: string, sets: readonly { loadKg: number; reps: number }[], exerciseId: string, reduced: readonly string[] = []) {
   const workouts = await db.data.repos.workouts();
   const w = await workouts.start({ source: 'routine', routineId, dayId });
   const own = w.sets.filter((s) => s.exerciseId === exerciseId);
@@ -34,7 +35,7 @@ async function closeWith(routineId: string, dayId: string, sets: readonly { load
   for (const s of w.sets.filter((x) => x.exerciseId !== exerciseId)) await workouts.validateSet(s.id, { loadKg: 20, reps: 5 }).catch(() => undefined);
   await db.data.transaction(async (r) => {
     await (await r.workouts()).close(w.id);
-    return (await r.programMethods()).applyClosedWorkout(w.id);
+    return (await r.programMethods()).applyClosedWorkout(w.id, { reduced: new Set(reduced) });
   });
   return w;
 }
@@ -91,5 +92,76 @@ describe('ProgramMethodRepository', () => {
     expect(squat.every((s) => s.targetRepsMin === 2 && s.targetRepsMax === 2)).toBe(true);
     const free = await (await db.data.repos.workouts()).start({ source: 'empty', name: 'Libre' }).catch(() => null);
     if (free) expect(await (await db.data.repos.programMethods()).applyClosedWorkout(free.id)).toBe(0);
+  });
+
+  // PROG-0341, relecture (point 3) : l'allègement vient des contraintes actives calculées à la clôture (décharge, inactivité, récupération),
+  // jamais de l'existence d'une recommendation_decision.
+  it('StrongLifts, décharge active SANS décision enregistrée : ni réussite ni échec, état inchangé', async () => {
+    db = await openBaseDb(DEVICE, '2026-12-16T08:00:00.000Z');
+    const routine = await loadProgram(stronglifts as unknown as StarterProgram);
+    const repo = await db.data.repos.programMethods();
+    await repo.save(routine.id, { ...emptyMethodState('squat-barbell', 'linear'), loadKg: 60 });
+    await closeWith(routine.id, routine.days[0]?.id as string, Array.from({ length: 5 }, () => ({ loadKg: 54, reps: 5 })), 'squat-barbell', ['squat-barbell']);
+    expect((await repo.states(routine.id)).states.find((s) => s.exerciseId === 'squat-barbell')).toMatchObject({ loadKg: 60, failures: 0, lastAction: null });
+  });
+
+  it('StrongLifts, séries retirées par la journée rouge (3 sur 5 faites, à 3 répétitions, séance allégée) : aucun échec compté', async () => {
+    db = await openBaseDb(DEVICE, '2026-12-16T08:00:00.000Z');
+    const routine = await loadProgram(stronglifts as unknown as StarterProgram);
+    const repo = await db.data.repos.programMethods();
+    await repo.save(routine.id, { ...emptyMethodState('squat-barbell', 'linear'), loadKg: 60 });
+    await closeWith(routine.id, routine.days[0]?.id as string, Array.from({ length: 3 }, () => ({ loadKg: 60, reps: 3 })), 'squat-barbell', ['squat-barbell']);
+    expect((await repo.states(routine.id)).states.find((s) => s.exerciseId === 'squat-barbell')).toMatchObject({ loadKg: 60, failures: 0 });
+  });
+
+  it('nSuns, série AMRAP réussie pendant une séance allégée : TM inchangée ; séance ordinaire : TM relevée', async () => {
+    db = await openBaseDb(DEVICE, '2026-12-16T08:00:00.000Z');
+    const routine = await loadProgram(nsuns as unknown as StarterProgram);
+    const repo = await db.data.repos.programMethods();
+    await repo.save(routine.id, { ...emptyMethodState('bench-press-barbell', 'tm'), tmKg: 100 });
+    const day = routine.days[0]?.id as string;
+    const strong = Array.from({ length: 9 }, () => ({ loadKg: 70, reps: 12 }));
+    await closeWith(routine.id, day, strong, 'bench-press-barbell', ['bench-press-barbell']);
+    expect((await repo.states(routine.id)).states.find((s) => s.exerciseId === 'bench-press-barbell')?.tmKg).toBe(100);
+    db.clock.advance(86_400_000);
+    await closeWith(routine.id, day, strong, 'bench-press-barbell');
+    expect((await repo.states(routine.id)).states.find((s) => s.exerciseId === 'bench-press-barbell')?.tmKg).toBeGreaterThan(100);
+  });
+
+  it('une décision « décharge » enregistrée sans contrainte active à la clôture ne suspend plus la méthode', async () => {
+    db = await openBaseDb(DEVICE, '2026-12-16T08:00:00.000Z');
+    const routine = await loadProgram(stronglifts as unknown as StarterProgram);
+    const repo = await db.data.repos.programMethods();
+    await repo.save(routine.id, { ...emptyMethodState('squat-barbell', 'linear'), loadKg: 60 });
+    const workouts = await db.data.repos.workouts();
+    const w = await workouts.start({ source: 'routine', routineId: routine.id, dayId: routine.days[0]?.id as string });
+    for (const set of w.sets) await workouts.validateSet(set.id, { loadKg: set.exerciseId === 'squat-barbell' ? 60 : 20, reps: 5 }).catch(() => undefined);
+    await db.driver.execute(
+      `INSERT INTO recommendation_decision (id, exercise_id, workout_id, workout_set_id, engine_version, prescription, reasons, accepted, chosen_load_kg, chosen_reps, decided_at, created_at, updated_at, device_id, hlc)
+       VALUES ('41000000-0000-4000-8000-000000000001', 'squat-barbell', ?, NULL, 8, ?, '[]', 1, 54, '[5,5,5,5,5]', ?, ?, ?, ?, ?)`,
+      [w.id, JSON.stringify({ headline: 'deload', deload: true }), '2026-12-16T08:00:00.000Z', '2026-12-16T08:00:00.000Z', '2026-12-16T08:00:00.000Z', DEVICE, `000000000000001-0000-${DEVICE}`],
+    );
+    await db.data.transaction(async (r) => {
+      await (await r.workouts()).close(w.id);
+      return (await r.programMethods()).applyClosedWorkout(w.id, { reduced: new Set() });
+    });
+    expect((await repo.states(routine.id)).states.find((s) => s.exerciseId === 'squat-barbell')).toMatchObject({ loadKg: 62.5, lastAction: 'increase' });
+  });
+
+  // PROG-0341, relecture (point 4) : aucune lecture muette ; méthode ou état illisible consigné (journal technique côté écran).
+  it('clôture : ligne de méthode illisible signalée au rapporteur (journal technique), jamais ignorée en silence', async () => {
+    db = await openBaseDb(DEVICE, '2026-12-16T08:00:00.000Z');
+    const routine = await loadProgram(stronglifts as unknown as StarterProgram);
+    const line = routine.days[0]?.exercises.find((l) => l.exerciseId === 'bench-press-barbell');
+    await db.driver.execute("UPDATE routine_exercise SET method_prescription = '{\"v\":1,\"kind\":\"??\"}' WHERE id = ?", [line?.id]);
+    const workouts = await db.data.repos.workouts();
+    const w = await workouts.start({ source: 'routine', routineId: routine.id, dayId: routine.days[0]?.id as string });
+    for (const set of w.sets) await workouts.validateSet(set.id, { loadKg: 40, reps: 5 });
+    const events: string[] = [];
+    await db.data.transaction(async (r) => {
+      await (await r.workouts()).close(w.id);
+      return (await r.programMethods()).applyClosedWorkout(w.id, { reduced: new Set(), report: (event) => events.push(event) });
+    });
+    expect(events).toContain('program-method-line-unreadable');
   });
 });

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import ppl from '../../../../content/programs/ppl-reddit-6j.json';
 import stronglifts from '../../../../content/programs/stronglifts-5x5.json';
 import { createManualClock } from '../../../../src/domain/clock';
 import { SYNC_CATALOGUE } from '../../../../src/domain/sync/syncTables';
@@ -59,7 +60,14 @@ async function loadProgram(d: SimDevice): Promise<string> {
   });
   return routine.id;
 }
-const states = (d: SimDevice) => d.driver.select('SELECT id, slot, load_kg, failures, last_action, deleted_at IS NOT NULL AS gone FROM program_method_state ORDER BY id');
+/** États vivants relus par le repository (forme métier, indépendante des colonnes), avec leur identifiant. */
+async function states(d: SimDevice): Promise<readonly Record<string, unknown>[]> {
+  const repo = await d.data.repos.programMethods();
+  const routines = await d.driver.select<{ id: string }>('SELECT id FROM routine WHERE deleted_at IS NULL ORDER BY id');
+  const out: Record<string, unknown>[] = [];
+  for (const r of routines) for (const st of (await repo.states(r.id)).states) out.push({ id: `${r.id}|${st.slot}|${st.exerciseId}`, slot: st.slot, load_kg: st.loadKg, failures: st.failures, last_action: st.lastAction, gone: 0 });
+  return out;
+}
 const methods = (d: SimDevice) => d.driver.select('SELECT r.progression_method AS m, COUNT(e.method_prescription) AS lines FROM routine r JOIN routine_day dd ON dd.routine_id = r.id JOIN routine_exercise e ON e.routine_day_id = dd.id GROUP BY r.id');
 
 describe('(a) routine à méthode et état vus sur l’autre appareil', () => {
@@ -75,7 +83,7 @@ describe('(a) routine à méthode et état vus sur l’autre appareil', () => {
 });
 
 describe('(b) conflit hors ligne sur le même état', () => {
-  it('même identifiant naturel des deux côtés : une seule ligne, dernière écriture PAR CHAMP (une valeur inchangée n’est pas réécrite), même résultat partout', async () => {
+  it('même identifiant naturel des deux côtés : une seule ligne, l’état ENTIER d’un des deux appareils (jamais un mélange), même résultat partout', async () => {
     const [pc, iphone] = await pcAndIphone();
     const routineId = await loadProgram(pc);
     await roundTrip();
@@ -85,7 +93,7 @@ describe('(b) conflit hors ligne sur le même état', () => {
     await roundTrip();
     await roundTrip();
     expect(await states(pc)).toEqual(await states(iphone));
-    expect(await states(pc)).toEqual([{ id: `${routineId}|linear|squat-barbell`, slot: 'linear', load_kg: 62.5, failures: 1, last_action: 'hold', gone: 0 }]);
+    expect(await states(pc)).toEqual([{ id: `${routineId}|linear|squat-barbell`, slot: 'linear', load_kg: 60, failures: 1, last_action: 'hold', gone: 0 }]);
   });
 });
 
@@ -135,5 +143,34 @@ describe('(e) appareil resté en schéma 28 (ADR 0011 §7.2)', () => {
     expect(await pc.driver.select('SELECT 1 FROM sync_unknown')).toEqual([]);
     expect(await states(pc)).toEqual(await states(iphone));
     expect(await methods(pc)).toEqual(await methods(iphone));
+  });
+});
+describe('(f) deux clôtures hors ligne sur le même état (PPL, squat des jours 3 et 6)', () => {
+  it('chaque appareil calcule un état complet ; après la synchro, les deux ont le même, et c’est l’un des deux calculés (aucun mélange)', async () => {
+    const [pc, iphone] = await pcAndIphone();
+    const routine = programToRoutine(ppl as unknown as StarterProgram, createExerciseCatalog([]), ids);
+    await pc.data.transaction(async (r) => {
+      await (await r.trainingRoutines()).create(routine);
+      await (await r.programMethods()).save(routine.id, { ...emptyMethodState('squat-barbell', 'linear'), loadKg: 60, failures: 1 });
+    });
+    await roundTrip();
+    const closeDay = async (d: SimDevice, dayIndex: number, reps: number): Promise<void> => {
+      const workouts = await d.data.repos.workouts();
+      const w = await workouts.start({ source: 'routine', routineId: routine.id, dayId: routine.days[dayIndex]?.id as string });
+      for (const set of w.sets) await workouts.validateSet(set.id, { loadKg: set.exerciseId === 'squat-barbell' ? 60 : 20, reps: set.exerciseId === 'squat-barbell' ? reps : 8 });
+      await d.data.transaction(async (r) => {
+        await (await r.workouts()).close(w.id);
+        await (await r.programMethods()).applyClosedWorkout(w.id, { reduced: new Set() });
+      });
+    };
+    await closeDay(pc, 2, 5); // jour 3 réussi : +2,5 kg, échecs remis à 0
+    iphone.clock.advance(5_000);
+    await closeDay(iphone, 5, 3); // jour 6 manqué : 2 échecs
+    const computed = [await states(pc), await states(iphone)];
+    expect(computed[0]).not.toEqual(computed[1]);
+    await roundTrip();
+    await roundTrip();
+    expect(await states(pc)).toEqual(await states(iphone));
+    expect(computed).toContainEqual(await states(pc));
   });
 });
