@@ -15,6 +15,7 @@ import {
   methodStateId,
   plannedSetCount,
   isReducedSession,
+  prudentStartOneRmKg,
   prescribeMethod,
   readLineMethod,
   serializeLineMethod,
@@ -283,4 +284,15 @@ describe('PROG-0341, relecture (point 3) : séance allégée calculée à la cl�
   it('inactivité (30 jours) : allégée', () => expect(isReducedSession({ ...base, lastWorkedAt: '2026-11-16T08:00:00.000Z' })).toBe(true));
   it('journée rouge acceptée (récupération basse) : allégée', () => expect(isReducedSession({ ...base, recovery: { recovery: 20, sleepHours: null, restingHrDelta: null, redDay: true } })).toBe(true));
   it('aucune séance passée : non allégée (pas d’inactivité comptée)', () => expect(isReducedSession({ ...base, lastWorkedAt: null })).toBe(false));
+});
+describe('PROG-0341, Q-146 A (D-1320) : départ prudent du § 11.3 sans historique (standards × niveau × 0,9)', () => {
+  const squat = { strengthStandardKey: 'back-squat', metric: 'load-reps' as const, equipment: ['barbell'] };
+  it('homme débutant de 80 kg : 54 × 0,9 = 48,6 kg', () => expect(prudentStartOneRmKg(squat, { sex: 'male', bodyweightKg: 80, experience: 'beginner' })).toBeCloseTo(48.6, 6));
+  it('intermédiaire : seuil Intermédiaire (108) × 0,9 = 97,2 kg', () => expect(prudentStartOneRmKg(squat, { sex: 'male', bodyweightKg: 80, experience: 'intermediate' })).toBeCloseTo(97.2, 6));
+  it('poids de corps : (poids / 80)^(2/3) ; 120 kg → 48,6 × 1,5^(2/3)', () => expect(prudentStartOneRmKg(squat, { sex: 'male', bodyweightKg: 120, experience: 'beginner' })).toBeCloseTo(48.6 * Math.cbrt(1.5 * 1.5), 6));
+  it('sexe, poids ou niveau inconnus : le plus prudent (seuils femme, 80 kg, débutant) : 40,5 × 0,9 = 36,45 kg', () => expect(prudentStartOneRmKg(squat, { sex: null, bodyweightKg: null, experience: null })).toBeCloseTo(36.45, 6));
+  it('exercice sans standard ou à charge totale (tractions) : aucun départ calculé', () => {
+    expect(prudentStartOneRmKg({ ...squat, strengthStandardKey: null }, { sex: 'male', bodyweightKg: 80, experience: 'beginner' })).toBeNull();
+    expect(prudentStartOneRmKg({ ...squat, strengthStandardKey: 'pull-up' }, { sex: 'male', bodyweightKg: 80, experience: 'beginner' })).toBeNull();
+  });
 });

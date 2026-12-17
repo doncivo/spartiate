@@ -52,12 +52,13 @@ describe('programmes connus : méthode et charges de départ', () => {
     expect(within(starter).queryByText(/^Méthode : /)).toBeNull();
   });
 
-  it('StrongLifts : « Charges de départ » sans historique (champs vides), saisie, routine et états créés', async () => {
+  it('StrongLifts : « Charges de départ » sans historique : départ prudent prérempli (Q-146 A), saisie, routine et états créés', async () => {
     await openPrograms();
     fireEvent.click(await screen.findByRole('button', { name: /^Ajouter « StrongLifts/ }));
     expect(await screen.findByRole('heading', { name: tTraining('startLoadsTitle') })).toBeInTheDocument();
     const squat = await screen.findByRole('textbox', { name: /Squat/ });
-    expect(squat).toHaveValue('');
+    // Sans profil : seuils femme, 80 kg, débutant : 1RM 40,5 × 0,9 = 36,45 ; 5RM = 36,45 / (1 + 5/30) ; charge linéaire × 0,9 = 28,1 → 27,5 au matériel.
+    expect(squat).toHaveValue('27,5');
     fireEvent.change(squat, { target: { value: '60' } });
     fireEvent.click(screen.getByRole('button', { name: tTraining('startLoadsCreate') }));
     await screen.findByText(/ajouté/);
