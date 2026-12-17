@@ -55,11 +55,12 @@ Tu développes la récupération de Spartiate : heuristiques expérimentales, ja
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Vecteurs § 16.6 rouges puis verts : fixtures 30 nuits (baseline, abstention, σ = 0, nuit courte, FC élevée, 3 jours sans Watch, outlier, cardio importé) ; vecteurs de synchro pour `recovery_day` (avec sync-icloud : écrit par un profil iPhone, lu par un profil PC, jamais l'inverse) ; couverture `src/domain/**` ≥ 80 %.
 - Tests d'écrans : scores masqués sans données, « en apprentissage J+x », aucune hausse de charge due au score (propriété sur `prescribe` avec `RecoverySnapshot`), refus Santé → niveau A.
 - Faux plugin `healthkit` pour Vitest et Playwright (ios-mobile fournit, tu l'utilises) ; e2e `iphone` avec échantillons synthétiques ; `visual` sur `iPhone-Recuperation`, `iPhone-Degrade-Apprentissage`.
 - Captures datées d'Ali : autorisation Santé et valeur lue (SPA-006), cadran Recovery du jour sur l'iPhone puis sur le PC après synchro (critère I5 « le PC affiche la Recovery du jour »), notification du matin ; lignes de `docs/qa/iphone.md`.
-- `npm run test:bundle` ; `npx vitest run --coverage.enabled=false src/features/recovery src/domain/recovery`.
+- `npm run test:bundle` ; `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/features/recovery`, `src/domain/recovery`).
 
 ## Terminé quand / Arbitrage requis quand
 

@@ -56,7 +56,8 @@ Tu intègres les appels IA de Spartiate : explicites, facultatifs, avec la clé 
 
 ## Tests et preuves à fournir
 
-- `npx vitest run --coverage.enabled=false src/domain/ai src/platform/ai` : vecteurs `tests/fixtures/ai/` (réponse valide, clé inconnue, type faux, hors borne, JSON tronqué → rejet), `redact.ts` (chaque donnée interdite refusée), `budget.ts` (plafond, mois glissant, blocage).
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/domain/ai`, `src/platform/ai`) : vecteurs `tests/fixtures/ai/` (réponse valide, clé inconnue, type faux, hors borne, JSON tronqué → rejet), `redact.ts` (chaque donnée interdite refusée), `budget.ts` (plafond, mois glissant, blocage).
 - Tests Rust `src-tauri/tests/desktop/ai.rs` : clé jamais rendue, appel refusé sans clé, bornes, erreur réseau propre (serveur simulé local, aucun appel réel en CI).
 - `consistency.test.ts` : aucun chemin de la WebView vers `fetch` ou une URL de fournisseur ; capability `ai*.json` à liste exacte (`src-tauri/tests/desktop/config.rs`).
 - e2e CI avec `fake.ts` : photo → aperçu → confirmation → lignes corrigeables ; clé absente → fonction grisée avec cause ; budget épuisé → blocage.

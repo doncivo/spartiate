@@ -16,6 +16,7 @@
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage.enabled=true",
     "test:perf": "vitest run --config vitest.perf.config.ts",
     "test:perf:e2e": "node scripts/e2e-perf.mjs",
     "validate:content": "node scripts/content/validate-content.mjs content/",

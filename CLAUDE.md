@@ -23,7 +23,9 @@ domain ← db ← sync, platform, features, ui, i18n
 - Plugins Swift dans src-tauri/plugins/<nom>/ios, façade dans src/platform/<nom>, stub Windows obligatoire.
 
 ## Commandes
-npm run dev | npm run tauri dev | npm run test | npm run lint | npm run typecheck | npm run test:bundle | npm run tauri build
+npm run dev | npm run tauri dev | npm run test | npm run lint | npm run typecheck | npm run test:bundle | npm run test:coverage | npm run tauri build
+Tests d'un agent (D-1319, Q-145 B) : npx vitest run <fichiers de test liés> --maxWorkers=1 ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261),
+active en CI et par npm run test:coverage.
 Migrations : npx vitest run --coverage.enabled=false src/db/migrator.test.ts src/db/migrations
 Contrôles documentaires et d'identité : npx vitest run --coverage.enabled=false --project node scripts/release/identity.test.ts scripts/release/agents.test.ts scripts/release/docs-paths.test.ts scripts/release/prd-split.test.ts scripts/release/rename.test.ts
 Rust (dans src-tauri) : cargo test --locked --features test-hooks --test desktop | cargo test --locked -p tauri-plugin-sql --features sqlite
@@ -61,7 +63,8 @@ Les 24 fiches de rôle sont dans .claude/agents/ (README : matrice de propriét�
 ## Méthode
 - Suite complète dans la CI, plus en local : unitaires, Rust, e2e pc et iphone, perf et bundle, smoke Windows sur des runners parallèles
   (.github/workflows/tests.yml, seul workflow de tests), à chaque pull request vers main et à chaque push sur main (un push de branche seul ne lance rien :
-  ouvrir la PR ou `gh workflow run tests.yml --ref <branche>`, D-482). En local : seulement les tests du module en cours.
+  ouvrir la PR ou `gh workflow run tests.yml --ref <branche>`, D-482). En local : seulement les tests liés aux fichiers modifiés
+  (`npx vitest run <fichiers de test liés> --maxWorkers=1`, D-1319 ; `vitest related` seulement pour un fichier de `src/domain` sans écran) ; suite complète et couverture en CI (D-1261).
 - Une fusion dans main attend la CI verte sur la branche (statut « suite verte ») et la relecture approuvée, jamais une suite locale.
   D-1036 : une PR verte, relue et sans conflit est fusionnée sans remise à jour avec main ; la CI complète tourne sur main après chaque
   fusion, aucun tag tant qu'elle n'est pas verte sur le commit publié, et main cassée se corrige avant toute autre fusion. Exception :

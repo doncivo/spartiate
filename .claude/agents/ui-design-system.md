@@ -55,7 +55,8 @@ Tu es responsable de l'interface de Spartiate. Référence visuelle obligatoire 
 
 ## Tests et preuves à fournir
 
-- `npx vitest run --coverage.enabled=false src/ui` (Testing Library, `theme/*.test.ts` : contraste, aucune couleur en dur, tokens présents).
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/ui` : Testing Library, `theme/*.test.ts` : contraste, aucune couleur en dur, tokens présents).
 - `npm run visual` en CI : paires app / maquette à 440 et 1 440 px écrites dans `test-results/visual/`, relues par un humain (Ali ou toi), **aucun seuil de pixels** (D-35) ; captures nommées par planche (`iPhone-Seance`, `PC-Materiel`…).
 - `npm run test:bundle` avant tout push ; `npm run lint`, `npm run typecheck`.
 - Relecture à 1 023 px et 1 024 px et en Dynamic Type « Très grand » (H-19a) documentée par capture dans la fiche SPA-009.

@@ -54,7 +54,8 @@ Tu gères la persistance de Spartiate : SQLite via le plugin Tauri SQL vendored 
 
 ## Tests et preuves à fournir
 
-- Commande ciblée : `npx vitest run --coverage.enabled=false src/db/migrator.test.ts src/db/migrations` ; chaque migration a `000N_*.test.ts` qui rejoue 0001 → N sur base vide et sur fixtures synthétiques et vérifie tables, index, déclencheurs, `PRAGMA foreign_keys`, insertion, modification, suppression, restauration (`'+'`), `sync_guard`, `sync_outbox`, `sync_field_clock`, `sync_tombstone`.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- Commande ciblée : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/db/migrator.test.ts`, `src/db/migrations`) ; chaque migration a `000N_*.test.ts` qui rejoue 0001 → N sur base vide et sur fixtures synthétiques et vérifie tables, index, déclencheurs, `PRAGMA foreign_keys`, insertion, modification, suppression, restauration (`'+'`), `sync_guard`, `sync_outbox`, `sync_field_clock`, `sync_tombstone`.
 - `syncCatalogue.test.ts` (copie figée = catalogue) et `src/domain/sync/catalogue.test.ts` (tables publiées = § 9.1) verts.
 - Tests de repositories sur base mémoire ; `EXPLAIN QUERY PLAN` joint pour toute requête sur une table volumineuse (`workout_set`, `meal_entry`).
 - Parité natif / Wasm (H-18) : `cargo test --locked -p tauri-plugin-sql --features sqlite` et tests desktop qui ouvrent `spartiate.db` en CI ; `restore_hardening.rs` compare `APP_SCHEMA_VERSION` au registre.

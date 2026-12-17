@@ -56,6 +56,7 @@ Tu développes l'entraînement de Spartiate, du Carnet I1 au Programme I3. Prior
 
 ## Tests et preuves à fournir
 
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Vecteurs § 11.6 rouges puis verts (nominal 8 séances, stagnation, deload, changement de salle, séance partielle, `Facile` répété, retour après 3 semaines, modification manuelle, charge aberrante, haltères pas 2 kg, stack 5 kg ; déterminisme, monotonie du snap, plafond) ; couverture `src/domain/training` ≥ 90 %.
 - Tests § 13.7 : reprise après 5 séries et fermeture ; timer après verrouillage ; charge impossible jamais affichée ; séance partielle ne pollue pas le 1RM ; refus HealthKit ne bloque rien ; rattachement sans doublon ; séance en cours absente de la synchro, séance terminée présente (avec sync-icloud).
 - Tests § 12.4 : budget ± 10 %, aucun exercice sans matériel, aucun doublon de pattern, < 1 s, changement de salle sans perte, mésocycle 5 semaines, deload non destructif.
