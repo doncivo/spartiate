@@ -26,45 +26,7 @@ Q-124 à Q-134 (textes du résumé, lien vidéo, programmes) tranchées par Ali 
 
 Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : A (D-1296).
 
-## Questions ouvertes (16/12)
-
-### Succès (SUCCES-0340, #360) : codés en A, à confirmer
-
-**Q-136 — Paliers de 1RM.** A (codé) : palier jugé sur le 1RM arrondi au kilo ; paliers aux haltères à partir de 20 kg, par 5 kg ; un palier atteint dès la première séance d'un exercice compte. B : pas de palier à la première séance d'un exercice. Recommandation : A.
-
-**Q-137 — Affichage de la note.** A (codé) : « Note 8,7 / 10 » avec « stabilité 4,2 / 5 · progression 4,5 / 5 » ; sous 3 séances, « Note : pas assez de séances (n sur 3 en 12 semaines) » ; pas de note sans 1RM. B : la note seule, le détail derrière ⓘ. Recommandation : A.
-
-**Q-138 — Annonce dans le résumé de séance.** A (codé) : seul le palier le plus haut de chaque famille est annoncé ; les cycles ne sont pas annoncés mais figurent dans Progrès ; le bloc montre le palier acquis, sa date, le suivant et « Tous les succès (n) ». B : annoncer chaque palier franchi. Recommandation : A.
-
-### Myo-reps et gauche/droite (MYO-0340, #354)
-
-**Q-139 — Activation supprimée ou changée de type.** A : ses mini-séries sont supprimées avec elle, après une confirmation qui en donne le nombre. B : elles deviennent des séries normales. Recommandation : A.
-
-**Q-140 — Export CSV.** A : deux colonnes de plus, « technique » et « côté » (répétitions G et D). B : le CSV reste tel que validé (D-1190 à D-1193). Recommandation : A.
-
-**Q-141 — Copie d'une séance (D-1172, codé en A).** A : l'activation est recopiée en série normale, sans ses mini-séries. B : garder le type myo-reps. Recommandation : A.
-
-### Vidéos (VIDEO-0340, #353)
-
-**Q-142 — Message pour un lien qui n'est pas en https.** A (codé) : « Adresse https attendue. ». B : « Le lien doit commencer par https:// ». Recommandation : B.
-
-### Productivité des agents (PERF-1512, #367)
-
-**Q-143 — Isolation du projet de tests node.** A : garder l'isolation. B : la retirer pour node (−79 % sur l'échantillon), après un essai de la suite node complète en CI dans un ordre mélangé. Recommandation : B.
-
-**Q-144 — Pool du projet de tests dom.** A : garder `forks`. B : `vmThreads` (−22 % sur l'échantillon, dans le bruit, plus de mémoire). Recommandation : A.
-
-**Q-145 — Commande de tests des agents (D-1262).** `vitest related` n'a fini aucune mesure en 10 min. A : garder `vitest related`. B : `npx vitest run <fichiers de test liés> --maxWorkers=1`, `related` permis pour un fichier de src/domain sans écran. Recommandation : B.
-
-### Programmes connus (PROG-0341, #362) : choix de l'agent
-
-**Q-146 — Charge de départ sans historique (D-1307).** A : départ prudent du § 11.3, prérempli dans le champ (comme D-1226 l'avait écrit). B (codé) : champ vide, charge « à saisir » à la première séance. Recommandation : A.
-
-**Q-147 — Semaine allégée (décharge, inactivité, récupération basse) (D-1304).** A (codé) : ni réussite ni échec en linéaire, GZCLP et nSuns ; le 5/3/1 avance quand même la semaine faite (Q-133 A). B : le 5/3/1 reste aussi sur sa semaine. Recommandation : A.
-
-**Q-148 — 5RM retenu au test du GZCLP (D-1306).** A (codé) : la série faite la plus lourde à 5 répétitions ou plus. B : estimation par Epley depuis la meilleure série du test. Recommandation : A (méthode publiée : on teste le 5RM).
-
-**Q-149 — Méthode d'une ligne remplacée (D-1309).** A : reportée seulement s'il y a exactement une ligne retirée et une ajoutée le même jour, sinon double progression. B (codé) : appariement dans l'ordre retiré vers ajouté (la méthode du développé couché peut passer sur un curl). Recommandation : A.
+Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes connus) tranchées par Ali le 17/12 : A partout sauf Q-142 B, Q-143 B, Q-145 B (D-1310 à D-1323).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
