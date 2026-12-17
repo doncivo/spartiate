@@ -8,8 +8,10 @@ import { buildSetsCsv, encodeSetsCsv, SETS_CSV_COLUMNS, SETS_CSV_FORMAT, setsCsv
  */
 
 const LABELS: SetsCsvLabels = {
-  header: { date: 'date', heure: 'heure', seance: 'séance', exercice: 'exercice', serie: 'série', type: 'type', repetitions: 'répétitions', charge_kg: 'charge (kg)', duree_s: 'durée (s)', distance_m: 'distance (m)', rir: 'RIR' },
+  header: { date: 'date', heure: 'heure', seance: 'séance', exercice: 'exercice', serie: 'série', type: 'type', repetitions: 'répétitions', charge_kg: 'charge (kg)', duree_s: 'durée (s)', distance_m: 'distance (m)', rir: 'RIR', technique: 'technique', cote: 'côté' },
   kind: { warmup: 'échauffement', work: 'travail', drop: 'dégressive', partial: 'partielle', timed: 'chronométrée' },
+  technique: { myo: 'myo-reps', rest_pause: 'rest-pause' },
+  sides: (left, right) => `G ${String(left)} · D ${String(right)}`,
 };
 
 const workout = (id: string, values: Record<string, string | number | null>): TrainingRow => ({ id, values: { name: 'Séance', started_at: '2026-12-01T17:05:00.000Z', ended_at: '2026-12-01T18:00:00.000Z', ...values } });
@@ -64,12 +66,13 @@ describe('CSV-0340 : fichier des séries', () => {
     expect(text.startsWith('﻿')).toBe(true);
     expect(text.endsWith('\r\n')).toBe(true);
     expect(lines(text)).toEqual([
-      'date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR',
-      '2026-12-01;18:05;Haut A;Développé couché;1;travail;8;82,5;;;2',
-      '2026-12-01;18:05;Haut A;Développé couché;2;travail;6;85;;;1',
+      'date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR;technique;côté',
+      '2026-12-01;18:05;Haut A;Développé couché;1;travail;8;82,5;;;2;;',
+      '2026-12-01;18:05;Haut A;Développé couché;2;travail;6;85;;;1;;',
       '',
     ]);
-    expect(SETS_CSV_COLUMNS).toHaveLength(11);
+    // MYO-0340 (Q-140 A, D-1314) : « technique » et « côté » ajoutées en fin de ligne, les 11 colonnes de D-1190 gardent leur place.
+    expect(SETS_CSV_COLUMNS).toHaveLength(13);
   });
 
   it('ordre : séances par début croissant, séries par position ; numéro de série par exercice dans la séance', () => {
@@ -106,21 +109,46 @@ describe('CSV-0340 : fichier des séries', () => {
 
   it('série chronométrée ou cardio : durée et distance, répétitions vides', () => {
     const input = setsCsvInput(data([workout('w1', {})], [set('t', { set_kind: 'timed', reps: null, load_kg: null, rir: null, duration_sec: 45, distance_m: 250.5 })]));
-    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;Séance;Développé couché;1;chronométrée;;;45;250,5;');
+    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;Séance;Développé couché;1;chronométrée;;;45;250,5;;;');
   });
 
   it('nom de séance et d’exercice saisis par l’utilisateur : échappés (séparateur, guillemets, formule)', () => {
     const input = setsCsvInput(data([workout('w1', { name: 'Push; "lourd"' })], [set('s1', { exercise_name: '=Curl' })]));
-    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;"Push; ""lourd""";\'=Curl;1;travail;8;82,5;;;2');
+    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;"Push; ""lourd""";\'=Curl;1;travail;8;82,5;;;2;;');
   });
 
   it('point décimal et séparateur virgule si le format le demande', () => {
     const input = setsCsvInput(data([workout('w1', {})], [set('s1', {})]));
-    expect(lines(buildSetsCsv(input, LABELS, { ...SETS_CSV_FORMAT, separator: ',', decimal: '.' }))[1]).toBe('2026-12-01,18:05,Séance,Développé couché,1,travail,8,82.5,,,2');
+    expect(lines(buildSetsCsv(input, LABELS, { ...SETS_CSV_FORMAT, separator: ',', decimal: '.' }))[1]).toBe('2026-12-01,18:05,Séance,Développé couché,1,travail,8,82.5,,,2,,');
   });
 
   it('aucune séance : en-tête seul ; archive sans entraînement acceptée', () => {
     expect(lines(buildSetsCsv(setsCsvInput({ profile: null, weights: [], settings: {} }), LABELS))).toHaveLength(2);
+  });
+
+  it('Q-140 A (D-1314) : technique de l’activation et de ses mini-séries ; côtés « G 10 · D 8 » (répétitions = côté le plus faible)', () => {
+    const input = setsCsvInput(
+      data(
+        [workout('w1', {})],
+        [
+          set('a', { technique: 'myo', reps: 12, load_kg: 20 }),
+          set('m', { position: 1, technique: 'myo', technique_parent_id: 'a', reps: 4, load_kg: 20, rir: null }),
+          set('r', { position: 2, technique: 'rest_pause', reps: 6, rir: null }),
+          set('g', { position: 3, exercise_id: 'e-lunge', exercise_name: 'Fente', reps: 8, load_kg: 16, rir: null, side_left: 10, side_right: 8 }),
+        ],
+      ),
+    );
+    expect(lines(buildSetsCsv(input, LABELS)).slice(1, -1).map((l) => l.split(';').slice(4).join(';'))).toEqual([
+      '1;travail;12;20;;;2;myo-reps;',
+      '2;travail;4;20;;;;myo-reps;',
+      '3;travail;6;82,5;;;;rest-pause;',
+      '1;travail;8;16;;;;;G 10 · D 8',
+    ]);
+  });
+
+  it('technique inconnue (appareil plus récent) : valeur brute ; un seul côté renseigné : cellule vide', () => {
+    const input = setsCsvInput(data([workout('w1', {})], [set('s1', { technique: 'cluster', side_left: 10, side_right: null })]));
+    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;Séance;Développé couché;1;travail;8;82,5;;;2;cluster;');
   });
 
   it('type inconnu (appareil plus récent) : valeur brute, jamais d’exception', () => {
