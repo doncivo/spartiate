@@ -5,6 +5,7 @@ import type { LocalDate } from '../types';
 import { personalRecords, summarizeWorkout, tonnageKg } from './closure';
 import { analyzeHistory, isEligibleSet } from './estimate1rm';
 import { exerciseCurve } from './exerciseCurve';
+import { sheetStats } from './exerciseSheet';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { setKindChoiceOf, setKindPatch } from './failureSet';
 import { prescribe } from './prescribe';
@@ -142,6 +143,27 @@ describe('relecture #354 (1) : volume de la courbe d’exercice (D-1219, D-1222 
     // 60 × (12 + 4 + 4) + 20 × (10 + 8) = 1 200 + 360 = 1 560.
     expect(curve.sessions[0]?.volumeKg).toBe(1560);
     expect(curve.sessions[0]?.bestSet).toEqual({ loadKg: 60, reps: 12, kg: 720 });
+  });
+});
+
+describe('Q-152 A (D-1327) : séances de la fiche d’exercice', () => {
+  it('l’activation porte ses mini-séries (nombre et répétitions) et termine son groupe ; les mini-séries ne s’ajoutent pas aux séries', () => {
+    const history: ExerciseSession[] = [
+      {
+        ...session(3, 60, []),
+        sets: [
+          hset(60, 12, { position: 0, technique: 'myo' }),
+          hset(60, 5, { position: 1, technique: 'myo', techniqueParentId: LEAD }),
+          hset(60, 3, { position: 2, technique: 'myo', techniqueParentId: LEAD }),
+          hset(60, 10, { position: 3 }),
+        ],
+      },
+    ];
+    const stats = sheetStats(history, { metric: 'load-reps', bodyweightFraction: null }, '2026-12-18T12:00:00.000Z' as never);
+    expect(stats.sessions[0]?.groups).toEqual([
+      { loadKg: 60, reps: [12], minis: { count: 2, reps: 8 } },
+      { loadKg: 60, reps: [10] },
+    ]);
   });
 });
 
