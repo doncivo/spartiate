@@ -28,6 +28,30 @@ Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : 
 
 Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes connus) tranchées par Ali le 17/12 : A partout sauf Q-142 B, Q-143 B, Q-145 B (D-1310 à D-1323).
 
+## Questions ouvertes (17/12)
+
+Réponse attendue sous la forme « Q-150 : A ». Tant qu'une question n'est pas tranchée, le comportement codé (marqué « codé ») reste en place.
+
+### Programmes connus (PROG-0341, #362, non publié)
+
+**Q-150 — Charge de départ préremplie sans historique (complète Q-146 A, D-1320).** Le § 11.3 dit « niveau × standards (sexe, poids) × 0,9 » sans préciser deux points ; l'agent les a fixés.
+- **A (codé)** : le 1RM de départ vient des seuils du Strength Score ajustés à ton poids (× (poids / 80)^(2/3)), au seuil 0 pour débutant, 2 pour intermédiaire, 3 pour avancé, puis × 0,9 et arrondi au matériel vers le bas. Si le sexe, le poids ou le niveau manque au profil : seuils féminins, 80 kg et débutant, soit la charge la plus basse. Ce que ça change pour toi : chaque mouvement à standard arrive prérempli (exemple : squat du StrongLifts à 27,5 kg), que tu corriges avant de valider ; tractions, dips et mouvements sans standard restent vides.
+- **B** : même calcul quand le profil est complet ; profil incomplet → champ vide, charge à saisir à la première séance. Ce que ça change pour toi : rien tant que ton profil est rempli ; sinon tu saisis toi-même chaque charge.
+- **C** : niveaux de départ plus bas (seuil 0 pour débutant et intermédiaire, 1 pour avancé). Ce que ça change pour toi : charges préremplies plus légères, plus de séances avant d'atteindre tes vraies charges.
+- Recommandation : **A** (prudent, et ton profil est rempli).
+
+### Myo-reps et gauche/droite (MYO-0340, #354, sort en 0.34.4)
+
+**Q-151 — Saisie d'une série gauche/droite.**
+- **A (codé)** : les champs G et D sont préremplis avec la cible de la série (cible 10 → G 10, D 10). Ce que ça change pour toi : si les deux côtés font la cible, tu valides d'un tap ; si un côté fait moins, tu corriges ce seul champ.
+- **B** : champs G et D vides. Ce que ça change pour toi : deux saisies à chaque série, mais aucun risque de valider un côté que tu n'as pas fait.
+- Recommandation : **A**.
+
+**Q-152 — Mini-séries dans la liste des séances de la fiche d'exercice.** Le volume les compte dans tous les cas (D-1219).
+- **A** : l'activation est suivie de « + n mini-séries (r reps) ». Ce que ça change pour toi : la séance se lit en entier sur la fiche, comme dans l'historique.
+- **B (codé)** : les mini-séries n'apparaissent pas dans cette liste. Ce que ça change pour toi : liste plus courte ; pour les voir, ouvrir la séance dans l'historique.
+- Recommandation : **A** (à coder, avec test rouge puis vert, avant la 0.34.4 si tu la choisis).
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
