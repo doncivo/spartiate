@@ -244,6 +244,13 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       ],
     );
   };
+  /** Q-139 A (D-1313) : mini-séries vivantes d'une activation retirées, puis lignes renumérotées. */
+  const removeMinis = async (leadId: string, workoutId: string): Promise<void> => {
+    const minis = await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [leadId]);
+    if (minis.length === 0) return;
+    for (const m of minis) await markSetDeleted(m.id);
+    await renumber(workoutId);
+  };
   const markSetDeleted = async (id: string): Promise<void> => {
     const stamp = stamper.next();
     await db.execute('UPDATE workout_set SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
@@ -840,6 +847,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
            technique = ?, side_left = ?, side_right = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
         [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, technique, entry.sides?.left ?? null, entry.sides?.right ?? null, stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
+      // Q-139 A (D-1313) : activation changée de type (autre technique, ou plus de technique) : ses mini-séries sont retirées avec elle.
+      if (!mini && (row.technique ?? null) !== null && technique !== row.technique) await removeMinis(setId, row.workout_id);
       return requireSetRow(setId);
     },
 
@@ -884,6 +893,9 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     async removeSet(setId) {
       const row = await requireSet(setId);
       await markSetDeleted(setId);
+      // Q-139 A (D-1313) : une activation retirée emporte ses mini-séries (confirmées à l'écran).
+      const minis = await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [setId]);
+      for (const m of minis) await markSetDeleted(m.id);
       await renumber(row.workout_id);
     },
 

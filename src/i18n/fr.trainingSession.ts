@@ -135,6 +135,13 @@ export const trainingSessionFr = {
   miniSet: 'Mini-série {n}',
   miniMark: '+',
   addMini: '+ mini-série',
+  // Q-139 A (D-1313) : activation retirée ou changée de type : ses mini-séries partent avec elle, après une confirmation qui en donne le nombre.
+  miniDropRemoveOne: '{n} mini-série est retirée avec elle.',
+  miniDropRemove: '{n} mini-séries sont retirées avec elle.',
+  miniDropKindTitle: 'Changer le type de série ?',
+  miniDropKindOne: '{n} mini-série est retirée si tu changes de type.',
+  miniDropKind: '{n} mini-séries sont retirées si tu changes de type.',
+  miniDropKindConfirm: 'Changer',
   sideLeft: 'Gauche',
   sideRight: 'Droite',
   sideLeftSec: 'Gauche (s)',

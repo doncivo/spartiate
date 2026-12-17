@@ -14,10 +14,11 @@
 
 import type { ExportData, TrainingValue } from './archive';
 
-/** Ordre des colonnes (D-1190). Identifiants stables ; le libellé de l'en-tête vient de `SetsCsvLabels`. */
-export const SETS_CSV_COLUMNS = ['date', 'heure', 'seance', 'exercice', 'serie', 'type', 'repetitions', 'charge_kg', 'duree_s', 'distance_m', 'rir'] as const;
+/** Ordre des colonnes (D-1190 ; MYO-0340, Q-140 A, D-1314 : « technique » et « côté » en fin de ligne). Identifiants stables ; le libellé de l'en-tête vient de `SetsCsvLabels`. */
+export const SETS_CSV_COLUMNS = ['date', 'heure', 'seance', 'exercice', 'serie', 'type', 'repetitions', 'charge_kg', 'duree_s', 'distance_m', 'rir', 'technique', 'cote'] as const;
 export type SetsCsvColumn = (typeof SETS_CSV_COLUMNS)[number];
 export type SetsCsvKind = 'warmup' | 'work' | 'drop' | 'partial' | 'timed';
+export type SetsCsvTechnique = 'myo' | 'rest_pause';
 
 export interface SetsCsvFormat {
   readonly separator: ';' | ',';
@@ -39,6 +40,10 @@ const EOL = '\r\n';
 export interface SetsCsvLabels {
   readonly header: Readonly<Record<SetsCsvColumn, string>>;
   readonly kind: Readonly<Record<SetsCsvKind, string>>;
+  /** MYO-0340 (D-1314) : technique de l'activation et de ses mini-séries. */
+  readonly technique: Readonly<Record<SetsCsvTechnique, string>>;
+  /** MYO-0340 (D-1314) : cellule « côté » d'une série gauche/droite (répétitions, ou secondes, de chaque côté). */
+  readonly sides: (left: number, right: number) => string;
 }
 
 export interface SetsCsvWorkout {
@@ -60,6 +65,9 @@ export interface SetsCsvSet {
   readonly distanceM: number | null;
   readonly rir: number | null;
   readonly done: boolean;
+  readonly technique?: string | null;
+  readonly sideLeft?: number | null;
+  readonly sideRight?: number | null;
 }
 export interface SetsCsvInput {
   readonly workouts: readonly SetsCsvWorkout[];
@@ -111,6 +119,9 @@ export function setsCsvInput(data: ExportData): SetsCsvInput {
     distanceM: num(r.values['distance_m']),
     rir: num(r.values['rir']),
     done: r.values['done'] === 1,
+    technique: typeof r.values['technique'] === 'string' ? r.values['technique'] : null,
+    sideLeft: num(r.values['side_left']),
+    sideRight: num(r.values['side_right']),
   }));
   return { workouts, sets };
 }
@@ -128,6 +139,10 @@ function localParts(iso: string): { day: string; time: string } {
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const isKnownKind = (k: string, labels: SetsCsvLabels): k is SetsCsvKind => Object.prototype.hasOwnProperty.call(labels.kind, k);
+const isKnownTechnique = (t: string, labels: SetsCsvLabels): t is SetsCsvTechnique => Object.prototype.hasOwnProperty.call(labels.technique, t);
+/** D-1314 : technique connue nommée, inconnue (appareil plus récent) écrite telle quelle ; côtés seulement si les deux sont connus. */
+const techniqueCell = (t: string | null | undefined, labels: SetsCsvLabels): string | null => (t === null || t === undefined ? null : isKnownTechnique(t, labels) ? labels.technique[t] : t);
+const sidesCell = (s: SetsCsvSet, labels: SetsCsvLabels): string | null => (typeof s.sideLeft === 'number' && typeof s.sideRight === 'number' ? labels.sides(s.sideLeft, s.sideRight) : null);
 
 /**
  * Texte du fichier : en-tête puis une ligne par série retenue ; séances terminées par début croissant, séries par position. Le numéro
@@ -153,7 +168,7 @@ export function buildSetsCsv(input: SetsCsvInput, labels: SetsCsvLabels, format:
       const n = (counters.get(s.exerciseId) ?? 0) + 1;
       counters.set(s.exerciseId, n);
       const kind = isKnownKind(s.kind, labels) ? labels.kind[s.kind] : s.kind;
-      lines.push([day, time, w.name, s.exerciseName, n, kind, s.reps, s.loadKg, s.durationSec, s.distanceM, s.rir].map(cell).join(format.separator));
+      lines.push([day, time, w.name, s.exerciseName, n, kind, s.reps, s.loadKg, s.durationSec, s.distanceM, s.rir, techniqueCell(s.technique, labels), sidesCell(s, labels)].map(cell).join(format.separator));
     }
   }
   return `${format.bom ? BOM : ''}${lines.join(EOL)}${EOL}`;

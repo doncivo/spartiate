@@ -138,6 +138,8 @@ export interface SetRowProps {
   readonly mini?: number | null;
   /** MYO-0340 (D-1216) : « + mini-série », sur la dernière ligne d'un groupe myo-reps ou rest-pause ; absent : aucun bouton. */
   readonly onAddMini?: (() => void) | undefined;
+  /** Q-139 A (D-1313) : nombre de mini-séries de cette activation ; retirer la ligne ou changer son type le demande d'abord. */
+  readonly minis?: number;
 }
 
 /** Texte de la question avant écriture (FIX-ABERR) : contrôle relatif, ou vraisemblance à la première séance (décision d'Ali du 20/11). */
@@ -157,7 +159,7 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
-export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini }: SetRowProps) {
+export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini, minis = 0 }: SetRowProps) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
@@ -218,7 +220,8 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     flushRef.current = flushDraft;
     swipeRef.current = {
       enabled: onSwipeRemove !== undefined && !busy && !set.done && !checking && ask === null && !confirmRemove,
-      run: () => onSwipeRemove?.(takeDraft()),
+      // Q-139 A (D-1313) : une activation qui a des mini-séries passe par la confirmation (l'annulation ne rendrait pas ses mini-séries).
+      run: () => (minis > 0 ? setConfirmRemove(true) : onSwipeRemove?.(takeDraft())),
     };
   });
   useEffect(() => {
@@ -234,7 +237,9 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   // Relecture B : la ligne démontée (exercice changé, écran quitté) avant la seconde de délai enregistre la saisie au lieu de la perdre.
   useEffect(() => () => flushRef.current(), []);
   // SEANCE-0292 (C-080) : type de série parcouru au clavier écrit une fois (Entrée ou sortie du champ), pas à chaque flèche.
-  const kindSelect = useKeyboardSelect(setKindChoiceOf(set), (next) => onKind(next as SetKindChoice));
+  // Q-139 A (D-1313) : type choisi pour une activation qui a des mini-séries : gardé en attente de la confirmation.
+  const [pendingKind, setPendingKind] = useState<SetKindChoice | null>(null);
+  const kindSelect = useKeyboardSelect(setKindChoiceOf(set), (next) => (minis > 0 && next !== setKindChoiceOf(set) ? setPendingKind(next as SetKindChoice) : onKind(next as SetKindChoice)));
   const warmup = set.setKind === 'warmup';
   const isMini = isMiniSet(set);
   const target = targetText(set, timed, source, held, distance);
@@ -446,7 +451,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
                 </select>
               </label>
             )}
-            <button type="button" className="ct-training__icon-button" aria-label={tTraining('sessionRemoveSet')} disabled={busy} onClick={() => (sameDraft(draft, synced.draft) ? onRemove() : setConfirmRemove(true))}>
+            <button type="button" className="ct-training__icon-button" aria-label={tTraining('sessionRemoveSet')} disabled={busy} onClick={() => (sameDraft(draft, synced.draft) && minis === 0 ? onRemove() : setConfirmRemove(true))}>
               <Icon icon={X} size="md" />
             </button>
             <button type="button" className="ct-session__validate" disabled={busy || checking || ask !== null} onClick={() => void validate()}>
@@ -481,10 +486,23 @@ export function SetRow({ set, number, current = false, loads = null, held = null
           {tSession('addMini')}
         </button>
       )}
+      {pendingKind !== null && (
+        <ConfirmDialog
+          title={tSession('miniDropKindTitle')}
+          description={tPlural(tSession, minis, 'miniDropKindOne', 'miniDropKind')}
+          confirmLabel={tSession('miniDropKindConfirm')}
+          onCancel={() => setPendingKind(null)}
+          onConfirm={() => {
+            const next = pendingKind;
+            setPendingKind(null);
+            onKind(next);
+          }}
+        />
+      )}
       {confirmRemove && (
         <ConfirmDialog
           title={tTraining('sessionRemoveSetTitle')}
-          description={tTraining('sessionRemoveSetHint')}
+          description={minis > 0 ? tPlural(tSession, minis, 'miniDropRemoveOne', 'miniDropRemove') : tTraining('sessionRemoveSetHint')}
           confirmLabel={tTraining('sessionRemoveConfirm')}
           onCancel={() => setConfirmRemove(false)}
           onConfirm={() => {

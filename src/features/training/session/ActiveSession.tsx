@@ -25,7 +25,7 @@ import { loadExcludedExercises, writeExcluded } from '../exclusionsStore';
 import { moveUnitOrder, sessionUnits, skipUnitOrder, type SessionUnit } from '../../../domain/training/sessionOrder';
 import { restoreAnchor } from '../../../domain/training/setRestore';
 import { setKindPatch, type SetKindChoice } from '../../../domain/training/failureSet';
-import { isMiniSet, isTechniqueLead, lastOfGroup, miniRank, techniqueRestSeconds, tracksSides } from '../../../domain/training/setTechnique';
+import { isMiniSet, isTechniqueLead, lastOfGroup, miniRank, miniSetsOf, techniqueRestSeconds, tracksSides } from '../../../domain/training/setTechnique';
 import { barOptions } from '../../../domain/training/plates';
 import { warmupExerciseIds } from '../../../domain/training/warmup';
 import { loadGrid } from '../../../domain/training/loadGrid';
@@ -969,6 +969,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                       onPlates={platesOk && set.id === currentSetId && held === null ? openPlates : undefined}
                       sides={tracksSides(exercise)}
                       mini={miniRank(block.sets, set)}
+                      minis={miniSetsOf(block.sets, set.id).length}
                       onAddMini={leadId !== null && groupEnd?.id === set.id ? () => void write((repo) => repo.addMiniSet(leadId)) : undefined}
                       onSwipeRemove={(patch) => void swipeRemove(set, set.setKind === 'warmup' ? tSession('swipeWarmupTitle', { name: block.exerciseName }) : tSession('swipeSetTitle', { name: block.exerciseName, n }), patch)}
                     />

@@ -55,6 +55,11 @@ export function miniRank(sets: readonly WorkoutSet[], set: WorkoutSet): number |
   return group.findIndex((s) => s.id === set.id) + 1;
 }
 
+/** Q-139 A (D-1313) : mini-séries vivantes de l'activation `setId`, par position ; aucune pour une autre ligne. */
+export function miniSetsOf(sets: readonly WorkoutSet[], setId: string): readonly WorkoutSet[] {
+  return sets.filter((s) => (s.deletedAt ?? null) === null && isMiniSet(s) && s.techniqueParentId === setId).sort((x, y) => x.position - y.position);
+}
+
 /** Dernière ligne (activation ou mini-série) d'un groupe dont l'activation est `leadId`, par position ; null si l'activation est absente. */
 export function lastOfGroup(sets: readonly WorkoutSet[], leadId: string): WorkoutSet | null {
   const live = sets.filter((s) => (s.deletedAt ?? null) === null && (s.id === leadId || s.techniqueParentId === leadId));
