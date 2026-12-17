@@ -1037,15 +1037,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const routines = createTrainingRoutineRepository(db, stamper);
       for (const line of diff.removed) await routines.removeExercise(line.lineId);
       for (const change of diff.setsChanged) await routines.updateExercise(change.lineId, { sets: Math.min(change.to, SETS_MAX) });
-      // PROG-0341 (Q-134 A) : méthodes des lignes retirées, reportées dans l'ordre sur les exercices ajoutés qui restent à charge.
+      // PROG-0341 (Q-134 A ; Q-149 A, D-1323) : la méthode d'une ligne retirée n'est reportée que pour un remplacement unique du jour (exactement une
+      // ligne retirée et une ajoutée), l'ajoutée restant à charge ; sinon les lignes ajoutées sont en double progression (dit au résumé).
       const freed = diff.removed.flatMap((r) => day.exercises.find((l) => l.id === r.lineId)?.methodPrescription ?? []);
-      let method: 'kept' | 'dropped' | undefined;
+      const single = diff.removed.length === 1 && diff.added.length === 1;
+      let method: 'kept' | 'dropped' | 'unpaired' | undefined = freed.length > 0 && !single ? 'unpaired' : undefined;
       let position = Math.max(-1, ...day.exercises.map((l) => l.position));
       for (const added of diff.added) {
         position += 1;
         const repMin = added.repMin ?? DEFAULT_REP_MIN;
-        const carried = freed.length > 0 ? freed.shift() : undefined;
-        if (carried !== undefined) method = options?.keepsMethod?.(added.exerciseId) === true ? (method ?? 'kept') : 'dropped';
+        const carried = single ? freed[0] : undefined;
+        if (carried !== undefined) method = options?.keepsMethod?.(added.exerciseId) === true ? 'kept' : 'dropped';
         await routines.addExercise(day.id, {
           id: ids.next(),
           exerciseId: added.exerciseId,

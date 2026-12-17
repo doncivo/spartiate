@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { IdGenerator } from '../../domain/id';
 import { loadGrid, snapDown } from '../../domain/training/loadGrid';
-import { startFields, startState, type StartField } from '../../domain/training/methodEngine';
+import { prudentStartOneRmKg, startFields, startState, type StartField } from '../../domain/training/methodEngine';
 import { prescribe } from '../../domain/training/prescribe';
 import { prescriptionInputOf, routineLineTarget } from '../../domain/training/prescriptionInput';
 import type { IsoDateTime } from '../../domain/types';
@@ -9,7 +9,8 @@ import type { DataAccess } from '../../db/repositories/dataAccess';
 import { parseNumber, tTraining } from '../../i18n/trainingText';
 import { Button } from '../../ui';
 import { programMethodLines, programToRoutine, type StarterProgram } from './content';
-import { loadPrescriptionContext } from './session/prescriptionContext';
+import { bodyweightNow, loadPrescriptionContext } from './session/prescriptionContext';
+import { logFailure } from '../../platform/desktop/log';
 import { useAppContainer } from '../app/AppContainerContext';
 import type { TrainingData } from './trainingState';
 
@@ -48,12 +49,23 @@ export function ProgramStartLoads({ data, access, ids, program, onCancel, onCrea
     void (async () => {
       const oneRm = new Map<string, number | null>();
       let failed = false;
+      // Q-146 A (D-1320) : sans historique, départ prudent du § 11.3 (sexe, niveau et poids du profil ; inconnus : le plus prudent).
+      const who = await (async () => {
+        try {
+          const profile = await (await access.repos.profile()).get();
+          return { sex: profile?.sex ?? null, experience: profile?.experience ?? null, bodyweightKg: await bodyweightNow(access) };
+        } catch (error) {
+          logFailure('training', error);
+          failed = true;
+          return { sex: null, experience: null, bodyweightKg: null };
+        }
+      })();
       for (const id of new Set(lines.map((l) => (l.method.kind === 'wendler-supplemental' || l.method.kind === 'percent-sets' ? l.method.tmOf : l.exerciseId)))) {
         try {
           const exercise = exerciseOf(id);
           const context = await loadPrescriptionContext(access, id, exercise, (x) => exerciseOf(x)?.muscles ?? []);
           const p = prescribe(prescriptionInputOf({ exerciseId: id, exercise, context, equipment: data.active, target: routineLineTarget({ sets: 1, repMin: 5, repMax: 5 }, null), now: new Date(nowMs).toISOString() as IsoDateTime, recovery: null, deload: false, positionRank: 1 }));
-          oneRm.set(id, p.estimated1rmKg);
+          oneRm.set(id, p.estimated1rmKg ?? (exercise === undefined ? null : prudentStartOneRmKg(exercise, who)));
         } catch {
           failed = true;
           oneRm.set(id, null);

@@ -1,4 +1,4 @@
-import { withExerciseOverrides, ENGINE_VERSION, REASON_ORDER, type ProgressionConfig } from './config';
+import { withExerciseOverrides, ENGINE_VERSION, REASON_ORDER, STRENGTH_BODYWEIGHT_EXPONENT, STRENGTH_LIFT_THRESHOLDS, STRENGTH_NORMALIZED_BODYWEIGHT_KG, type ProgressionConfig } from './config';
 import { activeConstraints, reduces, reducedTarget, type ActiveConstraints, type ConstraintContext } from './constraints';
 import { compareInstants, epley } from './estimate1rm';
 import { loadGrid, nextLoadAbove, roundKg, snapDown } from './loadGrid';
@@ -713,3 +713,25 @@ function methodConstraintsOf(input: PrescribeInput, config: ProgressionConfig): 
 
 /** Séance allégée pour une ligne à méthode, depuis l'entrée du moteur reconstruite à la clôture (même lecture que la séance). */
 export const isReducedMethodInput = (input: PrescribeInput): boolean => reduces(methodConstraintsOf(input, withExerciseOverrides(input.config, input.exercise.configOverrides)));
+
+/**
+ * PROG-0341, Q-146 A (D-1320, § 11.3) : départ prudent d'un mouvement sans historique = standard du niveau (seuils du Strength Score, Q-42,
+ * D-744) ramené au poids de corps (inverse de la force relative : × (poids / 80)^(2/3)), puis × (1 − `START_DISCOUNT`). Inconnus : le plus
+ * prudent (seuils femme, 80 kg, débutant). Sans standard, ou standard en charge totale (tractions, dips : poids de corps + lest) : null.
+ */
+export const START_DISCOUNT = 0.1;
+const TOTAL_LOAD_STANDARD_KEYS: readonly string[] = ['pull-up', 'chin-up', 'dip'];
+const EXPERIENCE_LEVEL_INDEX = { beginner: 0, intermediate: 2, advanced: 3 } as const;
+
+export function prudentStartOneRmKg(
+  exercise: { readonly strengthStandardKey: string | null },
+  who: { readonly sex: 'male' | 'female' | null; readonly bodyweightKg: number | null; readonly experience: keyof typeof EXPERIENCE_LEVEL_INDEX | null },
+): number | null {
+  const key = exercise.strengthStandardKey;
+  if (key === null || TOTAL_LOAD_STANDARD_KEYS.includes(key)) return null;
+  const row = STRENGTH_LIFT_THRESHOLDS[key];
+  const standard = row?.[who.sex ?? 'female'][EXPERIENCE_LEVEL_INDEX[who.experience ?? 'beginner']];
+  if (standard === undefined || !(standard > 0)) return null;
+  const bodyweight = who.bodyweightKg !== null && Number.isFinite(who.bodyweightKg) && who.bodyweightKg > 0 ? who.bodyweightKg : STRENGTH_NORMALIZED_BODYWEIGHT_KG;
+  return standard * (bodyweight / STRENGTH_NORMALIZED_BODYWEIGHT_KG) ** STRENGTH_BODYWEIGHT_EXPONENT * (1 - START_DISCOUNT);
+}

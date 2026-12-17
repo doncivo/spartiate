@@ -26,7 +26,7 @@ import { renderSummaryImage, shareSummaryImage, summaryCard, type ShareOutcome, 
 
 type RoutineStep = 'ask' | 'busy' | 'updated' | 'kept';
 /** PROG-0341 (Q-134 A) : méthode d'une ligne remplacée, gardée ou passée en double progression (dit à l'écran). */
-type MethodOutcome = 'kept' | 'dropped' | null;
+type MethodOutcome = 'kept' | 'dropped' | 'unpaired' | null;
 
 function diffLines(diff: RoutineDiff): string[] {
   return [
@@ -256,7 +256,7 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
       ) : null}
       {step === 'updated' && methodOutcome !== null ? (
         <p className="ct-session__muted" role="status">
-          {tTraining(methodOutcome === 'kept' ? 'methodKept' : 'methodDropped')}
+          {tTraining(methodOutcome === 'kept' ? 'methodKept' : methodOutcome === 'unpaired' ? 'methodUnpaired' : 'methodDropped')}
         </p>
       ) : null}
 

@@ -64,7 +64,9 @@ describe('programmes connus : méthode et charges de départ', () => {
     await screen.findByText(/ajouté/);
     const routineId = (await db.driver.select<{ id: string }>('SELECT id FROM routine'))[0]?.id ?? '';
     const { states } = await (await db.data.repos.programMethods()).states(routineId);
-    expect(states.filter((st) => st.loadKg !== null).map((st) => [st.slot, st.loadKg])).toEqual([['linear', 60]]);
+    // Saisie d'Ali gardée pour le squat ; les autres mouvements gardent leur départ prudent (un état chargé par mouvement, aucun « à saisir »).
+    expect(states.find((st) => st.exerciseId === 'squat-barbell')).toMatchObject({ slot: 'linear', loadKg: 60 });
+    expect(states.filter((st) => st.loadKg !== null)).toHaveLength(5);
     expect(await db.driver.select('SELECT progression_method AS m FROM routine')).toEqual([{ m: 'linear' }]);
   });
 

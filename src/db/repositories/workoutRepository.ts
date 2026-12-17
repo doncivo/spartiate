@@ -214,9 +214,10 @@ export interface WorkoutRepository {
    */
   /**
    * PROG-0341 (Q-134 A, D-1290) : `keepsMethod` dit si un exercice ajouté (remplaçant d'une ligne à méthode retirée du même jour) reste à charge ; la
-   * méthode de la ligne retirée lui est alors reportée, sinon il entre en double progression. `method` du résultat : ce qui a eu lieu (absent : rien).
+   * méthode de la ligne retirée lui est alors reportée, sinon il entre en double progression. Q-149 A (D-1323) : seulement pour un remplacement
+   * unique du jour (une ligne retirée, une ajoutée) ; plusieurs : `unpaired`, aucune méthode reportée. `method` du résultat : ce qui a eu lieu (absent : rien).
    */
-  applyRoutineUpdate(workoutId: string, options?: { readonly keepsMethod?: (exerciseId: string) => boolean }): Promise<RoutineDiff & { readonly method?: 'kept' | 'dropped' }>;
+  applyRoutineUpdate(workoutId: string, options?: { readonly keepsMethod?: (exerciseId: string) => boolean }): Promise<RoutineDiff & { readonly method?: 'kept' | 'dropped' | 'unpaired' }>;
   /** Écarts de la séance avec son jour de routine (lecture seule, pour poser la question). */
   routineChanges(workoutId: string): Promise<RoutineDiff>;
 }
