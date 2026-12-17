@@ -96,9 +96,9 @@ describe('PERF-1512, D-1317 (Q-143 B) et D-1318 (Q-144 A) : isolation et pool', 
     return mod.default.test?.projects ?? [];
   }
 
-  it('Q-143 B : le projet node tourne sans isolation entre fichiers', async () => {
+  it('Q-143 B : essai CI rouge (run 50016624156, 109 tests dépendent de l’isolation) : le projet node garde l’isolation', async () => {
     const node = (await projects()).find((p) => p.test?.name === 'node');
-    expect(node?.test?.isolate).toBe(false);
+    expect(node?.test?.isolate).toBeUndefined();
   });
 
   it('Q-144 A : le projet dom garde le pool et l’isolation par défaut (forks isolé)', async () => {

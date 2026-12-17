@@ -28,10 +28,8 @@ export default mergeConfig(
             include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts', 'scripts/release/**/*.test.ts', 'scripts/ios/**/*.test.ts', 'scripts/content/**/*.test.ts'],
             // Mesures de performance : hors de `npm run test` (script `test:perf`).
             exclude: ['**/*.perf.test.ts', '**/node_modules/**'],
-            // D-1317 (Q-143 B) : sans isolation entre fichiers (vitest doctor : -79 % sur src/domain/nutrition, PERF-1512).
-            isolate: false,
-            // Essai exigé par Q-143 B : toute la suite node en CI, fichiers dans un ordre mélangé (graine affichée par Vitest).
-            sequence: { shuffle: { files: true, tests: false } },
+            // D-1317 (Q-143 B) : essai sans isolation et fichiers mélangés en CI (run 50016624156) rouge sur les 5 tranches,
+            // 109 tests dans 29 fichiers (surtout tests/unit/sync) ; isolation gardée, liste dans docs/PERF-1512.md.
           },
         },
         {
