@@ -209,6 +209,22 @@ export function expectedExclusionId(row: ReadonlyMap<string, unknown>): string |
   return typeof exercise === 'string' && isExclusionExerciseId(exercise) ? exclusionId(exercise) : null;
 }
 
+/**
+ * VIDEO-0340 (D-1195, D-1198) : lien vidéo choisi par Ali, un par exercice, `video|<exercice>` ; exercice = identifiant embarqué ou UUID d'un exercice
+ * personnalisé, même forme que l'exercice écarté (1 à 118 caractères sans `|`). Le CHECK de la migration 0029 porte la même forme.
+ */
+const VIDEO_LINK_PREFIX = 'video|';
+export function videoLinkId(exerciseId: string): string {
+  return `${VIDEO_LINK_PREFIX}${exerciseId}`;
+}
+export function isVideoLinkId(id: string): boolean {
+  return id.startsWith(VIDEO_LINK_PREFIX) && isExclusionExerciseId(id.slice(VIDEO_LINK_PREFIX.length));
+}
+export function expectedVideoLinkId(row: ReadonlyMap<string, unknown>): string | null {
+  const exercise = row.get('exercise_id');
+  return typeof exercise === 'string' && isExclusionExerciseId(exercise) ? videoLinkId(exercise) : null;
+}
+
 /** Identifiant attendu d'une ligne de ces valeurs, ou null si `ref` manque ou est illisible. */
 export function expectedFavoriteId(row: ReadonlyMap<string, unknown>): string | null {
   const ref = row.get('ref');

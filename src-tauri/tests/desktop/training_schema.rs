@@ -80,6 +80,8 @@ const CARDIO_VERSION: u32 = 18;
 const EXCLUSION_VERSION: u32 = 21;
 /// EAU-0330 : version de la migration 0028 (verres d’eau publiés).
 const WATER_VERSION: u32 = 28;
+/// VIDEO-0340 : version de la migration 0029 (liens vidéo choisis publiés).
+const VIDEO_VERSION: u32 = 29;
 /// MYO-0340 : version de la migration 0030 (myo-reps, rest-pause et gauche/droite), la dernière du registre.
 const LATEST_VERSION: u32 = 30;
 
@@ -738,6 +740,19 @@ fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
             None
         );
         assert!(trigger_body_for(&name, "water_intake", WATER_VERSION).is_some());
+    }
+}
+
+/// VIDEO-0340 : les déclencheurs de capture des liens vidéo choisis n'existent qu'à partir de la version 29.
+#[test]
+fn video0340_the_exercise_video_link_triggers_exist_only_from_version_29() {
+    for suffix in ["ai", "au"] {
+        let name = format!("sync_exercise_video_link_{suffix}");
+        assert_eq!(
+            trigger_body_for(&name, "exercise_video_link", VIDEO_VERSION - 1),
+            None
+        );
+        assert!(trigger_body_for(&name, "exercise_video_link", VIDEO_VERSION).is_some());
     }
 }
 

@@ -568,6 +568,16 @@ Verres d’eau (EAU-0330, schéma 28), écrits sur l’un ou l’autre appareil 
 | `time` | time | — | non | heure locale, 24 h |
 | `ml` | int | ml | non | 1 à 5 000 |
 
+### `csv/exercise_video_link.csv`
+
+Liens vidéo choisis par Ali (VIDEO-0340, schéma 29), écrits sur l’un ou l’autre appareil ; une ligne par exercice dont le lien a été changé. Les exercices sans ligne gardent le lien proposé du contenu (`content/exercises`, non exporté).
+
+| Colonne | Type | Unité | NULL possible | Remarque |
+| --- | --- | --- | --- | --- |
+| `id` | text | — | non | préfixe `video` suivi de l’exercice |
+| `exercise_id` | text | — | non | identifiant du contenu ou UUID d’un exercice perso |
+| `url` | text | — | non | adresse https, 2 048 caractères au plus |
+
 ### `csv/engine_config.csv`
 
 Configurations du moteur de progression référencées par `recommendation_decision.prescription` (`"activeConfig":"$cfg:N"`). Fichier présent seulement s’il y a au moins une décision.

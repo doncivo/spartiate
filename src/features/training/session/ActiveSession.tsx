@@ -926,7 +926,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               {exercise !== undefined && (
                 <Suspense fallback={null}>
                   <div className="ct-session__extras">
-                    <ExerciseMedia exercise={exercise} />
+                    <ExerciseMedia exercise={exercise} videoLinks={access.repos.exerciseVideoLinks} />
                     <ExerciseNotes exercise={exercise} />
                   </div>
                 </Suspense>

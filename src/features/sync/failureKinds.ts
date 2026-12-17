@@ -52,6 +52,7 @@ const KIND_KEYS = {
   exercise_exclusion: 'sync.version.kinds.exerciseExclusion',
   injury: 'sync.version.kinds.injury',
   water_intake: 'sync.version.kinds.waterIntake',
+  exercise_video_link: 'sync.version.kinds.exerciseVideoLink',
 } as const;
 
 /** Types d'éléments d'un échec (« tâches, événements »), d'après les tables du catalogue. */

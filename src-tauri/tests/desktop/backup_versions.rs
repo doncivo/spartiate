@@ -75,6 +75,7 @@ fn make_db(path: &Path, version: u32, bodies_version: u32) {
         "exercise_exclusion",
         "injury",
         "water_intake",
+        "exercise_video_link",
         "search_index_doc",
     ] {
         conn.execute_batch(&format!(

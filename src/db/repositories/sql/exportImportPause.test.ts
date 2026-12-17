@@ -52,7 +52,7 @@ const pause = (db: TestDb) => db.driver.select('SELECT paused_at, paused_ms FROM
 
 describe('SESS-0302 : export et import de la pause de séance', () => {
   it('schéma 24 : la version d’export suit la dernière migration ; le cumul revient tel quel', async () => {
-    expect(EXPORT_SV).toBe(30); // MYO-0340 : schéma 30 (myo-reps, rest-pause, gauche/droite). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
+    expect(EXPORT_SV).toBe(30); // MYO-0340 : schéma 30 (myo-reps, rest-pause, gauche/droite). VIDEO-0340 : schéma 29 (liens vidéo choisis). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
     // Historique :
     const a = await open(A);
     await seed(a, 120_000);

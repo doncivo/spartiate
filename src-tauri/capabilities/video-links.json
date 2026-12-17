@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "video-links",
+  "description": "PC Windows et iPhone : ouverture du lien vidéo d'un exercice dans le navigateur du système (VIDEO-0340, D-1196). Une seule permission du plugin officiel opener, limitée aux adresses https ; aucune ouverture de fichier ni d'autre schéma. Liste exacte fixée par tests/desktop/config.rs et src/platform/videoLink/capability.test.ts.",
+  "windows": ["main"],
+  "platforms": ["windows", "iOS"],
+  "permissions": [
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }]
+    }
+  ]
+}

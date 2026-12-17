@@ -150,7 +150,7 @@ jobs:
           set -euo pipefail
           ios=$(cargo tree --locked --target aarch64-apple-ios -e normal --prefix none)
           grep -q '^tauri-plugin-folder-bookmark ' <<<"$ios" || { echo "::error::tauri-plugin-folder-bookmark absent de la cible iOS"; exit 1; }
-          for pc in tauri-plugin-single-instance tauri-plugin-autostart tauri-plugin-updater tauri-plugin-process tauri-plugin-opener tauri-plugin-dialog tauri-plugin-fs tauri-plugin-global-shortcut; do
+          for pc in tauri-plugin-single-instance tauri-plugin-autostart tauri-plugin-updater tauri-plugin-process tauri-plugin-dialog tauri-plugin-fs tauri-plugin-global-shortcut; do
             if grep -q "^$pc " <<<"$ios"; then echo "::error::plugin PC dans la cible iOS : $pc"; exit 1; fi
           done
           windows=$(cargo tree --locked --target x86_64-pc-windows-msvc -e normal --prefix none)
@@ -158,6 +158,8 @@ jobs:
           # ADR 0011 §23 point 1 (Y-IOS-02) : Trousseau par security-framework 3.7.0 (celle de keyring), utilisé directement par l'app.
           sf=$(cargo tree --locked --target aarch64-apple-ios -e normal -i security-framework@3.7.0 --prefix none)
           grep -q '^spartiate ' <<<"$sf" || { echo "::error::security-framework 3.7.0 n'est pas une dépendance directe de l'app iOS"; exit 1; }
+          # VIDEO-0340 (D-1196) : plugin officiel opener (liens vidéo https) dans la cible iOS, comme sur le PC.
+          grep -q '^tauri-plugin-opener ' <<<"$ios" || { echo "::error::tauri-plugin-opener absent de la cible iOS"; exit 1; }
           grep -q '^tauri-plugin-barcode-scanner ' <<<"$ios" || { echo "::error::tauri-plugin-barcode-scanner absent de la cible iOS"; exit 1; }
           # I6-06 (D-222) : GPS au premier plan, plugin officiel geolocation, iPhone seulement.
           grep -q '^tauri-plugin-geolocation ' <<<"$ios" || { echo "::error::tauri-plugin-geolocation absent de la cible iOS"; exit 1; }
