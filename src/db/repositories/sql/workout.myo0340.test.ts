@@ -67,6 +67,25 @@ describe('MYO-0340 : myo-reps et rest-pause dans la séance ouverte', () => {
     await expect(r.updateSet(second.id, { setKind: 'warmup', technique: 'myo' })).rejects.toMatchObject({ code: 'invalid' });
   });
 
+  it('Q-139 A (D-1313) : activation retirée ou changée de type : ses mini-séries sont retirées avec elle ; autre changement : gardées', async () => {
+    const db = await open(A);
+    const { r, first, second } = await myoSession(db);
+    await r.updateSet(first.id, { technique: 'myo' });
+    await r.addMiniSet(first.id);
+    await r.addMiniSet(first.id);
+    await r.updateSet(first.id, { rir: 1 });
+    expect(must(await r.get(W)).sets).toHaveLength(4);
+    await r.updateSet(first.id, { technique: 'rest_pause' });
+    expect(must(await r.get(W)).sets.map((s) => s.id)).toEqual([first.id, second.id]);
+    await r.addMiniSet(first.id);
+    await r.updateSet(first.id, { setKind: 'drop', technique: null });
+    expect(must(await r.get(W)).sets.map((s) => s.id)).toEqual([first.id, second.id]);
+    await r.updateSet(first.id, { setKind: 'work', technique: 'myo' });
+    await r.addMiniSet(first.id);
+    await r.removeSet(first.id);
+    expect(must(await r.get(W)).sets.map((s) => [s.id, s.position])).toEqual([[second.id, 0]]);
+  });
+
   it('séance close : technique inchangeable ; l’historique du moteur porte la technique et la mini-série', async () => {
     const db = await open(A);
     const { r, first } = await myoSession(db);

@@ -61,6 +61,36 @@ describe('MYO-0340 : myo-reps et rest-pause', () => {
   });
 });
 
+describe('Q-139 A (D-1313) : activation retirée ou changée de type', () => {
+  const lead = make({ technique: 'myo' });
+  it('retirer : confirmation qui donne le nombre de mini-séries, puis retrait', () => {
+    const onRemove = vi.fn();
+    row({ set: lead, minis: 2, onRemove });
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la série' }));
+    expect(screen.getByText('2 mini-séries sont retirées avec elle.')).toBeInTheDocument();
+    expect(onRemove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('changer de type : confirmation au singulier, puis changement', () => {
+    const onKind = vi.fn();
+    row({ set: lead, minis: 1, onKind });
+    fireEvent.change(screen.getByLabelText('Type de série'), { target: { value: 'drop' } });
+    expect(screen.getByText('1 mini-série est retirée si tu changes de type.')).toBeInTheDocument();
+    expect(onKind).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Changer' }));
+    expect(onKind).toHaveBeenCalledWith('drop');
+  });
+
+  it('activation sans mini-série : aucun message, changement direct', () => {
+    const onKind = vi.fn();
+    row({ set: lead, minis: 0, onKind });
+    fireEvent.change(screen.getByLabelText('Type de série'), { target: { value: 'drop' } });
+    expect(onKind).toHaveBeenCalledWith('drop');
+  });
+});
+
 describe('MYO-0340 : gauche/droite', () => {
   it('deux champs Gauche et Droite à la place des répétitions ; la saisie porte les deux côtés et le plus faible', () => {
     const onValidate = vi.fn();

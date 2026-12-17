@@ -9,7 +9,7 @@ import { setKindChoiceOf, setKindPatch } from './failureSet';
 import { prescribe } from './prescribe';
 import { weeklyMuscleVolume, type ProgressWorkout } from './progressStats';
 import { planFromPastWorkout, validateSetBounds, type WorkoutSet, type WorkoutWithSets } from './session';
-import { MINI_REST_SEC, engineSession, isMiniSet, isTechniqueLead, liftedReps, sidedEntry, techniqueRestSeconds, tracksSides } from './setTechnique';
+import { MINI_REST_SEC, engineSession, isMiniSet, miniSetsOf, isTechniqueLead, liftedReps, sidedEntry, techniqueRestSeconds, tracksSides } from './setTechnique';
 import type { EmbeddedExercise, ExerciseSession } from './types';
 
 /**
@@ -120,6 +120,16 @@ describe('moteur (D-1220, D-1171)', () => {
       ['work', 9],
     ]);
     expect(plan.some((p) => 'technique' in p)).toBe(false);
+  });
+});
+
+describe('Q-139 A (D-1313) : mini-séries d’une activation', () => {
+  it('mini-séries vivantes de l’activation ; aucune pour une mini-série, une série normale ou une activation seule', () => {
+    const sets = [lead(0), mini(1, { id: 'm1' }), mini(2, { id: 'm2' }), set(3, { id: 'x' })];
+    expect(miniSetsOf(sets, LEAD).map((s) => s.id)).toEqual(['m1', 'm2']);
+    expect(miniSetsOf(sets, 'm1')).toEqual([]);
+    expect(miniSetsOf(sets, 'x')).toEqual([]);
+    expect(miniSetsOf([lead(0)], LEAD)).toEqual([]);
   });
 });
 
