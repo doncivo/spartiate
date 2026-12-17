@@ -87,3 +87,23 @@ describe('PERF-1512, D-1319 (Q-145 B) : commande de test des agents', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('PERF-1512, D-1317 (Q-143 B) et D-1318 (Q-144 A) : isolation et pool', () => {
+  type Project = { test?: { name?: string; isolate?: boolean; pool?: string } };
+  async function projects(): Promise<Project[]> {
+    vi.resetModules();
+    const mod = (await import('../../vitest.config.ts')) as { default: { test?: { projects?: Project[] } } };
+    return mod.default.test?.projects ?? [];
+  }
+
+  it('Q-143 B : le projet node tourne sans isolation entre fichiers', async () => {
+    const node = (await projects()).find((p) => p.test?.name === 'node');
+    expect(node?.test?.isolate).toBe(false);
+  });
+
+  it('Q-144 A : le projet dom garde le pool et l’isolation par défaut (forks isolé)', async () => {
+    const dom = (await projects()).find((p) => p.test?.name === 'dom');
+    expect(dom?.test?.isolate).toBeUndefined();
+    expect(dom?.test?.pool).toBeUndefined();
+  });
+});
