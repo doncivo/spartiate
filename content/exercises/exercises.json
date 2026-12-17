@@ -70,6 +70,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0042-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=bench+press+barbell+exercise+technique",
       "strengthStandardKey": "bench",
       "schemaVersion": 1
     },
@@ -142,6 +143,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0061-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=incline+press+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -214,6 +216,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0055-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=bench+press+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -286,6 +289,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0043-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=incline+press+barbell+exercise+technique",
       "strengthStandardKey": "incline-bench",
       "schemaVersion": 1
     },
@@ -354,6 +358,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0066-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=chest+press+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -420,6 +425,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=incline+press+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -490,6 +496,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=chest+press+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -563,6 +570,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0077-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=push+up+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -638,6 +646,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=push+up+weighted+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -707,6 +716,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0054-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dip+chest+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -774,6 +784,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0048-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+fly+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -839,6 +850,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+fly+low+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -904,6 +916,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+fly+high+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -967,6 +980,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/butterfly-machine-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=pec+deck+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1039,6 +1053,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0046-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=pullover+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1109,6 +1124,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=squeeze+press+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1179,6 +1195,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=landmine+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1252,6 +1269,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/rear-deltoid-row-barbell-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=row+barbell+exercise+technique",
       "strengthStandardKey": "barbell-row",
       "schemaVersion": 1
     },
@@ -1324,6 +1342,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/wide-grip-lat-pull-down-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lat+pulldown+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1392,6 +1411,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0087-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=pull+up+exercise+technique",
       "strengthStandardKey": "pull-up",
       "schemaVersion": 1
     },
@@ -1462,6 +1482,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=row+dumbbell+one+arm+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1534,6 +1555,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0025-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=seated+row+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1604,6 +1626,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=chest+supported+row+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1670,6 +1693,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=chest+supported+row+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1747,6 +1771,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=row+t+bar+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1822,6 +1847,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0086-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=row+inverted+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1894,6 +1920,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=pull+up+assisted+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -1962,6 +1989,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/chin-ups-1.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=chin+up+exercise+technique",
       "strengthStandardKey": "chin-up",
       "schemaVersion": 1
     },
@@ -2034,6 +2062,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0096-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lat+pulldown+neutral+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2106,6 +2135,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/v-bar-pull-down-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lat+pulldown+close+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2180,6 +2210,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0092-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=straight+arm+pulldown+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2254,6 +2285,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/straight-arm-push-down-1.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+pullover+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2322,6 +2354,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0103-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=back+extension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2394,6 +2427,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0101-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=good+morning+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2457,6 +2491,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0030-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=shrug+barbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2520,6 +2555,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0005-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=shrug+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2587,6 +2623,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0009-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+shrug+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2657,6 +2694,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=seated+row+one+arm+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2727,6 +2765,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=face+pull+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2799,6 +2838,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/barbell-shoulder-press-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=overhead+press+barbell+exercise+technique",
       "strengthStandardKey": "overhead-press",
       "schemaVersion": 1
     },
@@ -2862,6 +2902,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0018-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lateral+raise+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -2934,6 +2975,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/dumbbell-shoulder-press-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=overhead+press+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3002,6 +3044,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/seated-shoulder-press-machine-1.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=shoulder+press+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3067,6 +3110,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lateral+raise+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3128,6 +3172,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lateral+raise+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3191,6 +3236,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0033-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=front+raise+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3258,6 +3304,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0008-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=front+raise+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3319,6 +3366,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=front+raise+plate+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3383,6 +3431,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0032-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+fly+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3450,6 +3499,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0017-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+fly+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3511,6 +3561,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+fly+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3583,6 +3634,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/arnold-press-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=arnold+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3653,6 +3705,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=landmine+press+one+arm+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3725,6 +3778,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0015-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=upright+row+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3793,6 +3847,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0016-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=upright+row+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3861,6 +3916,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0211-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=curl+barbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -3933,6 +3989,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0214-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=curl+incline+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4001,6 +4058,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0224-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=curl+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4073,6 +4131,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0212-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=curl+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4147,6 +4206,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0239-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=preacher+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4215,6 +4275,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0236-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=preacher+curl+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4283,6 +4344,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0227-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hammer+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4355,6 +4417,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0216-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=rope+hammer+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4425,6 +4488,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0257-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4495,6 +4559,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+curl+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4564,6 +4629,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0205-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=triceps+pushdown+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4631,6 +4697,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0206-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=triceps+pushdown+rope+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4694,6 +4761,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0192-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=overhead+triceps+extension+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4759,6 +4827,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=overhead+triceps+extension+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4828,6 +4897,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0183-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=skull+crusher+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4891,6 +4961,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0210-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=triceps+extension+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -4958,6 +5029,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0204-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=triceps+kickback+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5030,6 +5102,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0049-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=close+grip+bench+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5098,6 +5171,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0188-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=diamond+push+up+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5166,6 +5240,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0162-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=bench+dip+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5233,6 +5308,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dips+exercise+technique",
       "strengthStandardKey": "dip",
       "schemaVersion": 1
     },
@@ -5305,6 +5381,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0122-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=squat+barbell+exercise+technique",
       "strengthStandardKey": "back-squat",
       "schemaVersion": 1
     },
@@ -5373,6 +5450,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0127-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5445,6 +5523,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=split+squat+bulgarian+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5503,6 +5582,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0142-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+extension+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5575,6 +5655,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0138-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=front+squat+barbell+exercise+technique",
       "strengthStandardKey": "front-squat",
       "schemaVersion": 1
     },
@@ -5643,6 +5724,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=goblet+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5706,6 +5788,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0123-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hack+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5769,6 +5852,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0124-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5835,6 +5919,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=split+squat+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5905,6 +5990,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0129-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+lunge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -5975,6 +6061,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0121-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=walking+lunge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6051,6 +6138,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0137-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=step+up+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6115,6 +6203,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0158-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=sissy+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6181,6 +6270,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+press+one+leg+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6253,6 +6343,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=front+foot+elevated+split+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6321,6 +6412,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lateral+lunge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6389,6 +6481,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cossack+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6450,6 +6543,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=sledge+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6517,6 +6611,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=spanish+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6585,6 +6680,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0118-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=romanian+deadlift+barbell+exercise+technique",
       "strengthStandardKey": "romanian-deadlift",
       "schemaVersion": 1
     },
@@ -6648,6 +6744,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0117-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+curl+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6721,6 +6818,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0099-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=deadlift+barbell+exercise+technique",
       "strengthStandardKey": "deadlift",
       "schemaVersion": 1
     },
@@ -6787,6 +6885,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=romanian+deadlift+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6855,6 +6954,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+leg+romanian+deadlift+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6918,6 +7018,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0119-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+curl+seated+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -6981,6 +7082,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0117-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+curl+lying+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7042,6 +7144,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+curl+one+leg+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7107,6 +7210,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=nordic+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7174,6 +7278,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=leg+curl+sliding+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7244,6 +7349,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+pull+through+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7315,6 +7421,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=trap+bar+deadlift+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7380,6 +7487,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+leg+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7446,6 +7554,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=kettlebell+swing+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7516,6 +7625,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hip+thrust+barbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7586,6 +7696,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0109-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=glute+bridge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7647,6 +7758,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hip+thrust+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7714,6 +7826,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+leg+glute+bridge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7781,6 +7894,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+leg+hip+thrust+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7848,6 +7962,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0112-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+kickback+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7909,6 +8024,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=glute+kickback+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -7972,6 +8088,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=quadruped+hip+extension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8035,6 +8152,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0156-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hip+abduction+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8100,6 +8218,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+hip+abduction+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8166,6 +8285,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=band+lateral+walk+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8237,6 +8357,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=sumo+deadlift+exercise+technique",
       "strengthStandardKey": "sumo-deadlift",
       "schemaVersion": 1
     },
@@ -8304,6 +8425,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/one-legged-cable-kickback-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+hip+extension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8367,6 +8489,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=frog+pump+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8433,6 +8556,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0282-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+standing+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8496,6 +8620,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0279-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+seated+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8559,6 +8684,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0273-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+leg+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8624,6 +8750,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+dumbbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8688,6 +8815,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+one+leg+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8754,6 +8882,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0275-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=calf+raise+donkey+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8817,6 +8946,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=tibialis+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8878,6 +9008,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=tibialis+raise+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -8943,6 +9074,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=tibialis+raise+band+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9013,6 +9145,7 @@
         "source": "wger:exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png",
         "author": "utkb"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=plank+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9074,6 +9207,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hanging+leg+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9139,6 +9273,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dead+bug+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9201,6 +9336,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hollow+hold+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9262,6 +9398,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=captain+chair+knee+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9329,6 +9466,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/bent-knee-hip-raise-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+crunch+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9389,6 +9527,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+crunch+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9445,6 +9584,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=machine+crunch+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9514,6 +9654,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0113-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=side+plank+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9577,6 +9718,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=pallof+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9643,6 +9785,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=ab+wheel+rollout+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9710,6 +9853,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=body+saw+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9780,6 +9924,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=bird+dog+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9845,6 +9990,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=suitcase+carry+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9912,6 +10058,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=wrist+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -9977,6 +10124,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=wrist+curl+cable+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10042,6 +10190,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=farmer+carry+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10105,6 +10254,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dead+hang+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10173,6 +10323,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0189-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+grip+triceps+pushdown+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10239,6 +10390,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+arm+triceps+pushdown+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10300,6 +10452,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+triceps+kickback+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10368,6 +10521,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0181-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dumbbell+skull+crusher+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10427,6 +10581,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0193-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=overhead+triceps+extension+ez+bar+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10486,6 +10641,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/one-arm-triceps-extension-with-dumbbell-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+arm+overhead+triceps+extension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10553,6 +10709,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=machine+dip+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10622,6 +10779,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0226-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=ez+bar+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10690,6 +10848,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0220-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=concentration+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10756,6 +10915,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=spider+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10822,6 +10982,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=behind+the+body+cable+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10895,6 +11056,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0251-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=zottman+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -10968,6 +11130,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0240-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=preacher+hammer+curl+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11041,6 +11204,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0051-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=decline+bench+press+barbell+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11114,6 +11278,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0052-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=decline+dumbbell+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11187,6 +11352,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0078-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+machine+bench+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11260,6 +11426,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0081-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+machine+incline+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11328,6 +11495,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0056-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=dumbbell+fly+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11396,6 +11564,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0062-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=incline+dumbbell+fly+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11465,6 +11634,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0085-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=decline+chest+press+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11540,6 +11710,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0026-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=underhand+barbell+row+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11611,6 +11782,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+arm+lat+pulldown+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11678,6 +11850,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lat+pulldown+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11754,6 +11927,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=wide+grip+seated+row+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11827,6 +12001,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=weighted+pull+up+exercise+technique",
       "strengthStandardKey": "pull-up",
       "schemaVersion": 1
     },
@@ -11908,6 +12083,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=rack+pull+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -11975,6 +12151,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+machine+overhead+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12052,6 +12229,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0004-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=seated+barbell+overhead+press+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12122,6 +12300,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+external+rotation+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12195,6 +12374,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+y+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12257,6 +12437,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+arm+dumbbell+lateral+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12323,6 +12504,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=belt+squat+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12380,6 +12562,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=single+leg+extension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12447,6 +12630,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+machine+lunge+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12516,6 +12700,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=stiff+leg+deadlift+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12583,6 +12768,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=reverse+hyperextension+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12642,6 +12828,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0157-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hip+adduction+machine+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12705,6 +12892,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic-web:src/images-web/hip-adduction-2.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+hip+adduction+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12768,6 +12956,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=copenhagen+plank+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12836,6 +13025,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=smith+machine+calf+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12904,6 +13094,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0291-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=crunch+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -12973,6 +13164,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0292-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=decline+crunch+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -13041,6 +13233,7 @@
         "license": "CC-BY-SA-4.0",
         "source": "everkinetic:dist/png/0021-tension.png"
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=lying+leg+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -13107,6 +13300,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=hanging+knee+raise+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -13177,6 +13371,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=cable+woodchopper+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     },
@@ -13247,6 +13442,7 @@
         "license": null,
         "source": null
       },
+      "videoUrl": "https://www.youtube.com/results?search_query=russian+twist+exercise+technique",
       "strengthStandardKey": null,
       "schemaVersion": 1
     }

@@ -35,7 +35,7 @@ describe('Plus › Repartir de zéro : lignes de l’écran (survivants)', () =>
   });
 
   it('plus.repartir-de-zero.ecran.efface-entrainement : la ligne de l’entraînement effacé est dite en entier', () => {
-    expect(screen.getByText('Exercices perso, programmes, routines, profils de matériel, séances et séries, progression et décisions, cycles')).toBeInTheDocument();
+    expect(screen.getByText('Exercices perso, programmes, routines, profils de matériel, séances et séries, progression et décisions, cycles, liens vidéo choisis')).toBeInTheDocument();
   });
 
   it('plus.repartir-de-zero.ecran.efface-complements : la ligne des compléments effacés est dite en entier', () => {

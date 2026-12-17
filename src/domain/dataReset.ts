@@ -69,6 +69,7 @@ export const RESET_TABLES: Readonly<Record<string, ResetFate>> = {
   exercise_exclusion: 'kept',
   injury: 'wiped', // SYNC-0291 (D-466) : donnée de santé, effacée partout.
   water_intake: 'wiped', // EAU-0330 (D-1026) : verres d'eau de l'utilisateur, effacés partout comme le journal alimentaire.
+  exercise_video_link: 'wiped', // VIDEO-0340 (D-1195) : liens choisis par Ali, donnée de l'utilisateur (D-181) ; les liens proposés du contenu restent.
   // Locales.
   progress_photo_file: 'wiped',
   cardio_track: 'wiped',

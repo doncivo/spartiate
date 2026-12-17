@@ -34,6 +34,10 @@ test-hooks = []
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# VIDEO-0340 (D-1196, D-1132) : plugin OFFICIEL opener, PC ET iPhone : ouverture des liens vidéo dans le navigateur du système (https seulement,
+# capability video-links.json) ; sur le PC, aussi « À propos » (dépôt des versions, desktop.json), l'ouverture du dossier des sauvegardes et de l'export.
+# Côté iPhone : son code Swift (OpenerPlugin, UIApplication.open) a été relu ; aucune clé Info.plist ni entitlement.
+tauri-plugin-opener = "2"
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-sql = { version = "2", features = ["sqlite"] }
 serde = { version = "1", features = ["derive"] }
@@ -115,7 +119,6 @@ tauri-plugin-autostart = "2"
 # Sans la fonctionnalité `zip` du plugin (2026-10-17, avis RUSTSEC-2026-0367/0368/0369 sur la crate zip 4) : nos mises à jour PC sont des installeurs NSIS `-setup.exe`, jamais des archives zip ; la fonctionnalité ne servait qu'à `extract_zip`.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 tauri-plugin-process = "2"
-tauri-plugin-opener = "2"
 # Export (H-03) : « Enregistrer sous » système, ouvert et écrit par Rust (src/export.rs) ; la WebView n'a ni dialog ni fs.
 tauri-plugin-dialog = "2"
 

@@ -78,6 +78,7 @@ export const createSqlRepositoriesFor = (catalogue: SyncCatalogue, options: Repo
   injuries: () => import('./injuryRepository').then((m) => signalingWrites(m.createInjuryRepository(executor, stamper), ['save', 'importLocal'])),
   // EAU-0330 : verres d'eau publiés, à la demande ; écrits par les deux appareils (aucune règle de lecteur).
   waterIntakes: () => import('./waterIntakeRepository').then((m) => signalingWrites(m.createWaterIntakeRepository(executor, stamper), ['add', 'remove', 'restore'])),
+  exerciseVideoLinks: () => import('./exerciseVideoLinkRepository').then((m) => signalingWrites(m.createExerciseVideoLinkRepository(executor, stamper), ['set', 'clear'])),
   // I6-05 : compléments et prises publiés, à la demande ; écrits par les deux appareils (aucune règle de lecteur).
   supplements: () => import('./supplementRepository').then((m) => signalingWrites(m.createSupplementRepository(executor, stamper), ['create', 'update', 'remove', 'setTaken'])),
   // I6-02 : mensurations et photos de progression, à la demande ; publiées (fiche seulement), écrites par les deux appareils.

@@ -62,6 +62,8 @@ const KEYWORD: Readonly<Record<string, readonly [Family, RegExp]>> = {
   injury: ['wipedProfile', /gênes déclarées/],
   // EAU-0330 : verres d'eau (table publiée water_intake), effacés avec le journal.
   water_intake: ['wipedNutrition', /verres d’eau/],
+  // VIDEO-0340 : liens vidéo choisis par Ali (table publiée exercise_video_link), effacés avec l'entraînement (D-181).
+  exercise_video_link: ['wipedTraining', /liens vidéo choisis/],
   progress_photo_file: ['wipedBody', /photos \(fiches et fichiers\)/],
   cardio_track: ['wipedCardio', /tracés GPS/],
   recovery_sample: ['wipedRecovery', /échantillons importés/],

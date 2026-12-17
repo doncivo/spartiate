@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console */
+/* global process, console, URL */
 // Validation du contenu embarqué de Spartiate (I1-01) : Node, aucune dépendance.
 // Usage : node scripts/content/validate-content.mjs [dossier-content]   (défaut : content/)
 // Sortie : lignes `::error::` et code 1 à la moindre erreur ; aucun avertissement toléré.
@@ -74,6 +74,17 @@ MEDIA_SOURCES.wger = {
   reduceMaxHeight: 640,
 };
 const NETWORK = /[a-z][a-z0-9+.-]*:\/\//i;
+
+/** VIDEO-0340 (D-1130) : même règle que src/domain/training/videoLink.ts (https absolu, sans identifiant ni espace, ≤ 2 048 caractères). */
+function isVideoUrl(v) {
+  if (typeof v !== 'string' || v === '' || v !== v.trim() || v.length > 2048 || /\s/.test(v)) return false;
+  try {
+    const url = new URL(v);
+    return url.protocol === 'https:' && url.hostname !== '' && url.username === '' && url.password === '';
+  } catch {
+    return false;
+  }
+}
 
 /** Clé de comparaison des noms : sans accent ni casse, mots au singulier simple (CONTENT-0293, BL-128). */
 const nameKey = (name) =>
@@ -338,6 +349,9 @@ export function validateContent(c, opts = {}) {
         if (!isStr(ins.execution)) err(w, 'instructions.execution vide ou manquant');
         if (!Array.isArray(ins.mistakes) || ins.mistakes.length !== 3 || !ins.mistakes.every(isStr)) err(w, 'instructions.mistakes : exactement 3 textes non vides attendus');
       }
+
+      // VIDEO-0340 (D-1130) : lien vidéo externe facultatif, ouvert dans le navigateur du système ; jamais un fichier du paquet (media.video).
+      if (x.videoUrl !== undefined && x.videoUrl !== null && !isVideoUrl(x.videoUrl)) err(w, 'videoUrl : null ou adresse https attendue');
 
       // média : licence et source obligatoires pour tout média (H-9, D-71)
       const media = x.media;

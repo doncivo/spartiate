@@ -26,6 +26,7 @@ import { GYM_PROFILE } from './index';
 import { input as progressionInput, session as progressionSession } from './progression';
 import { prescribe } from '../../../src/domain/training/prescribe';
 import { tImport } from '../../../src/i18n/programImportText';
+import { setVideoLinkOpener } from '../../../src/platform/videoLink';
 
 /**
  * TRAIN-0323 (D-1012, D-1013, D-1030, D-1040) : garde DOM « rien ne disparaît » d'Entraînement. Pour chaque élément de
@@ -334,6 +335,8 @@ const SC = {
   pdfFails: { seed: full, pdfFails: true },
   cardioFails: { seed: full, fault: { repo: 'cardio', method: 'list' } },
   sheetFails: { seed: full, fault: { repo: 'progression' } },
+  /** VIDEO-0340 (D-1281) : écriture du lien choisi refusée, lecture intacte. */
+  videoWriteFails: { seed: full, fault: { repo: 'exerciseVideoLinks', method: 'set' } },
   gpsIdle: { gps: 'granted' },
   gpsDenied: { gps: 'denied' },
   gpsRecovered: { gps: 'granted', draft: 'running' },
@@ -418,6 +421,12 @@ const SHEET_INSTRUCTIONS: Step = async (user) => {
   if (tabs !== null) await user.click(within(tabs).getByRole('radio', { name: tTraining('sheetTabInstructions') }));
 };
 const BENCH_SHEET: Step[] = [...LIB, press(/^Développé couché à la barre/)];
+// VIDEO-0340 (D-1281) : bloc vidéo sous l'illustration (onglet Instructions sur l'iPhone) ; saisie du lien par les vrais gestes.
+const VIDEO_TEXT = (key: string): string => lookup('fr.trainingMedia', key) ?? key;
+const VIDEO_SHEET: Step[] = [...BENCH_SHEET, SHEET_INSTRUCTIONS];
+const videoEdit = (sheet: Step[]): Step[] => [...sheet, press(VIDEO_TEXT('videoChange'))];
+const videoSave = (sheet: Step[], url: string): Step[] => [...videoEdit(sheet), type(VIDEO_TEXT('videoField'), url), press(VIDEO_TEXT('videoSave'))];
+const VIDEO_OPEN_FAILS: Step = keyed('ouvreur vidéo en échec', async () => setVideoLinkOpener({ open: () => Promise.reject(new Error('ouverture refusée')) }));
 /** Réglages du moteur : sous l'historique de la fiche (iPhone), bouton exact (un ⓘ porte le même sujet une fois déplié). */
 const TUNING: Step[] = [...SHEET, SHEET_HISTORY, async (user) => user.click(await screen.findByRole('button', { name: lookup('fr.trainingTuning', 'title') ?? '' }))];
 /** Détail de la séance « Lundi — Poussée » la plus récente (en tête du journal). */
@@ -680,6 +689,13 @@ const RULES: readonly (readonly [RegExp, Plan])[] = [
   // Champs : la plage par défaut est un texte d'aide du champ (pas un contrôle) ; champs réels présents.
   [/^bibliotheque\.moteur\.champs$/, { s: 'full', steps: TUNING, noKey: true, all: [C('fr.trainingTuning#defaultRange')], check: () => screen.queryAllByLabelText(lookup('fr.trainingTuning', 'deloadLoad') ?? '').length > 0 }],
   [/^bibliotheque\.moteur\./, { s: 'full', steps: TUNING }],
+  [/^bibliotheque\.fiche\.(video|video-reseau|video-changer)$/, { s: 'full', steps: VIDEO_SHEET }],
+  [/^bibliotheque\.fiche\.video-echec$/, { s: 'full', steps: [...VIDEO_SHEET, VIDEO_OPEN_FAILS, press(/^Voir la vidéo/)] }],
+  [/^bibliotheque\.fiche\.(video-champ|video-enregistrer)$/, { s: 'full', steps: videoEdit(VIDEO_SHEET) }],
+  [/^bibliotheque\.fiche\.video-refuse$/, { s: 'full', steps: videoSave(VIDEO_SHEET, 'http://exemple.org/video') }],
+  [/^bibliotheque\.fiche\.video-revenir$/, { s: 'full', steps: videoSave(VIDEO_SHEET, 'https://exemple.org/video') }],
+  [/^bibliotheque\.fiche\.video-retirer$/, { s: 'full', steps: videoSave([...SHEET, SHEET_INSTRUCTIONS], 'https://exemple.org/perso') }],
+  [/^bibliotheque\.fiche\.video-echec-ecriture$/, { s: 'videoWriteFails', steps: videoSave(VIDEO_SHEET, 'https://exemple.org/video') }],
   [/^bibliotheque\.fiche\./, { s: 'full', steps: SHEET }],
   [/^bibliotheque\.formulaire\.erreur$/, { s: 'full', steps: [...LIB, press(tTraining('newExercise')), press(tTraining('saveExercise'))] }],
   [/^bibliotheque\.formulaire\./, { s: 'full', steps: [...LIB, press(tTraining('newExercise'))] }],
@@ -833,6 +849,7 @@ function registerHooks(): void {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     setGeolocation(null);
+    setVideoLinkOpener(undefined);
     gps = null;
     localStorage.removeItem(GPS_DRAFT_KEY);
     (globalThis as Record<string, unknown>)['__CT_FAKE_OCR__'] = undefined;

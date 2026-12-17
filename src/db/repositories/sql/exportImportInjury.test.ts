@@ -52,9 +52,9 @@ const seed = async (db: TestDb): Promise<void> => {
 
 describe('export / import des gênes (SYNC-0291)', () => {
   it('table exportée en dernier, depuis le schéma 21, écrite par les deux appareils, présente dans l’export complet', () => {
-    expect(EXPORT_SV).toBe(28); // EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
+    expect(EXPORT_SV).toBe(29); // VIDEO-0340 : schéma 29 (liens vidéo choisis). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
     // Historique :
-    expect(TRAINING_EXPORT_TABLES.slice(-3, -1)).toEqual(['exercise_exclusion', 'injury']);
+    expect(TRAINING_EXPORT_TABLES.slice(-4, -2)).toEqual(['exercise_exclusion', 'injury']);
     expect(TABLE_SINCE_SV.injury).toBe(21);
     expect((IPHONE_WRITTEN_TABLES as readonly string[]).includes('injury')).toBe(false);
     expect(FULL_EXPORT_TABLES).toContain('injury');
