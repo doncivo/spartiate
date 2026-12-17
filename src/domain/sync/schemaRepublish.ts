@@ -23,6 +23,8 @@ export const SCHEMA_REPUBLISH: Readonly<Record<number, readonly string[]>> = {
   25: ['equipment_profile'],
   // RECUP-0311 (D-951) : rythme de perte ou de prise ; le profil créé au schéma 25 est reçu entier (rythme nul) après la migration de son appareil.
   26: ['profile'],
+  // MYO-0340 (D-1173) : technique et côtés ; une série créée par un appareil resté au schéma < 30 est reçue entière (colonnes nulles) après sa migration.
+  30: ['workout_set'],
 };
 
 /**
@@ -36,8 +38,6 @@ export const SCHEMA_REPUBLISH_EXEMPT: Readonly<Record<number, readonly string[]>
   14: ['routine_exercise'],
   // DATA-0293 (D-566) : distance, série ajoutée, valeur d'avant correction : nulles pour toute série d'avant, volume d'historique.
   23: ['workout_set'],
-  // MYO-0340 (D-1170) : technique et côtés : nuls pour toute série d'avant, volume d'historique ; PC et iPhone sortent le même jour (D-1048).
-  30: ['workout_set'],
 };
 
 /** Tables à republier par un appareil au schéma `sv` dont la dernière republication faite couvre `done` (0 : jamais). Ordre stable, sans doublon. */

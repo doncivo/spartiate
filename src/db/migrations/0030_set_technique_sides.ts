@@ -10,7 +10,7 @@ import type { Migration } from '../migrator';
  * Colonnes PUBLIÉES avec la séance close, sans valeur par défaut (garde FIX-A009b). `technique` et `technique_parent_id` ne s'écrivent que sur une
  * séance ouverte (aucun déclencheur, modèle de la 0013) ; les côtés se corrigent sur une séance CLOSE (`correctSet`) : déclencheur propre, gardé
  * par la séance close comme `sync_workout_set_distance_au` (0027). Un appareil resté au schéma 29 ou moins lit une série normale et garde ces
- * champs dans `sync_unknown` (ADR 0011 § 7.2). Volume d'historique : `workout_set` hors de la republication (`SCHEMA_REPUBLISH_EXEMPT[30]`).
+ * champs dans `sync_unknown` (ADR 0011 § 7.2). D-1173 : `workout_set` republiée entière, une fois, par un appareil qui passe au schéma 30 (`SCHEMA_REPUBLISH[30]`).
  */
 const fieldCapture = (table: string, column: string): string[] => {
   const row = `table_name = '${table}' AND row_id = NEW.id`;
