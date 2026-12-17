@@ -3,6 +3,7 @@ import { isAssistedEquipment } from './assisted';
 import { confidenceOf } from './confidence';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { analyzeHistory, current1rmFromSessions, isUnconfirmedOutlier } from './estimate1rm';
+import { isMiniSet, isTechniqueLead } from './setTechnique';
 import type { Difficulty, Exercise, ExerciseSession, HistorySet } from './types';
 
 /**
@@ -36,7 +37,8 @@ export interface SheetSession {
   readonly endedAt: IsoDateTime;
   readonly difficulty: Difficulty | null;
   readonly deload: boolean;
-  readonly groups: readonly { readonly loadKg: number | null; readonly reps: readonly number[] }[];
+  /** Q-152 A (D-1327) : `minis` : mini-séries validées qui suivent l'activation, dernière série du groupe (nombre, répétitions cumulées). */
+  readonly groups: readonly { readonly loadKg: number | null; readonly reps: readonly number[]; readonly minis?: { readonly count: number; readonly reps: number } }[];
 }
 
 export interface SheetStats {
@@ -116,11 +118,23 @@ export function sheetStats(history: readonly ExerciseSession[], exercise: SheetE
   for (const session of [...history].sort(byRecent)) {
     const work = workSets(session);
     if (work.length === 0) continue;
-    const groups: { loadKg: number | null; reps: number[] }[] = [];
+    // Q-152 A (D-1327) : chaque mini-série validée revient à l'activation qui la précède (position), comme dans l'historique.
+    const leads = work.filter(isTechniqueLead);
+    const minis = new Map<number, { count: number; reps: number }>();
+    for (const mini of session.sets.filter((s) => s.done && isMiniSet(s) && s.reps !== null)) {
+      const lead = leads.filter((l) => l.position < mini.position && l.technique === mini.technique).at(-1);
+      if (lead === undefined) continue;
+      const now = minis.get(lead.position) ?? { count: 0, reps: 0 };
+      minis.set(lead.position, { count: now.count + 1, reps: now.reps + (mini.reps ?? 0) });
+    }
+    const groups: { loadKg: number | null; reps: number[]; minis?: { count: number; reps: number } }[] = [];
     for (const set of work) {
       const last = groups.at(-1);
-      if (last !== undefined && last.loadKg === set.loadKg) last.reps.push(set.reps as number);
+      if (last !== undefined && last.minis === undefined && last.loadKg === set.loadKg) last.reps.push(set.reps as number);
       else groups.push({ loadKg: set.loadKg, reps: [set.reps as number] });
+      const own = minis.get(set.position);
+      const current = groups.at(-1);
+      if (own !== undefined && current !== undefined) current.minis = own;
     }
     sessions.push({ workoutId: session.workoutId, endedAt: session.endedAt, difficulty: session.difficulty, deload: session.deload === true, groups });
   }
