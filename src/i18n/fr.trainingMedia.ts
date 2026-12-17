@@ -27,6 +27,6 @@ export const trainingMediaFr = {
   videoRevert: 'Revenir au lien proposé',
   videoRemove: 'Retirer le lien',
   /** VIDEO-0340 : adresse refusée (texte de Q-VIDEO-6 A, D-1281) ; écriture en échec (même phrase que `saveError` de l'entraînement, D-1135). */
-  videoInvalid: 'Adresse https attendue.',
+  videoInvalid: 'Le lien doit commencer par https://',
   videoSaveFailed: 'Enregistrement impossible. Réessaie.',
 } as const;

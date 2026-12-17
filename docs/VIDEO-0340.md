@@ -29,7 +29,7 @@ Q-VIDEO-1 à Q-VIDEO-5 : tranchées le 15/12 (D-1194 à D-1198). Q-VIDEO-6 (Q-12
 
 - **Q-VIDEO-6 : saisie du lien depuis la fiche** (comportement et textes d'un écran, D-1110 ; le stockage est prêt).
   A — sur la fiche seulement (pas en séance), sous « Voir la vidéo » : lien « Changer le lien » qui ouvre un champ « Lien vidéo (https) » prérempli,
-  boutons « Enregistrer » et « Revenir au lien proposé » (exercice personnel : « Retirer le lien ») ; adresse refusée : « Adresse https attendue. » ;
+  boutons « Enregistrer » et « Revenir au lien proposé » (exercice personnel : « Retirer le lien ») ; adresse refusée : « Le lien doit commencer par https:// » (Q-142 B, D-1316) ;
   un exercice du contenu garde toujours un lien (choisi ou proposé) ;
   B — même saisie, mais aussi une option « Aucune vidéo » qui masque le bouton pour un exercice du contenu ;
   C — autres libellés ou autre place (à dicter).
