@@ -1,6 +1,6 @@
 import type { DeviceId, Hlc, IsoDateTime } from '../types';
 import type { ProgressionConfig, TunableKey } from './config';
-import type { SetKind, SetTechnique } from './session';
+import type { SetKind, SetSides, SetTechnique } from './session';
 
 /**
  * Types de la bibliothèque d'exercices, des profils de matériel et des routines (PRD § 14, § 20.2 ; D-71, P-09). Module pur.
@@ -270,6 +270,8 @@ export interface HistorySet {
   /** MYO-0340 (D-1170) : technique et série d'activation d'une mini-série (`WorkoutSet`) ; absents : série ordinaire. */
   readonly technique?: SetTechnique | null;
   readonly techniqueParentId?: string | null;
+  /** Relecture #354 (1, D-1222 a) : côtés d'une série gauche/droite (kg soulevés = charge × (G + D)) ; `reps` reste le côté le plus faible. */
+  readonly sides?: SetSides | null;
 }
 
 /** Séance close, réduite aux séries d'UN exercice. */

@@ -89,6 +89,16 @@ export function engineSession(session: ExerciseSession): ExerciseSession {
 export const tracksSides = (exercise: Exercise | undefined): boolean => exercise !== undefined && exercise.origin === 'embedded' && exercise.unilateral === true && exercise.metric !== 'distance';
 
 /** D-1222 : saisie à deux côtés : le plus faible devient les répétitions (ou la durée, `timed`). */
+/**
+ * Relecture #354 (3, D-26) : répétitions (ou secondes) d'une série gauche/droite recalculées à la lecture = côté le plus faible. Deux appareils
+ * qui corrigent hors ligne chacun un côté fusionnent champ par champ : la colonne `reps` peut alors ne plus être le minimum ; les côtés font foi.
+ */
+export function weakSideValues(reps: number | null, durationSec: number | null, sides: SetSides | null): { readonly reps: number | null; readonly durationSec: number | null } {
+  if (sides === null) return { reps, durationSec };
+  const weak = Math.min(sides.left, sides.right);
+  return reps === null && durationSec !== null ? { reps, durationSec: weak } : { reps: weak, durationSec };
+}
+
 export function sidedEntry(entry: SetEntry, sides: SetSides, timed: boolean): SetEntry {
   const weaker = Math.min(sides.left, sides.right);
   return timed ? { ...entry, reps: null, durationSec: weaker, sides } : { ...entry, reps: weaker, sides };

@@ -264,16 +264,19 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
             {field('rir', 'sessionRir', 'numeric')}
           </div>
           <div className="ct-session__set-actions">
-            <label className="ct-session__field ct-session__field--kind">
-              <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
-              <select className="ct-session__input" value={draft.kind} disabled={busy} onChange={(e) => setDraft((now) => (now ? { ...now, kind: e.target.value as SetKind } : now))}>
-                {SET_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {tTraining(KIND_TEXT[kind])}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* Relecture #354 (2) : activation et mini-série gardent leur type (refusé par le repository) : aucun sélecteur. */}
+            {(set.technique ?? null) !== null ? null : (
+              <label className="ct-session__field ct-session__field--kind">
+                <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
+                <select className="ct-session__input" value={draft.kind} disabled={busy} onChange={(e) => setDraft((now) => (now ? { ...now, kind: e.target.value as SetKind } : now))}>
+                  {SET_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {tTraining(KIND_TEXT[kind])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button type="button" className="ct-session__validate" disabled={busy} onClick={() => void save(draft)}>
               {tTraining('historyCorrectSave')}
             </button>

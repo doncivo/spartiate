@@ -119,7 +119,7 @@ function sessionsOf(exerciseId: string, mine: readonly WorkoutSet[], past: reado
     workoutId,
     endedAt: workoutId === liveId ? LIVE_END : (meta.get(workoutId)?.endedAt ?? (list.reduce<string>((max, s) => { const at = s.doneAt ?? s.updatedAt; return at > max ? at : max; }, '') as IsoDateTime)),
     difficulty: null,
-    sets: list.map((s) => ({ position: s.position, setKind: s.setKind, done: s.done, reps: s.reps, loadKg: s.loadKg, rir: s.rir, ...((s.techniqueParentId ?? null) !== null ? { techniqueParentId: s.techniqueParentId } : {}) })),
+    sets: list.map((s) => ({ position: s.position, setKind: s.setKind, done: s.done, reps: s.reps, loadKg: s.loadKg, rir: s.rir, ...((s.techniqueParentId ?? null) !== null ? { techniqueParentId: s.techniqueParentId } : {}), ...((s.sides ?? null) !== null ? { sides: s.sides } : {}) })),
     ...(workoutId !== liveId && meta.get(workoutId)?.deloadExercises.has(exerciseId) === true ? { deload: true } : {}),
   }));
 }

@@ -1,4 +1,5 @@
 import { restoreOrder } from '../../../domain/training/setRestore';
+import { weakSideValues } from '../../../domain/training/setTechnique';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import type { WriteStamper } from '../../../domain/hlc';
 import {
@@ -137,9 +138,9 @@ const rowToSet = (row: SetRow): WorkoutSet => ({
   targetRepsMax: row.target_reps_max,
   targetLoadKg: row.target_load_kg,
   targetRestSec: row.target_rest_sec,
-  reps: row.reps,
+  // Relecture #354 (3, D-26) : série gauche/droite : côté le plus faible recalculé à la lecture (fusion hors ligne champ par champ).
+  ...weakSideValues(row.reps, row.duration_sec, sidesOf(row)),
   loadKg: row.load_kg,
-  durationSec: row.duration_sec,
   rir: row.rir,
   done: row.done === 1,
   doneAt: row.done_at as IsoDateTime | null,
@@ -464,10 +465,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
   };
   const diffFor = async (workout: WorkoutWithSets): Promise<RoutineDiff> => routineDiff(workout, await dayOf(workout));
 
+  // Relecture #354 (3) : valeurs gardées lues comme à l'écran (côté le plus faible d'une série gauche/droite).
   const mergedEntry = (row: SetRow, patch: Partial<SetEntry>): SetEntry => ({
-    reps: patch.reps === undefined ? row.reps : patch.reps,
+    reps: patch.reps === undefined ? weakSideValues(row.reps, row.duration_sec, sidesOf(row)).reps : patch.reps,
     loadKg: patch.loadKg === undefined ? row.load_kg : patch.loadKg,
-    durationSec: patch.durationSec === undefined ? row.duration_sec : patch.durationSec,
+    durationSec: patch.durationSec === undefined ? weakSideValues(row.reps, row.duration_sec, sidesOf(row)).durationSec : patch.durationSec,
     rir: patch.rir === undefined ? row.rir : patch.rir,
     // MOTEUR-0307 (BL-112) : distance gardée ou remplacée comme les autres valeurs (colonne de la migration 0023, publiée avec la séance close).
     distanceM: patch.distanceM === undefined ? (row.distance_m ?? null) : patch.distanceM,
@@ -1030,6 +1032,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       await requireClosed(row.workout_id);
       const kind = patch.setKind ?? (row.set_kind as SetKind);
       if (!(SET_KINDS as readonly string[]).includes(kind)) invalid('workout_set', setId);
+      // Relecture #354 (2) : comme `updateSet`, une activation ou une mini-série reste une série de travail (son type ne change pas).
+      if ((row.technique ?? null) !== null && kind !== row.set_kind) invalid('workout_set', setId);
       const entry = mergedEntry(row, patch);
       if ((row.done === 1 ? validateSetEntry(entry, kind) : validateSetBounds(entry)).length > 0) invalid('workout_set', setId);
       const difficulty = patch.difficulty === undefined ? (row.difficulty ?? null) : patch.difficulty;
@@ -1059,7 +1063,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         entry.sides?.right ?? null,
         difficulty,
         stamp.at,
-        serializeCorrectedFrom({ reps: row.reps, loadKg: row.load_kg, durationSec: row.duration_sec, rir: row.rir, distanceM: row.distance_m ?? null }),
+        // Relecture #354 (4) : la valeur d'avant garde aussi les côtés (répétitions d'avant lues comme à l'écran, côté le plus faible).
+        serializeCorrectedFrom({ ...weakSideValues(row.reps, row.duration_sec, sidesOf(row)), loadKg: row.load_kg, rir: row.rir, distanceM: row.distance_m ?? null, ...((s) => (s === null ? {} : { sides: s }))(sidesOf(row)) }),
         stamp.at,
         stamp.deviceId,
         stamp.hlc,
