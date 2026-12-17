@@ -25,6 +25,7 @@ import type { FoodFavoriteRepository } from './foodFavoriteRepository';
 import type { ExerciseExclusionRepository } from './exerciseExclusionRepository';
 import type { InjuryRepository } from './injuryRepository';
 import type { WaterIntakeRepository } from './waterIntakeRepository';
+import type { ExerciseVideoLinkRepository } from './exerciseVideoLinkRepository';
 import type { DataResetRepository } from './dataResetRepository';
 import type { SupplementRepository } from './supplementRepository';
 import type { CardioRepository } from './cardioRepository';
@@ -86,6 +87,8 @@ export interface Repositories {
   readonly injuries: () => Promise<InjuryRepository>;
   /** EAU-0330 (D-1026) : verres d'eau (publiés, écrits par les deux appareils), chargés à la demande. */
   readonly waterIntakes: () => Promise<WaterIntakeRepository>;
+  /** VIDEO-0340 (D-1195) : liens vidéo choisis par Ali, publiés (migration 0029). */
+  readonly exerciseVideoLinks: () => Promise<ExerciseVideoLinkRepository>;
   /** I6-05 (D-210) : compléments et prises (publiés, écrits par les deux appareils), chargés à la demande. */
   readonly supplements: () => Promise<SupplementRepository>;
   /** I6-02 : mensurations (publiées, écrites par les deux appareils), chargées à la demande. */

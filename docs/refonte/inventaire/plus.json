@@ -6112,7 +6112,7 @@
       "bloc": "Repartir de zéro",
       "sous_ecran_actuel": "Plus › Repartir de zéro (ResetDataScreen)",
       "type": "explication",
-      "description": "Élément effacé — « Exercices perso, programmes, routines, profils de matériel, séances et séries, progression et décisions, cycles »",
+      "description": "Élément effacé — « Exercices perso, programmes, routines, profils de matériel, séances et séries, progression et décisions, cycles, liens vidéo choisis »",
       "cle": "fr.dataReset#wipedTraining",
       "selecteur": null,
       "condition": "toujours",

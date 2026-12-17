@@ -139,6 +139,9 @@ pub fn run() {
         .plugin(tauri_plugin_apple_intelligence::init())
         .manage(ocr::vision::VisionState::default())
         .manage(sync::commands_ios::SyncState::default());
+    // VIDEO-0340 (D-1196, D-1132) : plugin officiel opener (liens vidéo https, capability video-links.json), iPhone ; sur le PC, desktop.rs l'enregistre.
+    #[cfg(target_os = "ios")]
+    let builder = builder.plugin(tauri_plugin_opener::init());
     // FILES-IOS-01 : plugin ct-files (sélecteur « Enregistrer dans Fichiers », appelé par Rust seul) et état de l'export ; purge des
     // temporaires restants au démarrage (`ios_setup`).
     #[cfg(target_os = "ios")]

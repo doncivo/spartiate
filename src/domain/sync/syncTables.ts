@@ -15,6 +15,7 @@ import { SYNC_TABLE_ORDER } from './format';
 import {
   expectedDayCompletenessId,
   expectedExclusionId,
+  expectedVideoLinkId,
   expectedFavoriteId,
   expectedIntakeId,
   expectedMuscleRecoveryId,
@@ -25,6 +26,7 @@ import {
   expectedWeightId,
   isDayCompletenessId,
   isExclusionId,
+  isVideoLinkId,
   isFavoriteId,
   isIntakeId,
   isMuscleRecoveryId,
@@ -885,7 +887,19 @@ const WATER_INTAKE_TABLE = table(
   { titleSource: { kind: 'own', column: 'date' } },
 );
 
-/** Catalogue de production (I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-05 + I6-06 + SYNC-0291 + EAU-0330) : l'ordre est `SYNC_TABLE_ORDER`. `settings` n'est pas publié (D-55). */
+/**
+ * Catalogue VIDEO-0340 (BL-222, D-1195, D-1198 ; migration 0029, schéma 29) : `exercise_video_link`, lien vidéo choisi par Ali pour un exercice du contenu
+ * ou personnel, écrit par les DEUX appareils. Identifiant naturel `video|<exercice>` : le même exercice changé des deux côtés donne une ligne ; choisir =
+ * ligne vivante, revenir au lien proposé = suppression logique ; fusion champ par champ par HLC, dernière écriture gagne. `exercise_id` est une
+ * référence LOGIQUE (P-09), hors de `parents`. Journal des conflits : le lien et le retour au lien proposé.
+ */
+const EXERCISE_VIDEO_LINK_TABLE = table(
+  'exercise_video_link',
+  [c('exercise_id', 'text', false, { max: 118, conflictVisible: false }), c('url', 'text', false, { max: 2048 }), createdAt, deletedAt],
+  { idKind: 'natural', natural: { is: isVideoLinkId, expected: (row) => expectedVideoLinkId(row) }, titleSource: { kind: 'own', column: 'exercise_id' } },
+);
+
+/** Catalogue de production (I0 + I1-01 + I1-03 + I2-01 + I3-02 + I4-02 + I4-07 + I5-01 + I6-01 + I6-02 + FIX-0181 + RESET-01 + I6-05 + I6-06 + SYNC-0291 + EAU-0330 + VIDEO-0340) : l'ordre est `SYNC_TABLE_ORDER`. `settings` n'est pas publié (D-55). */
 export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
   tables: [
     PROFILE_TABLE,
@@ -920,6 +934,7 @@ export const SYNC_CATALOGUE: SyncCatalogue = createCatalogue({
     EXERCISE_EXCLUSION_TABLE,
     INJURY_TABLE,
     WATER_INTAKE_TABLE,
+    EXERCISE_VIDEO_LINK_TABLE,
   ],
   order: SYNC_TABLE_ORDER,
 });

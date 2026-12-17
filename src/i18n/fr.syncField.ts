@@ -283,4 +283,6 @@ export const syncFieldFr = {
   exercise_exclusion: { deleted_at: 'remise' },
   // EAU-0330 : verre d'eau ; seule l'annulation (suppression logique) figure au journal des conflits.
   water_intake: { deleted_at: 'annulation' },
+  // VIDEO-0340 : lien vidéo choisi ; le lien et le retour au lien proposé (suppression logique) figurent au journal des conflits.
+  exercise_video_link: { url: 'lien', deleted_at: 'retour au lien proposé' },
 } as const;

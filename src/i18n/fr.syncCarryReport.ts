@@ -97,5 +97,6 @@ export const syncCarryReportFr = {
   kindExerciseExclusion: 'Exercice écarté',
   kindInjury: 'Gêne déclarée',
   kindWaterIntake: 'Verre d’eau',
+  kindExerciseVideoLink: 'Lien vidéo',
   kindOther: 'Autre élément',
 } as const;

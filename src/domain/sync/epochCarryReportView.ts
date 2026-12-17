@@ -85,6 +85,8 @@ export const CARRY_REPORT_TABLES: { readonly [K in SyncTableName]: { readonly la
   injury: { label: null, kind: 'injury' },
   // EAU-0330 : verre d'eau (libellé : le jour local).
   water_intake: { label: 'date', kind: 'waterIntake' },
+  // VIDEO-0340 : lien vidéo choisi (libellé : l'identifiant de l'exercice).
+  exercise_video_link: { label: 'exercise_id', kind: 'exerciseVideoLink' },
 };
 
 export const carryReportTableEntry = (table: string): { readonly label: string | null; readonly kind: string } | undefined =>
