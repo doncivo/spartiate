@@ -103,6 +103,21 @@ describe('MYO-0340 : myo-reps et rest-pause dans la séance ouverte', () => {
   });
 });
 
+describe('relecture #354 (2) : type d’une activation ou d’une mini-série d’une séance close', () => {
+  it('correction : type inchangeable pour l’activation et la mini-série (refus), valeurs corrigeables', async () => {
+    const db = await open(A);
+    const { r, first } = await myoSession(db);
+    await r.updateSet(first.id, { technique: 'myo' });
+    await r.validateSet(first.id, { reps: 12, loadKg: 20 });
+    const m1 = await r.addMiniSet(first.id);
+    await r.validateSet(m1.id, { reps: 4, loadKg: 20 });
+    await r.close(W);
+    await expect(r.correctSet(first.id, { setKind: 'drop' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(r.correctSet(m1.id, { setKind: 'warmup' })).rejects.toMatchObject({ code: 'invalid' });
+    expect(await r.correctSet(m1.id, { setKind: 'work', reps: 5 })).toMatchObject({ reps: 5, setKind: 'work', techniqueParentId: first.id });
+  });
+});
+
 describe('relecture #354 (1) : historique des séances closes', () => {
   it('l’historique porte les côtés d’une série gauche/droite (volume de la courbe), les répétitions restent le côté faible', async () => {
     const db = await open(A);

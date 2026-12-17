@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorkoutSet } from '../../../domain/training';
 import { HistorySetRow } from './HistorySetRow';
@@ -58,6 +58,20 @@ describe('MYO-0340 : journal', () => {
   it('activation : « Myo-reps » ; mini-série : « Mini-série 2 »', () => {
     mount({ technique: 'myo' });
     expect(screen.getByText('Myo-reps')).toBeInTheDocument();
+  });
+
+  it('relecture #354 (2) : activation et mini-série : aucun sélecteur de type à la correction ; série normale : sélecteur présent', () => {
+    mount({ technique: 'myo' });
+    fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
+    expect(screen.queryByLabelText('Type de série')).toBeNull();
+    cleanup();
+    mount({ technique: 'myo', techniqueParentId: 'lead' }, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
+    expect(screen.queryByLabelText('Type de série')).toBeNull();
+    cleanup();
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
+    expect(screen.getByLabelText('Type de série')).toBeInTheDocument();
   });
 
   it('mini-série : nommée par son rang dans le groupe', () => {
