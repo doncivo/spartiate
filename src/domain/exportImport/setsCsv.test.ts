@@ -146,6 +146,11 @@ describe('CSV-0340 : fichier des séries', () => {
     ]);
   });
 
+  it('relecture #354 (3) : série gauche/droite fusionnée hors ligne : répétitions = côté le plus faible, recalculé depuis les côtés', () => {
+    const input = setsCsvInput(data([workout('w1', {})], [set('g', { reps: 10, load_kg: 16, rir: null, side_left: 12, side_right: 11 })]));
+    expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;Séance;Développé couché;1;travail;11;16;;;;;G 12 · D 11');
+  });
+
   it('technique inconnue (appareil plus récent) : valeur brute ; un seul côté renseigné : cellule vide', () => {
     const input = setsCsvInput(data([workout('w1', {})], [set('s1', { technique: 'cluster', side_left: 10, side_right: null })]));
     expect(lines(buildSetsCsv(input, LABELS))[1]).toBe('2026-12-01;18:05;Séance;Développé couché;1;travail;8;82,5;;;2;cluster;');
