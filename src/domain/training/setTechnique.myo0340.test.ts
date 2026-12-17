@@ -4,6 +4,7 @@ import { setRow, workoutRow } from '../../../tests/fixtures/training/workout';
 import type { LocalDate } from '../types';
 import { personalRecords, summarizeWorkout, tonnageKg } from './closure';
 import { analyzeHistory, isEligibleSet } from './estimate1rm';
+import { exerciseCurve } from './exerciseCurve';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { setKindChoiceOf, setKindPatch } from './failureSet';
 import { prescribe } from './prescribe';
@@ -120,6 +121,27 @@ describe('moteur (D-1220, D-1171)', () => {
       ['work', 9],
     ]);
     expect(plan.some((p) => 'technique' in p)).toBe(false);
+  });
+});
+
+describe('relecture #354 (1) : volume de la courbe d’exercice (D-1219, D-1222 a)', () => {
+  it('volume = kg soulevés du journal : mini-séries comprises, série G/D à charge × (G + D) ; meilleure série et 1RM sur le côté faible', () => {
+    const history: ExerciseSession[] = [
+      {
+        ...session(3, 60, []),
+        sets: [
+          hset(60, 12, { position: 0, technique: 'myo' }),
+          hset(60, 4, { position: 1, technique: 'myo', techniqueParentId: LEAD }),
+          hset(60, 4, { position: 2, technique: 'myo', techniqueParentId: LEAD }),
+          hset(20, 8, { position: 3, sides: { left: 10, right: 8 } }),
+        ],
+      },
+    ];
+    const curve = exerciseCurve(history, { metric: 'load-reps', bodyweightFraction: null, equipment: ['dumbbell'] }, (iso) => iso.slice(0, 10) as LocalDate);
+    if (curve.kind !== 'value') throw new Error('courbe attendue');
+    // 60 × (12 + 4 + 4) + 20 × (10 + 8) = 1 200 + 360 = 1 560.
+    expect(curve.sessions[0]?.volumeKg).toBe(1560);
+    expect(curve.sessions[0]?.bestSet).toEqual({ loadKg: 60, reps: 12, kg: 720 });
   });
 });
 

@@ -103,6 +103,17 @@ describe('MYO-0340 : myo-reps et rest-pause dans la séance ouverte', () => {
   });
 });
 
+describe('relecture #354 (1) : historique des séances closes', () => {
+  it('l’historique porte les côtés d’une série gauche/droite (volume de la courbe), les répétitions restent le côté faible', async () => {
+    const db = await open(A);
+    const { r, first } = await myoSession(db);
+    await r.validateSet(first.id, { reps: 8, loadKg: 20, sides: { left: 10, right: 8 } });
+    await r.close(W);
+    const history = await (await db.data.repos.progression()).history('split-squat-dumbbell');
+    expect(history[0]?.sets[0]).toEqual(expect.objectContaining({ reps: 8, sides: { left: 10, right: 8 } }));
+  });
+});
+
 describe('MYO-0340 : gauche/droite', () => {
   it('validation : côtés gardés, répétitions = côté le plus faible ; incohérents : refus', async () => {
     const db = await open(A);
