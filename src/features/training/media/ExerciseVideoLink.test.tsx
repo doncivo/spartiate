@@ -120,7 +120,7 @@ describe('ExerciseMedia : lien vidéo modifiable sur la fiche (VIDEO-0340, D-128
     fireEvent.click(await screen.findByRole('button', { name: 'Changer le lien' }));
     fireEvent.change(screen.getByLabelText('Lien vidéo (https)'), { target: { value: 'http://example.org/v' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Adresse https attendue.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Le lien doit commencer par https://');
     expect(repo.set).not.toHaveBeenCalled();
   });
 
