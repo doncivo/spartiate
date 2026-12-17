@@ -148,6 +148,8 @@ describe('MYO-0340 : gauche/droite', () => {
     const fixed = await r.correctSet(first.id, { reps: 9, sides: { left: 10, right: 9 } });
     expect(fixed).toMatchObject({ reps: 9, sides: { left: 10, right: 9 } });
     expect(fixed.correctedFrom).toMatchObject({ reps: 8 });
+    // Relecture #354 (4) : la valeur d'avant garde aussi les côtés ; une série sans côtés n'en porte pas.
+    expect(fixed.correctedFrom).toEqual({ reps: 8, loadKg: 20, durationSec: null, rir: null, sides: { left: 10, right: 8 } });
     const fields = (await db.driver.select<{ field: string }>("SELECT field FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = ? ORDER BY field", [first.id])).map((x) => x.field);
     expect(fields).toEqual(expect.arrayContaining(['reps', 'side_right']));
     expect(fields).not.toContain('side_left');
