@@ -53,7 +53,7 @@ Tu es l'architecte de Spartiate (fork de CircleTasks : Tauri 2, React 18, TypeSc
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Pour un contrat : fichier `types.ts` compilant (`npm run typecheck`), test statique de cohérence quand il en existe un modèle (`src/platform/lotM.consistency.test.ts` relit le Swift ; `tests/fixtures/<plugin>/<plugin>-contract.json` joué par le faux Rust `src-tauri/tests/desktop/support/fake_*.rs`).
 - Pour une dépendance : taille gzip mesurée, licence, `cargo tree --target aarch64-apple-ios` sans plugin PC, `npm run test:bundle` inchangé ou justifié.
 - Pour un ADR : contexte, décision, conséquences, fichiers impactés, tests exigés, lien vers le ticket SPA-xxx ; relu par code-reviewer comme un diff.

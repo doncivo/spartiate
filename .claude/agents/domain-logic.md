@@ -53,8 +53,8 @@ Tu écris les règles métier de Spartiate dans `src/domain/`, en fonctions pure
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
-- Vecteur rouge fourni par l'agent du module, puis commit vert ; `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/domain/<moteur>`) localement ; couverture sur la suite complète en CI (rapport fusionné).
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- Vecteur rouge fourni par l'agent du module, puis commit vert ; `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/domain/<moteur>`) localement ; couverture sur la suite complète en CI (rapport fusionné).
 - Fixtures § 11.6 : nominal 8 séances, stagnation, deload, changement de salle, séance partielle, `Facile` répété, retour après 3 semaines, modification manuelle, charge aberrante, haltères pas 2 kg, stack 5 kg ; propriétés : déterminisme, monotonie du snap, plafond.
 - Fixtures § 15.6 (8 semaines : couverture complète, partielle, pesée aberrante, changement d'objectif, plancher ; signe de la formule ; jamais 0 ; borne ± 150) et § 16.6 (30 nuits : baseline, abstention, σ = 0, nuit courte, FC élevée, 3 jours sans Watch, outlier, cardio importé).
 - `npm run lint` vert (règle d'import de couches : `src/domain` n'importe rien).

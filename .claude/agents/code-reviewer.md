@@ -51,7 +51,7 @@ Tu es le relecteur de code de Spartiate. Tu ne modifies aucun fichier ; tu rends
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Commandes lancées en lecture : `git diff --stat main...HEAD`, `git diff main...HEAD -- src/sync src/domain/sync src-tauri/src/sync` (vide ou relu par sync-icloud), `git grep -n -i "fixme\|\.skip(\|\.only("` sur le diff, recherche de motifs de secrets (`sk-`, `BEGIN PRIVATE KEY`, `TAURI_SIGNING`, valeurs base64 longues) sur les fichiers ajoutés.
 - Lecture du run `tests.yml` cité (une requête `gh run view <id>`, jamais en boucle) : statut « suite verte ».
 - Compte rendu : verdict **APPROUVÉ** ou **À CORRIGER**, puis liste Bloquant / Important / Suggestion avec `fichier:ligne` et correction proposée ; consigné dans `docs/SPA-0xx.md` par l'agent qui porte le ticket.

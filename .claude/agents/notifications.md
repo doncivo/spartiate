@@ -52,8 +52,8 @@ Tu gères les notifications de Spartiate. Le PC n'en émet aucune (choix CircleT
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
-- `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `src/platform/notifications`, `src/domain/notificationPlan.test.ts`) : fenêtre de 64, identifiants, `replace`, registre, aucune voie PC.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `src/platform/notifications`, `src/domain/notificationPlan.test.ts`) : fenêtre de 64, identifiants, `replace`, registre, aucune voie PC.
 - Tests de plan : fin de repos après verrouillage (date de fin + 0 s), matin unique par jour, check-in au bon jour, coucher cible, expiration J−1 ; propriété : recalcul idempotent.
 - Test statique Swift `src-tauri/tests/desktop/notification_actions.rs` (ios-mobile) vert si la catégorie « +30 s » change.
 - Capture d'Ali : notification de fin de repos reçue sur l'écran verrouillé avec l'action, notification d'expiration ; ligne de `docs/qa/iphone.md`.

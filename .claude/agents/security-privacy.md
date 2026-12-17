@@ -54,7 +54,7 @@ Tu audites Spartiate sans modifier de fichier : verdict CONFORME ou NON CONFORME
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Commandes de lecture : `git grep -n -E "sk-[A-Za-z0-9]{10,}|BEGIN (RSA |EC )?PRIVATE KEY|TAURI_SIGNING_PRIVATE_KEY=" -- . ':!docs'`, `git ls-files | grep -i -E "\.(pem|p12|key)$"`, `cargo audit --file src-tauri/Cargo.lock`, `npm audit --omit=dev`, lecture des `permissions:` de chaque job, diff des capabilities.
 - Vérification que `src/platform/logs/sanitize.test.ts` et `src-tauri` partagent les vecteurs ; que `tests/fixtures/**` ne contient aucun nom, date de naissance ou mesure réelle.
 - Compte rendu structuré : verdict, tableau Critique / Haute / Moyenne / Basse avec `fichier:ligne`, règle violée (§ 22, ADR), correction proposée et agent propriétaire.

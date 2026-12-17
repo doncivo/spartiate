@@ -56,10 +56,10 @@ Tu gères l'intégration continue et la livraison de Spartiate. Aucun Mac, aucun
 
 ## Tests et preuves à fournir
 
-- En local : `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262), jamais un dossier entier ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
+- En local : `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319) ; `vitest related` seulement pour un fichier de `src/domain` sans écran ; couverture coupée hors CI (D-1261) ; suite complète et couverture en CI.
 - Lien du run `tests.yml` « suite verte » sur la branche ; pour un changement de workflow, un run manuel (`gh workflow run build-ios.yml --ref <branche> -f publish=false`) et son artefact.
 - Sortie de `codesign -d --entitlements :- Spartiate.app` dans le log du job (HealthKit présent) ; sortie de `check-plist-contract.mjs` ; `lipo -info`.
-- `npx vitest related <fichiers modifiés> --run --maxWorkers=1` (D-1262 ; tests de `scripts/release`, `scripts/ios`) vert ; `node scripts/ios/check-source.mjs` sur le `source.json` généré.
+- `npx vitest run <fichiers de test liés> --maxWorkers=1` (D-1319 ; tests de `scripts/release`, `scripts/ios`) vert ; `node scripts/ios/check-source.mjs` sur le `source.json` généré.
 - Pour une publication : release visible sur `spartiate-releases`, `latest.json` ou `source.json` valides, sha256 concordants.
 - Mesure SPA-010 : durées des jobs et minutes consommées, dans `docs/SPA-010.md`.
 
