@@ -106,7 +106,9 @@ describe('migration 0030 : set_technique_sides (MYO-0340)', () => {
     expect(t.columns.find((c) => c.name === 'side_left')).toMatchObject({ type: 'int', nullable: true, conflictVisible: false });
     expect(t.columns.find((c) => c.name === 'side_right')).toMatchObject({ type: 'int', nullable: true, conflictVisible: false });
     expect(t.columns.find((c) => c.name === 'set_kind')).toMatchObject({ values: ['warmup', 'work', 'drop', 'partial', 'timed'] });
-    expect(SCHEMA_REPUBLISH[30]).toBeUndefined();
-    expect(SCHEMA_REPUBLISH_EXEMPT[30]).toEqual(['workout_set']);
+    // D-1173 (CI de #354) : une série créée par un appareil resté au schéma < 30 serait gardée de côté pour toujours chez l'appareil à jour
+    // (exemption réservée à l'historique d'avant la 0.24.0) : elle est republiée entière, une fois, après la migration de son appareil.
+    expect(SCHEMA_REPUBLISH[30]).toEqual(['workout_set']);
+    expect(SCHEMA_REPUBLISH_EXEMPT[30]).toBeUndefined();
   });
 });

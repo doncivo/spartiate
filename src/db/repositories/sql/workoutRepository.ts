@@ -158,6 +158,12 @@ const rowToSet = (row: SetRow): WorkoutSet => ({
   ...readSyncMeta(row),
 });
 
+/**
+ * MYO-0340 : la ligne vient d'une base migrée en 0030 (colonnes technique et côtés présentes). Une base plus ancienne (banc de synchro,
+ * appareils restés à un schéma antérieur) n'a pas ces colonnes : les écritures ne les nomment alors pas.
+ */
+const hasMyoColumns = (row: SetRow): boolean => 'side_left' in row;
+
 /** MYO-0340 : côtés d'une ligne, tous deux renseignés ; sinon null. */
 function sidesOf(row: SetRow): SetSides | null {
   const left = row.side_left ?? null;
@@ -846,8 +852,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const stamp = stamper.next();
       await db.execute(
         `UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, target_reps_min = ?, target_reps_max = ?, target_load_kg = ?,
-           technique = ?, side_left = ?, side_right = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, technique, entry.sides?.left ?? null, entry.sides?.right ?? null, stamp.at, stamp.deviceId, stamp.hlc, setId],
+           ${hasMyoColumns(row) ? 'technique = ?, side_left = ?, side_right = ?, ' : ''}updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, ...(hasMyoColumns(row) ? [technique, entry.sides?.left ?? null, entry.sides?.right ?? null] : []), stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
       // Q-139 A (D-1313) : activation changée de type (autre technique, ou plus de technique) : ses mini-séries sont retirées avec elle.
       if (!mini && (row.technique ?? null) !== null && technique !== row.technique) await removeMinis(setId, row.workout_id);
@@ -861,8 +867,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (validateSetEntry(entry, row.set_kind as SetKind).length > 0) invalid('workout_set', setId);
       const stamp = stamper.next();
       await db.execute(
-        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, side_left = ?, side_right = ?, done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, entry.sides?.left ?? null, entry.sides?.right ?? null, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
+        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, ${hasMyoColumns(row) ? 'side_left = ?, side_right = ?, ' : ''}done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, ...(hasMyoColumns(row) ? [entry.sides?.left ?? null, entry.sides?.right ?? null] : []), stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
       return requireSetRow(setId);
     },
@@ -896,7 +902,7 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const row = await requireSet(setId);
       await markSetDeleted(setId);
       // Q-139 A (D-1313) : une activation retirée emporte ses mini-séries (confirmées à l'écran).
-      const minis = await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [setId]);
+      const minis = (row.technique ?? null) === null ? [] : await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [setId]);
       for (const m of minis) await markSetDeleted(m.id);
       await renumber(row.workout_id);
     },
@@ -1052,15 +1058,14 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const stamp = stamper.next();
       // MOTEUR-0311 (Q-56 A, D-989) : la distance se corrige comme la charge (déclencheur propre `sync_workout_set_distance_au`, 0027) ; sa valeur d'avant rejoint `corrected_from`.
       // MYO-0340 (D-1170) : côtés corrigés avec les répétitions (déclencheur propre `sync_workout_set_sides_au`, 0030).
-      await db.execute('UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, side_left = ?, side_right = ?, difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
+      await db.execute(`UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, ${hasMyoColumns(row) ? 'side_left = ?, side_right = ?, ' : ''}difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`, [
         kind,
         entry.reps,
         entry.loadKg,
         entry.durationSec,
         entry.rir,
         entry.distanceM ?? null,
-        entry.sides?.left ?? null,
-        entry.sides?.right ?? null,
+        ...(hasMyoColumns(row) ? [entry.sides?.left ?? null, entry.sides?.right ?? null] : []),
         difficulty,
         stamp.at,
         // Relecture #354 (4) : la valeur d'avant garde aussi les côtés (répétitions d'avant lues comme à l'écran, côté le plus faible).
