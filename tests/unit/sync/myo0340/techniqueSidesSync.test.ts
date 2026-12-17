@@ -93,6 +93,25 @@ describe('MYO-0340 : myo-reps et gauche/droite à deux bases', () => {
     expect(await conflicts(b)).toBe(0);
   });
 
+  it('relecture #354 (3) : côtés corrigés hors ligne sur deux appareils, chacun un côté : répétitions = côté le plus faible partout', async () => {
+    const { a, b } = await two();
+    const sided = await closedMyo(a);
+    await roundTrip();
+    // iPhone d'abord : droite 8 → 11 (répétitions 8 → 10) ; PC ensuite, sans l'avoir reçue : gauche 10 → 12 (répétitions inchangées, 8).
+    b.clock.advance(60_000);
+    await b.data.transaction(async (repos) => (await repos.workouts()).correctSet(sided, { reps: 10, sides: { left: 10, right: 11 } }));
+    a.clock.advance(120_000);
+    await a.data.transaction(async (repos) => (await repos.workouts()).correctSet(sided, { reps: 8, sides: { left: 12, right: 8 } }));
+    await roundTrip(3);
+    for (const d of [a, b]) {
+      const set = (await (await d.data.repos.workouts()).get(W))?.sets.find((s) => s.id === sided);
+      expect(set?.sides).toEqual({ left: 12, right: 11 });
+      expect(set?.reps).toBe(11);
+      const history = await (await d.data.repos.progression()).history('split-squat-dumbbell');
+      expect(history[0]?.sets[2]?.reps).toBe(11);
+    }
+  });
+
   it('séance ouverte : rien de publié ; à la clôture, la ligne entière part', async () => {
     const { a, b } = await two();
     await closedMyo(a, OPEN, false);
