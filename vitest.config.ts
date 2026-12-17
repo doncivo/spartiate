@@ -46,7 +46,7 @@ export default mergeConfig(
       ],
       coverage: {
         // D-1261 : couverture en CI (tranches et fusion de tests.yml, seuils inchangés) et par `npm run test:coverage` (--coverage.enabled=true) ;
-        // coupée pour les lancements des agents (`npx vitest related <fichiers modifiés> --run --maxWorkers=1`).
+        // coupée pour les lancements des agents (`npx vitest run <fichiers de test liés> --maxWorkers=1`, D-1319).
         enabled: IN_CI,
         provider: 'v8',
         // SHELL-0295 (BL-044) : json-summary lu par scripts/release/coverage-by-module.mjs (couverture par module, résumé du job de la CI).
