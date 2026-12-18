@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Charges et 1RM | Par exercice, bande de confiance | I2 |
 | Records | Charge, reps, volume, 1RM estimé ; notification en séance | I1 |
-| Volume | Séries par muscle / semaine vs plage ; une série myo-reps vaut 1 + ⅓ par mini-série (3 au plus), une série rest-pause 1 (D-1219 amendée par D-1342) ; même compte pour l'équilibre des mouvements | I3 |
+| Volume | Séries par muscle / semaine vs plage | I3 |
 | Constance | Streak, séances / semaine, calendrier | I1 |
 | Corps | Tendance, dépense et confiance, mensurations, photos côte à côte | I4 / I6 |
 | Strength Score | 8 groupes, barre et haltères, ajusté poids et sexe ; inchangé en deload | I3 |
