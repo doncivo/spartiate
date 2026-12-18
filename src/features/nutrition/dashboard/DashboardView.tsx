@@ -26,6 +26,7 @@ const STEPS_REASON_KEY: Readonly<Record<StepsAdjustmentReason, NutritionPlainKey
   'day-unknown': 'stepsAdjDayUnknown',
   'baseline-short': 'stepsAdjBaselineShort',
   'no-estimate': 'stepsAdjNoEstimate',
+  'no-weight': 'stepsAdjNoWeight',
   'measured-only': 'stepsAdjMeasuredOnly',
 };
 
@@ -53,7 +54,7 @@ export function DashboardView({ snapshot }: { readonly snapshot: NutritionSnapsh
   const measuredTerms = (tdee.basis === 'blend' || tdee.basis === 'measured') && tdee.measuredRaw !== null && tdee.meanKcal !== null && tdee.deltaKg !== null;
 
   // REPAS-029b : dépense du jour de référence ajustée aux pas, affichage seul (jamais utilisée par le check-in ni la dépense mesurée).
-  const steps = adjustForSteps({ date: snapshot.reference, steps: snapshot.stepsDays === undefined ? [] : snapshot.stepsDays, estimate: { value: tdee.value, weightMeasured: tdee.weightMeasured } });
+  const steps = adjustForSteps({ date: snapshot.reference, steps: snapshot.stepsDays === undefined ? [] : snapshot.stepsDays, estimate: { value: tdee.value, weightMeasured: tdee.weightMeasured }, weightKg: model.trendNow });
   const stepsText = steps.status === 'adjusted'
     ? [
         tNutrition('stepsAdjLine', { day: formatDayShort(steps.date), steps: formatInt(steps.steps), base: formatInt(steps.baseline), days: steps.baselineDays, sign: steps.appliedKcal < 0 ? '−' : '+', kcal: formatInt(Math.abs(steps.appliedKcal)), share: formatInt(steps.formulaShare * 100), value: formatInt(steps.adjusted) }),

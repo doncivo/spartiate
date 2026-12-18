@@ -332,6 +332,7 @@ export const nutritionFr = {
   stepsAdjDayUnknown: 'Pas d’ajustement : les pas d’hier sont absents.',
   stepsAdjBaselineShort: 'Pas d’ajustement : moins de 14 jours de pas pour établir ta base.',
   stepsAdjNoEstimate: 'Pas d’ajustement : aucune dépense estimée pour l’instant.',
+  stepsAdjNoWeight: 'Pas d’ajustement : l’énergie par pas dépend de ton poids de tendance, pas encore connu.',
   stepsAdjMeasuredOnly: 'Pas d’ajustement : la dépense mesurée tient déjà compte de ton activité.',
   tdeeFormula: 'Formule : {n} kcal / j',
   confidenceNone: 'Confiance : aucune',

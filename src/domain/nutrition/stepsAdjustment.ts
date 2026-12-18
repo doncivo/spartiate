@@ -15,7 +15,7 @@ export interface StepsDay {
   readonly steps: number;
 }
 
-export type StepsAdjustmentReason = 'no-steps' | 'unreadable' | 'day-unknown' | 'baseline-short' | 'no-estimate' | 'measured-only';
+export type StepsAdjustmentReason = 'no-steps' | 'unreadable' | 'day-unknown' | 'baseline-short' | 'no-estimate' | 'no-weight' | 'measured-only';
 
 export type StepsAdjustment =
   | { readonly status: 'none'; readonly reason: StepsAdjustmentReason }
@@ -43,12 +43,16 @@ export function adjustForSteps(input: {
   readonly date: LocalDate;
   readonly steps: readonly StepsDay[] | null;
   readonly estimate: { readonly value: number | null; readonly weightMeasured: number };
+  /** Poids de tendance (kg) : l'énergie par pas en dépend (D-1341) ; absent ou invalide : aucun ajustement, jamais un poids inventé. */
+  readonly weightKg?: number | null;
 }): StepsAdjustment {
   const { date, steps, estimate } = input;
   if (steps === null) return { status: 'none', reason: 'unreadable' };
   if (steps.length === 0) return { status: 'none', reason: 'no-steps' };
   if (estimate.value === null) return { status: 'none', reason: 'no-estimate' };
   if (!(estimate.weightMeasured < 1)) return { status: 'none', reason: 'measured-only' };
+  const weightKg = input.weightKg;
+  if (weightKg == null || !(Number.isFinite(weightKg) && weightKg > 0)) return { status: 'none', reason: 'no-weight' };
   const today = steps.find((s) => s.day === date);
   if (today === undefined || !known(today.steps)) return { status: 'none', reason: 'day-unknown' };
   const from = addDays(date, -STEPS_ADJUSTMENT.baselineWindowDays);
@@ -56,7 +60,8 @@ export function adjustForSteps(input: {
   for (const s of steps) if (s.day >= from && s.day < date && known(s.steps)) byDay.set(s.day, s.steps);
   if (byDay.size < STEPS_ADJUSTMENT.minBaselineDays) return { status: 'none', reason: 'baseline-short' };
   const baseline = [...byDay.values()].reduce((a, b) => a + b, 0) / byDay.size;
-  const exact = (today.steps - baseline) * STEPS_ADJUSTMENT.kcalPerStep;
+  const kcalPerStep = (STEPS_ADJUSTMENT.kcalPerKgPerKm * weightKg * STEPS_ADJUSTMENT.stepLengthM) / 1000;
+  const exact = (today.steps - baseline) * kcalPerStep;
   const max = STEPS_ADJUSTMENT.maxAdjustKcal;
   const rawKcal = Math.round(Math.max(-max, Math.min(max, exact)));
   const formulaShare = Math.max(0, Math.min(1, 1 - estimate.weightMeasured));

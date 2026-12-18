@@ -4,7 +4,7 @@ La dépense est **mesurée** depuis les apports loggés et la tendance de poids 
 
 ### 15.1 Formules (normatives)
 
-- Tendance `T(t)` : EMA des pesées, demi-vie 14 jours ; pesée à > 2 % de `T` pondérée 0,25.
+- Tendance `T(t)` : EMA des pesées, demi-vie 6,6 jours (lissage 0,9 du Hacker's Diet ; D-1338, Q-160 B, 14 jours avant) ; pesée à > 2 % de `T` pondérée 0,25.
 - Dépense sur `N` jours (21) : `TDEE = moyenne(kcal des jours complets) − (ΔT_kg / N) × 7 700`, `ΔT_kg = T(fin) − T(début)` ; lissage EMA demi-vie 7 jours.
 - Initialisation Mifflin-St Jeor × activité ; pondération formule → mesure sur 28 jours.
 - Jours non loggés : **jamais 0** ; imputés à l'affichage avec incertitude ; exclus du TDEE si couverture insuffisante.
@@ -17,11 +17,11 @@ La dépense est **mesurée** depuis les apports loggés et la tendance de poids 
 | Couverture | ≥ 4 jours complets / 7 et ≥ 2 pesées / 7 j sur 2 semaines, sinon aucun ajustement | `minLoggedDays: 4`, `minWeighIns: 2` |
 | Jour complet | Déclaré ou déduit (≥ 3 entrées sur ≥ 8 h) ; sinon `partial` / `unknown` | — |
 | Amplitude | ≤ ± 150 kcal / semaine ; semaines indépendantes | `maxWeeklyDelta: 150` |
-| Macros | Protéines 1,6–2,2 g/kg (± 2 g par check-in) ; lipides ≥ 0,6 g/kg ; ajustement sur glucides | — |
+| Macros | Protéines 1,6–2,2 g/kg (± 2 g par check-in) ; en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue (D-1340, Q-162 B ; Helms 2014) ; lipides ≥ 0,6 g/kg ; ajustement sur glucides | — |
 | Check-in | Jour configurable ; accepter / refuser / personnaliser ; relançable ; sur PC ou iPhone | `checkInWeekday` |
-| Bornes | Plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; > ±25 % du TDEE → alerte et révision manuelle | — |
+| Bornes | Plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine avec le repère « rythme plafonné » comme pour la perte (D-1339, Q-161 B ; Iraki 2019) ; > ±25 % du TDEE → alerte et révision manuelle | — |
 | Styles | Guidé / Collaboratif / Manuel | — |
-| Modificateurs (I6) | Tendance de pas (iPhone) accélère les mises à jour | opt-in |
+| Modificateurs (I6) | Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m, constante à confirmer) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |
 
 ### 15.3 Saisie
 
