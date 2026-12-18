@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { baselineStats } from './baseline';
 import { RECOVERY_CONFIG } from './config';
 import { summarizeRecoveryDay } from './daySummary';
 import { muscleRecovery } from './muscleRecovery';
+import { recoveryScore } from './recoveryScore';
 import type { NightRecord, RecoverySet, RecoveryWorkout } from './types';
 
 /**
@@ -77,4 +79,59 @@ describe('D-1336 (Q-158 B, Morán-Navarro 2017) : 48 h par muscle hors échec, a
     expect(hoursOf(sets(1))).toBe(24);
     expect(hoursOf(sets(30))).toBe(48);
   });
+});
+
+describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 jours du logarithme, comparée à la baseline', () => {
+  /** Baseline HRV alternée 45 / 55 (μ 50, σ ≈ 5), FC 54 / 56 ; nuit du jour : HRV 39 isolée, FC 55 (à la moyenne). */
+  const q156 = (patch: (n: NightRecord, i: number) => NightRecord = (n) => n): NightRecord[] =>
+    Array.from({ length: 30 }, (_, i) => patch(night(i, i === 29 ? { hrvMs: 39, restingHr: 55 } : { hrvMs: i % 2 === 0 ? 45 : 55 }), i));
+  const lnStats = (values: number[]) => baselineStats(values.map(Math.log));
+  const expected = (window: number[], baseline: number[]): number => {
+    const b = lnStats(baseline);
+    const mean7 = window.map(Math.log).reduce((s, v) => s + v, 0) / window.length;
+    const z = (mean7 - (b.mean as number)) / (b.sd as number);
+    const raw = Math.min(2, Math.max(-2, 0.7 * z + 0.3 * 0));
+    return Math.round(50 + 25 * raw);
+  };
+  // Nuits 15 à 28 (14 avant le jour) : baseline ; nuits 23 à 29 : fenêtre de 7 jours.
+  const BASE = Array.from({ length: 14 }, (_, k) => ((15 + k) % 2 === 0 ? 45 : 55));
+
+  it('une nuit isolée à 39 ms ne fait plus une journée rouge (exemple de Q-156) : 44, zone moyenne', () => {
+    const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
+    expect(r.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE));
+    expect(r.score).toBe(44);
+    expect(r.score as number).toBeGreaterThanOrEqual(RECOVERY_CONFIG.zones.mid.from);
+  });
+
+  it('une baisse durable sur 7 nuits fait baisser le score bien plus qu’une nuit isolée', () => {
+    const low = recoveryScore({ today: TODAY, nights: q156((n, i) => (i >= 23 ? { ...n, hrvMs: 39 } : n)), sleepRatio: 1 });
+    const isolated = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
+    expect(low.score as number).toBeLessThan((isolated.score as number) - 10);
+  });
+
+  it('moins de 7 nuits mesurées dans la fenêtre : moyenne des nuits disponibles (nuits sans HRV ou trop courtes ignorées)', () => {
+    const nights = q156((n, i) => (i >= 23 && i <= 25 ? { ...n, hrvMs: null } : i === 26 ? { ...n, asleepMinutes: 100 } : n));
+    const r = recoveryScore({ today: TODAY, nights, sleepRatio: 1 });
+    // Fenêtre : nuits 27, 28 et 29 ; baseline : 14 nuits valides avant le jour (11 à 22 puis 27, 28).
+    const base = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28].map((i) => (i % 2 === 0 ? 45 : 55));
+    expect(r.score).toBe(expected([55, 45, 39], base));
+  });
+
+  it('nuits hors fenêtre (8 jours avant ou plus) : jamais dans la moyenne sur 7 jours', () => {
+    const a = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 22 ? { ...n, hrvMs: 90 } : n)), sleepRatio: 1 });
+    // La nuit 22 n'entre que dans la baseline (exclue comme aberrante) : la moyenne sur 7 jours reste celle des nuits 23 à 29.
+    expect(a.excludedOutliers).toBe(1);
+    expect(a.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE.filter((_, k) => k !== 7)));
+  });
+
+  it('le z nocturne reste exposé pour les valeurs inhabituelles (§ 16.7, nuit par nuit, inchangé)', () => {
+    const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
+    const linear = baselineStats(BASE);
+    expect(r.zHrvNight).toBeCloseTo((39 - (linear.mean as number)) / (linear.sd as number), 10);
+    const { summary } = summarizeRecoveryDay({ today: TODAY, now: NOW, timeZone: TZ, workouts: [], nights: q156() });
+    const hrv = summary.contributors.find((c) => c.key === 'hrv');
+    expect(hrv?.unusual).toBe(true);
+    expect(hrv?.value as number).toBeGreaterThan(-1);
+  });
+
 });
