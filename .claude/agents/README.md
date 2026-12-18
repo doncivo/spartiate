@@ -1,10 +1,10 @@
 # Agents Spartiate (`.claude/agents/`)
 
-24 fiches : 18 reprises de CircleTasks et réécrites pour Spartiate (D-34), 6 nouvelles. Chaque fiche suit la même structure : quand intervenir, fichiers (modifie / relit / ne touche jamais), décisions d'autres rôles, règles et invariants, preuves, « terminé quand / arbitrage requis quand ». Les 8 agents métier CircleTasks (`calendar-integration`, `checklists-events`, `focus-time`, `quick-capture`, `routines`, `spaces-goals`, `stats-history`, `tasks-planning`) sont supprimés dans la PR qui introduit ces fiches (D-46).
+25 fiches : 18 reprises de CircleTasks et réécrites pour Spartiate (D-34), 7 nouvelles (dont coach-sportif, D-1328). Chaque fiche suit la même structure : quand intervenir, fichiers (modifie / relit / ne touche jamais), décisions d'autres rôles, règles et invariants, preuves, « terminé quand / arbitrage requis quand ». Les 8 agents métier CircleTasks (`calendar-integration`, `checklists-events`, `focus-time`, `quick-capture`, `routines`, `spaces-goals`, `stats-history`, `tasks-planning`) sont supprimés dans la PR qui introduit ces fiches (D-46).
 
 Référence : `docs/PRD.md` v6.2 (§ 24), `docs/decisions.md` (D-22 à D-53), `AGENTS.md`, `CLAUDE.md`.
 
-## Les 24 rôles
+## Les 25 rôles
 
 | Agent | Modèle | Périmètre en une ligne | Actif depuis |
 | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ Référence : `docs/PRD.md` v6.2 (§ 24), `docs/decisions.md` (D-22 à D-53), `A
 | `recovery` | opus | Récupération § 16 : niveaux A / B / C, scores, publication `recovery_day` iPhone → PC, contrat fonctionnel `healthkit` | I5 (spike SPA-006 dès I0) |
 | `content-data` | sonnet | `content/` : 150 exercices, 4 programmes, Ciqual ; schémas, `validate-content.mjs`, provenance, licences | I1 |
 | `ai-integration` | sonnet | Appels IA § 17.2–17.4, photo de repas : `src/platform/ai`, commandes Rust avec clé du coffre, budget, validation à la main | Inactif avant I4 |
+| `coach-sportif` | opus | Relecture sans écriture des règles d’entraînement contre les sources publiées d’origine (auteurs, études, liens) ; écarts et propositions en Q- (D-1110) ; appelé sur toute PR du moteur ou des programmes | 0.34 (D-1328) |
 
 Modèles et outils des 18 agents repris : inchangés par rapport à CircleTasks. Nouveaux agents : `content-data` et `ai-integration` ont `WebFetch` (licences et documentation d'API à vérifier à la source) ; les quatre autres ont les outils standard (`Read, Write, Edit, Grep, Glob, Bash`).
 
