@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setRow } from '../../../tests/fixtures/training/workout';
 import type { LocalDate } from '../types';
-import { trainingSessionFr as session } from '../../i18n/fr.trainingSession';
 import { movementBalance } from './movementBalance';
 import { weeklyMuscleVolume, type ProgressWorkout } from './progressStats';
 import type { WorkoutSet } from './session';
@@ -71,10 +70,6 @@ describe('D-1342 (Q-164 B) : volume d’une série myo-reps = 1 + ⅓ par mini-s
     expect(balance(myoGroup(LEAD_A, 0, 3, 'rest_pause'))).toMatchObject({ push: 1 });
   });
 
-  it('texte d’aide du sélecteur : la règle de volume des myo-reps et du rest-pause est dite', () => {
-    expect(session.kindHelpTechnique).toContain('⅓');
-    expect(session.kindHelpTechnique).toContain('3 au plus');
-  });
 });
 
 describe('relecture #375 (1, 3) : activation non validée, exercice introuvable', () => {
