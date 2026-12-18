@@ -11,6 +11,7 @@ Lecture du code de main (v0.32.2) : `src/domain/dataReset.ts` (`RESET_TABLES`, `
 | --- | --- | --- |
 | Séances, séries | effacé | `workout`, `workout_set` (refus si une séance est ouverte sur l'appareil qui efface) |
 | Records, 1RM, progression | effacé | calculés depuis les séries ; `progression_profile`, `recommendation_decision` |
+| Liens vidéo choisis | effacé | `exercise_video_link` (VIDEO-0340) ; les liens proposés du contenu restent |
 | Cycles | effacé | `mesocycle`, réglages `training.cycleWeeks`, `training.cycleSession`, `training.redDay`, `training.declaredFatigue` |
 | Pesées, Renpho | effacé | `body_weight`, réglage `healthBody.lastImport` |
 | Mensurations | effacé | `measurement` |

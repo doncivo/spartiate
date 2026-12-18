@@ -2,6 +2,38 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.3
+
+**Schéma 29 : mettre à jour le PC et l'iPhone le même jour, avant toute saisie.** Migration 0029 : une table synchronisée porte les liens vidéo que tu choisis ; rien n'est modifié ni effacé, et une sauvegarde est faite avant la migration. Un appareil resté en 0.34.2 garde les liens reçus de côté sans les afficher et les retrouve après sa mise à jour. Quatrième publication du lot 0.34 (une par fonction, D-1072).
+
+- **Vidéos d'exercices par lien (VIDEO-0340, BL-222)** : chaque exercice de la bibliothèque (196) a un bouton « Vidéo » qui ouvre une recherche YouTube dans le navigateur, sur la fiche et en séance (D-1194 à D-1198). Sur la fiche, « Changer le lien » ouvre le champ « Lien vidéo (https) » ; « Revenir au lien proposé » (ou « Retirer le lien » pour un exercice que tu as créé). Un lien qui ne commence pas par https:// est refusé : « Le lien doit commencer par https:// » (D-1316). Le lien choisi est synchronisé entre le PC et l'iPhone (D-1195) et effacé par la remise à zéro (D-1282).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Une fiche d'exercice › « Vidéo » : le navigateur s'ouvre sur la recherche YouTube de l'exercice.
+- « Changer le lien » avec une adresse en http : le message « Le lien doit commencer par https:// » ; avec une adresse https : le lien est gardé, et visible sur l'autre appareil après la synchro.
+
+## 0.34.2
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Troisième publication du lot 0.34 (une par fonction, D-1072).
+
+- **Carte du corps et Équilibre des mouvements (CARTE-0340, BL-224)** : sur Aujourd'hui, une ligne repliable « Par muscle » dans la carte Récupération (silhouette face et dos, 11 zones ; chaque muscle avec son pourcentage, son état « à ménager » sous 50 %, « en récupération » ou « récupéré », et l'heure prévue du 100 % ; zone sans séance : « pas de séance récente »). Dans Progrès › Séances, la carte du volume de la dernière semaine complète face à la plage de 10 à 20 séries, en tête de « Volume par muscle », puis « Équilibre des mouvements » : poussée/tirage et haut/bas sur les 4 dernières semaines complètes, en séries et en parts, sans jugement. Chaque état est aussi écrit en texte, jamais par la couleur seule (D-1238 à D-1243).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Aujourd'hui › Récupération › « Par muscle » : la carte s'ouvre, chaque muscle a sa ligne de texte.
+- Progrès › Séances : la carte du volume puis « Équilibre des mouvements » ; avec peu de séances, « pas assez de séances ».
+
+## 0.34.1
+
+**Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Deuxième publication du lot 0.34 (une par fonction, D-1072).
+
+- **« Copier le résumé de la semaine » (RESUME-0340, BL-226)** : dans Progrès › Séances, bloc du bilan, sous les conseils. Copie dans le presse-papiers un texte simple de tes séances des 7 derniers jours, aujourd'hui compris : une ligne par exercice, chaque série écrite une à une (charge, répétitions, RIR), records de la semaine ; séances closes et séries validées seulement, échauffements et notes exclus, décharges marquées « (décharge) ». Séances seules : aucune donnée corporelle, rien n'est envoyé (D-1054, D-1231 à D-1237, D-1280).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Progrès › Séances › « Copier le résumé de la semaine » : « Résumé copié : colle-le dans ta conversation avec Claude. » ; le texte collé liste tes séances des 7 derniers jours, sans poids, sommeil ni mensurations (copie dans la WebView de l'iPhone non prouvée tant que tu ne l'as pas vue).
+
 ## 0.34.0
 
 **Mets à jour le PC et l'iPhone le même jour.** Aucune migration : ta base reste au schéma 28, rien n'est modifié ni effacé. Première publication du lot 0.34, une publication par fonction (D-1072).

@@ -1,4 +1,4 @@
-import type { Difficulty, PlannedSet, RoutineDiff, SetEntry, SetKind, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
+import type { Difficulty, PlannedSet, RoutineDiff, SetEntry, SetKind, SetTechnique, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
 import type { IsoDateTime } from '../../domain/types';
 import type { RestoreAnchor } from '../../domain/training/setRestore';
 
@@ -79,6 +79,11 @@ export type SetEntryInput = Partial<SetEntry>;
 
 export interface SetPatch extends SetEntryInput {
   readonly setKind?: SetKind;
+  /**
+   * MYO-0340 (D-1170, D-1216) : série d'activation (myo-reps) ou initiale (rest-pause) ; null : série ordinaire. Séance ouverte seulement ; refusée
+   * (`'invalid'`) sur une mini-série ou sur un type autre que `work`.
+   */
+  readonly technique?: SetTechnique | null;
   readonly targetRepsMin?: number | null;
   readonly targetRepsMax?: number | null;
   readonly targetLoadKg?: number | null;
@@ -138,6 +143,12 @@ export interface WorkoutRepository {
   ungroupCircuit(workoutId: string, circuitId: string): Promise<WorkoutWithSets>;
   /** Ajoute une série après la dernière de l'exercice (qui doit déjà figurer dans la séance). */
   addSet(workoutId: string, exerciseId: string, options?: AddSetOptions): Promise<WorkoutSet>;
+  /**
+   * MYO-0340 (D-1216 : « + mini-série ») : ajoute une mini-série à faire juste après la dernière ligne du groupe dont `leadId` est l'activation
+   * (ou la série initiale) : même technique, charge pré-remplie (charge saisie de l'activation, sinon sa cible), aucune cible de répétitions ni de
+   * repos. Séance close, activation sans technique ou mini-série : `'invalid'`. Plusieurs écritures : à appeler dans `DataAccess.transaction`.
+   */
+  addMiniSet(leadId: string): Promise<WorkoutSet>;
   /**
    * I2-03 (§ 13.8) : rampe d'échauffement insérée avant la première série de l'exercice dans la séance OUVERTE, en séries `warmup` à faire
    * (cibles : charge, répétitions min = max ; aucune saisie ; aucun repos programmé). L'exercice a déjà une série d'échauffement, ou rampe

@@ -227,6 +227,10 @@ Séries des séances (`workout_id` renvoie à `workout.csv`). Les séries d’un
 | `distance_m` | real | m | oui | distance de la série (exercice à distance) ; vide : non saisie |
 | `added` | int | — | oui | 1 : série ajoutée en séance en plus du programme ; 0 : série prévue ; vide : séance d’avant la 0.29.3 |
 | `corrected_from` | text | — | oui | valeurs d’avant la dernière correction (JSON) ; vide : jamais corrigée |
+| `technique` | enum | — | oui | myo (myo-reps) ou rest_pause (rest-pause), sur l’activation et ses mini-séries ; vide : série ordinaire |
+| `technique_parent_id` | text | — | oui | mini-série : `id` de sa série d’activation ; vide : activation ou série ordinaire |
+| `side_left` | int | — | oui | exercice unilatéral : répétitions (ou secondes) à gauche ; `reps` = côté le plus faible |
+| `side_right` | int | — | oui | exercice unilatéral : répétitions (ou secondes) à droite |
 
 ### `csv/progression_profile.csv`
 
@@ -567,6 +571,16 @@ Verres d’eau (EAU-0330, schéma 28), écrits sur l’un ou l’autre appareil 
 | `date` | date | — | non | jour local du geste |
 | `time` | time | — | non | heure locale, 24 h |
 | `ml` | int | ml | non | 1 à 5 000 |
+
+### `csv/exercise_video_link.csv`
+
+Liens vidéo choisis par Ali (VIDEO-0340, schéma 29), écrits sur l’un ou l’autre appareil ; une ligne par exercice dont le lien a été changé. Les exercices sans ligne gardent le lien proposé du contenu (`content/exercises`, non exporté).
+
+| Colonne | Type | Unité | NULL possible | Remarque |
+| --- | --- | --- | --- | --- |
+| `id` | text | — | non | préfixe `video` suivi de l’exercice |
+| `exercise_id` | text | — | non | identifiant du contenu ou UUID d’un exercice perso |
+| `url` | text | — | non | adresse https, 2 048 caractères au plus |
 
 ### `csv/engine_config.csv`
 

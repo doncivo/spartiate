@@ -348,6 +348,26 @@
    ]
   },
   {
+   "version": 29,
+   "name": "exercise_video_link",
+   "statements": [
+    "CREATE TABLE exercise_video_link (\n      id TEXT PRIMARY KEY NOT NULL,\n      exercise_id TEXT NOT NULL CHECK (length(exercise_id) BETWEEN 1 AND 118 AND instr(exercise_id, '|') = 0),\n      url TEXT NOT NULL CHECK (length(url) BETWEEN 9 AND 2048 AND substr(url, 1, 8) = 'https://'),\n      created_at TEXT NOT NULL,\n      updated_at TEXT NOT NULL,\n      deleted_at TEXT,\n      device_id TEXT NOT NULL,\n      hlc TEXT NOT NULL,\n      CHECK (id = 'video|' || exercise_id)\n    )",
+    "CREATE TRIGGER sync_exercise_video_link_ai AFTER INSERT ON exercise_video_link\n     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN\n       DELETE FROM sync_tombstone WHERE table_name = 'exercise_video_link' AND row_id = NEW.id;\n       DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*';\n       INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('exercise_video_link', NEW.id, '*');\n     END",
+    "CREATE TRIGGER sync_exercise_video_link_au AFTER UPDATE ON exercise_video_link\n     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN\n       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n         SELECT 'exercise_video_link', NEW.id, '*', OLD.hlc, NULL\n         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*');\n       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'exercise_video_link', NEW.id, 'exercise_id', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('exercise_id', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.exercise_id IS NOT NEW.exercise_id\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id' AND OLD.exercise_id IS NOT NEW.exercise_id;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'exercise_id' WHERE OLD.exercise_id IS NOT NEW.exercise_id;\nINSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'exercise_video_link', NEW.id, 'url', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('url', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.url IS NOT NEW.url\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url' AND OLD.url IS NOT NEW.url;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'url' WHERE OLD.url IS NOT NEW.url;\nINSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'exercise_video_link', NEW.id, 'created_at', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('created_at', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.created_at IS NOT NEW.created_at\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at;\nINSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'exercise_video_link', NEW.id, 'deleted_at', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('deleted_at', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.deleted_at IS NOT NEW.deleted_at\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;\n       DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;\n       INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;\n     END"
+   ]
+  },
+  {
+   "version": 30,
+   "name": "set_technique_sides",
+   "statements": [
+    "ALTER TABLE workout_set ADD COLUMN technique TEXT CHECK (technique IS NULL OR technique IN ('myo', 'rest_pause'))",
+    "ALTER TABLE workout_set ADD COLUMN technique_parent_id TEXT CHECK (technique_parent_id IS NULL OR technique IS NOT NULL)",
+    "ALTER TABLE workout_set ADD COLUMN side_left INTEGER CHECK (side_left IS NULL OR (typeof(side_left) = 'integer' AND side_left >= 1))",
+    "ALTER TABLE workout_set ADD COLUMN side_right INTEGER CHECK (side_right IS NULL OR (typeof(side_right) = 'integer' AND side_right >= 1))",
+    "CREATE TRIGGER sync_workout_set_sides_au AFTER UPDATE OF side_left, side_right ON workout_set\n     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) AND (SELECT ended_at FROM workout WHERE id = NEW.workout_id) IS NOT NULL BEGIN\n       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n         SELECT 'workout_set', NEW.id, '*', OLD.hlc, NULL\n         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*');\n       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'workout_set', NEW.id, 'side_left', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_left', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.side_left IS NOT NEW.side_left\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left' AND OLD.side_left IS NOT NEW.side_left;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_left' WHERE OLD.side_left IS NOT NEW.side_left;\nINSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)\n       SELECT 'workout_set', NEW.id, 'side_right', NEW.hlc,\n         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_right', '*'))\n           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right')\n           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END\n       WHERE OLD.side_right IS NOT NEW.side_right\n       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;\nDELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right' AND OLD.side_right IS NOT NEW.side_right;\nINSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_right' WHERE OLD.side_right IS NOT NEW.side_right;\n     END"
+   ]
+  },
+  {
    "version": 31,
    "name": "max_effort",
    "statements": [
@@ -2941,7 +2961,7 @@
    ]
   },
   {
-   "version": 31,
+   "version": 29,
    "tables": [
     "body_weight",
     "cardio_session",
@@ -2953,6 +2973,7 @@
     "equipment_profile",
     "exercise",
     "exercise_exclusion",
+    "exercise_video_link",
     "food",
     "food_favorite",
     "food_portion",
@@ -3008,6 +3029,275 @@
     "sync_exercise_au",
     "sync_exercise_exclusion_ai",
     "sync_exercise_exclusion_au",
+    "sync_exercise_video_link_ai",
+    "sync_exercise_video_link_au",
+    "sync_food_ai",
+    "sync_food_au",
+    "sync_food_favorite_ai",
+    "sync_food_favorite_au",
+    "sync_food_portion_ai",
+    "sync_food_portion_au",
+    "sync_injury_ai",
+    "sync_injury_au",
+    "sync_meal_entry_ai",
+    "sync_meal_entry_au",
+    "sync_measurement_ai",
+    "sync_measurement_au",
+    "sync_mesocycle_ai",
+    "sync_mesocycle_au",
+    "sync_mesocycle_program_au",
+    "sync_muscle_recovery_ai",
+    "sync_muscle_recovery_au",
+    "sync_nutrition_target_ai",
+    "sync_nutrition_target_au",
+    "sync_nutrition_target_rest_au",
+    "sync_profile_ai",
+    "sync_profile_au",
+    "sync_profile_goal_rate_au",
+    "sync_progress_photo_ai",
+    "sync_progress_photo_au",
+    "sync_progression_profile_ai",
+    "sync_progression_profile_au",
+    "sync_progression_profile_overrides_au",
+    "sync_recipe_ai",
+    "sync_recipe_au",
+    "sync_recipe_ingredient_ai",
+    "sync_recipe_ingredient_au",
+    "sync_recommendation_decision_ai",
+    "sync_recommendation_decision_au",
+    "sync_recovery_day_ai",
+    "sync_recovery_day_au",
+    "sync_recovery_factor_ai",
+    "sync_recovery_factor_au",
+    "sync_routine_ai",
+    "sync_routine_au",
+    "sync_routine_day_ai",
+    "sync_routine_day_au",
+    "sync_routine_day_weekday_au",
+    "sync_routine_exercise_ai",
+    "sync_routine_exercise_au",
+    "sync_routine_exercise_circuit_au",
+    "sync_supplement_ai",
+    "sync_supplement_au",
+    "sync_supplement_intake_ai",
+    "sync_supplement_intake_au",
+    "sync_water_intake_ai",
+    "sync_water_intake_au",
+    "sync_workout_ai",
+    "sync_workout_au",
+    "sync_workout_close_decisions_au",
+    "sync_workout_set_ai",
+    "sync_workout_set_au",
+    "sync_workout_set_corrected_from_au",
+    "sync_workout_set_difficulty_au",
+    "sync_workout_set_distance_au"
+   ]
+  },
+  {
+   "version": 30,
+   "tables": [
+    "body_weight",
+    "cardio_session",
+    "cardio_track",
+    "conflict_log",
+    "data_reset",
+    "day_completeness",
+    "epoch_carry_report",
+    "equipment_profile",
+    "exercise",
+    "exercise_exclusion",
+    "exercise_video_link",
+    "food",
+    "food_favorite",
+    "food_portion",
+    "injury",
+    "meal_entry",
+    "measurement",
+    "mesocycle",
+    "muscle_recovery",
+    "nutrition_target",
+    "profile",
+    "progress_photo",
+    "progress_photo_file",
+    "progression_profile",
+    "recipe",
+    "recipe_ingredient",
+    "recommendation_decision",
+    "recovery_day",
+    "recovery_factor",
+    "recovery_import_state",
+    "recovery_sample",
+    "routine",
+    "routine_day",
+    "routine_exercise",
+    "schema_migrations",
+    "settings",
+    "supplement",
+    "supplement_intake",
+    "sync_field_clock",
+    "sync_guard",
+    "sync_meta",
+    "sync_outbox",
+    "sync_parked",
+    "sync_state",
+    "sync_tombstone",
+    "sync_unknown",
+    "water_intake",
+    "workout",
+    "workout_set"
+   ],
+   "triggers": [
+    "sync_body_weight_ai",
+    "sync_body_weight_au",
+    "sync_cardio_session_ai",
+    "sync_cardio_session_au",
+    "sync_data_reset_ai",
+    "sync_data_reset_au",
+    "sync_day_completeness_ai",
+    "sync_day_completeness_au",
+    "sync_equipment_profile_ai",
+    "sync_equipment_profile_au",
+    "sync_equipment_profile_vest_au",
+    "sync_exercise_ai",
+    "sync_exercise_au",
+    "sync_exercise_exclusion_ai",
+    "sync_exercise_exclusion_au",
+    "sync_exercise_video_link_ai",
+    "sync_exercise_video_link_au",
+    "sync_food_ai",
+    "sync_food_au",
+    "sync_food_favorite_ai",
+    "sync_food_favorite_au",
+    "sync_food_portion_ai",
+    "sync_food_portion_au",
+    "sync_injury_ai",
+    "sync_injury_au",
+    "sync_meal_entry_ai",
+    "sync_meal_entry_au",
+    "sync_measurement_ai",
+    "sync_measurement_au",
+    "sync_mesocycle_ai",
+    "sync_mesocycle_au",
+    "sync_mesocycle_program_au",
+    "sync_muscle_recovery_ai",
+    "sync_muscle_recovery_au",
+    "sync_nutrition_target_ai",
+    "sync_nutrition_target_au",
+    "sync_nutrition_target_rest_au",
+    "sync_profile_ai",
+    "sync_profile_au",
+    "sync_profile_goal_rate_au",
+    "sync_progress_photo_ai",
+    "sync_progress_photo_au",
+    "sync_progression_profile_ai",
+    "sync_progression_profile_au",
+    "sync_progression_profile_overrides_au",
+    "sync_recipe_ai",
+    "sync_recipe_au",
+    "sync_recipe_ingredient_ai",
+    "sync_recipe_ingredient_au",
+    "sync_recommendation_decision_ai",
+    "sync_recommendation_decision_au",
+    "sync_recovery_day_ai",
+    "sync_recovery_day_au",
+    "sync_recovery_factor_ai",
+    "sync_recovery_factor_au",
+    "sync_routine_ai",
+    "sync_routine_au",
+    "sync_routine_day_ai",
+    "sync_routine_day_au",
+    "sync_routine_day_weekday_au",
+    "sync_routine_exercise_ai",
+    "sync_routine_exercise_au",
+    "sync_routine_exercise_circuit_au",
+    "sync_supplement_ai",
+    "sync_supplement_au",
+    "sync_supplement_intake_ai",
+    "sync_supplement_intake_au",
+    "sync_water_intake_ai",
+    "sync_water_intake_au",
+    "sync_workout_ai",
+    "sync_workout_au",
+    "sync_workout_close_decisions_au",
+    "sync_workout_set_ai",
+    "sync_workout_set_au",
+    "sync_workout_set_corrected_from_au",
+    "sync_workout_set_difficulty_au",
+    "sync_workout_set_distance_au",
+    "sync_workout_set_sides_au"
+   ]
+  },
+  {
+   "version": 31,
+   "tables": [
+    "body_weight",
+    "cardio_session",
+    "cardio_track",
+    "conflict_log",
+    "data_reset",
+    "day_completeness",
+    "epoch_carry_report",
+    "equipment_profile",
+    "exercise",
+    "exercise_exclusion",
+    "exercise_video_link",
+    "food",
+    "food_favorite",
+    "food_portion",
+    "injury",
+    "meal_entry",
+    "measurement",
+    "mesocycle",
+    "muscle_recovery",
+    "nutrition_target",
+    "profile",
+    "progress_photo",
+    "progress_photo_file",
+    "progression_profile",
+    "recipe",
+    "recipe_ingredient",
+    "recommendation_decision",
+    "recovery_day",
+    "recovery_factor",
+    "recovery_import_state",
+    "recovery_sample",
+    "routine",
+    "routine_day",
+    "routine_exercise",
+    "schema_migrations",
+    "settings",
+    "supplement",
+    "supplement_intake",
+    "sync_field_clock",
+    "sync_guard",
+    "sync_meta",
+    "sync_outbox",
+    "sync_parked",
+    "sync_state",
+    "sync_tombstone",
+    "sync_unknown",
+    "water_intake",
+    "workout",
+    "workout_set"
+   ],
+   "triggers": [
+    "sync_body_weight_ai",
+    "sync_body_weight_au",
+    "sync_cardio_session_ai",
+    "sync_cardio_session_au",
+    "sync_data_reset_ai",
+    "sync_data_reset_au",
+    "sync_day_completeness_ai",
+    "sync_day_completeness_au",
+    "sync_equipment_profile_ai",
+    "sync_equipment_profile_au",
+    "sync_equipment_profile_vest_au",
+    "sync_exercise_ai",
+    "sync_exercise_au",
+    "sync_exercise_exclusion_ai",
+    "sync_exercise_exclusion_au",
+    "sync_exercise_video_link_ai",
+    "sync_exercise_video_link_au",
     "sync_food_ai",
     "sync_food_au",
     "sync_food_favorite_ai",
@@ -3069,7 +3359,8 @@
     "sync_workout_set_au",
     "sync_workout_set_corrected_from_au",
     "sync_workout_set_difficulty_au",
-    "sync_workout_set_distance_au"
+    "sync_workout_set_distance_au",
+    "sync_workout_set_sides_au"
    ]
   }
  ],
@@ -3107,6 +3398,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3143,6 +3436,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3162,6 +3457,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3181,6 +3478,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3202,6 +3501,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3223,6 +3524,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3251,6 +3554,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3279,6 +3584,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3314,6 +3621,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3349,6 +3658,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3361,6 +3672,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3396,6 +3709,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3431,6 +3746,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3447,6 +3764,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3463,6 +3782,28 @@
     26,
     27,
     28,
+    29,
+    30,
+    31
+   ]
+  },
+  {
+   "name": "sync_exercise_video_link_ai",
+   "table": "exercise_video_link",
+   "sql": "CREATE TRIGGER sync_exercise_video_link_ai AFTER INSERT ON exercise_video_link WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN DELETE FROM sync_tombstone WHERE table_name = 'exercise_video_link' AND row_id = NEW.id; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'; INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('exercise_video_link', NEW.id, '*'); END",
+   "versions": [
+    29,
+    30,
+    31
+   ]
+  },
+  {
+   "name": "sync_exercise_video_link_au",
+   "table": "exercise_video_link",
+   "sql": "CREATE TRIGGER sync_exercise_video_link_au AFTER UPDATE ON exercise_video_link WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'exercise_video_link', NEW.id, '*', OLD.hlc, NULL WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'); INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'exercise_video_link', NEW.id, 'exercise_id', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('exercise_id', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.exercise_id IS NOT NEW.exercise_id ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id' AND OLD.exercise_id IS NOT NEW.exercise_id; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'exercise_id' WHERE OLD.exercise_id IS NOT NEW.exercise_id; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'exercise_video_link', NEW.id, 'url', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('url', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.url IS NOT NEW.url ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url' AND OLD.url IS NOT NEW.url; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'url' WHERE OLD.url IS NOT NEW.url; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'exercise_video_link', NEW.id, 'created_at', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('created_at', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.created_at IS NOT NEW.created_at ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'exercise_video_link', NEW.id, 'deleted_at', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('deleted_at', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.deleted_at IS NOT NEW.deleted_at ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at; DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL; END",
+   "versions": [
+    29,
+    30,
     31
    ]
   },
@@ -3492,6 +3833,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3521,6 +3864,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3543,6 +3888,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3565,6 +3912,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3594,6 +3943,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3623,6 +3974,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3639,6 +3992,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3655,6 +4010,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3684,6 +4041,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3713,6 +4072,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3738,6 +4099,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3763,6 +4126,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3793,6 +4158,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3823,6 +4190,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3849,6 +4218,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3876,6 +4247,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3903,6 +4276,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3932,6 +4307,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3961,6 +4338,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -3979,6 +4358,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4015,6 +4396,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4051,6 +4434,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4062,6 +4447,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4087,6 +4474,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4112,6 +4501,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4143,6 +4534,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4174,6 +4567,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4196,6 +4591,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4224,6 +4621,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4252,6 +4651,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4280,6 +4681,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4308,6 +4711,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4339,6 +4744,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4370,6 +4777,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4397,6 +4806,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4424,6 +4835,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4450,6 +4863,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4476,6 +4891,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4511,6 +4928,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4546,6 +4965,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4581,6 +5002,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4616,6 +5039,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4633,6 +5058,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4668,6 +5095,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4703,6 +5132,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4726,6 +5157,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4746,6 +5179,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4766,6 +5201,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4786,6 +5223,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4806,6 +5245,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4815,6 +5256,8 @@
    "sql": "CREATE TRIGGER sync_water_intake_ai AFTER INSERT ON water_intake WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN DELETE FROM sync_tombstone WHERE table_name = 'water_intake' AND row_id = NEW.id; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'; INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('water_intake', NEW.id, '*'); END",
    "versions": [
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4824,6 +5267,8 @@
    "sql": "CREATE TRIGGER sync_water_intake_au AFTER UPDATE ON water_intake WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, '*', OLD.hlc, NULL WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'); INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, 'date', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('date', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.date IS NOT NEW.date ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'date' AND OLD.date IS NOT NEW.date; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'date' WHERE OLD.date IS NOT NEW.date; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, 'time', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('time', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.time IS NOT NEW.time ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'time' AND OLD.time IS NOT NEW.time; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'time' WHERE OLD.time IS NOT NEW.time; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, 'ml', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('ml', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.ml IS NOT NEW.ml ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'ml' AND OLD.ml IS NOT NEW.ml; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'ml' WHERE OLD.ml IS NOT NEW.ml; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, 'created_at', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('created_at', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.created_at IS NOT NEW.created_at ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'water_intake', NEW.id, 'deleted_at', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field IN ('deleted_at', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.deleted_at IS NOT NEW.deleted_at ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at; DELETE FROM sync_outbox WHERE table_name = 'water_intake' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'water_intake', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL; END",
    "versions": [
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4857,6 +5302,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4890,6 +5337,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4921,6 +5370,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4954,6 +5405,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -4987,6 +5440,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -5001,6 +5456,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -5032,6 +5489,8 @@
     26,
     27,
     28,
+    29,
+    30,
     31
    ]
   },
@@ -5042,6 +5501,17 @@
    "versions": [
     27,
     28,
+    29,
+    30,
+    31
+   ]
+  },
+  {
+   "name": "sync_workout_set_sides_au",
+   "table": "workout_set",
+   "sql": "CREATE TRIGGER sync_workout_set_sides_au AFTER UPDATE OF side_left, side_right ON workout_set WHEN NOT EXISTS (SELECT 1 FROM sync_guard) AND (SELECT ended_at FROM workout WHERE id = NEW.workout_id) IS NOT NULL BEGIN INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'workout_set', NEW.id, '*', OLD.hlc, NULL WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'); INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'workout_set', NEW.id, 'side_left', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_left', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.side_left IS NOT NEW.side_left ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left' AND OLD.side_left IS NOT NEW.side_left; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_left' WHERE OLD.side_left IS NOT NEW.side_left; INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc) SELECT 'workout_set', NEW.id, 'side_right', NEW.hlc, CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_right', '*')) THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right') ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END WHERE OLD.side_right IS NOT NEW.side_right ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc; DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right' AND OLD.side_right IS NOT NEW.side_right; INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_right' WHERE OLD.side_right IS NOT NEW.side_right; END",
+   "versions": [
+    30,
     31
    ]
   }

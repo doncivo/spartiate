@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { groupByExercise, loadFieldOf, type Exercise, type WorkoutSummary, type WorkoutWithSets } from '../../../domain/training';
+import { isMiniSet, miniRank } from '../../../domain/training/setTechnique';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { SetCorrection } from '../../../db/repositories/workoutRepository';
 import { formatDay, tTraining } from '../../../i18n/trainingText';
@@ -205,12 +206,13 @@ export function HistoryDetail({ data, access, workoutId, synced, onDeleted, onRe
                 </div>
                 <ol className="ct-session__sets">
                   {block.sets.map((set) => {
-                    if (set.setKind !== 'warmup') rank += 1;
+                    // MYO-0340 (D-1219) : une mini-série ne prend pas de numéro de série ; elle porte son rang dans le groupe.
+                    if (set.setKind !== 'warmup' && !isMiniSet(set)) rank += 1;
                     return (
                       <HistorySetRow
                         key={set.id}
                         set={set}
-                        number={rank}
+                        number={miniRank(block.sets, set) ?? rank}
                         timedExercise={exercise?.metric === 'time'}
                         held={heldOf(block.exerciseId)}
                         loadField={exercise === undefined ? 'load' : loadFieldOf(exercise)}

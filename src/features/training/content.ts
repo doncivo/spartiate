@@ -14,6 +14,7 @@ import {
   type StackRange,
 } from '../../domain/training';
 import type { IdGenerator } from '../../domain/id';
+import { normalizeVideoLink } from '../../domain/training/videoLink';
 
 /**
  * Contenu embarqué de l'entraînement (content/, I1-01) : 150 exercices, muscles, matériel, profils de matériel et programmes de départ. Chargé
@@ -95,6 +96,7 @@ interface JsonExercise {
   readonly pattern: string;
   readonly kind: string;
   readonly metric: string;
+  readonly unilateral?: boolean;
   readonly bodyweightFraction: number | null;
   readonly defaultRepRange: readonly number[] | null;
   readonly defaultDurationSec: number | null;
@@ -103,6 +105,8 @@ interface JsonExercise {
   readonly alternatives: readonly string[];
   readonly instructions: { readonly setup: string; readonly execution: string; readonly mistakes: readonly string[] };
   readonly media: { readonly images: readonly string[]; readonly video: string | null; readonly license: string | null; readonly source: string | null; readonly author?: string | null } | null;
+  /** VIDEO-0340 (D-1130) : lien vidéo externe, facultatif ; contrôlé par validate-content (null ou https). */
+  readonly videoUrl?: string | null;
   readonly strengthStandardKey: string | null;
   readonly schemaVersion: number;
 }
@@ -144,6 +148,7 @@ export function toEmbeddedExercise(json: JsonExercise): EmbeddedExercise {
   // Exercice chronométré : plage en secondes ; exercice de distance : en mètres (aucune valeur inventée au-delà du JSON).
   const duration = json.defaultDurationSec ?? json.defaultDistanceM ?? 1;
   const [min, max] = json.defaultRepRange ?? [duration, duration];
+  const videoUrl = normalizeVideoLink(json.videoUrl ?? null);
   const media = json.media && (json.media.images.length > 0 || json.media.video !== null) && json.media.license !== null && json.media.source !== null ? { images: json.media.images, video: json.media.video, license: json.media.license, source: json.media.source, author: json.media.author ?? null } : null;
   return {
     origin: 'embedded',
@@ -163,8 +168,12 @@ export function toEmbeddedExercise(json: JsonExercise): EmbeddedExercise {
     defaultRestSec: json.defaultRestSec,
     instructions: json.instructions,
     media,
+    // VIDEO-0340 : champ posé seulement s'il porte un lien retenu (exercices sans lien inchangés).
+    ...(videoUrl === null ? {} : { videoUrl }),
     strengthStandardKey: json.strengthStandardKey,
     schemaVersion: json.schemaVersion,
+    // MYO-0340 (D-1221) : suivi gauche/droite des exercices unilatéraux ; clé posée seulement quand elle est vraie (exercices d'avant inchangés).
+    ...(json.unilateral === true ? { unilateral: true } : {}),
   };
 }
 

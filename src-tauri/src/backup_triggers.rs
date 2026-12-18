@@ -5,7 +5,7 @@
 //! à régénérer avec ce test si la migration 0011 change (jamais, une migration publiée ne se modifie plus) ou si un déclencheur est ajouté.
 
 /// (nom, table, SQL) de chaque déclencheur, triés par nom.
-pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 125] = [
+pub const REFERENCE_TRIGGERS: [(&str, &str, &str); 128] = [
     (
         "search_checklist_ad",
         "checklist",
@@ -1137,6 +1137,64 @@ DELETE FROM sync_outbox WHERE table_name = 'exercise_exclusion' AND row_id = NEW
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_exclusion', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
        DELETE FROM sync_outbox WHERE table_name = 'exercise_exclusion' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
        INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_exclusion', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+     END"##,
+    ),
+    (
+        "sync_exercise_video_link_ai",
+        "exercise_video_link",
+        r##"CREATE TRIGGER sync_exercise_video_link_ai AFTER INSERT ON exercise_video_link
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       DELETE FROM sync_tombstone WHERE table_name = 'exercise_video_link' AND row_id = NEW.id;
+       DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*';
+       INSERT INTO sync_outbox (table_name, row_id, field) VALUES ('exercise_video_link', NEW.id, '*');
+     END"##,
+    ),
+    (
+        "sync_exercise_video_link_au",
+        "exercise_video_link",
+        r##"CREATE TRIGGER sync_exercise_video_link_au AFTER UPDATE ON exercise_video_link
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'exercise_video_link', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'exercise_video_link', NEW.id, 'exercise_id', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('exercise_id', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.exercise_id IS NOT NEW.exercise_id
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'exercise_id' AND OLD.exercise_id IS NOT NEW.exercise_id;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'exercise_id' WHERE OLD.exercise_id IS NOT NEW.exercise_id;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'exercise_video_link', NEW.id, 'url', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('url', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.url IS NOT NEW.url
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'url' AND OLD.url IS NOT NEW.url;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'url' WHERE OLD.url IS NOT NEW.url;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'exercise_video_link', NEW.id, 'created_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('created_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.created_at IS NOT NEW.created_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'created_at' AND OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'created_at' WHERE OLD.created_at IS NOT NEW.created_at;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'exercise_video_link', NEW.id, 'deleted_at', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field IN ('deleted_at', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.deleted_at IS NOT NEW.deleted_at
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = 'deleted_at' AND OLD.deleted_at IS NOT NEW.deleted_at;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, 'deleted_at' WHERE OLD.deleted_at IS NOT NEW.deleted_at;
+       DELETE FROM sync_outbox WHERE table_name = 'exercise_video_link' AND row_id = NEW.id AND field = '+' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
+       INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'exercise_video_link', NEW.id, '+' WHERE OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL;
      END"##,
     ),
     (
@@ -4574,6 +4632,34 @@ DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND
 INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'distance_m' WHERE OLD.distance_m IS NOT NEW.distance_m;
      END"##,
     ),
+    (
+        "sync_workout_set_sides_au",
+        "workout_set",
+        r##"CREATE TRIGGER sync_workout_set_sides_au AFTER UPDATE OF side_left, side_right ON workout_set
+     WHEN NOT EXISTS (SELECT 1 FROM sync_guard) AND (SELECT ended_at FROM workout WHERE id = NEW.workout_id) IS NOT NULL BEGIN
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+         SELECT 'workout_set', NEW.id, '*', OLD.hlc, NULL
+         WHERE OLD.hlc IS NOT NEW.hlc AND NOT EXISTS (SELECT 1 FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*');
+       INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'workout_set', NEW.id, 'side_left', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_left', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.side_left IS NOT NEW.side_left
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_left' AND OLD.side_left IS NOT NEW.side_left;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_left' WHERE OLD.side_left IS NOT NEW.side_left;
+INSERT INTO sync_field_clock (table_name, row_id, field, hlc, base_hlc)
+       SELECT 'workout_set', NEW.id, 'side_right', NEW.hlc,
+         CASE WHEN EXISTS (SELECT 1 FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field IN ('side_right', '*'))
+           THEN (SELECT base_hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right')
+           ELSE COALESCE((SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right'), (SELECT hlc FROM sync_field_clock WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = '*'), OLD.hlc) END
+       WHERE OLD.side_right IS NOT NEW.side_right
+       ON CONFLICT (table_name, row_id, field) DO UPDATE SET hlc = excluded.hlc, base_hlc = excluded.base_hlc;
+DELETE FROM sync_outbox WHERE table_name = 'workout_set' AND row_id = NEW.id AND field = 'side_right' AND OLD.side_right IS NOT NEW.side_right;
+INSERT INTO sync_outbox (table_name, row_id, field) SELECT 'workout_set', NEW.id, 'side_right' WHERE OLD.side_right IS NOT NEW.side_right;
+     END"##,
+    ),
 ];
 
 /// Corps de déclencheurs remplacés par une migration ultérieure, valables pour une base dont la version de schéma est dans `[since, until)` :
@@ -4982,9 +5068,12 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 31] = [
     (27, &["sync_workout_set_distance_au"]),
     // EAU-0330 (migration 0028) : verres d'eau publiés (water_intake).
     (28, &["sync_water_intake_ai", "sync_water_intake_au"]),
-    // VIDEO-0340 et MYO-0340 (migrations 0029 et 0030) : numéros réservés, absents de ce registre tant qu'ils ne sont pas fusionnés.
-    (29, &[]),
-    (30, &[]),
+    (
+        29,
+        &["sync_exercise_video_link_ai", "sync_exercise_video_link_au"],
+    ),
+    // MYO-0340 (migration 0030) : côtés gauche/droite corrigés d'une série d'une séance close (workout_set.side_left, side_right), capturés par leur propre déclencheur ; technique sans déclencheur (séance ouverte seulement).
+    (30, &["sync_workout_set_sides_au"]),
     // MAX-0340 (migration 0031) : refus du cycle et repère du 1RM, captures propres ; workout.max_effort publié avec la séance close, aucun déclencheur.
     (
         31,
@@ -4999,7 +5088,7 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 31] = [
 /// `SPARTIATE_TRIGGERS_BY_VERSION`) n'est jamais admis ni recréé sur l'une d'elles, à aucune version : `sync_settings_*` (valables à partir de la
 /// version 15 dans l'ancien projet) ne reviennent pas sur `settings`, ni `search_routine_*` sur `routine`. Tenue égale aux tables d'une base
 /// migrée par `backup_versions.rs` (une table nouvelle, `recovery_day` par exemple, doit être ajoutée ici).
-pub const SPARTIATE_TABLES: [&str; 48] = [
+pub const SPARTIATE_TABLES: [&str; 49] = [
     "body_weight",
     "cardio_session",
     "cardio_track",
@@ -5010,6 +5099,7 @@ pub const SPARTIATE_TABLES: [&str; 48] = [
     "equipment_profile",
     "exercise",
     "exercise_exclusion",
+    "exercise_video_link",
     "food",
     "food_favorite",
     "food_portion",

@@ -14,6 +14,14 @@ export const SET_KINDS = ['warmup', 'work', 'drop', 'partial', 'timed'] as const
 export const WORKOUT_SOURCES = ['empty', 'routine', 'copy'] as const;
 export type SetKind = (typeof SET_KINDS)[number];
 export type WorkoutSource = (typeof WORKOUT_SOURCES)[number];
+/** MYO-0340 (D-1170, D-1216) : technique d'une série de travail (`workout_set.technique`, migration 0030) ; `set_kind` reste inchangé. */
+export const SET_TECHNIQUES = ['myo', 'rest_pause'] as const;
+export type SetTechnique = (typeof SET_TECHNIQUES)[number];
+/** MYO-0340 (D-1221) : répétitions (ou secondes) de chaque côté d'une série d'un exercice unilatéral. */
+export interface SetSides {
+  readonly left: number;
+  readonly right: number;
+}
 
 export const LOAD_MAX_KG = 1000;
 export const DURATION_MAX_SEC = 36_000;
@@ -93,9 +101,17 @@ export interface WorkoutSet extends RowMeta {
   /** DATA-0293 (BL-135, D-481) : série ajoutée en séance, en plus du programme ; absent ou null : série du programme (ou séance d'avant). */
   readonly added?: boolean | null;
   /** DATA-0293 (C-072, Q-13 B) : valeurs d'avant la dernière correction ; absent ou null : jamais corrigée (ou d'avant). */
-  readonly correctedFrom?: { readonly reps: number | null; readonly loadKg: number | null; readonly durationSec: number | null; readonly rir: number | null; readonly distanceM?: number | null } | null;
+  readonly correctedFrom?: { readonly reps: number | null; readonly loadKg: number | null; readonly durationSec: number | null; readonly rir: number | null; readonly distanceM?: number | null; readonly sides?: { readonly left: number; readonly right: number } } | null;
   /** DATA-0293 (BL-112) : distance parcourue en mètres (exercice à distance) ; absent ou null : non saisie. */
   readonly distanceM?: number | null;
+  /**
+   * MYO-0340 (D-1170, migration 0030) : technique de la série (myo-reps, rest-pause) ; absent ou null : série ordinaire. Sur une mini-série,
+   * `techniqueParentId` désigne la série d'activation (ou initiale) ; absent ou null : activation, ou série ordinaire.
+   */
+  readonly technique?: SetTechnique | null;
+  readonly techniqueParentId?: string | null;
+  /** MYO-0340 (D-1221, D-1222) : côtés gauche/droite ; `reps` (ou `durationSec`) porte le plus faible. Absent ou null : un seul chiffre (série d'avant). */
+  readonly sides?: SetSides | null;
 }
 
 export interface WorkoutWithSets extends Workout {
@@ -115,9 +131,11 @@ export interface SetEntry {
   readonly rir: number | null;
   /** MOTEUR-0307 (BL-112) : distance (m) d'un exercice de distance ; absent : inchangée (pas une valeur de la saisie). */
   readonly distanceM?: number | null;
+  /** MYO-0340 (D-1221) : côtés gauche/droite ; absent : inchangés ; null : effacés. Les répétitions (ou la durée) valent le plus faible. */
+  readonly sides?: SetSides | null;
 }
 
-export type SetEntryIssue = 'reps' | 'load' | 'duration' | 'rir' | 'distance' | 'empty';
+export type SetEntryIssue = 'reps' | 'load' | 'duration' | 'rir' | 'distance' | 'sides' | 'empty';
 
 const isInt = (n: number, min: number, max: number): boolean => Number.isInteger(n) && n >= min && n <= max;
 
@@ -130,6 +148,14 @@ export function validateSetBounds(entry: SetEntry): SetEntryIssue[] {
   if (entry.rir !== null && !isInt(entry.rir, 0, RIR_MAX)) issues.push('rir');
   const d = entry.distanceM;
   if (d !== undefined && d !== null && !(Number.isFinite(d) && d > 0 && d <= DISTANCE_MAX_M)) issues.push('distance');
+  // MYO-0340 (D-1222) : côtés entiers dans les bornes de la valeur qu'ils portent ; la valeur enregistrée est le plus faible.
+  const sides = entry.sides;
+  if (sides !== undefined && sides !== null) {
+    const timed = entry.durationSec !== null;
+    const max = timed ? DURATION_MAX_SEC : REPS_MAX;
+    const value = timed ? entry.durationSec : entry.reps;
+    if (!isInt(sides.left, 1, max) || !isInt(sides.right, 1, max) || value !== Math.min(sides.left, sides.right)) issues.push('sides');
+  }
   return issues;
 }
 
@@ -151,8 +177,9 @@ export function validateSetEntry(entry: SetEntry, kind: SetKind): SetEntryIssue[
  * SEANCE-0292 (C-078, D-521) : saisie en cours d'une série à faire gardée en base (séance ouverte, jamais publiée avant la clôture). Seuls les
  * champs lisibles et dans leurs bornes sont gardés (vide : null) ; un champ illisible n'écrit rien. La série reste à faire.
  */
-export function draftEntryPatch(fields: { readonly [K in keyof SetEntry]?: number | null | undefined }): Partial<SetEntry> {
-  const out: { -readonly [K in keyof SetEntry]?: number | null } = {};
+type NumericEntryKey = Exclude<keyof SetEntry, 'sides'>;
+export function draftEntryPatch(fields: { readonly [K in NumericEntryKey]?: number | null | undefined }): Partial<SetEntry> {
+  const out: { -readonly [K in NumericEntryKey]?: number | null } = {};
   for (const key of ['reps', 'loadKg', 'durationSec', 'rir', 'distanceM'] as const) {
     const value = fields[key];
     if (value === undefined) continue;
@@ -257,7 +284,8 @@ export function planFromRoutineDay(lines: readonly RoutineExerciseSpec[]): Plann
  * sinon le groupe est dissous.
  */
 export function planFromPastWorkout(past: WorkoutWithSets): PlannedSet[] {
-  const done = [...past.sets].filter((s) => s.done).sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+  // MYO-0340 (D-1172) : une mini-série n'est pas recopiée ; l'activation (ou la série initiale) redevient une série normale.
+  const done = [...past.sets].filter((s) => s.done && (s.techniqueParentId ?? null) === null).sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
   const exercisesOf = new Map<string, Set<string>>();
   for (const s of done) if (s.circuitId) exercisesOf.set(s.circuitId, (exercisesOf.get(s.circuitId) ?? new Set<string>()).add(s.exerciseId));
   return done.map((s): PlannedSet => {

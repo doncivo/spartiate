@@ -3,7 +3,8 @@ import type { WriteStamper } from '../../../domain/hlc';
 import { DEFAULT_PROGRESSION_CONFIG, ENGINE_VERSION, HISTORY_SESSIONS_LOADED } from '../../../domain/training/config';
 import { anchorOf } from '../../../domain/training/maxEffort';
 import { parseConfigOverrides, serializeConfigOverrides } from '../../parse/configOverridesJson';
-import type { SetKind } from '../../../domain/training/session';
+import type { SetKind, SetTechnique } from '../../../domain/training/session';
+import { weakSideValues } from '../../../domain/training/setTechnique';
 import { isProgressionExerciseId, progressionId } from '../../../domain/sync/naturalIds';
 import { recalibrationKept } from '../../../domain/training/decision';
 import { DIFFICULTIES, type Difficulty, type ExerciseSession, type HistorySet, type Prescription } from '../../../domain/training/types';
@@ -36,6 +37,11 @@ interface HistoryRow extends SqlRow {
   readonly duration_sec: number | null;
   readonly distance_m?: number | null;
   readonly difficulty: string | null;
+  /** MYO-0340 (migration 0030) : absentes d'une base plus ancienne (banc de synchro) ; lecture par `s.*`. */
+  readonly technique?: string | null;
+  readonly technique_parent_id?: string | null;
+  readonly side_left?: number | null;
+  readonly side_right?: number | null;
 }
 interface ProfileRow extends SqlRow, SyncRow {
   readonly exercise_id: string;
@@ -202,7 +208,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
            WHERE w.ended_at IS NOT NULL AND w.deleted_at IS NULL
              AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_id = w.id AND s.exercise_id = ? AND s.deleted_at IS NULL)
            ORDER BY w.ended_at DESC, w.id DESC LIMIT ?)
-         SELECT r.id AS workout_id, r.ended_at, r.max_effort, s.position, s.set_kind, s.done, s.reps, s.load_kg, s.rir, s.duration_sec, s.distance_m, s.difficulty
+         SELECT s.*, r.id AS workout_id, r.ended_at, r.max_effort
          FROM recent r JOIN workout_set s ON s.workout_id = r.id AND s.exercise_id = ? AND s.deleted_at IS NULL
          ORDER BY r.ended_at DESC, r.id DESC, s.position, s.id`,
         [exerciseId, Math.max(0, Math.floor(limit)), exerciseId],
@@ -214,7 +220,10 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
           current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: row.max_effort === 1 };
           sessions.push(current);
         }
-        current.sets.push({ position: row.position, setKind: row.set_kind as SetKind, done: row.done === 1, reps: row.reps, loadKg: row.load_kg, rir: row.rir, ...(row.duration_sec === null ? {} : { durationSec: row.duration_sec }), ...(row.distance_m === null || row.distance_m === undefined ? {} : { distanceM: row.distance_m }) });
+        // Relecture #354 (1, 3) : côtés portés (volume de la courbe), répétitions = côté le plus faible recalculé à la lecture.
+        const sides = typeof row.side_left === 'number' && typeof row.side_right === 'number' ? { left: row.side_left, right: row.side_right } : null;
+        const weak = weakSideValues(row.reps, row.duration_sec, sides);
+        current.sets.push({ position: row.position, setKind: row.set_kind as SetKind, done: row.done === 1, reps: weak.reps, loadKg: row.load_kg, rir: row.rir, ...(weak.durationSec === null ? {} : { durationSec: weak.durationSec }), ...(row.distance_m === null || row.distance_m === undefined ? {} : { distanceM: row.distance_m }), ...(row.technique === null || row.technique === undefined ? {} : { technique: row.technique as SetTechnique, techniqueParentId: row.technique_parent_id ?? null }), ...(sides === null ? {} : { sides }) });
         // Difficulté de l'exercice dans la séance (0006) : portée par ses séries ; la série renseignée de plus haute position l'emporte.
         if (isDifficulty(row.difficulty)) current.difficulty = row.difficulty;
       }

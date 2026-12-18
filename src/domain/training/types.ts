@@ -1,6 +1,6 @@
 import type { DeviceId, Hlc, IsoDateTime } from '../types';
 import type { ProgressionConfig, TunableKey } from './config';
-import type { SetKind } from './session';
+import type { SetKind, SetSides, SetTechnique } from './session';
 
 /**
  * Types de la bibliothèque d'exercices, des profils de matériel et des routines (PRD § 14, § 20.2 ; D-71, P-09). Module pur.
@@ -60,6 +60,8 @@ export interface ExerciseBase {
   readonly defaultRestSec: number;
   readonly instructions: ExerciseInstructions;
   readonly media: ExerciseMedia | null;
+  /** VIDEO-0340 (D-1130) : lien vidéo externe (https), ouvert dans le navigateur du système ; absent ou `null` : aucun bouton. */
+  readonly videoUrl?: string | null;
   readonly strengthStandardKey: string | null;
   readonly schemaVersion: number;
 }
@@ -76,6 +78,8 @@ export interface EmbeddedExercise extends ExerciseBase {
   readonly equipmentGroups?: readonly (readonly string[])[];
   /** Identifiants d'exercices de remplacement (références logiques, P-09). */
   readonly alternatives?: readonly string[];
+  /** MYO-0340 (D-1221) : exercice unilatéral du contenu (`unilateral`) ; absent : non (jeux de test). */
+  readonly unilateral?: boolean;
 }
 
 /** Exercice personnalisé : ligne `exercise` (`is_custom = 1`), publiée. */
@@ -263,6 +267,11 @@ export interface HistorySet {
   readonly durationSec?: number | null;
   /** MOTEUR-0307 (BL-112) : distance parcourue (m) d'un exercice de distance ; absent ou null : aucune (séries d'avant : mètres dans `reps`). */
   readonly distanceM?: number | null;
+  /** MYO-0340 (D-1170) : technique et série d'activation d'une mini-série (`WorkoutSet`) ; absents : série ordinaire. */
+  readonly technique?: SetTechnique | null;
+  readonly techniqueParentId?: string | null;
+  /** Relecture #354 (1, D-1222 a) : côtés d'une série gauche/droite (kg soulevés = charge × (G + D)) ; `reps` reste le côté le plus faible. */
+  readonly sides?: SetSides | null;
 }
 
 /** Séance close, réduite aux séries d'UN exercice. */

@@ -44,6 +44,9 @@ const WHITELIST: readonly string[] = [
   'fr.visbody.ts:field_*', // VisbodySection : tVisbody(`field_${kind}`), un libellé par genre VISBODY
   'fr.visbody.ts:unit_*', // VisbodySection : tVisbody(`unit_${f.unit}`), une par VisbodyUnit
   'fr.tracking.ts:rating_*', // MorningRatings / RatingsCurves : tTracking(`rating_${kind}`) et `rating_${kind}_scale`, une par RatingKind
+  'fr.bodyMap.ts:zone_*', // CARTE-0340 : TodayMuscleMap / TrainingProgress : tBodyMap(`zone_${z.zone}`), un libellé par BodyZone (11)
+  'fr.bodyMap.ts:recovery_*', // CARTE-0340 : TodayMuscleMap : tBodyMap(`recovery_${level}`), un par RecoveryTier (D-1239)
+  'fr.bodyMap.ts:volume_*', // CARTE-0340 : TrainingProgress : tBodyMap(`volume_${z.tier}`), un par VolumeRangeStatus (D-1240)
 ];
 
 const walk = (dir: string): string[] =>

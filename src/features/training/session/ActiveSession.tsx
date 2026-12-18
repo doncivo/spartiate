@@ -25,6 +25,7 @@ import { loadExcludedExercises, writeExcluded } from '../exclusionsStore';
 import { moveUnitOrder, sessionUnits, skipUnitOrder, type SessionUnit } from '../../../domain/training/sessionOrder';
 import { restoreAnchor } from '../../../domain/training/setRestore';
 import { setKindPatch, type SetKindChoice } from '../../../domain/training/failureSet';
+import { isMiniSet, isTechniqueLead, lastOfGroup, miniRank, miniSetsOf, techniqueRestSeconds, tracksSides } from '../../../domain/training/setTechnique';
 import { barOptions } from '../../../domain/training/plates';
 import { warmupExerciseIds } from '../../../domain/training/warmup';
 import { loadGrid } from '../../../domain/training/loadGrid';
@@ -391,7 +392,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
     void announceRecords(set);
     // I6-03 : dans un groupe, repos entre exercices (nul = aucun) puis repos de fin de tour (cible des séries) ; hors groupe, repos de l'exercice.
     const inCircuit = restAfterCircuitSet(workout.sets, set.id);
-    const seconds = inCircuit?.phase === 'between' ? inCircuit.seconds : restSecondsFor(set, restSetting, exercise?.defaultRestSec ?? null);
+    // MYO-0340 (D-1217) : après l'activation et entre deux mini-séries, repos court (20 s myo-reps, 15 s rest-pause) ; après la dernière, repos normal.
+    const seconds = inCircuit?.phase === 'between' ? inCircuit.seconds : (techniqueRestSeconds(workout.sets, set.id) ?? restSecondsFor(set, restSetting, exercise?.defaultRestSec ?? null));
     if (seconds === null) return;
     // SESS-01f : la Live Activity annonce la série suivante (exercice et charge saisie ou cible), relue en base après la validation.
     let label: string | undefined;
@@ -927,7 +929,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               {exercise !== undefined && (
                 <Suspense fallback={null}>
                   <div className="ct-session__extras">
-                    <ExerciseMedia exercise={exercise} />
+                    <ExerciseMedia exercise={exercise} videoLinks={access.repos.exerciseVideoLinks} />
                     <ExerciseNotes exercise={exercise} />
                   </div>
                 </Suspense>
@@ -937,13 +939,16 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               </Suspense>
               {todo ? (
                 <div className="ct-session__sets-head">
-                  <InfoTip subject={tTraining('sessionSetKind')} text={tTraining('sessionKindHelp')} />
+                  <InfoTip subject={tTraining('sessionSetKind')} text={`${tTraining('sessionKindHelp')} ${tSession('kindHelpTechnique')}`} />
                 </div>
               ) : null}
               <ol className="ct-session__sets">
                 {block.sets.map((set) => {
-                  if (set.setKind !== 'warmup') rank += 1;
+                  // MYO-0340 (D-1219) : une série myo-reps ou rest-pause entière compte pour une série : ses mini-séries ne prennent pas de numéro.
+                  if (set.setKind !== 'warmup' && !isMiniSet(set)) rank += 1;
                   const n = rank;
+                  const leadId = isTechniqueLead(set) ? set.id : (set.techniqueParentId ?? null);
+                  const groupEnd = leadId === null ? null : lastOfGroup(block.sets, leadId);
                   return (
                     <SetRow
                       key={set.id}
@@ -965,6 +970,10 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                       onRemove={() => void write((repo) => repo.removeSet(set.id))}
                       gestures={gestures}
                       onPlates={platesOk && set.id === currentSetId && held === null ? openPlates : undefined}
+                      sides={tracksSides(exercise)}
+                      mini={miniRank(block.sets, set)}
+                      minis={miniSetsOf(block.sets, set.id).length}
+                      onAddMini={leadId !== null && groupEnd?.id === set.id ? () => void write((repo) => repo.addMiniSet(leadId)) : undefined}
                       onSwipeRemove={(patch) => void swipeRemove(set, set.setKind === 'warmup' ? tSession('swipeWarmupTitle', { name: block.exerciseName }) : tSession('swipeSetTitle', { name: block.exerciseName, n }), patch)}
                     />
                   );

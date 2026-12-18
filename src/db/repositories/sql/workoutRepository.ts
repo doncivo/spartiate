@@ -1,4 +1,5 @@
 import { restoreOrder } from '../../../domain/training/setRestore';
+import { weakSideValues } from '../../../domain/training/setTechnique';
 import { uuidGenerator, type IdGenerator } from '../../../domain/id';
 import type { WriteStamper } from '../../../domain/hlc';
 import {
@@ -33,6 +34,9 @@ import {
   type RoutineExerciseSpec,
   type SetEntry,
   type SetKind,
+  type SetSides,
+  SET_TECHNIQUES,
+  type SetTechnique,
   type Workout,
   type WorkoutSet,
   type WorkoutSource,
@@ -89,6 +93,11 @@ interface SetRow extends SqlRow, SyncRow {
   readonly added?: number | null;
   readonly corrected_from?: string | null;
   readonly distance_m?: number | null;
+  /** MYO-0340 : absentes d'une base antérieure à la migration 0030 (jamais en production : le migrateur passe avant ; banc de synchro au schéma 28). */
+  readonly technique?: string | null;
+  readonly technique_parent_id?: string | null;
+  readonly side_left?: number | null;
+  readonly side_right?: number | null;
 }
 interface RoutineLineRow extends SqlRow {
   readonly exercise_id: string;
@@ -131,9 +140,9 @@ const rowToSet = (row: SetRow): WorkoutSet => ({
   targetRepsMax: row.target_reps_max,
   targetLoadKg: row.target_load_kg,
   targetRestSec: row.target_rest_sec,
-  reps: row.reps,
+  // Relecture #354 (3, D-26) : série gauche/droite : côté le plus faible recalculé à la lecture (fusion hors ligne champ par champ).
+  ...weakSideValues(row.reps, row.duration_sec, sidesOf(row)),
   loadKg: row.load_kg,
-  durationSec: row.duration_sec,
   rir: row.rir,
   done: row.done === 1,
   doneAt: row.done_at as IsoDateTime | null,
@@ -145,8 +154,24 @@ const rowToSet = (row: SetRow): WorkoutSet => ({
   ...(row.added === undefined || row.added === null ? {} : { added: row.added === 1 }),
   ...((from) => (from === null ? {} : { correctedFrom: from }))(parseCorrectedFrom(row.corrected_from ?? null)),
   ...(row.distance_m === undefined || row.distance_m === null ? {} : { distanceM: row.distance_m }),
+  // MYO-0340 : clés présentes seulement pour une série à technique ou à deux côtés (les séries d'avant restent identiques).
+  ...(row.technique === undefined || row.technique === null ? {} : { technique: row.technique as SetTechnique, techniqueParentId: row.technique_parent_id ?? null }),
+  ...((sides) => (sides === null ? {} : { sides }))(sidesOf(row)),
   ...readSyncMeta(row),
 });
+
+/**
+ * MYO-0340 : la ligne vient d'une base migrée en 0030 (colonnes technique et côtés présentes). Une base plus ancienne (banc de synchro,
+ * appareils restés à un schéma antérieur) n'a pas ces colonnes : les écritures ne les nomment alors pas.
+ */
+const hasMyoColumns = (row: SetRow): boolean => 'side_left' in row;
+
+/** MYO-0340 : côtés d'une ligne, tous deux renseignés ; sinon null. */
+function sidesOf(row: SetRow): SetSides | null {
+  const left = row.side_left ?? null;
+  const right = row.side_right ?? null;
+  return left === null || right === null ? null : { left, right };
+}
 
 /** BL-112 : distance maximale d'une série (100 km), en mètres. */
 const DISTANCE_MAX_M = 100_000;
@@ -227,6 +252,13 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         stamp.hlc,
       ],
     );
+  };
+  /** Q-139 A (D-1313) : mini-séries vivantes d'une activation retirées, puis lignes renumérotées. */
+  const removeMinis = async (leadId: string, workoutId: string): Promise<void> => {
+    const minis = await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [leadId]);
+    if (minis.length === 0) return;
+    for (const m of minis) await markSetDeleted(m.id);
+    await renumber(workoutId);
   };
   const markSetDeleted = async (id: string): Promise<void> => {
     const stamp = stamper.next();
@@ -441,13 +473,16 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
   };
   const diffFor = async (workout: WorkoutWithSets): Promise<RoutineDiff> => routineDiff(workout, await dayOf(workout));
 
+  // Relecture #354 (3) : valeurs gardées lues comme à l'écran (côté le plus faible d'une série gauche/droite).
   const mergedEntry = (row: SetRow, patch: Partial<SetEntry>): SetEntry => ({
-    reps: patch.reps === undefined ? row.reps : patch.reps,
+    reps: patch.reps === undefined ? weakSideValues(row.reps, row.duration_sec, sidesOf(row)).reps : patch.reps,
     loadKg: patch.loadKg === undefined ? row.load_kg : patch.loadKg,
-    durationSec: patch.durationSec === undefined ? row.duration_sec : patch.durationSec,
+    durationSec: patch.durationSec === undefined ? weakSideValues(row.reps, row.duration_sec, sidesOf(row)).durationSec : patch.durationSec,
     rir: patch.rir === undefined ? row.rir : patch.rir,
     // MOTEUR-0307 (BL-112) : distance gardée ou remplacée comme les autres valeurs (colonne de la migration 0023, publiée avec la séance close).
     distanceM: patch.distanceM === undefined ? (row.distance_m ?? null) : patch.distanceM,
+    // MYO-0340 (D-1221) : côtés gardés ou remplacés comme les autres valeurs (migration 0030).
+    sides: patch.sides === undefined ? sidesOf(row) : patch.sides,
   });
 
   /**
@@ -727,6 +762,36 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       return rowToSet((await db.select<SetRow>('SELECT * FROM workout_set WHERE id = ?', [id]))[0] as SetRow);
     },
 
+    async addMiniSet(leadId) {
+      const lead = await requireSet(leadId);
+      if ((lead.technique ?? null) === null || (lead.technique_parent_id ?? null) !== null || lead.set_kind !== 'work') invalid('workout_set', leadId);
+      const rows = await rawSets(lead.workout_id);
+      const group = rows.filter((s) => s.id === leadId || s.technique_parent_id === leadId);
+      const last = group.reduce((a, b) => (b.position > a.position ? b : a), lead);
+      const lastIndex = rows.findIndex((s) => s.id === last.id);
+      const id = ids.next();
+      if ((await db.select('SELECT 1 FROM workout_set WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout_set', id);
+      for (const [offset, row] of rows.slice(lastIndex + 1).entries()) {
+        const stamp = stamper.next();
+        await db.execute('UPDATE workout_set SET position = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [last.position + 2 + offset, stamp.at, stamp.deviceId, stamp.hlc, row.id]);
+      }
+      await insertSet(lead.workout_id, id, last.position + 1, {
+        exerciseId: lead.exercise_id,
+        exerciseName: lead.exercise_name,
+        setKind: 'work',
+        targetRepsMin: null,
+        targetRepsMax: null,
+        targetLoadKg: lead.load_kg ?? lead.target_load_kg,
+        targetRestSec: null,
+        ...(lead.circuit_id ? { circuitId: lead.circuit_id, circuitRestSec: lead.circuit_rest_sec ?? null } : {}),
+      }, true);
+      const stamp = stamper.next();
+      await db.execute('UPDATE workout_set SET technique = ?, technique_parent_id = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [lead.technique ?? null, leadId, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      await renumber(lead.workout_id);
+      if (lead.circuit_id) await reorderCircuit(lead.workout_id, lead.circuit_id);
+      return requireSetRow(id);
+    },
+
     async addWarmupSets(workoutId, exerciseId, ramp) {
       await requireOpen(workoutId);
       for (const step of ramp) {
@@ -771,6 +836,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       await distanceOnOpen(row, patch);
       const kind = patch.setKind ?? (row.set_kind as SetKind);
       if (!(SET_KINDS as readonly string[]).includes(kind)) invalid('workout_set', setId);
+      // MYO-0340 (D-1170) : technique d'une série de travail, jamais d'une mini-série (dont la technique suit l'activation).
+      const technique = patch.technique === undefined ? ((row.technique ?? null) as SetTechnique | null) : patch.technique;
+      const mini = (row.technique_parent_id ?? null) !== null;
+      if (patch.technique !== undefined && patch.technique !== (row.technique ?? null) && (mini || (technique !== null && !(SET_TECHNIQUES as readonly string[]).includes(technique)))) invalid('workout_set', setId);
+      if (technique !== null && kind !== 'work') invalid('workout_set', setId);
       const entry = mergedEntry(row, patch);
       const min = patch.targetRepsMin === undefined ? row.target_reps_min : patch.targetRepsMin;
       const max = patch.targetRepsMax === undefined ? row.target_reps_max : patch.targetRepsMax;
@@ -788,9 +858,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const stamp = stamper.next();
       await db.execute(
         `UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, target_reps_min = ?, target_reps_max = ?, target_load_kg = ?,
-           updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, stamp.at, stamp.deviceId, stamp.hlc, setId],
+           ${hasMyoColumns(row) ? 'technique = ?, side_left = ?, side_right = ?, ' : ''}updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        [kind, entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, min, max, load, ...(hasMyoColumns(row) ? [technique, entry.sides?.left ?? null, entry.sides?.right ?? null] : []), stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
+      // Q-139 A (D-1313) : activation changée de type (autre technique, ou plus de technique) : ses mini-séries sont retirées avec elle.
+      if (!mini && (row.technique ?? null) !== null && technique !== row.technique) await removeMinis(setId, row.workout_id);
       return requireSetRow(setId);
     },
 
@@ -801,8 +873,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (validateSetEntry(entry, row.set_kind as SetKind).length > 0) invalid('workout_set', setId);
       const stamp = stamper.next();
       await db.execute(
-        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
-        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
+        `UPDATE workout_set SET reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, ${hasMyoColumns(row) ? 'side_left = ?, side_right = ?, ' : ''}done = 1, done_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+        [entry.reps, entry.loadKg, entry.durationSec, entry.rir, entry.distanceM ?? null, ...(hasMyoColumns(row) ? [entry.sides?.left ?? null, entry.sides?.right ?? null] : []), stamp.at, stamp.at, stamp.deviceId, stamp.hlc, setId],
       );
       return requireSetRow(setId);
     },
@@ -835,6 +907,9 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     async removeSet(setId) {
       const row = await requireSet(setId);
       await markSetDeleted(setId);
+      // Q-139 A (D-1313) : une activation retirée emporte ses mini-séries (confirmées à l'écran).
+      const minis = (row.technique ?? null) === null ? [] : await db.select<{ id: string }>('SELECT id FROM workout_set WHERE technique_parent_id = ? AND deleted_at IS NULL', [setId]);
+      for (const m of minis) await markSetDeleted(m.id);
       await renumber(row.workout_id);
     },
 
@@ -969,6 +1044,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       await requireClosed(row.workout_id);
       const kind = patch.setKind ?? (row.set_kind as SetKind);
       if (!(SET_KINDS as readonly string[]).includes(kind)) invalid('workout_set', setId);
+      // Relecture #354 (2) : comme `updateSet`, une activation ou une mini-série reste une série de travail (son type ne change pas).
+      if ((row.technique ?? null) !== null && kind !== row.set_kind) invalid('workout_set', setId);
       const entry = mergedEntry(row, patch);
       if ((row.done === 1 ? validateSetEntry(entry, kind) : validateSetBounds(entry)).length > 0) invalid('workout_set', setId);
       const difficulty = patch.difficulty === undefined ? (row.difficulty ?? null) : patch.difficulty;
@@ -980,20 +1057,25 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         entry.durationSec === row.duration_sec &&
         entry.rir === row.rir &&
         (entry.distanceM ?? null) === (row.distance_m ?? null) &&
+        (entry.sides?.left ?? null) === (row.side_left ?? null) &&
+        (entry.sides?.right ?? null) === (row.side_right ?? null) &&
         difficulty === (row.difficulty ?? null);
       if (unchanged) return rowToSet(row);
       const stamp = stamper.next();
       // MOTEUR-0311 (Q-56 A, D-989) : la distance se corrige comme la charge (déclencheur propre `sync_workout_set_distance_au`, 0027) ; sa valeur d'avant rejoint `corrected_from`.
-      await db.execute('UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [
+      // MYO-0340 (D-1170) : côtés corrigés avec les répétitions (déclencheur propre `sync_workout_set_sides_au`, 0030).
+      await db.execute(`UPDATE workout_set SET set_kind = ?, reps = ?, load_kg = ?, duration_sec = ?, rir = ?, distance_m = ?, ${hasMyoColumns(row) ? 'side_left = ?, side_right = ?, ' : ''}difficulty = ?, corrected_at = ?, corrected_from = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`, [
         kind,
         entry.reps,
         entry.loadKg,
         entry.durationSec,
         entry.rir,
         entry.distanceM ?? null,
+        ...(hasMyoColumns(row) ? [entry.sides?.left ?? null, entry.sides?.right ?? null] : []),
         difficulty,
         stamp.at,
-        serializeCorrectedFrom({ reps: row.reps, loadKg: row.load_kg, durationSec: row.duration_sec, rir: row.rir, distanceM: row.distance_m ?? null }),
+        // Relecture #354 (4) : la valeur d'avant garde aussi les côtés (répétitions d'avant lues comme à l'écran, côté le plus faible).
+        serializeCorrectedFrom({ ...weakSideValues(row.reps, row.duration_sec, sidesOf(row)), loadKg: row.load_kg, rir: row.rir, distanceM: row.distance_m ?? null, ...((s) => (s === null ? {} : { sides: s }))(sidesOf(row)) }),
         stamp.at,
         stamp.deviceId,
         stamp.hlc,

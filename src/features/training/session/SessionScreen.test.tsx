@@ -223,7 +223,8 @@ describe('saisie et validation (critère 2)', () => {
     const set = await firstOpenSet('Développé couché à la barre');
     const select = within(set).getByLabelText('Type de série') as HTMLSelectElement;
     expect(select.value).toBe('work');
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Normale', 'Échec', 'Échauffement', 'Dégressive', 'Partielle']);
+    // MYO-0340 (D-1216) : Myo-reps et Rest-pause s'ajoutent en fin de liste ; les types d'avant restent (rien ne disparaît).
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Normale', 'Échec', 'Échauffement', 'Dégressive', 'Partielle', 'Myo-reps', 'Rest-pause']);
     expect(within(set).queryByText('Travail')).toBeNull();
     // SEANCE-0323 : l'aide des types n'apparaît qu'une fois, derrière l'ⓘ « Type de série » de l'exercice (plus sous chaque série).
     expect(within(set).queryByText(/Normale : comptée dans le volume et les records/)).toBeNull();

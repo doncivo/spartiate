@@ -23,7 +23,8 @@ import type { ThemeChoice } from '../model/settings';
 import { isPhotoFileName, isStoredMeasurementKind, isStoredMeasurementValue } from '../bodyProgress/measurements';
 import { toFavorite } from '../nutrition/favorites';
 import { waterEntryOk } from '../nutrition/water';
-import { exclusionId, isExclusionExerciseId } from '../../domain/sync/naturalIds';
+import { exclusionId, isExclusionExerciseId, videoLinkId } from '../../domain/sync/naturalIds';
+import { normalizeVideoLink } from '../training/videoLink';
 import { injuryFromColumns } from '../training/injuries';
 import { toCardioKind, validateCardioSession, type CardioSessionInput } from '../cardio/session';
 import { parseSupplementTimes, validateSupplementDraft } from '../nutrition/supplements';
@@ -96,7 +97,7 @@ function cardioRowOk(v: Readonly<Record<string, unknown>>): boolean {
   return validateCardioSession(input, '9999-12-31T23:59:59.999Z').length === 0;
 }
 
-export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake'] as const;
+export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine', 'routine_day', 'routine_exercise', 'workout', 'workout_set', 'progression_profile', 'recommendation_decision', 'mesocycle', 'food', 'food_portion', 'meal_entry', 'nutrition_target', 'day_completeness', 'recipe', 'recipe_ingredient', 'recovery_day', 'muscle_recovery', 'recovery_factor', 'measurement', 'progress_photo', 'food_favorite', 'supplement', 'supplement_intake', 'cardio_session', 'exercise_exclusion', 'injury', 'water_intake', 'exercise_video_link'] as const;
 /**
  * Colonnes ajoutées après la première version exportée de leur table : absentes d'une archive plus ancienne (0.3.0 : `workout_set` sans
  * `difficulty` ; schéma 12 : sans `circuit_id` ni `circuit_rest_sec` ; schéma 13 : `routine_exercise` sans ces deux colonnes, I6-03b), lues comme nulles et notées `absent` (FIX-0171 : la valeur locale d'une
@@ -105,8 +106,9 @@ export const TRAINING_EXPORT_TABLES = ['exercise', 'equipment_profile', 'routine
 // PROG-01 (schéma 19) : `mesocycle` sans `next_weeks` ni `ramp_up`, `nutrition_target` sans cible de repos (archive sv 18).
 const LATER_COLUMNS: Readonly<Partial<Record<string, readonly string[]>>> = {
   // DATA-0293 (schéma 23) : `workout_set` sans distance, série ajoutée ni valeur d'avant correction, `progression_profile` sans surcharges (archives sv 22 et avant).
-  workout_set: ['difficulty', 'circuit_id', 'circuit_rest_sec', 'distance_m', 'added', 'corrected_from'],
-  // MAX-0340 (schéma 31, D-1245, D-1248, D-1250) : refus du cycle, séance marquée, repère du 1RM (archives sv 28 et avant) : lus nuls.
+  // MYO-0340 (schéma 30, D-1170) : `workout_set` sans technique ni côtés (archives sv 29 et avant) : lus nuls (séries normales, un seul chiffre).
+  workout_set: ['difficulty', 'circuit_id', 'circuit_rest_sec', 'distance_m', 'added', 'corrected_from', 'technique', 'technique_parent_id', 'side_left', 'side_right'],
+  // MAX-0340 (schéma 31, D-1245, D-1248, D-1250) : refus du cycle, séance marquée, repère du 1RM (archives sv 30 et avant) : lus nuls.
   progression_profile: ['config_overrides', 'max_effort_1rm_kg', 'max_effort_workout_id'],
   // SESS-0302 (schéma 24, D-658) : `workout` sans pause en cours ni cumul (archives sv 23 et avant) ; cumul nul, lu 0 par le domaine.
   workout: ['paused_at', 'paused_ms', 'max_effort'],
@@ -155,6 +157,8 @@ export const TABLE_SINCE_SV: Readonly<Partial<Record<TrainingTable, number>>> = 
   injury: 21,
   // EAU-0330 (D-1026) : verres d'eau publiés au schéma 28 ; une archive 0.32.x (sv 27) ne les a jamais vus.
   water_intake: 28,
+  // VIDEO-0340 (D-1195) : liens vidéo choisis publiés au schéma 29 ; une archive 0.33.x (sv 28) ne les a jamais vus.
+  exercise_video_link: 29,
 };
 
 /**
@@ -535,7 +539,14 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return recoveryFactorBoundsOk(id, v);
     case 'measurement':
       return measurementBoundsOk(id, v);
-    case 'workout_set':
+    case 'workout_set': {
+      // MYO-0340 : CHECK de la migration 0030 (mini-série seulement avec une technique ; côtés entiers >= 1, les deux ou aucun).
+      const left = v['side_left'] ?? null;
+      const right = v['side_right'] ?? null;
+      const sidesOk = (left === null) === (right === null) && (left === null || (Number.isInteger(left) && Number.isInteger(right) && (left as number) >= 1 && (right as number) >= 1));
+      if (!sidesOk || ((v['technique_parent_id'] ?? null) !== null && (v['technique'] ?? null) === null)) return false;
+      return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));
+    }
     case 'routine_exercise':
       // CHECK des migrations 0013 (séries) et 0014 (lignes de routine, I6-03b) : identifiant de groupe de 1 à 64 caractères, repos de 0 à 3 600 s.
       return (v['circuit_id'] === null || textLength(v['circuit_id'], 1, 64)) && (v['circuit_rest_sec'] === null || (Number.isInteger(v['circuit_rest_sec']) && numberIn(v['circuit_rest_sec'], 0, 3600)));
@@ -564,6 +575,9 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
     case 'water_intake':
       // EAU-0330 : identifiant UUID, CHECK de la migration 0028 (jour, heure HH:mm, 1 à 5 000 ml entiers ; bornes du domaine).
       return isId(id) && typeof v['date'] === 'string' && isLocalDate(v['date']) && typeof v['time'] === 'string' && isLocalTime(v['time']) && typeof v['ml'] === 'number' && waterEntryOk(v['ml']);
+    case 'exercise_video_link':
+      // VIDEO-0340 (D-1195, D-1196) : identifiant naturel video|<exercice> (CHECK de la 0029) et adresse https telle que le domaine la retient.
+      return typeof v['exercise_id'] === 'string' && isExclusionExerciseId(v['exercise_id']) && id === videoLinkId(v['exercise_id']) && typeof v['url'] === 'string' && normalizeVideoLink(v['url']) === v['url'];
     case 'exercise_exclusion':
       // SYNC-0291 (D-463) : CHECK de la migration 0021 (identifiant naturel exclusion|<exercice>, sans « | »).
       return typeof v['exercise_id'] === 'string' && isExclusionExerciseId(v['exercise_id']) && id === exclusionId(v['exercise_id']);

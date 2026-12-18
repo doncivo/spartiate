@@ -79,7 +79,7 @@ afterEach(async () => {
 });
 
 describe('ERGO-02 (D-261) : séance active', () => {
-  it('deux haltères : saisie « par haltère », libellé « 2 × 26 kg » qui suit le « − / + », série faite « 2 × 28 kg × 8 » ; un haltère : « 26 kg × 8 »', async () => {
+  it('deux haltères : saisie « par haltère », libellé « 2 × 26 kg » qui suit le « − / + », série faite « 2 × 28 kg × 8 » ; un haltère : « 26 kg × G 8 · D 8 » (rowing unilatéral, MYO-0340)', async () => {
     await db.data.transaction(async (r) => {
       const repo = await r.workouts();
       const w = await repo.start({ source: 'empty', name: 'Haltères' });
@@ -108,10 +108,12 @@ describe('ERGO-02 (D-261) : séance active', () => {
     const row = within(single).getAllByRole('group', { name: /^Série \d+$/ })[0] as HTMLElement;
     expect(within(row).queryByLabelText('Charge par haltère (kg)')).toBeNull();
     fireEvent.change(within(row).getByLabelText('Charge (kg)'), { target: { value: '26' } });
-    fireEvent.change(within(row).getByLabelText('Répétitions'), { target: { value: '8' } });
+    // MYO-0340 (D-1221) : le rowing unilatéral se saisit côté par côté (Gauche, Droite) ; la charge reste celle d'un haltère.
+    fireEvent.change(within(row).getByLabelText('Gauche'), { target: { value: '8' } });
+    fireEvent.change(within(row).getByLabelText('Droite'), { target: { value: '8' } });
     expect(within(row).queryByText(/2 ×/)).toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'Valider la série' }));
-    expect(await within(row).findByText('26 kg × 8')).toBeInTheDocument();
+    expect(await within(row).findByText('26 kg × G 8 · D 8')).toBeInTheDocument();
   });
 
   it('« Dernière fois » et « Cible » d’une séance copiée : « 2 × 26 kg » pour deux haltères, « 26 kg » pour un', () => {
