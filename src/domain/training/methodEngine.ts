@@ -531,6 +531,25 @@ function workedLoad(sets: readonly ClosedWorkSet[]): number | null {
   for (const [load, count] of counts) if (best === null || count > best[1] || (count === best[1] && load > best[0])) best = [load, count];
   return best?.[0] ?? null;
 }
+/**
+ * Séries « + » du 5/3/1 restées sous leur minimum (D-1345). Les séries de l'exercice ne disent pas leur ligne : une série principale
+ * supprimée ferait glisser une série complémentaire (BBB) à la place de la « + ». Les séries « + » sont donc appariées aux séries plus
+ * lourdes que la plus lourde série principale sans « + » de la semaine (TM × pourcentage), de la plus lourde à la moins lourde (à charge
+ * égale, la plus tardive) ; sans série appariée ou non faite : 0 répétition, manquée.
+ */
+function missedPlusSets(weekSets: readonly PercentSet[], own: readonly ClosedWorkSet[], tmKg: number): number {
+  const plus = weekSets.filter((s) => s.amrap).sort((a, b) => b.percent - a.percent);
+  if (plus.length === 0) return 0;
+  const floorKg = tmKg * Math.max(0, ...weekSets.filter((s) => !s.amrap).map((s) => s.percent));
+  const candidates = own
+    .map((s, position) => ({ s, position }))
+    .filter(({ s }) => s.loadKg !== null && s.loadKg > floorKg)
+    .sort((a, b) => (b.s.loadKg as number) - (a.s.loadKg as number) || b.position - a.position);
+  return plus.filter((p, i) => {
+    const set = candidates[i]?.s;
+    return !(set !== undefined && set.done && (set.reps ?? 0) >= p.reps);
+  }).length;
+}
 const doneReps = (sets: readonly ClosedWorkSet[]): number[] => sets.map((s) => (s.done && s.reps !== null ? s.reps : 0));
 
 /**
@@ -578,11 +597,12 @@ export function closeExerciseMethods(
       case 'wendler-main': {
         // D-1289 : la semaine avance aux séances faites ; un mouvement en avance attend les autres. Fin de cycle : TM + incrément.
         // D-1345 (Q-167 B) : une série « + » du cycle sous son minimum de répétitions (non faite = 0) → TM inchangée en fin de cycle.
-        // `failures` compte ces séries manquées dans le cycle en cours (champ inutilisé du 5/3/1), remis à zéro au cycle suivant.
+        // `failures` compte ces séries manquées dans le cycle en cours (champ inutilisé du 5/3/1), remis à zéro à l'entrée de chaque cycle
+        // (un appareil en 0.34.4 ne le remettait pas). Séance réduite : ni réussite ni échec (D-1304), aucune série manquée.
         if (state.tmKg === null || state.weeksDone + 1 > options.routineWeek) break;
         const weekSets = m.weeks[state.weeksDone % m.weeks.length] ?? [];
-        const missed = weekSets.filter((s, i) => s.amrap && !((own[i]?.done ?? false) && (own[i]?.reps ?? 0) >= s.reps)).length;
-        const failures = state.failures + missed;
+        const missed = options.reduced === true ? 0 : missedPlusSets(weekSets, own, state.tmKg);
+        const failures = (state.weeksDone % m.weeks.length === 0 ? 0 : state.failures) + missed;
         const weeksDone = state.weeksDone + 1;
         const cycle = weeksDone % m.weeks.length === 0;
         if (!cycle) {
