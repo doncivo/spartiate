@@ -56,7 +56,7 @@ En CI seulement : e2e (pc, iphone, iphone-webkit), visual, test:smoke, test:nsis
 ## Délégation
 Tout agent (Codex, Claude Code ou autre) assure lui-même product-owner, agent du module, qa-test puis code-reviewer en passes distinctes,
 dans cet ordre, et consigne chaque résultat (décision d'Ali du 2026-10-19, étendue à tout agent le 2026-10-27 ; détails dans AGENTS.md).
-Les 24 fiches de rôle sont dans .claude/agents/ (README : matrice de propriété des zones sensibles).
+Les 27 fiches de rôle sont dans .claude/agents/ (relecteurs sans écriture contre les sources publiées : coach-sportif sur toute PR du moteur d’entraînement ou des programmes, relecteur-nutrition sur toute PR de la nutrition, relecteur-recuperation sur toute PR de la récupération, D-1328 à D-1330) (README : matrice de propriété des zones sensibles).
 
 ## Méthode
 - Suite complète dans la CI, plus en local : unitaires, Rust, e2e pc et iphone, perf et bundle, smoke Windows sur des runners parallèles

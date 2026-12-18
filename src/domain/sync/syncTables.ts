@@ -466,6 +466,13 @@ const WORKOUT_SET_TABLE = table(
     c('distance_m', 'real', true, hidden),
     c('added', 'int', true, { values: [0, 1], ...hidden }),
     c('corrected_from', 'text', true, { max: 200, ...hidden }),
+    // MYO-0340 (migration 0030, D-1170) : technique (myo-reps, rest-pause), activation d'une mini-série (référence logique, hors de `parents`) et côtés
+    // gauche/droite, publiés avec la séance close ; masqués du journal des conflits. Aucun déclencheur pour la technique (séance ouverte seulement) ;
+    // côtés : déclencheur propre (sync_workout_set_sides_au, séance close).
+    c('technique', 'enum', true, { values: ['myo', 'rest_pause'], ...hidden }),
+    c('technique_parent_id', 'id', true, hidden),
+    c('side_left', 'int', true, hidden),
+    c('side_right', 'int', true, hidden),
   ],
   { parents: [{ column: 'workout_id', table: 'workout' }], publishWhen: { parent: 'workout_id' }, titleSource: { kind: 'own', column: 'exercise_name' } },
 );

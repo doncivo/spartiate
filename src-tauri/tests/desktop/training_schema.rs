@@ -80,8 +80,10 @@ const CARDIO_VERSION: u32 = 18;
 const EXCLUSION_VERSION: u32 = 21;
 /// EAU-0330 : version de la migration 0028 (verres d’eau publiés).
 const WATER_VERSION: u32 = 28;
-/// VIDEO-0340 : version de la migration 0029 (liens vidéo choisis publiés), la dernière du registre.
-const LATEST_VERSION: u32 = 29;
+/// VIDEO-0340 : version de la migration 0029 (liens vidéo choisis publiés).
+const VIDEO_VERSION: u32 = 29;
+/// MYO-0340 : version de la migration 0030 (myo-reps, rest-pause et gauche/droite), la dernière du registre.
+const LATEST_VERSION: u32 = 30;
 
 /// SYNC-0291 : les déclencheurs de capture des exercices écartés et des gênes n'existent qu'à partir de la version 21.
 #[test]
@@ -747,9 +749,23 @@ fn video0340_the_exercise_video_link_triggers_exist_only_from_version_29() {
     for suffix in ["ai", "au"] {
         let name = format!("sync_exercise_video_link_{suffix}");
         assert_eq!(
-            trigger_body_for(&name, "exercise_video_link", LATEST_VERSION - 1),
+            trigger_body_for(&name, "exercise_video_link", VIDEO_VERSION - 1),
             None
         );
-        assert!(trigger_body_for(&name, "exercise_video_link", LATEST_VERSION).is_some());
+        assert!(trigger_body_for(&name, "exercise_video_link", VIDEO_VERSION).is_some());
     }
+}
+
+/// MYO-0340 : le déclencheur propre des côtés gauche/droite d'une séance close n'existe qu'à partir de la version 30.
+#[test]
+fn myo0340_the_sides_trigger_exists_only_from_version_30() {
+    assert_eq!(
+        trigger_body_for(
+            "sync_workout_set_sides_au",
+            "workout_set",
+            LATEST_VERSION - 1
+        ),
+        None
+    );
+    assert!(trigger_body_for("sync_workout_set_sides_au", "workout_set", LATEST_VERSION).is_some());
 }

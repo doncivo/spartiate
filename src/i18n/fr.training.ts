@@ -580,6 +580,9 @@ export const trainingFr = {
   sheetLine: '{load} × {reps}',
   sheetRepsJoin: ', ',
   sheetGroupJoin: ' · ',
+  // MYO-0340 (Q-152 A, D-1327) : mini-séries qui suivent l'activation dans les séances de la fiche.
+  sheetMinisOne: '+ {n} mini-série ({reps} reps)',
+  sheetMinis: '+ {n} mini-séries ({reps} reps)',
   sheetEasy: 'facile',
   sheetOk: 'juste',
   sheetHard: 'dur',

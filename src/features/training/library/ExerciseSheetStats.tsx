@@ -1,4 +1,5 @@
 import { tPlural } from '../../../i18n/plural';
+import { formatLocaleNumber } from '../../../i18n/units';
 import type { Exercise, ExerciseSession } from '../../../domain/training/types';
 import type { IsoDateTime } from '../../../domain/types';
 import { confidencePercent } from '../../../domain/training/explain';
@@ -213,7 +214,9 @@ function sessionLine(session: SheetSession, held: Held): string {
   return session.groups
     .map((g) => {
       const reps = g.reps.join(tTraining('sheetRepsJoin'));
-      return g.loadKg === null ? reps : tTraining('sheetLine', { load: formatExerciseLoad(g.loadKg, held), reps });
+      const line = g.loadKg === null ? reps : tTraining('sheetLine', { load: formatExerciseLoad(g.loadKg, held), reps });
+      // Q-152 A (D-1327) : « + 2 mini-séries (8 reps) » après l'activation.
+      return g.minis === undefined ? line : `${line} ${tPlural(tTraining, g.minis.count, 'sheetMinisOne', 'sheetMinis', { reps: formatLocaleNumber(g.minis.reps) })}`;
     })
     .join(tTraining('sheetGroupJoin'));
 }

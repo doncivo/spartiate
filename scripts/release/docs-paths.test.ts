@@ -96,6 +96,6 @@ describe('dépôt réel (D-50)', () => {
     expect(scanned).toContain('docs/SPA-001.md');
     expect(scanned).toContain('docs/reprise.md');
     expect(scanned).toContain('docs/decisions.md');
-    expect(scanned.filter((f) => f.startsWith('.claude/agents/')).length).toBe(25);
+    expect(scanned.filter((f) => f.startsWith('.claude/agents/')).length).toBe(28); // 27 fiches (D-1328 à D-1330) + README
   });
 });

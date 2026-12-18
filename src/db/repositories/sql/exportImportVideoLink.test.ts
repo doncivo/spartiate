@@ -41,7 +41,7 @@ const seed = async (db: TestDb): Promise<void> => {
 
 describe('export / import des liens vidéo (VIDEO-0340)', () => {
   it('table exportée depuis le schéma 29, écrite par les deux appareils, présente dans l’export complet', () => {
-    expect(EXPORT_SV).toBe(29);
+    expect(EXPORT_SV).toBe(30); // MYO-0340 : schéma 30 (myo-reps, rest-pause, gauche/droite) ; la table reste exportée depuis le 29.
     expect(TRAINING_EXPORT_TABLES).toContain('exercise_video_link');
     expect(TABLE_SINCE_SV.exercise_video_link).toBe(29);
     expect((IPHONE_WRITTEN_TABLES as readonly string[]).includes('exercise_video_link')).toBe(false);

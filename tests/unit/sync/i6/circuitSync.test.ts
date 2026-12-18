@@ -68,7 +68,8 @@ const rest = SYNC_CATALOGUE.column('workout_set', 'circuit_rest_sec');
 if (!id || !rest) throw new Error('colonnes absentes');
 
 // SESS-0302 : colonnes de `workout` de la 0024 (pause), gardées elles aussi chez un appareil plus ancien.
-const AFTER_13: readonly string[] = ['distance_m', 'added', 'corrected_from', 'paused_at', 'paused_ms'];
+// MYO-0340 : colonnes de `workout_set` de la 0030 (technique, côtés), gardées de même.
+const AFTER_13: readonly string[] = ['distance_m', 'added', 'corrected_from', 'paused_at', 'paused_ms', 'technique', 'technique_parent_id', 'side_left', 'side_right'];
 
 describe('(a) catalogue', () => {
   it('colonnes publiées après difficulty : circuit_id (texte nul, 64 au plus), circuit_rest_sec (entier nul)', () => {
