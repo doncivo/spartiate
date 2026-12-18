@@ -577,10 +577,20 @@ export function closeExerciseMethods(
       }
       case 'wendler-main': {
         // D-1289 : la semaine avance aux séances faites ; un mouvement en avance attend les autres. Fin de cycle : TM + incrément.
+        // D-1345 (Q-167 B) : une série « + » du cycle sous son minimum de répétitions (non faite = 0) → TM inchangée en fin de cycle.
+        // `failures` compte ces séries manquées dans le cycle en cours (champ inutilisé du 5/3/1), remis à zéro au cycle suivant.
         if (state.tmKg === null || state.weeksDone + 1 > options.routineWeek) break;
+        const weekSets = m.weeks[state.weeksDone % m.weeks.length] ?? [];
+        const missed = weekSets.filter((s, i) => s.amrap && !((own[i]?.done ?? false) && (own[i]?.reps ?? 0) >= s.reps)).length;
+        const failures = state.failures + missed;
         const weeksDone = state.weeksDone + 1;
         const cycle = weeksDone % m.weeks.length === 0;
-        put({ ...state, weeksDone, tmKg: cycle ? nextCycleTrainingMax(state.tmKg, m.cycleIncrementKg) : state.tmKg, lastAction: cycle ? 'cycle' : 'week' });
+        if (!cycle) {
+          put({ ...state, weeksDone, failures, lastAction: 'week' });
+          break;
+        }
+        const raise = failures === 0;
+        put({ ...state, weeksDone, failures: 0, tmKg: raise ? nextCycleTrainingMax(state.tmKg, m.cycleIncrementKg) : state.tmKg, lastAction: raise ? 'cycle' : 'hold' });
         break;
       }
       case 'wendler-supplemental':
