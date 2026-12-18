@@ -30,6 +30,27 @@ Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes 
 
 Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranchées par Ali le 18/12 : A, A, A (D-1325 à D-1327).
 
+## Questions ouvertes (18/12)
+
+Réponse attendue sous la forme « Q-153 : A ». Tant qu'une question n'est pas tranchée, le comportement codé (marqué « codé ») reste en place.
+
+### Succès (SUCCES-0340, #360) : choix de l'agent relevés à la relecture
+
+**Q-153 — Le niveau Débutant du Strength Score compte-t-il comme un succès ?**
+- **A (codé)** : non, seules les montées de niveau comptent (Novice, Intermédiaire, Avancé, Élite). Ce que ça change pour toi : le premier succès Strength Score arrive quand tu passes Novice sur un mouvement.
+- **B** : oui, Débutant compte aussi. Ce que ça change pour toi : un succès dès ta première séance de chaque mouvement à standard, donc beaucoup d'annonces au début.
+- Recommandation : **A**.
+
+**Q-154 — Ligne de constance (séries de semaines d'entraînement) dans Progrès.**
+- **A (codé)** : la meilleure série de ton historique (« record 8 semaines »). Ce que ça change pour toi : le chiffre ne baisse jamais, même après une pause.
+- **B** : la série en cours et le record (« 3 semaines · record 8 »). Ce que ça change pour toi : tu vois où tu en es maintenant ; la série en cours retombe à 0 après une semaine sans séance.
+- Recommandation : **B** (plus utile au quotidien, le record reste affiché).
+
+**Q-155 — Calcul de la note affichée (« Note 8,7 / 10 · stabilité 4,2 / 5 · progression 4,5 / 5 »).**
+- **A** : la note est la somme des deux parties affichées, arrondies au dixième. Ce que ça change pour toi : les trois chiffres s'additionnent toujours (4,2 + 4,5 = 8,7).
+- **B (codé)** : la note est arrondie depuis les valeurs exactes. Ce que ça change pour toi : un écart d'un dixième est possible (8,8 affiché à côté de 4,2 et 4,5).
+- Recommandation : **A**.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
