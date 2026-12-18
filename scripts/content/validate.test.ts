@@ -221,6 +221,19 @@ describe('validateContent : jeu minimal', () => {
     expect(run(b).join('\n')).toMatch(/licence ou source renseignée sans média/);
   });
 
+  it('VIDEO-0340 (D-1130) : videoUrl absent, null ou adresse https ; tout autre valeur refusée', () => {
+    for (const ok of [undefined, null, 'https://www.youtube.com/results?search_query=bench+press']) {
+      const b = bundle();
+      if (ok !== undefined) b['exercises'].exercises[0].videoUrl = ok;
+      expect(run(b), String(ok)).toEqual([]);
+    }
+    for (const bad of ['http://youtu.be/abc', 'javascript:alert(1)', '', 'https://a b', 42, `https://example.com/${'a'.repeat(2048)}`]) {
+      const b = bundle();
+      b['exercises'].exercises[0].videoUrl = bad;
+      expect(run(b).join('\n'), String(bad)).toMatch(/videoUrl : null ou adresse https/);
+    }
+  });
+
   it('refuse un programme qui référence un exercice absent', () => {
     const b = bundle();
     b['programs'][0].data.days[0].exercises[0].exerciseId = 'ex-zzz';
@@ -1005,6 +1018,16 @@ describe('STR-0300 : ancienne source des normes retirée', () => {
     expect(r.error).toBeUndefined();
     expect(r.stdout.trim()).toBe('');
     expect(r.status).toBe(1);
+  });
+});
+
+describe('contenu réel : liens vidéo (VIDEO-0340, D-1194)', () => {
+  it('chacun des 196 exercices porte le lien de recherche YouTube de la règle R1 (nom anglais), contrôlé par validate-content', async () => {
+    const { videoSearchUrl } = await import('./video-links.mjs');
+    const exercises = (JSON.parse(readFileSync(resolve(CONTENT, 'exercises', 'exercises.json'), 'utf8')) as Json)['exercises'] as Json[];
+    expect(exercises).toHaveLength(196);
+    for (const e of exercises) expect(e['videoUrl'], e['id']).toBe(videoSearchUrl(e['aliasesEn'][0]));
+    expect(videoSearchUrl('bench press barbell')).toBe('https://www.youtube.com/results?search_query=bench+press+barbell+exercise+technique');
   });
 });
 

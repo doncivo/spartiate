@@ -4,6 +4,7 @@ import { exerciseImage } from '../../../domain/training/media';
 import { tTrainingMedia } from '../../../i18n/trainingMediaText';
 import { mediaAttribution, mediaUrl } from './exerciseMediaFiles';
 import { hasPictogram, loadPictogram } from './pictograms';
+import ExerciseVideoLink, { type VideoLinksLoader } from './ExerciseVideoLink';
 import './ExerciseMedia.css';
 
 /**
@@ -12,7 +13,27 @@ import './ExerciseMedia.css';
  * rien (D-71). Fichier absent du paquet ou illisible : « Illustration indisponible », visible, jamais d'icône cassée. Attribution sous la
  * photo (CC BY-SA 4.0).
  */
-export default function ExerciseMedia({ exercise }: { readonly exercise: Exercise }) {
+export default function ExerciseMedia({
+  exercise,
+  videoLinks,
+  editable = false,
+}: {
+  readonly exercise: Exercise;
+  /** VIDEO-0340 (D-1195) : liens choisis par Ali ; absent, seul le lien proposé compte. */
+  readonly videoLinks?: VideoLinksLoader | undefined;
+  /** VIDEO-0340 (D-1281) : saisie du lien, sur la fiche seulement. */
+  readonly editable?: boolean;
+}) {
+  return (
+    <>
+      <Illustration exercise={exercise} />
+      {/* VIDEO-0340 (D-1074) : même bloc sur la fiche et en séance, donc bouton vidéo aux deux endroits ; absent sans lien. */}
+      <ExerciseVideoLink exercise={exercise} videoLinks={videoLinks} editable={editable} />
+    </>
+  );
+}
+
+function Illustration({ exercise }: { readonly exercise: Exercise }) {
   const image = exerciseImage(exercise.media);
   if (image) return <Photo exercise={exercise} file={image.file} sourceId={image.sourceId} author={image.author} />;
   if (hasPictogram(exercise.id)) return <Pictogram exercise={exercise} />;

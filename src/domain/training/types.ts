@@ -60,6 +60,8 @@ export interface ExerciseBase {
   readonly defaultRestSec: number;
   readonly instructions: ExerciseInstructions;
   readonly media: ExerciseMedia | null;
+  /** VIDEO-0340 (D-1130) : lien vidéo externe (https), ouvert dans le navigateur du système ; absent ou `null` : aucun bouton. */
+  readonly videoUrl?: string | null;
   readonly strengthStandardKey: string | null;
   readonly schemaVersion: number;
 }

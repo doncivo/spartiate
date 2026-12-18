@@ -4478,6 +4478,182 @@
       "cle_origine": "training.delete"
     },
     {
+      "id": "entrainement.bibliotheque.fiche.video",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "action",
+      "description": "Ouvrir la vidéo de l’exercice dans le navigateur : « Voir la vidéo »",
+      "cle": "fr.trainingMedia#videoOpen",
+      "selecteur": {
+        "role": "button",
+        "nom": "Voir la vidéo : {name}"
+      },
+      "condition": "lien en vigueur (choisi ou proposé) et ouvreur disponible",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:108",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-reseau",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "explication",
+      "description": "Mention sous le bouton vidéo : « S’ouvre dans le navigateur ; réseau requis. »",
+      "cle": "fr.trainingMedia#videoNetwork",
+      "selecteur": {
+        "texte": "S’ouvre dans le navigateur ; réseau requis."
+      },
+      "condition": "bouton vidéo affiché",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:111",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-echec",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "etat",
+      "description": "Échec d’ouverture de la vidéo",
+      "cle": "fr.trainingMedia#videoFailed",
+      "selecteur": {
+        "role": "alert"
+      },
+      "condition": "ouverture en échec",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:115",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-changer",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "action",
+      "description": "Changer le lien vidéo : « Changer le lien »",
+      "cle": "fr.trainingMedia#videoChange",
+      "selecteur": {
+        "role": "button",
+        "nom": "Changer le lien"
+      },
+      "condition": "fiche (jamais en séance)",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:132",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-champ",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "reglage",
+      "description": "Champ « Lien vidéo (https) »",
+      "cle": "fr.trainingMedia#videoField",
+      "selecteur": {
+        "role": "textbox",
+        "nom": "Lien vidéo (https)"
+      },
+      "condition": "après « Changer le lien »",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:149",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-enregistrer",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "action",
+      "description": "Enregistrer le lien choisi : « Enregistrer »",
+      "cle": "fr.trainingMedia#videoSave",
+      "selecteur": {
+        "role": "button",
+        "nom": "Enregistrer"
+      },
+      "condition": "champ ouvert",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:163",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-revenir",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "action",
+      "description": "Revenir au lien proposé par le contenu : « Revenir au lien proposé »",
+      "cle": "fr.trainingMedia#videoRevert",
+      "selecteur": {
+        "role": "button",
+        "nom": "Revenir au lien proposé"
+      },
+      "condition": "exercice du contenu avec un lien choisi",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:136",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-retirer",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "action",
+      "description": "Retirer le lien d’un exercice créé par Ali : « Retirer le lien »",
+      "cle": "fr.trainingMedia#videoRemove",
+      "selecteur": {
+        "role": "button",
+        "nom": "Retirer le lien"
+      },
+      "condition": "exercice perso avec un lien choisi",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:136",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-refuse",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "etat",
+      "description": "Adresse refusée (https attendu)",
+      "cle": "fr.trainingMedia#videoInvalid",
+      "selecteur": {
+        "role": "alert"
+      },
+      "condition": "adresse invalide à l’enregistrement",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:169",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
+      "id": "entrainement.bibliotheque.fiche.video-echec-ecriture",
+      "bloc": "fiche",
+      "onglet_actuel": "Bibliothèque",
+      "type": "etat",
+      "description": "Écriture du lien en échec",
+      "cle": "fr.trainingMedia#videoSaveFailed",
+      "selecteur": {
+        "role": "alert"
+      },
+      "condition": "écriture refusée",
+      "plateforme": "les-deux",
+      "fichier": "src/features/training/media/ExerciseVideoLink.tsx:169",
+      "cible": "Entraînement › Bibliothèque › fiche › Vidéo",
+      "decision": "D-1281",
+      "note": "VIDEO-0340 : ajouté par le ticket (rien ne disparaît)."
+    },
+    {
       "id": "entrainement.bibliotheque.formulaire.titre",
       "bloc": "formulaire",
       "onglet_actuel": "Bibliothèque",

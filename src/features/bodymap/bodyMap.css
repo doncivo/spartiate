@@ -1,0 +1,64 @@
+/* CARTE-0340 (D-1238 à D-1240) : carte du corps ; couleurs par tokens uniquement, chaque palier est aussi dit en texte (§ 18.6). */
+.ct-bodymap {
+  display: flex;
+  justify-content: space-around;
+  padding: var(--ct-space-2) 0;
+}
+
+.ct-bodymap__silhouette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ct-space-1);
+}
+
+.ct-bodymap__silhouette svg {
+  width: 88px;
+  height: 176px;
+  display: block;
+}
+
+.ct-bodymap__label {
+  font-size: var(--ct-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ct-color-text-secondary);
+}
+
+.ct-bodymap__outline {
+  fill: none;
+  stroke: var(--ct-color-text-secondary);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.ct-bodymap__zone {
+  fill: var(--ct-color-surface-raised);
+  stroke: var(--ct-color-border-strong);
+  stroke-width: 1;
+}
+
+/* Récupération (D-1239) : à ménager, en récupération, récupéré. Volume (D-1240) : au-dessus, sous, dans la plage. */
+.ct-bodymap__zone[data-tier='spare'],
+.ct-bodymap__zone[data-tier='above'] {
+  fill: var(--ct-color-danger);
+}
+
+.ct-bodymap__zone[data-tier='recovering'],
+.ct-bodymap__zone[data-tier='below'] {
+  fill: var(--ct-color-bronze);
+}
+
+.ct-bodymap__zone[data-tier='recovered'],
+.ct-bodymap__zone[data-tier='within'] {
+  fill: var(--ct-color-ok);
+}
+
+.ct-bodymap__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ct-space-1);
+  font-size: var(--ct-font-size-sm);
+}

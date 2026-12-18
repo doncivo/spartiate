@@ -26,13 +26,17 @@ Q-124 à Q-134 (textes du résumé, lien vidéo, programmes) tranchées par Ali 
 
 Q-135 (semaine 1 après la séance effort maximal) tranchée par Ali le 16/12 : A (D-1296).
 
+Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes connus) tranchées par Ali le 17/12 : A partout sauf Q-142 B, Q-143 B, Q-145 B (D-1310 à D-1323).
+
+Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranchées par Ali le 18/12 : A, A, A (D-1325 à D-1327).
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-566 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+573 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -57,7 +61,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (148 : 97 à trancher, 51 à confirmer seulement)
+### séance et moteur (149 : 98 à trancher, 51 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -158,6 +162,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 1 | D-781 | SESS-0302 (D-658, BL-110). | A garder · B réviser ; effet : écran |
 | 1 | D-798 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : écran |
 | 1 | D-799 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : écran |
+| 1 | D-1140 | CARTE-0340 (lot 0.34, point 4; D-1052) : calculs de la carte du corps et de l’« Équilibre des mouvements » dans src/domain/training, règles passées … | A garder · B réviser ; effet : chiffre |
 
 Gardées sans question (à confirmer seulement) :
 
@@ -315,7 +320,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (148 : 87 à trancher, 61 à confirmer seulement)
+### synchro et données (149 : 88 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -335,6 +340,7 @@ Gardées sans question (à confirmer seulement) :
 | 9 | D-967 | RECUP-0311 (D-951) : reprise du rythme local à la mise à jour, règle de conflit. | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-996 | MOTEUR-0311 (BL-112, Q-56 A, D-989, amende D-570 et D-900) : déclencheur propre de workout_set.distance_m, migration 0027 (schéma 27). | A garder · B réviser ; effet : moteur, synchro, schéma |
 | 9 | D-999 | SYNC-0312 (BL-189, trou 1) : arbitrage de l'architecte sur l'avenant 41 de l'ADR 0011, accepté et restreint. | A garder · B réviser ; effet : synchro, schéma, données |
+| 9 | D-1133 | VIDEO-0340 : stockage publié du lien choisi (D-1195, D-1198). | A garder · B réviser ; effet : synchro, schéma, données |
 | 8 | D-103 | I6-03 (0.14.0) : migration 0013 (schéma 13), colonnes publiées sans déclencheur. | A garder · B réviser ; effet : synchro, schéma, écran |
 | 8 | D-123 | FIX-0171 (constat 3) : photo, fiche et capture de synchro dans une seule transaction, choix de mise en œuvre révisable par Ali. | A garder · B réviser ; effet : synchro, schéma, données |
 | 8 | D-210 | I6-05 (0.20.0) : modèle des compléments. | A garder · B réviser ; effet : synchro, schéma, écran |
@@ -473,7 +479,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (87 : 43 à trancher, 44 à confirmer seulement)
+### écrans (89 : 45 à trancher, 44 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -519,6 +525,8 @@ Gardées sans question (à confirmer seulement) :
 | 1 | D-884 | SEANCE-0307 (C-009). | A garder · B réviser ; effet : chiffre |
 | 1 | D-920 | CLEAN-0311 (BL-004, C-132) : catalogues de textes hérités retirés de fr.ts. | A garder · B réviser ; effet : écran |
 | 1 | D-1099 | Eau : affichage. | A garder · B réviser ; effet : écran |
+| 1 | D-1130 | VIDEO-0340 (lot 0.34, point 2) : contrat du lien vidéo (D-1050). | A garder · B réviser ; effet : écran |
+| 1 | D-1131 | VIDEO-0340 : ouverture du lien par un seul point d'appel, src/platform/videoLink (ADR 0001). | A garder · B réviser ; effet : écran |
 | 1 | D-1153 | RESUME-0340 : texte préparé à l'ouverture du bloc, copié sans attente dans le clic. | A garder · B réviser ; effet : écran |
 
 Gardées sans question (à confirmer seulement) :
@@ -570,7 +578,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-1152 | RESUME-0340 : copie par navigator.clipboard.writeText, repli par execCommand('copy') sur une zone de texte hors écran … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1202 | Succès (SUCCES-0340) : annonce du résumé et bloc de Progrès. | à confirmer seulement (aucun effet visible repéré) |
 
-### CI et outillage (103 : 48 à trancher, 55 à confirmer seulement)
+### CI et outillage (106 : 48 à trancher, 58 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -682,5 +690,8 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-992 | CI-0311c : le contrôle est une étape bloquante du job « suite verte » (test-counts.mjs check counts scripts/ci/test-counts-baseline.json), après « … | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-994 | CI-0311c : lancement manuel de build-windows.yml, l'artefact devient Spartiate-windows-unsigned; sign et publish ne tournent jamais hors tag. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-995 | CI-0311c : la signature en job distinct ne se prouve que par le prochain vrai tag (v0.31.2); retour arrière = annuler le commit « CI-0311c : … | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1132 | VIDEO-0340 : ouvreur des liens vidéo sur le PC et l'iPhone (D-1196, amende D-1131 et ADR 0007). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1134 | VIDEO-0340 : gel des capabilities étendu à video-links.json (D-1132). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1135 | VIDEO-0340 : saisie du lien sur la fiche (D-1281, D-1282). | à confirmer seulement (aucun effet visible repéré) |
 
 <!-- revue-choix-prudents:fin -->

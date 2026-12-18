@@ -18,10 +18,11 @@ const table = () => {
 };
 
 describe('catalogue de production : water_intake (EAU-0330)', () => {
-  it('après injury (rangs des 31 tables existantes inchangés), UUID, aucun parent ni colonne locale ni règle de publication', () => {
+  it('après injury (rangs des 31 tables existantes inchangés), suivie d’exercise_video_link (VIDEO-0340), UUID, aucun parent ni colonne locale ni règle de publication', () => {
     expect(SYNC_TABLE_ORDER.indexOf('injury')).toBe(30);
     expect(SYNC_TABLE_ORDER[31]).toBe('water_intake');
-    expect(SYNC_TABLE_ORDER).toHaveLength(32);
+    expect(SYNC_TABLE_ORDER[32]).toBe('exercise_video_link'); // VIDEO-0340 : la suit, en fin.
+    expect(SYNC_TABLE_ORDER).toHaveLength(33);
     expect(SYNC_CATALOGUE.tables.map((t) => t.name)).toEqual([...SYNC_TABLE_ORDER]);
     expect(table().idKind).toBe('uuid');
     expect(table().parents).toEqual([]);
