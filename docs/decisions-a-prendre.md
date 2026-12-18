@@ -30,13 +30,34 @@ Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes 
 
 Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranchées par Ali le 18/12 : A, A, A (D-1325 à D-1327).
 
+Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées par Ali le 18/12 : A, B, A, B, B, B, B, B, B, B, B, B, C, A, B, A, B (D-1331 à D-1347).
+
+## Questions ouvertes (19/12)
+
+Réponse attendue sous la forme « Q-170 : A ». Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+
+**Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
+- **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
+- **B** : seule une semaine sans aucune séance casse la série. Ce que ça change pour toi : une semaine à 2 séances sur 3 garde la série, mais Succès et Progrès peuvent afficher deux séries différentes.
+- Recommandation : **A**.
+
+**Q-171 — Séries qui bloquent la hausse de TM au 5/3/1 (D-1345).** Source : [Wendler, 5/3/1 for a beginner](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner) : « If any of your reps fail to adhere to these standards during your training cycle, you do not increase your training max ». Exemple : TM 100, semaine 1, 65 % × 5 puis 75 % × 4 au lieu de 5, puis 85 % × 7 (5+ atteint).
+- **A (codé)** : seules les séries « + » comptent. Ce que ça change pour toi : dans l'exemple, la TM monte à 105.
+- **B** : toute série de travail du 5/3/1 sous ses répétitions prévues bloque la hausse. Ce que ça change pour toi : dans l'exemple, la TM reste à 100 ; plus strict, plus de cycles tenus.
+- Recommandation : **A** (plus lisible ; la lettre de Wendler va vers B).
+
+**Q-172 — TM tenue plusieurs cycles de suite au 5/3/1.** Aujourd'hui une TM tenue l'est sans limite. Sources : [Lift Vault](https://liftvault.com/resources/531-training-max-definition-examples/) (source secondaire : baisse de 10 %), [Liftosaur](https://liftosaur.com/programs/the5314b) (− 3 incréments après un cycle complet en échec) ; la règle d'origine de Wendler est introuvable en ligne. Exemple : TM 100 tenue deux cycles de suite.
+- **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
+- **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
+- Recommandation : **B**.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-570 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+574 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -61,7 +82,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (147 : 96 à trancher, 51 à confirmer seulement)
+### séance et moteur (150 : 97 à trancher, 53 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -148,6 +169,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 2 | D-901 | MOTEUR-0307 : ENGINE_VERSION 6 → 7. | A garder · B réviser ; effet : moteur |
 | 2 | D-998 | MOTEUR-0311 : valeur d'avant de la distance dans corrected_from. | A garder · B réviser ; effet : moteur |
 | 2 | D-1150 | RESUME-0340 : le modèle du résumé de la semaine recopie chaque valeur champ par champ, jamais un objet (D-1054). | A garder · B réviser ; effet : moteur |
+| 2 | D-1171 | MYO-0340 : moteur et myo-reps (technique). | A garder · B réviser ; effet : moteur |
 | 1 | D-271 | PROG-01 (0.24.0) : cible des jours de repos. | A garder · B réviser ; effet : chiffre |
 | 1 | D-351 | FIX-PROGRAMME (0.28.0) : « Revoir mes réglages » part de la durée réelle du cycle et ne l'écrase plus (C-117, C-064; complète D-315 ). | A garder · B réviser ; effet : écran |
 | 1 | D-455 | PROGRES-0291 (BL-114) : plage de séries jugée sur la dernière semaine complète. | A garder · B réviser ; effet : écran |
@@ -177,6 +199,7 @@ Gardées sans question (à confirmer seulement) :
 | 3 | D-379 | SESS-01 (0.28.1) : la série « Échec » est une série de travail à RIR 0, sans nouveau type. | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-521 | SEANCE-0292 (C-078). | à confirmer seulement (aucun effet visible repéré) |
 | 3 | D-536 | SEANCE-0292b (BL-106, D-496). | à confirmer seulement : citée par D-663 d'Ali (déjà validée ?) |
+| 3 | D-1173 | MYO-0340 : séries d'un appareil resté au schéma < 30 republiées (technique, invisible; remplace l'exemption de D-1170). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-232 | I6-07 : budgets de taille des médias, révisables par Ali. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-288 | ERGO-02b (0.25.0) : jours d'entraînement par défaut repris de la routine active. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-339 | FIX-PLANCHER (0.28.0) : confirmation reprise à l'ajout ou au retrait de la cible de repos (C-087 ). | à confirmer seulement (aucun effet visible repéré) |
@@ -217,6 +240,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-881 | SEANCE-0307 (C-074). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-882 | SEANCE-0307 (C-079). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-891 | NUTRI-0307 (C-105, H-27). | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1172 | MYO-0340 : séance copiée (lecture de D-1220 et D-1219). | à confirmer seulement (aucun effet visible repéré) |
 
 ### nutrition (30 : 19 à trancher, 11 à confirmer seulement)
 
@@ -318,7 +342,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-860 | SHELL-0306 (D-810, C-188). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-886 | SEANCE-0307 (C-067). | à confirmer seulement (aucun effet visible repéré) |
 
-### synchro et données (149 : 88 à trancher, 61 à confirmer seulement)
+### synchro et données (150 : 89 à trancher, 61 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -352,6 +376,7 @@ Gardées sans question (à confirmer seulement) :
 | 7 | D-275 | PROG-01 (0.24.0) : limite connue de la synchro entre schémas, consignée (relecture sync-icloud du 14/11 ). | A garder · B réviser ; effet : synchro, schéma |
 | 7 | D-613 | SHELL-0294d (Quitter, effacement, réglages). | A garder · B réviser ; effet : synchro, données, écran |
 | 7 | D-713 | DEC-0301 (D-710) : le rythme des mesures est un réglage local de la table settings, sans migration. | A garder · B réviser ; effet : synchro, schéma |
+| 7 | D-1170 | MYO-0340 : forme des données des myo-reps, rest-pause et gauche/droite (technique, invisible). | A garder · B réviser ; effet : synchro, schéma |
 | 6 | D-187 | RESET-01 : règle de ligne et export. | A garder · B réviser ; effet : schéma, données |
 | 6 | D-442 | TECH-01 CLEAN-03 (0.29.0) : migration des tests de synchro hérités par lots, schéma choisi fichier par fichier. | A garder · B réviser ; effet : synchro, schéma |
 | 6 | D-462 | TECH-0291 (BL-133) : 29 fichiers de tests de synchro de plus sur le schéma Spartiate (lots D à G), le reste inventorié. | A garder · B réviser ; effet : synchro, schéma |

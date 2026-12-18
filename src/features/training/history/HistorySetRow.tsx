@@ -7,6 +7,8 @@ import { formatExerciseLoad, formatMeters, formatNumber, orNone, parseNumber, tT
 import { Icon } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { NONE } from '../../../i18n/units';
+import { isMiniSet, isTechniqueLead, sidedEntry } from '../../../domain/training/setTechnique';
+import { tSession } from '../../../i18n/trainingSessionText';
 
 /**
  * Une série d'une séance close dans le journal (I1-03) : type, valeurs, RIR et état écrits en toutes lettres (« Validée », « Non validée »,
@@ -31,6 +33,9 @@ interface Draft {
   readonly rir: string;
   /** MOTEUR-0311 (BL-112) : distance (m) d'un exercice de distance, au format de saisie (1200, sans séparateur de milliers). */
   readonly distance: string;
+  /** MYO-0340 (D-1221) : côtés d'une série gauche/droite. */
+  readonly left: string;
+  readonly right: string;
 }
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
@@ -38,6 +43,14 @@ const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
 /** ERGO-02 (D-261) : charge de deux haltères en « 2 × 26 kg » (`held` = 2) ; la valeur stockée reste celle d'un haltère. */
 export function valueText(set: WorkoutSet, held: Held = null): string {
   const { loadKg, reps, durationSec } = set;
+  // MYO-0340 (D-1221) : « 20 kg × G 10 · D 8 », comme en séance.
+  const sides = set.sides ?? null;
+  if (sides !== null) {
+    const timed = reps === null && durationSec !== null;
+    const values = { left: sides.left, right: sides.right };
+    if (loadKg === null) return tSession(timed ? 'doneSidesDuration' : 'doneSides', values);
+    return tSession(timed ? 'doneSidesLoadDuration' : 'doneSidesLoad', { load: formatExerciseLoad(loadKg, held), ...values });
+  }
   if (reps === null && durationSec !== null)
     return loadKg === null ? tTraining('sessionDoneDuration', { n: durationSec }) : tTraining('sessionDoneLoadDuration', { load: formatExerciseLoad(loadKg, held), n: durationSec });
   // MOTEUR-0307 (BL-112) : série d'un exercice de distance, « 24 kg · 20 m ».
@@ -99,14 +112,14 @@ const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessi
 export function HistorySetRow({ set, number, timedExercise, held = null, loadField = 'load', metric, busy, onCorrect }: HistorySetRowProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [issue, setIssue] = useState<string | null>(null);
-  const label = set.setKind === 'warmup' ? tTraining('sessionWarmupSet') : tTraining('sessionSet', { n: number });
+  const label = set.setKind === 'warmup' ? tTraining('sessionWarmupSet') : isMiniSet(set) ? tSession('miniSet', { n: number }) : tTraining('sessionSet', { n: number });
   const corrected = set.correctedAt !== undefined && set.correctedAt !== null;
   // MOTEUR-0311 (Q-56 A, D-989) : exercice de distance (bibliothèque), ou série validée en mètres sans répétitions (exercice inconnu) : la saisie porte sur la distance.
   const distanceMode = !timedExercise && (metric === 'distance' || (metric === undefined && set.reps === null && (set.distanceM ?? null) !== null));
 
   const open = (): void => {
     setIssue(null);
-    setDraft({ kind: set.setKind, load: text(set.loadKg), reps: text(set.reps), duration: text(set.durationSec), rir: text(set.rir), distance: text(set.distanceM ?? null) });
+    setDraft({ kind: set.setKind, load: text(set.loadKg), reps: text(set.reps), duration: text(set.durationSec), rir: text(set.rir), distance: text(set.distanceM ?? null), left: text(set.sides?.left ?? null), right: text(set.sides?.right ?? null) });
   };
   const cancel = (): void => {
     setIssue(null);
@@ -116,9 +129,28 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
   async function save(current: Draft): Promise<void> {
     const timed = current.kind === 'timed' || timedExercise;
     const meters = !timed && distanceMode;
-    const fields = [current.load, timed ? current.duration : meters ? current.distance : current.reps, current.rir];
+    // MYO-0340 (D-1221, D-1222) : une série gauche/droite se corrige côté par côté ; le plus faible devient les répétitions (ou la durée).
+    const sided = (set.sides ?? null) !== null;
+    const fields = sided ? [current.load, current.left, current.right, current.rir] : [current.load, timed ? current.duration : meters ? current.distance : current.reps, current.rir];
     if (fields.some((f) => f.trim() !== '' && parseNumber(f) === null)) {
       setIssue(tTraining('sessionErrorValues'));
+      return;
+    }
+    if (sided) {
+      const left = parseNumber(current.left);
+      const right = parseNumber(current.right);
+      if (left === null || right === null) {
+        setIssue(tSession(timed ? 'errorSidesDuration' : 'errorSides'));
+        return;
+      }
+      const entry = sidedEntry({ loadKg: parseNumber(current.load), reps: null, durationSec: null, rir: parseNumber(current.rir) }, { left, right }, timed);
+      if (validateSetBounds(entry).length > 0) {
+        setIssue(tTraining('sessionErrorValues'));
+        return;
+      }
+      setIssue(null);
+      const values = timed ? { durationSec: entry.durationSec } : { reps: entry.reps };
+      if (await onCorrect({ setKind: current.kind, loadKg: entry.loadKg, rir: entry.rir, ...values, sides: entry.sides ?? null })) setDraft(null);
       return;
     }
     // Les répétitions (ou la durée) non saisies dans ce formulaire gardent leur valeur.
@@ -176,13 +208,29 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
     </label>
   );
 
+  const sideField = (key: 'left' | 'right', labelKey: 'sideLeft' | 'sideRight' | 'sideLeftSec' | 'sideRightSec') => (
+    <label className="ct-session__field">
+      <span className="ct-training__label">{tSession(labelKey)}</span>
+      <input
+        className="ct-session__input"
+        inputMode="numeric"
+        enterKeyHint="done"
+        autoComplete="off"
+        value={draft?.[key] ?? ''}
+        onChange={(e) => setDraft((now) => (now ? { ...now, [key]: e.target.value } : now))}
+      />
+    </label>
+  );
+  // MYO-0340 (D-1216) : type d'une série à technique (« Myo-reps », « Rest-pause ») et mini-série nommées comme en séance.
+  const kindText = isMiniSet(set) ? tSession('miniSet', { n: number }) : isTechniqueLead(set) && set.setKind === 'work' ? tSession(set.technique === 'myo' ? 'kindMyo' : 'kindRestPause') : tTraining(KIND_TEXT[set.setKind]);
+
   return (
     <li className={set.done ? 'ct-session__set ct-session__set--done' : 'ct-session__set'} role="group" aria-label={label} onKeyDown={onKey}>
       <div className="ct-session__set-head">
         <span className="ct-session__set-mark ct-session__num" aria-hidden="true">
           {set.setKind === 'warmup' ? tTraining('sessionWarmupMark') : number}
         </span>
-        <span className="ct-session__set-target">{tTraining(KIND_TEXT[set.setKind])}</span>
+        <span className="ct-session__set-target">{kindText}</span>
         {corrected ? <span className="ct-session__state ct-history__corrected">{correctionText(set, held)}</span> : null}
         <span className={set.done ? 'ct-session__state ct-session__state--done' : 'ct-session__state'}>
           {set.done ? <Icon icon={Check} size="sm" /> : null}
@@ -201,20 +249,34 @@ export function HistorySetRow({ set, number, timedExercise, held = null, loadFie
         <>
           <div className="ct-session__fields">
             {field('load', held === 2 ? 'sessionLoadPerDumbbell' : LOAD_LABEL[loadField], 'decimal')}
-            {draft.kind === 'timed' || timedExercise ? field('duration', 'sessionDuration', 'numeric') : distanceMode ? field('distance', 'sessionDistance', 'decimal') : field('reps', 'sessionReps', 'numeric')}
+            {(set.sides ?? null) !== null ? (
+              <>
+                {sideField('left', draft.kind === 'timed' || timedExercise ? 'sideLeftSec' : 'sideLeft')}
+                {sideField('right', draft.kind === 'timed' || timedExercise ? 'sideRightSec' : 'sideRight')}
+              </>
+            ) : draft.kind === 'timed' || timedExercise ? (
+              field('duration', 'sessionDuration', 'numeric')
+            ) : distanceMode ? (
+              field('distance', 'sessionDistance', 'decimal')
+            ) : (
+              field('reps', 'sessionReps', 'numeric')
+            )}
             {field('rir', 'sessionRir', 'numeric')}
           </div>
           <div className="ct-session__set-actions">
-            <label className="ct-session__field ct-session__field--kind">
-              <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
-              <select className="ct-session__input" value={draft.kind} disabled={busy} onChange={(e) => setDraft((now) => (now ? { ...now, kind: e.target.value as SetKind } : now))}>
-                {SET_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {tTraining(KIND_TEXT[kind])}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {/* Relecture #354 (2) : activation et mini-série gardent leur type (refusé par le repository) : aucun sélecteur. */}
+            {(set.technique ?? null) !== null ? null : (
+              <label className="ct-session__field ct-session__field--kind">
+                <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
+                <select className="ct-session__input" value={draft.kind} disabled={busy} onChange={(e) => setDraft((now) => (now ? { ...now, kind: e.target.value as SetKind } : now))}>
+                  {SET_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {tTraining(KIND_TEXT[kind])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button type="button" className="ct-session__validate" disabled={busy} onClick={() => void save(draft)}>
               {tTraining('historyCorrectSave')}
             </button>

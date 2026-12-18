@@ -3,6 +3,7 @@ import type { IsoDateTime, LocalDate } from '../types';
 import { isLocalDate } from '../types';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { analyzeHistory, compareInstants } from './estimate1rm';
+import { isMiniSet, liftedReps } from './setTechnique';
 import { loadUnavailable, recordSetsOf, type SheetUnavailable } from './exerciseSheet';
 import type { Exercise, ExerciseSession } from './types';
 
@@ -89,7 +90,9 @@ export function exerciseCurve(history: readonly ExerciseSession[], exercise: Cur
     // Meilleure série : charge × répétitions maximale, la première par position à égalité (`recordSetsOf` rend l'ordre des positions).
     const top = sets.reduce((a, s) => (s.loadKg * s.reps > a.loadKg * a.reps ? s : a));
     const bestSet = { loadKg: top.loadKg, reps: top.reps, kg: round2(top.loadKg * top.reps) };
-    const volumeKg = round2(sets.reduce((sum, s) => sum + s.loadKg * s.reps, 0));
+    // D-1219, D-1222 a (relecture #354, 1) : volume = kg soulevés du journal : mini-séries comprises, série gauche/droite à charge × (G + D).
+    const minis = session.sets.filter((s) => s.done && s.setKind === 'work' && isMiniSet(s) && s.reps !== null && s.loadKg !== null && s.loadKg > 0);
+    const volumeKg = round2([...sets, ...minis].reduce((sum, s) => sum + (s.loadKg ?? 0) * (liftedReps(s) ?? 0), 0));
     const e1rmKg = e1rmOf.get(session.workoutId) ?? null;
     const values: Record<CurveMetric, number | null> = { e1rm: e1rmKg, bestSet: bestSet.kg, volume: volumeKg };
     const records = CURVE_METRICS.filter((metric) => {

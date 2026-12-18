@@ -37,6 +37,12 @@ export const exportImportFr = {
   csvKindDrop: 'dégressive',
   csvKindPartial: 'partielle',
   csvKindTimed: 'chronométrée',
+  // MYO-0340 (Q-140 A, D-1314) : deux colonnes en fin de ligne.
+  csvTechnique: 'technique',
+  csvSides: 'côté',
+  csvTechniqueMyo: 'myo-reps',
+  csvTechniqueRestPause: 'rest-pause',
+  csvSidesValue: 'G {left} · D {right}',
   exportFailed: 'L’archive n’a pas pu être enregistrée. Rien n’a été modifié.',
   exportTooLarge: 'L’archive est trop volumineuse pour être enregistrée.',
   exportUnavailable: 'L’enregistrement de fichiers n’est pas disponible ici.',
