@@ -1,4 +1,4 @@
-// SPA-001a, critère 8 bis (D-48, D-54 / P-01) : contrôle des 24 fiches .claude/agents/*.md, usage par usage.
+// SPA-001a, critère 8 bis (D-48, D-54 / P-01) : contrôle des 25 fiches (24 + coach-sportif, D-1328) .claude/agents/*.md, usage par usage.
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -107,9 +107,9 @@ describe('dépôt réel', () => {
     .filter((f) => f.endsWith('.md') && f !== 'README.md')
     .sort()
     .map((f) => [f, readFileSync(resolve(dir, f), 'utf8')]);
-  it('exactement 24 fiches valides, README exclu', () => {
-    expect(entries).toHaveLength(24);
-    expect(checkAgentsDirectory(entries, { expected: 24 })).toEqual([]);
+  it('exactement 25 fiches valides, README exclu', () => {
+    expect(entries).toHaveLength(25);
+    expect(checkAgentsDirectory(entries, { expected: 25 })).toEqual([]);
   });
   it('le README est contrôlé à part, sans frontmatter ni décompte de fiche', () => {
     expect(checkReadme(readFileSync(resolve(dir, 'README.md'), 'utf8'))).toEqual([]);
