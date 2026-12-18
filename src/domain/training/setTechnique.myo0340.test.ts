@@ -44,13 +44,13 @@ describe('séries myo-reps et rest-pause : forme (D-1170, D-1216)', () => {
 
 describe('repos entre mini-séries (D-1217, Q-MYO-2 A)', () => {
   const sets = [lead(0), mini(1, { done: false }), mini(2, { done: false })];
-  it('20 s en myo-reps, 15 s en rest-pause après l’activation et entre deux mini-séries ; après la dernière : repos normal (null)', () => {
-    expect(MINI_REST_SEC).toEqual({ myo: 20, rest_pause: 15 });
+  it('20 s en myo-reps comme en rest-pause (D-1347) après l’activation et entre deux mini-séries ; après la dernière : repos normal (null)', () => {
+    expect(MINI_REST_SEC).toEqual({ myo: 20, rest_pause: 20 }); // D-1347 (Q-169 B) amende D-1217
     expect(techniqueRestSeconds(sets, LEAD)).toBe(20);
     expect(techniqueRestSeconds(sets, setRow(1).id)).toBe(20);
     expect(techniqueRestSeconds(sets, setRow(2).id)).toBeNull();
     const rp = sets.map((s) => ({ ...s, technique: 'rest_pause' as const }));
-    expect(techniqueRestSeconds(rp, LEAD)).toBe(15);
+    expect(techniqueRestSeconds(rp, LEAD)).toBe(20);
     expect(techniqueRestSeconds([set(0)], setRow(0).id)).toBeNull();
   });
 });
