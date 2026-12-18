@@ -288,12 +288,14 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
     }
     const dayEndMs = (day: string): number => localToUtcMs(shiftDay(day, 1) as LocalDate, '00:00', tz) - 1;
     // FIX-1812 (BL-216) : séance de ce jour CLOSE après la fin du jour (FIX-0320a : `ended_at` = dernière activité, antérieure au calcul)
-    // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé.
+    // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé. Jour sans résumé enregistré (jamais
+    // calculé) : toute séance de ce jour écrite après sa fin suffit (il est calculé maintenant, les jours suivants déjà calculés aussi).
     const closedLate = (day: string): boolean => {
       const saved = savedAt.get(day);
       const end = dayEndMs(day);
       const start = dayEndMs(shiftDay(day, -1));
-      return saved !== undefined && Number.isFinite(saved) && written.some((w) => w.ended > start && w.ended <= end && w.at > end && w.at > saved);
+      if (saved !== undefined && !Number.isFinite(saved)) return false;
+      return written.some((w) => w.ended > start && w.ended <= end && w.at > end && (saved === undefined || w.at > saved));
     };
     const stale = (day: string, at: string): boolean => {
       if (touched.has(day) && Date.parse(now) > Date.parse(at)) return true;
@@ -314,6 +316,7 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
         wanted = at !== undefined || dataDays.has(day);
       } else if (at === undefined) {
         wanted = dataDays.has(day);
+        if (wanted && closedLate(day)) cascade = true;
       } else {
         if (closedLate(day)) cascade = true;
         wanted = cascade || stale(day, at);
