@@ -91,8 +91,11 @@ export const RECOVERY_CONFIG = {
   /** § 16.7 Heure de coucher cible : médiane de l'heure de lever sur 14 j. */
   bedtime: { wakeDays: 14, minWakeNights: 7 },
 
-  /** § 16.1 Niveau B : seuil absolu de sommeil court, proposition (les seuils du niveau B sont à décider par Ali). */
-  levelB: { shortSleepHours: 6 },
+  /**
+   * § 16.1 Niveau B : seuil absolu de « sommeil court » (message seulement, aucun effet sur le score). D-1337 (Q-159 B, décision d'Ali du
+   * 18/12/2026) : 7 h, recommandation AASM/SRS de 7 h ou plus pour un adulte (Watson 2015, https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/).
+   */
+  levelB: { shortSleepHours: 7 },
 
   /** § 16.3 Par muscle : 48 / 72 / 96 h par classe de récupération. Approximation, dite telle quelle. */
   recoveryHours: { small: 48, medium: 72, large: 96 },

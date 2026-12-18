@@ -7,7 +7,7 @@ Heuristiques expérimentales inspirées de Recovery / Strain / Sleep ; jamais un
 | Niveau | Données | Comportement | Itération |
 | --- | --- | --- | --- |
 | A | Fatigue déclarée, historique | Récupération par muscle estimée ; suggestion prudente | I1 / I5 |
-| B | Sommeil (durée) et FC repos sans baseline complète | Modulation prudente par seuils absolus, avec message | I5 |
+| B | Sommeil (durée) et FC repos sans baseline complète | Modulation prudente par seuils absolus, avec message ; « sommeil court » sous 7 h, message sans effet sur le score (D-1337, Watson 2015) | I5 |
 | C | ≥ 7 nuits (14 recommandées) HRV, FC repos, sommeil | Recovery, Exertion, zone cible, besoin de sommeil | I5 |
 
 ### 16.2 Plugin `healthkit` (contrat, § 19)
