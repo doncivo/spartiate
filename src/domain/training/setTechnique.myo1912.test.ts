@@ -76,3 +76,21 @@ describe('D-1342 (Q-164 B) : volume d’une série myo-reps = 1 + ⅓ par mini-s
     expect(session.kindHelpTechnique).toContain('3 au plus');
   });
 });
+
+describe('relecture #375 (1, 3) : activation non validée, exercice introuvable', () => {
+  it('mini-séries validées sous une activation non cochée : hors volume, comme l’activation (aucun ⅓ orphelin)', () => {
+    const orphan = myoGroup(LEAD_A, 0, 3).map((s, i) => (i === 0 ? { ...s, done: false } : s));
+    expect(chestTotal(orphan)).toBeUndefined();
+    const balance = movementBalance({ workouts: [{ day: DAY, sets: orphan }], categoryOf: () => ({ pushPull: 'push', upperLower: 'upper' }), from: DAY, to: '2026-11-19' as LocalDate });
+    expect(balance.push).toBe(0);
+  });
+
+  it('exercice introuvable : l’équilibre compte ses séries comme le volume par muscle (séries entières, mini-séries hors du compte)', () => {
+    const sets = [...myoGroup(LEAD_A, 0, 3), set(4)];
+    const workouts: ProgressWorkout[] = [{ day: DAY, sets }];
+    const volume = weeklyMuscleVolume({ workouts, musclesOf: () => null, today: DAY });
+    const balance = movementBalance({ workouts, categoryOf: () => null, from: DAY, to: '2026-11-19' as LocalDate });
+    expect(volume.unknownSets).toBe(2);
+    expect(balance.unknownSets).toBe(volume.unknownSets);
+  });
+});
