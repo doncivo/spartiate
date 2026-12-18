@@ -30,6 +30,27 @@ Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes 
 
 Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranchées par Ali le 18/12 : A, A, A (D-1325 à D-1327).
 
+Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées par Ali le 18/12 : A, B, A, B, B, B, B, B, B, B, B, B, C, A, B, A, B (D-1331 à D-1347).
+
+## Questions ouvertes (19/12)
+
+Réponse attendue sous la forme « Q-170 : A ». Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+
+**Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
+- **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
+- **B** : seule une semaine sans aucune séance casse la série. Ce que ça change pour toi : une semaine à 2 séances sur 3 garde la série, mais Succès et Progrès peuvent afficher deux séries différentes.
+- Recommandation : **A**.
+
+**Q-171 — Séries qui bloquent la hausse de TM au 5/3/1 (D-1345).** Source : [Wendler, 5/3/1 for a beginner](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner) : « If any of your reps fail to adhere to these standards during your training cycle, you do not increase your training max ». Exemple : TM 100, semaine 1, 65 % × 5 puis 75 % × 4 au lieu de 5, puis 85 % × 7 (5+ atteint).
+- **A (codé)** : seules les séries « + » comptent. Ce que ça change pour toi : dans l'exemple, la TM monte à 105.
+- **B** : toute série de travail du 5/3/1 sous ses répétitions prévues bloque la hausse. Ce que ça change pour toi : dans l'exemple, la TM reste à 100 ; plus strict, plus de cycles tenus.
+- Recommandation : **A** (plus lisible ; la lettre de Wendler va vers B).
+
+**Q-172 — TM tenue plusieurs cycles de suite au 5/3/1.** Aujourd'hui une TM tenue l'est sans limite. Sources : [Lift Vault](https://liftvault.com/resources/531-training-max-definition-examples/) (source secondaire : baisse de 10 %), [Liftosaur](https://liftosaur.com/programs/the5314b) (− 3 incréments après un cycle complet en échec) ; la règle d'origine de Wendler est introuvable en ligne. Exemple : TM 100 tenue deux cycles de suite.
+- **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
+- **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
+- Recommandation : **B**.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
