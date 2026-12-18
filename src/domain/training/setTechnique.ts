@@ -13,7 +13,8 @@ import type { Exercise, ExerciseSession, HistorySet } from './types';
  * - D-1217 (Q-MYO-2 A), amendée par D-1347 (Q-169 B, 18/12) : repos de 20 s (myo-reps comme rest-pause) après l'activation et entre deux
  *   mini-séries ; après la dernière, le repos normal de l'exercice ;
  * - D-1218 (Q-MYO-3 A) : 1RM et records : l'activation compte comme une série normale, une mini-série jamais ;
- * - D-1219 (Q-MYO-4 A) : volume : la série entière compte pour 1 série ; kg soulevés : toutes les lignes ;
+ * - D-1219 (Q-MYO-4 A), amendée par D-1342 (Q-164 B, 18/12) : volume : une série myo-reps vaut 1 + ⅓ par mini-série validée (3 au plus),
+ *   une série rest-pause entière 1 série (`volumeUnits`, progressStats.ts) ; kg soulevés : toutes les lignes ;
  * - D-1220 (Q-MYO-5 A) : moteur : l'activation est lue comme une série normale, son RIR ne bloque pas la hausse ; mini-séries ignorées ;
  * - D-1221 (Q-MYO-6 A) : gauche/droite sur les exercices `unilateral` du contenu sauf la distance ; deux champs, une coche ;
  * - D-1222 (Q-MYO-7 A et a) : 1RM, records et progression sur le côté le plus faible ; kg soulevés = charge × (G + D).

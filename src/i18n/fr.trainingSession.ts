@@ -131,7 +131,8 @@ export const trainingSessionFr = {
   // MYO-0340 — myo-reps, rest-pause (D-1216 à D-1220) et gauche/droite (D-1221, D-1222)
   kindMyo: 'Myo-reps',
   kindRestPause: 'Rest-pause',
-  kindHelpTechnique: 'Myo-reps, Rest-pause : l’activation (ou la série initiale) compte comme une normale ; les mini-séries comptent seulement dans les kg soulevés, et la série entière pour 1 série de volume.',
+  kindHelpTechnique:
+    'Myo-reps, Rest-pause : l’activation (ou la série initiale) compte comme une normale ; les mini-séries comptent dans les kg soulevés, jamais dans le 1RM ni les records. Volume : une série myo-reps vaut 1 série plus ⅓ par mini-série (3 au plus), une série rest-pause entière vaut 1 série.',
   miniSet: 'Mini-série {n}',
   miniMark: '+',
   addMini: '+ mini-série',
