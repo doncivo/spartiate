@@ -287,23 +287,37 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
       for (const r of rows) if (r.importedAt === now) touched.add(useEnd ? utcToLocal(r.endAt, tz).date : dayOfMeasure(r.startAt, r.utcOffsetMin, tz));
     }
     const dayEndMs = (day: string): number => localToUtcMs(shiftDay(day, 1) as LocalDate, '00:00', tz) - 1;
-    const stale = (day: string, at: string): boolean => {
-      if (touched.has(day) && Date.parse(now) > Date.parse(at)) return true;
-      const end = dayEndMs(day);
-      if (ends.some((ended) => ended > Date.parse(at) && ended <= end)) return true;
-      // FIX-1812 (BL-216) : séance de ce jour CLOSE après la fin du jour (FIX-0320a : `ended_at` = dernière activité, antérieure au calcul)
-      // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé.
+    // FIX-1812 (BL-216) : séance de ce jour CLOSE après la fin du jour (FIX-0320a : `ended_at` = dernière activité, antérieure au calcul)
+    // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé.
+    const closedLate = (day: string): boolean => {
       const saved = savedAt.get(day);
+      const end = dayEndMs(day);
       const start = dayEndMs(shiftDay(day, -1));
       return saved !== undefined && Number.isFinite(saved) && written.some((w) => w.ended > start && w.ended <= end && w.at > end && w.at > saved);
     };
+    const stale = (day: string, at: string): boolean => {
+      if (touched.has(day) && Date.parse(now) > Date.parse(at)) return true;
+      const end = dayEndMs(day);
+      return ends.some((ended) => ended > Date.parse(at) && ended <= end);
+    };
     // Aujourd'hui et la veille : toujours. Un autre jour passé (29 au plus) : absent avec des données, ou périmé (séance close / mesure plus récente que son résumé).
     const days = [today, shiftDay(today, -1)];
-    for (let k = 2; k < RECOMPUTE_DAYS; k += 1) {
+    // Parcours du plus ancien au plus récent : un jour périmé par une clôture tardive entraîne les jours suivants déjà calculés (FIX-1812 :
+    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent).
+    let cascade = false;
+    for (let k = RECOMPUTE_DAYS - 1; k >= 2; k -= 1) {
       const day = shiftDay(today, -k);
       const at = computedAt.get(day);
-      // `force` (règle du sommeil changée, I5-06) : tout jour déjà calculé ou ayant des données est recalculé.
-      const wanted = force ? at !== undefined || dataDays.has(day) : at === undefined ? dataDays.has(day) : stale(day, at);
+      let wanted: boolean;
+      if (force) {
+        // `force` (règle du sommeil changée, I5-06) : tout jour déjà calculé ou ayant des données est recalculé.
+        wanted = at !== undefined || dataDays.has(day);
+      } else if (at === undefined) {
+        wanted = dataDays.has(day);
+      } else {
+        if (closedLate(day)) cascade = true;
+        wanted = cascade || stale(day, at);
+      }
       if (wanted) days.push(day);
     }
     let exertionToday = 0;
