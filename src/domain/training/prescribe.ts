@@ -1,10 +1,10 @@
 import { ENGINE_VERSION, REASON_ORDER, withExerciseOverrides, type ProgressionConfig } from './config';
 import { confidenceOf } from './confidence';
-import { analyzeHistory, compareInstants, current1rmFromSessions, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, compareInstants, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
-import { maxEffortAnchorValid, weekOneLoad } from './maxEffort';
+import { boundedMaxEffortEstimates, maxEffortAnchorValid, weekOneLoad } from './maxEffort';
 import { engineSession } from './setTechnique';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
@@ -129,14 +129,16 @@ export function prescribe(raw: PrescribeInput): Prescription {
   const body: BodyLoad | null = fraction !== null && fraction > 0 && bodyKg !== null && bodyKg > 0 ? { baseKg: bodyKg * fraction, sign: assisted ? -1 : 1 } : null;
   if (fraction !== null && fraction > 0 && body === null && input.history.length > 0) reasons.add('bodyweight-unknown');
   // FIX-ABERR : assisté au poids de corps inconnu, aucune aberrante (une assistance n'est pas une charge, une valeur haute allège l'exercice).
-  const analysis = analyzeHistory(input.history, config, body, { outliers: !(input.exercise.assisted === true && body === null) });
+  const analyzeOptions = { outliers: !(input.exercise.assisted === true && body === null) };
+  const analysis = analyzeHistory(input.history, config, body, analyzeOptions);
   if (analysis.latest?.partial === true) reasons.add('partial-session-ignored');
   if ((analysis.latest?.outliers ?? 0) > 0) reasons.add('outlier-excluded');
   const estimates = analysis.estimates;
   // MAX-0340 (D-1250) : une séance effort maximal compte dans le 1RM et la confiance, jamais comme référence de la double progression ni
   // comme séance comparée (fatigue, stagnation).
   const workEstimates = estimates.filter((e) => e.maxEffort !== true);
-  const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
+  // Q-165 C (D-1343) : AMRAP de la séance effort maximal borné comme le recalage, un seul 1RM partout (fiche, courbe, Strength Score).
+  const current = boundedMaxEffortEstimates(input.history, config, body, analyzeOptions).current1rmKg;
   const confidence = confidenceOf(estimates, input.now, config);
   const latestEnd = input.history.reduce<string | null>((max, s) => (max === null || compareInstants(s.endedAt, max) > 0 ? s.endedAt : max), null);
 

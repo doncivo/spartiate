@@ -2,7 +2,8 @@ import { addMonths } from '../bodyProgress/period';
 import type { IsoDateTime, LocalDate } from '../types';
 import { isLocalDate } from '../types';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
-import { analyzeHistory, compareInstants } from './estimate1rm';
+import { compareInstants } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import { isMiniSet, liftedReps } from './setTechnique';
 import { loadUnavailable, recordSetsOf, type SheetUnavailable } from './exerciseSheet';
 import type { Exercise, ExerciseSession } from './types';
@@ -78,7 +79,8 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 export function exerciseCurve(history: readonly ExerciseSession[], exercise: CurveExercise, dayOf: (iso: IsoDateTime) => LocalDate): ExerciseCurve {
   const reason = loadUnavailable(exercise);
   if (reason !== null) return { kind: 'none', reason };
-  const e1rmOf = new Map(analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG).estimates.map((e) => [e.workoutId, e.e1rmKg]));
+  // Q-165 C (D-1343) : séance effort maximal bornée comme le recalage, un seul 1RM partout.
+  const e1rmOf = new Map(boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG).estimates.map((e) => [e.workoutId, e.e1rmKg]));
   const retained = recordSetsOf(history);
   const ordered = [...history].sort((a, b) => compareInstants(a.endedAt, b.endedAt) || (a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : 0));
   const best: Record<CurveMetric, number | null> = { e1rm: null, bestSet: null, volume: null };

@@ -1,7 +1,7 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, current1rmFromSessions, epley, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, current1rmFromSessions, epley, totalLoad, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown } from './loadGrid';
 import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
@@ -155,17 +155,19 @@ export function maxEffortPlannedSets(exerciseId: string, exerciseName: string, p
 /**
  * Repère établi par la séance effort maximal `workoutId` (clôture) : 1RM courant calculé sur les séances ANTÉRIEURES (la séance exclue), puis
  * `recalibrated1rm` de sa première série de travail. Séance absente, non marquée, AMRAP raté ou sans 1RM d'avant : null (rien ne change).
+ * `body` et `options` : ceux de l'appelant (`analyzeHistory`) ; charge totale de l'AMRAP avec le poids de corps (Q-165 C, D-1343).
  */
-export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig): Recalibration | null {
+export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): Recalibration | null {
   const session = history.find((s) => s.workoutId === workoutId);
   if (session === undefined || session.maxEffort !== true) return null;
   const amrap = [...session.sets].filter((s) => s.setKind === 'work').sort((a, b) => a.position - b.position)[0];
   if (amrap === undefined) return null;
   const end = Date.parse(session.endedAt);
   const before = history.filter((s) => s.workoutId !== workoutId && Date.parse(s.endedAt) < end);
-  const estimates = analyzeHistory(before, config).estimates;
+  const estimates = analyzeHistory(before, config, body, options).estimates;
   const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
-  return recalibrated1rm({ loadKg: amrap.loadKg, reps: amrap.reps, done: amrap.done }, current, config);
+  const loadKg = body === null || amrap.loadKg === null ? amrap.loadKg : totalLoad(amrap.loadKg, body);
+  return recalibrated1rm({ loadKg, reps: amrap.reps, done: amrap.done }, current, config);
 }
 
 /**
@@ -173,18 +175,21 @@ export function anchorOf(history: readonly ExerciseSession[], workoutId: string,
  * recalage (`anchorOf` : Epley de l'AMRAP borné à ± `maxGainPerSession` du 1RM d'avant) ; tant que le repère vaut (dernière séance valide,
  * aucune séance ordinaire après, `maxEffortAnchorValid`), le 1RM est ce recalage, celui de la phrase de la semaine 1 ; ensuite, la moyenne du
  * moteur (`current1rmFromSessions`) sur les estimations bornées. Séance sans recalage (aucun 1RM d'avant) : son estimation reste telle quelle.
+ * Lu par la fiche, la courbe de Progrès, le Strength Score et la prescription (concordance : maxEffort.concordance.test.ts).
  */
 export function boundedMaxEffortEstimates(
   history: readonly ExerciseSession[],
   config: ProgressionConfig,
+  body: BodyLoad | null = null,
+  options: AnalyzeOptions = {},
 ): { readonly estimates: readonly SessionEstimate[]; readonly current1rmKg: number | null } {
-  const estimates = analyzeHistory(history, config).estimates.map((e) => {
+  const estimates = analyzeHistory(history, config, body, options).estimates.map((e) => {
     if (e.maxEffort !== true) return e;
-    const anchor = anchorOf(history, e.workoutId, config);
+    const anchor = anchorOf(history, e.workoutId, config, body, options);
     return anchor === null ? e : { ...e, e1rmKg: anchor.e1rmKg };
   });
   const latest = estimates[0];
-  if (latest?.maxEffort === true && maxEffortAnchorValid(latest.workoutId, history) && anchorOf(history, latest.workoutId, config) !== null) {
+  if (latest?.maxEffort === true && maxEffortAnchorValid(latest.workoutId, history) && anchorOf(history, latest.workoutId, config, body, options) !== null) {
     return { estimates, current1rmKg: latest.e1rmKg };
   }
   return { estimates, current1rmKg: current1rmFromSessions(estimates, config) };
