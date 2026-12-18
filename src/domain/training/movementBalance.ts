@@ -33,7 +33,7 @@ export interface MovementBalance {
   readonly lower: number;
   /** Séries d'exercices connus rangés dans aucun des deux rapports. */
   readonly unclassifiedSets: number;
-  /** Séries d'exercices introuvables (supprimés du contenu), non attribuées. */
+  /** Séries entières d'exercices introuvables (supprimés du contenu), non attribuées, mini-séries hors du compte : règle du volume par muscle. */
   readonly unknownSets: number;
 }
 
@@ -50,7 +50,8 @@ export function movementBalance(input: MovementBalanceInput): MovementBalance {
     for (const { set, units } of volumeUnits(workout.sets, config)) {
       const category = input.categoryOf(set.exerciseId);
       if (category === null) {
-        unknownSets += units;
+        // Comme le volume par muscle (`unknownSets`, progressStats.ts) : séries entières, mini-séries hors du compte (relecture #375, 3).
+        if ((set.techniqueParentId ?? null) === null) unknownSets += 1;
         continue;
       }
       if (category.pushPull === 'push') push += units;
@@ -62,7 +63,7 @@ export function movementBalance(input: MovementBalanceInput): MovementBalance {
   }
   // Sommes entières en 1/perSet de série, ramenées en séries au dixième.
   const sets = (units: number): number => Math.round((units / config.myoMiniVolume.perSet) * 10) / 10;
-  return { push: sets(push), pull: sets(pull), upper: sets(upper), lower: sets(lower), unclassifiedSets: sets(unclassifiedSets), unknownSets: sets(unknownSets) };
+  return { push: sets(push), pull: sets(pull), upper: sets(upper), lower: sets(lower), unclassifiedSets: sets(unclassifiedSets), unknownSets };
 }
 
 /** Parts entières de deux comptes, dont la somme fait 100 ; aucune série : `null` (jamais un faux 50 / 50). */

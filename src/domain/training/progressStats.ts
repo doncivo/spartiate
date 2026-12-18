@@ -14,6 +14,8 @@ import type { MuscleWeight } from './types';
  */
 
 export interface ProgressSet {
+  /** Identifiant de la ligne : une mini-série ne compte que si son activation (`techniqueParentId`) est validée (relecture #375). */
+  readonly id?: string;
   readonly exerciseId: string;
   readonly setKind: SetKind;
   readonly done: boolean;
@@ -77,10 +79,12 @@ const tenth = (n: number): number => Math.round(n * 10) / 10;
 /**
  * Poids en séries de volume des séries validées d'une séance, en 1/`perSet` de série (entiers : les sommes restent exactes). Série des types
  * comptés (`volumeSetKinds`) : `perSet` ; mini-série de myo-reps (D-1342, amende D-1219) : 1, pour les `max` premières mini-séries validées
- * d'une même activation ; mini-série de rest-pause, ou au-delà du plafond : 0 (la série entière compte pour 1, D-1219). Autres séries : absentes.
+ * d'une même activation, elle-même validée et comptée (relecture #375 : jamais de ⅓ sans son activation) ; mini-série de rest-pause, au-delà du
+ * plafond ou sous une activation non validée : 0 (la série entière compte pour 1, D-1219). Autres séries : absentes.
  */
 export function volumeUnits<S extends ProgressSet>(sets: readonly S[], config: ProgressConfig = DEFAULT_PROGRESS_CONFIG): { readonly set: S; readonly units: number }[] {
   const { perSet, max } = config.myoMiniVolume;
+  const leads = new Set(sets.filter((s) => s.done && config.volumeSetKinds.includes(s.setKind) && (s.techniqueParentId ?? null) === null && s.id !== undefined).map((s) => s.id));
   const minis = new Map<string, number>();
   const out: { set: S; units: number }[] = [];
   for (const set of sets) {
@@ -90,7 +94,7 @@ export function volumeUnits<S extends ProgressSet>(sets: readonly S[], config: P
       out.push({ set, units: perSet });
       continue;
     }
-    if ((set.technique ?? null) !== 'myo') continue;
+    if ((set.technique ?? null) !== 'myo' || !leads.has(parent)) continue;
     const seen = minis.get(parent) ?? 0;
     minis.set(parent, seen + 1);
     if (seen < max) out.push({ set, units: 1 });
