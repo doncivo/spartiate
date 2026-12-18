@@ -321,3 +321,22 @@ describe('PROG-0341, Q-167 B (D-1345) : 5/3/1, pas de hausse de la TM si une sé
     expect(s).toMatchObject({ weeksDone: 4, tmKg: 105, failures: 0, lastAction: 'cycle' });
   });
 });
+
+describe('PROG-0341, Q-167 B (D-1345), relecture à froid : séance réduite, entrée de cycle, séries principales seules', () => {
+  const SQUAT: LineMethod = { kind: 'wendler-main', cycleIncrementKg: 5, weeks: WEEKS };
+  it('séance réduite en semaine 3 (la 1+ retirée) : aucune série « + » manquée (D-1304), la semaine avance, fin de cycle à 105', () => {
+    const week3 = close('squat-barbell', [line(SQUAT)], done(95, [5, 3]), lookup(state('squat-barbell', 'tm', { tmKg: 100, weeksDone: 2 })), { routineWeek: 3, reduced: true })[0] as MethodState;
+    expect(week3).toMatchObject({ weeksDone: 3, tmKg: 100, failures: 0, lastAction: 'week' });
+    const week4 = close('squat-barbell', [line(SQUAT)], done(60, [5, 5, 5]), lookup(week3), { workoutId: 'w-2', routineWeek: 4 })[0];
+    expect(week4).toMatchObject({ weeksDone: 4, tmKg: 105, lastAction: 'cycle' });
+  });
+  it('entrée d’un cycle : compteur remis à zéro même si un appareil en 0.34.4 l’a laissé (failures 1, semaine 1 atteinte → 0)', () => {
+    const out = close('squat-barbell', [line(SQUAT)], done(85, [5, 5, 5]), lookup(state('squat-barbell', 'tm', { tmKg: 100, weeksDone: 4, failures: 1 })), { routineWeek: 5 })[0];
+    expect(out).toMatchObject({ weeksDone: 5, tmKg: 100, failures: 0, lastAction: 'week' });
+  });
+  it('série principale supprimée : une série BBB à 10 répétitions ne compte pas comme la « + » (85 × 4 sur 5+ → manquée)', () => {
+    const work = [...done(75, [5]), ...done(85, [4]), ...done(50, [10, 10, 10, 10, 10])];
+    const out = close('bench-press-barbell', [line(MAIN), line(BBB, 5, 10)], work, lookup(state('bench-press-barbell', 'tm', { tmKg: 100, weeksDone: 0 })))[0];
+    expect(out).toMatchObject({ weeksDone: 1, tmKg: 100, failures: 1, lastAction: 'week' });
+  });
+});
