@@ -7,6 +7,7 @@ import { HeroFigure, SectionTitle } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { exerciseRating } from '../../../domain/training/exerciseRating';
 import { InfoTip } from '../../../ui/InfoTip';
+import { formatLocaleNumber } from '../../../i18n/units';
 import { sheetStats, type SheetOneRm, type SheetSession, type SheetTrend } from '../../../domain/training/exerciseSheet';
 
 /**
@@ -118,17 +119,17 @@ function Trend({ points, held }: { readonly points: SheetTrend['points']; readon
   );
 }
 
-/** SUCCES-0340 (D-1256, D-1257) : note de l'exercice sur 10 sous le 1RM estimé ; calcul derrière ⓘ. */
+/** SUCCES-0340 (D-1256, D-1257, D-1333) : note de l'exercice sur 10 sous le 1RM estimé (somme des parties affichées) ; calcul derrière ⓘ. */
 function Rating({ history, now }: { readonly history: readonly ExerciseSession[]; readonly now: IsoDateTime }) {
   const rating = exerciseRating(history, now);
   return (
     <div className="ct-sheet__rating">
       <p className="ct-sheet__rating-value">
-        {rating.kind === 'value' ? tTraining('sheetRatingValue', { score: formatNumber(rating.score) }) : tTraining('sheetRatingNone', { n: rating.sessions })}
+        {rating.kind === 'value' ? tTraining('sheetRatingValue', { score: formatLocaleNumber(rating.score) }) : tTraining('sheetRatingNone', { n: rating.sessions })}
       </p>
       <InfoTip subject={tTraining('sheetRating')} text={tTraining('sheetRatingInfo')} />
       {rating.kind === 'value' ? (
-        <p className="ct-training__muted ct-sheet__rating-parts">{tTraining('sheetRatingParts', { stability: formatNumber(rating.stability), progression: formatNumber(rating.progression) })}</p>
+        <p className="ct-training__muted ct-sheet__rating-parts">{tTraining('sheetRatingParts', { stability: formatLocaleNumber(rating.stability), progression: formatLocaleNumber(rating.progression) })}</p>
       ) : null}
     </div>
   );
