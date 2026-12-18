@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { todayLocal } from '../../domain/clock';
 import { achievements, type Achievement, type AchievementsResult, type StrengthScope } from '../../domain/training/achievements';
-import { achievementDay, achievementText, levelText, scopeText } from './achievementLabels';
+import { achievementDay, achievementText, scopeText, strengthRowText } from './achievementLabels';
 import { STRENGTH_GROUPS } from '../../domain/training/config';
 import type { FirstWeekday } from '../../domain/week';
 import { formatAchievementDay, formatAchievementLoad, tAchievements } from '../../i18n/achievementsText';
@@ -77,7 +77,7 @@ function Families({ result, pairs }: { readonly result: AchievementsResult; read
           {strengthRows.map((row) => (
             <li key={row.scope} className="ct-tprogress__row">
               <span className="ct-tprogress__name">{scopeText(row.scope)}</span>
-              <span className="ct-tprogress__value">{tAchievements('strengthLine', { level: levelText(row.level), date: dateOf(row.reached) })}</span>
+              <span className="ct-tprogress__value">{strengthRowText(row.level, dateOf(row.reached))}</span>
             </li>
           ))}
         </ul>

@@ -1,5 +1,5 @@
 import type { Achievement, StrengthScope } from '../../domain/training/achievements';
-import type { StrengthLevel } from '../../domain/training/config';
+import { STRENGTH_LEVELS, type StrengthLevel } from '../../domain/training/config';
 import type { LocalDate } from '../../domain/types';
 import { formatAchievementLoad, tAchievements } from '../../i18n/achievementsText';
 import { tPlural } from '../../i18n/plural';
@@ -28,6 +28,12 @@ const LEVEL_KEY: Readonly<Record<StrengthLevel, StrengthPlainKey>> = {
 
 /** Nom d'un niveau du Strength Score (catalogue de Progrès › Force). */
 export const levelText = (level: StrengthLevel): string => tStrength(LEVEL_KEY[level]);
+/** Ligne d'une portée du Strength Score : niveau atteint, date, puis niveau suivant (aucun à Élite, D-1312). */
+export function strengthRowText(level: StrengthLevel, date: string): string {
+  const next = STRENGTH_LEVELS[STRENGTH_LEVELS.indexOf(level) + 1];
+  return next === undefined ? tAchievements('strengthLine', { level: levelText(level), date }) : tAchievements('strengthLineNext', { level: levelText(level), date, next: levelText(next) });
+}
+
 export const scopeText = (scope: StrengthScope): string => (scope === 'global' ? tAchievements('strengthGlobal') : tStrength(GROUP_KEY[scope]));
 /** Jour local d'un succès : jour tel quel (constance, cycles), jour local de l'appareil pour un instant (séance). */
 export const achievementDay = (a: Achievement): LocalDate => (a.kind === 'streak' || a.kind === 'cycles' ? a.on : localDayOf(Date.parse(a.on)));

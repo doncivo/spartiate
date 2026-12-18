@@ -18,6 +18,8 @@ import { CONSTANCY_TABLES, readConstancy } from './constancyData';
 export const ACHIEVEMENT_TABLES = [...new Set([...CONSTANCY_TABLES, 'workout_set', 'exercise', 'profile', 'body_weight', 'recommendation_decision'])];
 
 const EPOCH = '1970-01-01T00:00:00.000Z' as IsoDateTime;
+/** Toutes les pesées : le Strength Score est rejoué à la date de chaque séance, depuis la première (relecture de #360). */
+const ALL_WEIGH_INS = Number.MAX_SAFE_INTEGER;
 
 interface CatalogExercise {
   readonly id: string;
@@ -49,7 +51,7 @@ export async function readAchievements(access: DataAccess, today: LocalDate, fir
     customsRepo.list({ includeDeleted: true }),
     workoutsRepo.closedSince(EPOCH),
     profileRepo.get(),
-    weightsRepo.listRecent(400),
+    weightsRepo.listRecent(ALL_WEIGH_INS),
     mesocycleRepo.list(),
     readConstancy(access),
   ]);

@@ -3,7 +3,7 @@
 Taille L (400 k). Chapitres : 17 (§ 17.1 indicateurs : records, constance, Strength Score), 11 (§ 11.3 1RM estimé et confiance),
 12 (§ 12.2 mésocycle, § 12.6 pauses), 14 (§ 14.2 fiche exercice), 18 (§ 18.2 Progrès), 9 et 20 seulement si les succès sont stockés.
 Branche `SUCCES-0340`, PR #360. **État : code écrit, quatre passes consignées ci-dessous ; fusion après CI verte.** Réponses d'Ali du
-15/12 : Q-SUCCES-1 à Q-SUCCES-7 = A partout (Q-116 à Q-122, D-1251 à D-1257). D- techniques : D-1200 à D-1202.
+15/12 : Q-SUCCES-1 à Q-SUCCES-7 = A partout (Q-116 à Q-122, D-1251 à D-1257). D- techniques : D-1200 à D-1202, confirmées par Ali en D-1310 à D-1312 (Q-136 à Q-138 A, 17/12).
 
 ## Passe 1 — product-owner (15/12)
 
@@ -175,3 +175,18 @@ Score), D-1255 (aucun stockage, une ligne dans le résumé), D-1256 (note), D-12
 - Choix visibles de l'agent soumis à Ali par le relevé des choix prudents : D-1200 (arrondi du 1RM, paliers dès la 1re séance),
   D-1201 (forme de la note), D-1202 (annonce condensée, cycles non annoncés au résumé).
 - Verdict : **approuvé**, sous réserve de la CI verte (suite complète, bundle et e2e).
+
+## Relecture à froid de #360 (18/12) : refusée, corrigée
+
+CI rouge sur 349196d5a (run 49908911665) : tutoiement (2 textes) et compte du registre de docs/reprise.md. Corrections :
+
+1. Tutoiement : « depuis ton historique », « tes 1RM estimés » ; rouge : run 49908911665 (tutoiement.test.ts) et marqueur
+   « hors du départ » tutoyé dans 31fef4bca.
+2. Fusion de main, relevé des choix prudents régénéré, compte du registre recalé (BL-228) ; D-1200 à D-1202 citent D-1310 à D-1312.
+3. Strength Score : chaque ligne dit le niveau suivant, rien à Élite (D-1312) ; rouge 31fef4bca (`strengthRowText`, test avec profil).
+4. Pesées : toutes lues (le score est rejoué depuis la première séance), plus seulement les 400 dernières ; rouge 31fef4bca
+   (450 pesées).
+5. Charges des paliers par `formatLocaleNumber` ; rouge 31fef4bca.
+
+Non modifiés en attendant Ali (Q-153 à Q-155) : Débutant non compté, ligne de constance = meilleure série, note sur les valeurs brutes ;
+`SummaryAchievements.tsx` inchangé.
