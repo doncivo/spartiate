@@ -53,7 +53,7 @@ describe('Progrès › Entraînement — Succès', () => {
     db.clock.set('2026-11-18T12:00:00.000Z');
     mount(<TrainingProgress afterConstancy={<AchievementsCard />} />);
     const card = await screen.findByRole('region', { name: tAchievements('title') });
-    expect(await within(card).findByText(tAchievements('streakLine', { n: 4 }))).toBeInTheDocument();
+    expect(await within(card).findByText('4 semaines · record 4')).toBeInTheDocument();
     expect(within(card).getByText(`17/11/2026 · ${tAchievements('streakNext', { n: 8 })}`)).toBeInTheDocument();
     expect(within(card).getByText(tAchievements('cyclesNone'))).toBeInTheDocument();
     expect(within(card).getByText(BENCH)).toBeInTheDocument();
@@ -63,6 +63,19 @@ describe('Progrès › Entraînement — Succès', () => {
     expect(screen.getByText(tAchievements('info'))).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: new RegExp(tAchievements('allTitle', { n: 7 }).replace(/[()]/g, '\\$&')) }));
     expect(within(card).getByText(tAchievements('itemDate', { item: tAchievements('itemOneRm', { name: BENCH, load: '20 kg' }), date: '27/10/2026' }))).toBeInTheDocument();
+  });
+
+  it('ligne de constance : série en cours et record (D-1332) ; après une semaine sans séance, la série en cours retombe à 0', async () => {
+    for (const at of ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26', '2026-11-09', '2026-11-16']) await benchAt(`${at}T12:00:00.000Z`);
+    db.clock.set('2026-11-18T12:00:00.000Z');
+    mount(<AchievementsCard />);
+    const card = await screen.findByRole('region', { name: tAchievements('title') });
+    expect(await within(card).findByText('2 semaines · record 4')).toBeInTheDocument();
+    expect(within(card).getByText(`26/10/2026 · ${tAchievements('streakNext', { n: 8 })}`)).toBeInTheDocument();
+    cleanup();
+    db.clock.set('2026-11-30T12:00:00.000Z');
+    mount(<AchievementsCard />);
+    expect(await within(await screen.findByRole('region', { name: tAchievements('title') })).findByText('0 semaine · record 4')).toBeInTheDocument();
   });
 
   it('aucune séance : rien d’acquis, premiers paliers dits ; rien ne disparaît (constance, adhérence, volume)', async () => {

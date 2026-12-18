@@ -194,10 +194,19 @@ describe('ensemble et annonce du résumé (D-1255)', () => {
     const r = achievements(input);
     expect(r.list[0]?.key).toBe('streak:4');
     expect(r.list.at(-1)?.on).toBe(at('2026-11-02'));
-    expect(r.streak).toEqual({ best: 4, next: 8 });
+    expect(r.streak).toEqual({ current: 4, best: 4, next: 8 });
     expect(r.cycles).toEqual({ count: 0, next: 1 });
     expect(r.oneRm.map((p) => [p.exerciseId, p.best, p.next])).toEqual([['bench', 100, 110]]);
     expect(r.strength.reached).toEqual([]);
+  });
+
+  it('série en cours et record (D-1332) : la série en cours retombe à 0 après une semaine sans séance, le record reste', () => {
+    // Lundis : 5, 12, 19, 26 octobre (4 semaines), semaine du 2 novembre manquée, puis 9 et 16 novembre.
+    const days = ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26', '2026-11-09', '2026-11-16'].map(d);
+    const on = (today: string) => achievements({ ...input, today: d(today), streak: { days, target: null, pauses: [] } }).streak;
+    expect(on('2026-11-18')).toEqual({ current: 2, best: 4, next: 8 });
+    expect(on('2026-11-25')).toEqual({ current: 2, best: 4, next: 8 });
+    expect(on('2026-11-30')).toEqual({ current: 0, best: 4, next: 8 });
   });
 
   it('succès nouveaux d’une séance : ceux du calcul avec la séance, absents du calcul sans elle', () => {
