@@ -12,7 +12,6 @@ import { createShortcutImportService } from './service';
  */
 
 const DEVICE = asEntityId<DeviceId>('60000000-0000-4000-8000-000000001812');
-const H = 3_600_000;
 // 08/12, 20 h (Paris) : séance ouverte ; dernière série à 21 h (Paris).
 const OPENED = '2026-12-08T19:00:00.000Z';
 const LAST_ACTIVITY = '2026-12-08T20:00:00.000Z';

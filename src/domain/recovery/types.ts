@@ -57,6 +57,11 @@ export interface RecoverySet {
 export interface RecoveryWorkout {
   /** Fin de séance, instant ISO 8601 avec fuseau. */
   readonly endedAt: string;
+  /**
+   * FIX-1812 (BL-216) : instant de la dernière écriture de la séance (`updated_at`, geste de clôture), en mémoire seulement, jamais publié.
+   * Une séance close plus tard à l'heure de sa dernière activité (FIX-0320a) a `writtenAt` postérieur à `endedAt`. Absent : `endedAt`.
+   */
+  readonly writtenAt?: string;
   readonly sets: readonly RecoverySet[];
 }
 

@@ -270,7 +270,16 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
 
     const recovery = await deps.recovery();
     const oldest = shiftDay(today, -(RECOMPUTE_DAYS - 1));
-    const computedAt = new Map((await recovery.listDays(oldest as LocalDate, today as LocalDate)).map((d) => [d.summary.day, d.summary.computedAt] as const));
+    const stored = await recovery.listDays(oldest as LocalDate, today as LocalDate);
+    const computedAt = new Map(stored.map((d) => [d.summary.day, d.summary.computedAt] as const));
+    // FIX-1812 (BL-216) : dernière écriture réelle du résumé (`computedAt` d'un jour passé est la fin du jour, pas l'instant du calcul).
+    const savedAt = new Map(stored.map((d) => [d.summary.day, Date.parse(d.updatedAt)] as const));
+    // Séances dont l'instant d'écriture (clôture) est connu ; sans `writtenAt`, la règle par `ended_at` ci-dessous suffit.
+    const written = workouts.flatMap((w) => {
+      const ended = Date.parse(w.endedAt);
+      const at = w.writtenAt === undefined ? Number.NaN : Date.parse(w.writtenAt);
+      return Number.isFinite(ended) && Number.isFinite(at) ? [{ ended, at }] : [];
+    });
     if (!imported && records.length === 0 && computedAt.size === 0) return 0;
     // Jours dont une mesure a été écrite par CET import (ajoutée ou remplacée) : sommeil = jour du réveil, hrv / fc-repos = jour de la mesure.
     const touched = new Set<string>();
@@ -281,7 +290,12 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
     const stale = (day: string, at: string): boolean => {
       if (touched.has(day) && Date.parse(now) > Date.parse(at)) return true;
       const end = dayEndMs(day);
-      return ends.some((ended) => ended > Date.parse(at) && ended <= end);
+      if (ends.some((ended) => ended > Date.parse(at) && ended <= end)) return true;
+      // FIX-1812 (BL-216) : séance de ce jour CLOSE après la fin du jour (FIX-0320a : `ended_at` = dernière activité, antérieure au calcul)
+      // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé.
+      const saved = savedAt.get(day);
+      const start = dayEndMs(shiftDay(day, -1));
+      return saved !== undefined && Number.isFinite(saved) && written.some((w) => w.ended > start && w.ended <= end && w.at > end && w.at > saved);
     };
     // Aujourd'hui et la veille : toujours. Un autre jour passé (29 au plus) : absent avec des données, ou périmé (séance close / mesure plus récente que son résumé).
     const days = [today, shiftDay(today, -1)];
