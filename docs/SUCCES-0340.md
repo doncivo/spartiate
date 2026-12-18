@@ -190,3 +190,12 @@ CI rouge sur 349196d5a (run 49908911665) : tutoiement (2 textes) et compte du re
 
 Non modifiés en attendant Ali (Q-153 à Q-155) : Débutant non compté, ligne de constance = meilleure série, note sur les valeurs brutes ;
 `SummaryAchievements.tsx` inchangé.
+
+## Réponses d'Ali du 18/12 (Q-153 à Q-155, D-1331 à D-1333, PR #371)
+
+- D-1331 (Q-153 A) : Débutant non compté ; comportement codé gardé, rien changé.
+- D-1332 (Q-154 B) : ligne de constance du bloc Succès = série en cours et record (« 3 semaines · record 8 », accord par `tPlural`) ;
+  `achievements().streak.current` = série de `constancy` au jour `today`, retombée à 0 après une semaine sans séance.
+  Rouge c7eec2ed7 (achievements.test.ts, AchievementsCard.test.tsx), vert au commit suivant.
+- D-1333 (Q-155 A) : note = stabilité arrondie + progression arrondie (dixièmes entiers, aucun résidu flottant) ; chiffres par
+  `formatLocaleNumber`. Rouge 80de66802 (exerciseRating.test.ts : 4,3 + 2,2 = 6,5 au lieu de 6,4 ; ExerciseSheetRating.test.tsx), vert b0eb97e29.

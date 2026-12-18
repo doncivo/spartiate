@@ -16,7 +16,7 @@ import { ACHIEVEMENT_TABLES, readAchievements } from './achievementsData';
 import './progressBlocks.css';
 
 /**
- * SUCCES-0340 (D-1056, D-1251 à D-1257) : bloc « Succès » de Progrès › Entraînement, sous la constance. Recalculé depuis l'historique à chaque
+ * SUCCES-0340 (D-1056, D-1251 à D-1257, D-1332) : bloc « Succès » de Progrès › Entraînement, sous la constance. Recalculé depuis l'historique à chaque
  * lecture (aucune table) ; par famille, l'acquis le plus haut avec sa date et le prochain palier ; la liste complète derrière « › » ; règle
  * derrière ⓘ. Aucun partage ni classement (D-1058). Bloc à la demande à part (placé par l'hôte sous la constance), avec son catalogue de textes.
  */
@@ -38,7 +38,7 @@ function Families({ result, pairs }: { readonly result: AchievementsResult; read
     <>
       <ul className="ct-tprogress__list">
         <li className="ct-tprogress__row">
-          <span className="ct-tprogress__name">{result.streak.best === 0 ? tAchievements('streakNone') : tPlural(tAchievements, result.streak.best, 'streakLineOne', 'streakLine')}</span>
+          <span className="ct-tprogress__name">{result.streak.best === 0 ? tAchievements('streakNone') : tPlural(tAchievements, result.streak.current, 'streakLineOne', 'streakLine', { best: result.streak.best })}</span>
           <span className="ct-tprogress__value">
             {[...(streakReached === undefined ? [] : [dateOf(streakReached)]), tPlural(tAchievements, result.streak.next, 'streakNextOne', 'streakNext')].join(SEP)}
           </span>

@@ -13,7 +13,8 @@ import type { ExerciseSession } from './types';
  * table, aucune synchro, D-1255). Module pur, importé directement par les blocs à la demande (hors de l'index du domaine). Aucune règle copiée :
  *
  * - Semaines d'affilée (D-1251, D-1252) : la série de `constancy` (objectif du programme, 1 séance sans programme, semaine avec pause gelée),
- *   évaluée au jour de chaque séance ; la meilleure série de l'historique fixe les paliers 4, 8, 12, 26, 52 puis toutes les 52.
+ *   évaluée au jour de chaque séance ; la meilleure série de l'historique fixe les paliers 4, 8, 12, 26, 52 puis toutes les 52. La série en
+ *   cours (au jour `today`) est rendue avec le record (D-1332) : elle retombe à 0 après une semaine sans séance.
  * - Cycles terminés (D-1251, D-1252) : cycle à durée fixe clos au bilan (répéter, régénérer, changer ; jamais « arrêté ») ; cycle illimité :
  *   un cycle par bloc fini (`mesocycleState`, pauses comprises). Paliers 1, 3, 5, 10 puis tous les 10.
  * - Paliers de 1RM (D-1253) : 1RM estimé de la fiche (`analyzeHistory`, `current1rmFromSessions`) après chaque séance, arrondi au kg comme à
@@ -91,6 +92,11 @@ export function streakAchievements(input: StreakHistoryInput): { readonly best: 
     best = streak;
   }
   return { best, reached };
+}
+
+/** Série en cours au jour `today` (D-1332) : même règle que la constance de Progrès. */
+export function currentStreak(input: StreakHistoryInput, today: LocalDate): number {
+  return constancy({ days: input.days, today, target: input.target, pauses: input.pauses, ...(input.firstWeekday === undefined ? {} : { firstWeekday: input.firstWeekday }) }).streakWeeks;
 }
 
 /** Jours de fin des cycles terminés (D-1251), du plus ancien au plus récent ; `today` borne les cycles illimités encore suivis. */
@@ -200,7 +206,8 @@ export interface AchievementsInput {
 export interface AchievementsResult {
   /** Tous les succès acquis, du plus récent au plus ancien. */
   readonly list: readonly Achievement[];
-  readonly streak: { readonly best: number; readonly next: number };
+  /** `current` : série en cours au jour `today` (D-1332) ; `best` : record de l'historique. */
+  readonly streak: { readonly current: number; readonly best: number; readonly next: number };
   readonly cycles: { readonly count: number; readonly next: number };
   /** Exercices ayant au moins une séance retenue, par nom. */
   readonly oneRm: readonly OneRmProgress[];
@@ -219,7 +226,7 @@ export function achievements(input: AchievementsInput): AchievementsResult {
   list.sort((a, b) => compareInstants(sortKey(b), sortKey(a)) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return {
     list,
-    streak: { best: streak.best, next: nextMilestone(streak.best, STREAK_MILESTONES, STREAK_EVERY) },
+    streak: { current: currentStreak(input.streak, input.today), best: streak.best, next: nextMilestone(streak.best, STREAK_MILESTONES, STREAK_EVERY) },
     cycles: { count: cycles.count, next: nextMilestone(cycles.count, CYCLE_MILESTONES, CYCLE_EVERY) },
     oneRm,
     strength,

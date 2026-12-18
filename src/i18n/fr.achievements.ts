@@ -5,8 +5,9 @@ export const achievementsFr = {
   loadFailed: 'Les succès n’ont pas pu être lus.',
   retry: 'Réessayer',
   info: 'Calculés depuis ton historique de séances. Corriger ou supprimer une séance peut retirer un succès. Rien n’est partagé ni comparé.',
-  streakLineOne: 'Meilleure série : {n} semaine d’affilée',
-  streakLine: 'Meilleure série : {n} semaines d’affilée',
+  /** D-1332 : série en cours (retombée à 0 après une semaine sans séance) et record. */
+  streakLineOne: '{n} semaine · record {best}',
+  streakLine: '{n} semaines · record {best}',
   streakNone: 'Aucune semaine complète pour l’instant',
   streakNextOne: 'prochain palier : {n} semaine',
   streakNext: 'prochain palier : {n} semaines',
