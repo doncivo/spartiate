@@ -34,7 +34,7 @@ Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées pa
 
 ## Questions ouvertes (19/12)
 
-Réponse attendue sous la forme « Q-170 : A ». Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-176). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
 
 **Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
 - **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
@@ -50,6 +50,26 @@ Réponse attendue sous la forme « Q-170 : A ». Tant qu'une question n'est pas 
 - **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
 - **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
 - Recommandation : **B**.
+
+**Q-173 — Poids maximal d'une série myo-reps dans le volume (D-1342, #375).** La source citée ([StrengthLog](https://www.strengthlog.com/myo-reps/)) dit « une série myo-reps vaut 3 à 4 séries classiques » (encadré : « ~3 »), sans étude qui la mesure ; elle ne contient pas la règle « 1 + ⅓ par mini-série ». Avec D-1342, une série myo-reps classique (activation + 3 mini-séries) vaut 2 séries. Exemple : activation 12, puis 3 × 4.
+- **A (codé)** : 1 + ⅓ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 2 ; volume prudent, plus bas que la source.
+- **B** : 1 + ⅔ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 3, comme l'encadré de la source ; les myo-reps pèsent plus dans la plage 10–20, la carte du corps, les bilans et l'équilibre.
+- Recommandation : **B**.
+
+**Q-174 — Volume d'une série rest-pause (#375).** D-1342 ne parle que des myo-reps : le rest-pause compte 1 série. Les études ([Prestes 2019](https://pubmed.ncbi.nlm.nih.gov/28617715/), [Marshall 2012](https://pubmed.ncbi.nlm.nih.gov/21940213/)) comparent une série rest-pause à plusieurs séries classiques aux mêmes répétitions (chiffres à vérifier dans le texte intégral).
+- **A (codé)** : 1 série. Ce que ça change pour toi : le rest-pause compte moins que l'effort fait.
+- **B** : la même règle que les myo-reps (celle choisie en Q-173), par reprise validée. Ce que ça change pour toi : le volume de la semaine monte quand tu fais du rest-pause.
+- Recommandation : **B**.
+
+**Q-175 — 1RM d'un mouvement au poids du corps lesté après l'effort maximal (dips, tractions, #358).** Epley porte sur la charge totale déplacée ([LeSuer 1997](https://pubmed.ncbi.nlm.nih.gov/9437711/)). Aujourd'hui, le repère de clôture et la semaine 1 calculent sur le lest seul, alors que la fiche, la courbe et le Strength Score utilisent la charge totale : deux 1RM différents sur la même prescription. Exemple synthétique : poids de corps 80 kg, lest 20 kg × 10, cible 8 répétitions.
+- **A** : charge totale partout (lest proposé = charge totale moins le corps). Ce que ça change pour toi : un seul 1RM ; dans l'exemple, la semaine 1 propose 25 kg de lest au lieu de 21.
+- **B (codé)** : lest seul pour le repère et la semaine 1. Ce que ça change pour toi : deux chiffres, et un lest sous-estimé.
+- Recommandation : **A**.
+
+**Q-176 — Deux séances effort maximal rapprochées (#358).** Le 1RM de référence du recalage est la moyenne des 3 séances d'avant ; si l'une d'elles est elle-même un effort maximal, son AMRAP y compte sans borne. Cas rare (le mouvement fait moins de 3 fois entre deux fins de cycle).
+- **A** : borner aussi ces séances. Ce que ça change pour toi : « un seul 1RM partout » tenu aussi dans ce cas ; le repère suivant au plus ≈ 3 % plus bas.
+- **B (codé)** : laisser. Ce que ça change pour toi : rien, sauf dans ce cas rare.
+- Recommandation : **A**.
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
