@@ -8,7 +8,6 @@ import { HeroFigure, SectionTitle } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { exerciseRating } from '../../../domain/training/exerciseRating';
 import { InfoTip } from '../../../ui/InfoTip';
-import { formatLocaleNumber } from '../../../i18n/units';
 import { sheetStats, type SheetOneRm, type SheetSession, type SheetTrend } from '../../../domain/training/exerciseSheet';
 
 /**
