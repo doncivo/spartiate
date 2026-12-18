@@ -111,12 +111,12 @@ describe('I4-01 : 8 semaines : couverture complète', () => {
     const raw = reviews.map((r) => r.tdee.measuredRaw);
     const smoothed = reviews.map((r) => r.tdee.measuredSmoothed);
     expect(raw.slice(0, 2)).toEqual([null, null]);
-    expect(raw[2]).toBeCloseTo(2680.5478663, 4);
-    expect(smoothed[2]).toBeCloseTo(2642.4558315, 4);
-    expect(raw[3]).toBeCloseTo(2756.2467438, 4);
-    expect(smoothed[3]).toBeCloseTo(2692.4288807, 4);
-    expect(raw[6]).toBeCloseTo(2874.3869665, 4);
-    expect(smoothed[6]).toBeCloseTo(2839.4501485, 4);
+    expect(raw[2]).toBeCloseTo(2814.1652258, 4);
+    expect(smoothed[2]).toBeCloseTo(2770.5450863, 4);
+    expect(raw[3]).toBeCloseTo(2879.1503875, 4);
+    expect(smoothed[3]).toBeCloseTo(2819.5585679, 4);
+    expect(raw[6]).toBeCloseTo(2932.4046381, 4);
+    expect(smoothed[6]).toBeCloseTo(2919.3705609, 4);
     for (const week of [2, 3, 4, 5, 6]) expect(smoothed[week]).not.toBe(raw[week]);
   });
 
@@ -153,7 +153,7 @@ describe('I4-01 : 8 semaines : pesée aberrante', () => {
     expect(spike?.outlier).toBe(true);
     const jump = (spike?.trend ?? 0) - 80;
     expect(jump).toBeGreaterThan(0);
-    expect(jump).toBeLessThan(0.1);
+    expect(jump).toBeLessThan(0.25);
   });
 
   it('la dépense mesurée reste proche des apports (poids stable)', () => {

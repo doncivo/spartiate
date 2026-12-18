@@ -35,8 +35,8 @@ export const NUTRITION_CONFIG = {
   maxWeeklyDelta: 150,
   /** Jour de check-in par défaut : lundi (ISO 1), D-74 point 5 ; Ali peut le changer. */
   checkInWeekday: 1 as Weekday,
-  /** § 15.1 : demi-vies des EMA, en jours. */
-  trendHalfLifeDays: 14,
+  /** § 15.1 : demi-vies des EMA, en jours (D-1338, Q-160 B : tendance de poids 6,6 jours, Hacker's Diet, lissage 0,9 ; 14 jours avant). */
+  trendHalfLifeDays: 6.6,
   tdeeHalfLifeDays: 7,
   /** § 15.1 : écart relatif à la tendance au-delà duquel une pesée est pondérée. */
   outlierRelativeGap: 0.02,
