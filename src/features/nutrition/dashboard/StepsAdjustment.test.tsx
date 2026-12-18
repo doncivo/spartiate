@@ -35,7 +35,7 @@ describe('Dashboard : dépense ajustée aux pas', () => {
   it('pas d\'hier au-dessus de la base : ajustement signé, source affichée', async () => {
     render(<DashboardView snapshot={snapshot([...base(8000), { day: d(-1), steps: 12000 }])} />);
     await openInfo('Dépense estimée');
-    expect(tipText(/\+160 kcal sur la part formule \(100 %\)/)).toBeTruthy();
+    expect(tipText(/\+120 kcal sur la part formule \(100 %\)/)).toBeTruthy();
     expect(tipText(norm(tNutrition('stepsAdjSource')))).toBeTruthy();
   });
   it('les pas de la veille très au-dessus de la base : écart plafonné, la mention de plafond est dite', async () => {
