@@ -79,9 +79,9 @@ describe('CSV-0340 : Plus › Export et import › Exporter les séances (CSV)',
     expect([bytes[0], bytes[1], bytes[2]]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = new TextDecoder().decode(bytes.slice(3)).split('\r\n');
     expect(lines).toEqual([
-      'date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR',
-      '2026-12-01;18:05;Haut A;Développé couché;1;travail;8;82,5;;;',
-      '2026-12-01;18:05;Haut A;Développé couché;2;travail;6;85;;;',
+      'date;heure;séance;exercice;série;type;répétitions;charge (kg);durée (s);distance (m);RIR;technique;côté',
+      '2026-12-01;18:05;Haut A;Développé couché;1;travail;8;82,5;;;;;',
+      '2026-12-01;18:05;Haut A;Développé couché;2;travail;6;85;;;;;',
       '',
     ]);
   });

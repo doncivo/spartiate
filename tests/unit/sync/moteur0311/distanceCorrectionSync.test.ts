@@ -101,7 +101,9 @@ describe('MOTEUR-0311 : distance corrigée à deux bases', () => {
     await correct(a, setId, 1200);
     await roundTrip();
     expect(await distances(b)).toEqual([{ distance_m: 1200, load_kg: 24 }, { distance_m: 20, load_kg: 24 }]);
-    expect(await b.driver.select("SELECT field FROM sync_unknown WHERE table_name = 'workout_set'")).toEqual([]);
+    // MYO-0340 (schéma 30) : seules les colonnes de la 0030 (technique, côtés), inconnues au schéma 26, sont gardées de côté ; jamais la distance.
+    const kept = (await b.driver.select<{ field: string }>("SELECT DISTINCT field FROM sync_unknown WHERE table_name = 'workout_set' ORDER BY field")).map((r) => r.field);
+    expect(kept).toEqual(['side_left', 'side_right', 'technique', 'technique_parent_id']);
     expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
     expect(await conflicts(b)).toBe(0);
   });

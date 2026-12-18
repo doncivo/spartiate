@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SqlDriver } from '../driver';
+import type { SqlDriver, SqlRow } from '../driver';
 import { openSqliteWasmDriver } from '../drivers/sqliteWasm';
 import { migrate } from '../migrator';
 import { migration0027WorkoutSetDistance } from './0027_workout_set_distance';
@@ -52,9 +52,11 @@ describe('migration 0027 : workout_set_distance (MOTEUR-0311)', () => {
     await wset(db, u(2), u(1));
     await db.execute('UPDATE workout SET ended_at = ?, hlc = ? WHERE id = ?', [AT, h(2), u(1)]);
     await db.execute('DELETE FROM sync_outbox');
-    const before = await db.select('SELECT * FROM workout_set');
+    const before = await db.select<SqlRow>('SELECT * FROM workout_set');
     await migrate(db, migrations);
-    expect(await db.select('SELECT * FROM workout_set')).toEqual(before);
+    // MYO-0340 : la 0030 ajoute des colonnes nulles (vérifiées par son test) ; les colonnes d'avant restent intactes.
+    const keys = Object.keys(before[0] ?? {});
+    expect((await db.select<SqlRow>('SELECT * FROM workout_set')).map((r) => Object.fromEntries(keys.map((k) => [k, r[k]])))).toEqual(before);
     expect(await db.select('SELECT 1 FROM sync_outbox')).toEqual([]);
     expect(await db.select('SELECT version FROM schema_migrations WHERE version = 27')).toEqual([{ version: 27 }]);
     await db.close();

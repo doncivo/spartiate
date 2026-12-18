@@ -17,6 +17,8 @@ export interface ProgressSet {
   readonly exerciseId: string;
   readonly setKind: SetKind;
   readonly done: boolean;
+  /** MYO-0340 (D-1219) : mini-série d'une série myo-reps ou rest-pause (hors volume : la série entière compte pour 1) ; absent : non. */
+  readonly techniqueParentId?: string | null;
 }
 
 export interface ProgressWorkout {
@@ -95,7 +97,7 @@ export function weeklyMuscleVolume(input: VolumeInput): WeeklyVolume {
     const index = weekIndex(weekStarts, workout.day, first);
     if (index < 0) continue;
     for (const set of workout.sets) {
-      if (!set.done || !config.volumeSetKinds.includes(set.setKind)) continue;
+      if (!set.done || !config.volumeSetKinds.includes(set.setKind) || (set.techniqueParentId ?? null) !== null) continue;
       const muscles = input.musclesOf(set.exerciseId);
       if (muscles === null) {
         unknownSets += 1;
@@ -284,6 +286,8 @@ export interface PrescribedSet {
   readonly loadKg: number | null;
   /** DATA-0293 (BL-135, D-481) : série ajoutée en séance, hors des séries proposées ; absent ou null : série du programme. */
   readonly added?: boolean | null;
+  /** MYO-0340 (D-1219) : mini-série, jamais une série proposée ; absent : non. */
+  readonly techniqueParentId?: string | null;
 }
 
 export interface PrescriptionAdherenceInput {
@@ -326,7 +330,7 @@ export function prescriptionAdherence(input: PrescriptionAdherenceInput): Prescr
     const week = weekStartOf(workout.day, first);
     if (week < oldest || week >= current) continue;
     for (const set of workout.sets) {
-      if (!config.volumeSetKinds.includes(set.setKind)) continue;
+      if (!config.volumeSetKinds.includes(set.setKind) || (set.techniqueParentId ?? null) !== null) continue;
       if (set.added === true) {
         setsAdded += 1;
         continue;

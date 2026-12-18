@@ -73,8 +73,12 @@ const SETS_CSV_LABELS: SetsCsvLabels = {
     duree_s: tExportImport('csvDuration'),
     distance_m: tExportImport('csvDistance'),
     rir: tExportImport('csvRir'),
+    technique: tExportImport('csvTechnique'),
+    cote: tExportImport('csvSides'),
   },
   kind: { warmup: tExportImport('csvKindWarmup'), work: tExportImport('csvKindWork'), drop: tExportImport('csvKindDrop'), partial: tExportImport('csvKindPartial'), timed: tExportImport('csvKindTimed') },
+  technique: { myo: tExportImport('csvTechniqueMyo'), rest_pause: tExportImport('csvTechniqueRestPause') },
+  sides: (left, right) => tExportImport('csvSidesValue', { left, right }),
 };
 
 /**
