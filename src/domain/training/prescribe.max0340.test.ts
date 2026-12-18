@@ -25,11 +25,10 @@ describe('séance effort maximal dans le moteur (D-1250)', () => {
     expect(p.reference?.loadKg).toBe(85);
   });
 
-  it('l\'AMRAP compte dans le 1RM courant (moyenne pondérée des séances valides)', () => {
+  it('l\'AMRAP compte dans le 1RM courant, borné comme le recalage (Q-165 C, D-1343) : 102 > 88,67 × 1,1 → 97,53, le repère tant qu\'il vaut', () => {
     const p = prescribe(input({ history: [max, work], target: target(8, 10) }));
-    const amrap = epley(85, 6);
-    const ordinary = epley(70, 8);
-    expect(p.estimated1rmKg).toBeCloseTo((1 * amrap + 0.6 * ordinary) / 1.6, 6);
+    expect(epley(85, 6)).toBeGreaterThan(epley(70, 8) * 1.1);
+    expect(p.estimated1rmKg).toBeCloseTo(Math.round(epley(70, 8) * 1.1 * 100) / 100, 6);
   });
 
   it('une baisse de répétitions dans la séance effort maximal n\'est jamais une fatigue', () => {
