@@ -296,3 +296,28 @@ describe('PROG-0341, Q-146 A (D-1320) : départ prudent du § 11.3 sans historiq
     expect(prudentStartOneRmKg({ ...squat, strengthStandardKey: 'pull-up' }, { sex: 'male', bodyweightKg: 80, experience: 'beginner' })).toBeNull();
   });
 });
+
+describe('PROG-0341, Q-167 B (D-1345) : 5/3/1, pas de hausse de la TM si une série « + » du cycle reste sous son minimum', () => {
+  const SQUAT: LineMethod = { kind: 'wendler-main', cycleIncrementKg: 5, weeks: WEEKS };
+  const tm = (over: Partial<MethodState>) => lookup(state('squat-barbell', 'tm', { tmKg: 100, ...over }));
+  it('exemple d’Ali : TM 100, 0 répétition à 95 % × 1+ en semaine 3 → la TM reste 100 en fin de cycle', () => {
+    const week3 = close('squat-barbell', [line(SQUAT)], done(95, [5, 3, 0]), tm({ weeksDone: 2 }), { routineWeek: 3 })[0] as MethodState;
+    expect(week3).toMatchObject({ weeksDone: 3, tmKg: 100, lastAction: 'week' });
+    const week4 = close('squat-barbell', [line(SQUAT)], done(60, [5, 5, 5]), lookup(week3), { workoutId: 'w-2', routineWeek: 4 })[0];
+    expect(week4).toMatchObject({ weeksDone: 4, tmKg: 100, failures: 0, lastAction: 'hold' });
+  });
+  it('série « + » manquée en semaine 1 (4 sur 5+), les autres atteintes → pas de hausse ; compteur remis à zéro au cycle suivant', () => {
+    let s = close('squat-barbell', [line(SQUAT)], done(85, [5, 5, 4]), tm({ weeksDone: 0 }), { routineWeek: 1 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(90, [3, 3, 6]), lookup(s), { workoutId: 'w-2', routineWeek: 2 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(95, [5, 3, 2]), lookup(s), { workoutId: 'w-3', routineWeek: 3 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(60, [5, 5, 5]), lookup(s), { workoutId: 'w-4', routineWeek: 4 })[0] as MethodState;
+    expect(s).toMatchObject({ weeksDone: 4, tmKg: 100, failures: 0, lastAction: 'hold' });
+  });
+  it('séries « + » atteintes ou dépassées tout le cycle → hausse habituelle (100 → 105)', () => {
+    let s = close('squat-barbell', [line(SQUAT)], done(85, [5, 5, 5]), tm({ weeksDone: 0 }), { routineWeek: 1 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(90, [3, 3, 3]), lookup(s), { workoutId: 'w-2', routineWeek: 2 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(95, [5, 3, 1]), lookup(s), { workoutId: 'w-3', routineWeek: 3 })[0] as MethodState;
+    s = close('squat-barbell', [line(SQUAT)], done(60, [5, 5, 5]), lookup(s), { workoutId: 'w-4', routineWeek: 4 })[0] as MethodState;
+    expect(s).toMatchObject({ weeksDone: 4, tmKg: 105, failures: 0, lastAction: 'cycle' });
+  });
+});
