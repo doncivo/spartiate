@@ -28,6 +28,12 @@ describe('fiche — note de l’exercice', () => {
     for (const key of ['sheetOneRm', 'sheetRecord', 'sheetTrend'] as const) expect(screen.getByRole('heading', { name: tTraining(key) })).toBeInTheDocument();
   });
 
+  it('note = somme des parties affichées (D-1333) : stabilité 4,3 + progression 2,2 = 6,5', () => {
+    render(<SheetFigures history={[session('2026-11-10', 75), session('2026-11-20', 70), session('2026-12-01', 74)]} exercise={LOAD} held={null} now={NOW} />);
+    expect(screen.getByText(tTraining('sheetRatingValue', { score: '6,5' }))).toBeInTheDocument();
+    expect(screen.getByText(tTraining('sheetRatingParts', { stability: '4,3', progression: '2,2' }))).toBeInTheDocument();
+  });
+
   it('2 séances : pas de note, la raison est dite ; exercice sans 1RM (poids du corps) : aucune note', () => {
     render(<SheetFigures history={[session('2026-11-10', 75), session('2026-12-01', 81)]} exercise={LOAD} held={null} now={NOW} />);
     expect(screen.getByText(tTraining('sheetRatingNone', { n: 2 }))).toBeInTheDocument();

@@ -24,6 +24,22 @@ describe('note par exercice (exerciseRating)', () => {
     expect(r.kind === 'value' ? r.change : null).toBeCloseTo(0.08, 10);
   });
 
+  it('note = somme des deux parties affichées (D-1333) : 4,3 + 2,2 = 6,5, jamais 6,4 arrondi depuis les valeurs exactes', () => {
+    // 1RM 100 ; 93,3 ; 98,7 : stabilité ≈ 4,260 → 4,3 ; progression ≈ 2,167 → 2,2 ; somme exacte ≈ 6,427 (arrondie : 6,4).
+    const r = exerciseRating([session('2026-11-10', 75), session('2026-11-20', 70), session('2026-12-01', 74)], NOW);
+    expect(r).toMatchObject({ kind: 'value', stability: 4.3, progression: 2.2, score: 6.5 });
+  });
+
+  it('les trois chiffres concordent toujours (D-1333), sans résidu flottant', () => {
+    for (let a = 70; a <= 85; a += 0.5)
+      for (let b = 70; b <= 85; b += 0.5) {
+        const r = exerciseRating([session('2026-11-10', 75), session('2026-11-20', a), session('2026-12-01', b)], NOW);
+        if (r.kind !== 'value') continue;
+        expect(Math.round(r.score * 10)).toBe(Math.round(r.stability * 10) + Math.round(r.progression * 10));
+        expect(r.score).toBe(Math.round(r.score * 10) / 10);
+      }
+  });
+
   it('1RM stable : stabilité 5, progression 2,5, note 7,5', () => {
     expect(exerciseRating([session('2026-11-10', 75), session('2026-11-20', 75), session('2026-12-01', 75)], NOW)).toMatchObject({ score: 7.5, stability: 5, progression: 2.5 });
   });
