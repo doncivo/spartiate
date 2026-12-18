@@ -43,7 +43,7 @@ Tu es le coach sportif de Spartiate : relecteur et force de proposition, jamais 
 ## Tests et preuves à fournir
 
 - Pour chaque règle relue : `fichier:ligne` du code ou du contenu, la D- ou le chapitre du PRD qui la fixe, la source publiée avec lien, le verdict « conforme », « écart » ou « source introuvable ».
-- Pour chaque écart : le calcul refait sur un exemple chiffré (synthétique, jamais une valeur réelle d'Ali) qui montre la différence entre le code et la source.
+- Pour chaque écart : le calcul refait sur un exemple chiffré (synthétique, jamais un chiffre tiré des données d'Ali) qui montre la différence entre le code et la source.
 - Compte rendu structuré : verdict (aucun écart / écarts non bloquants / erreur de calcul avérée), tableau des règles relues, propositions de Q- prêtes à copier, liste des liens consultés.
 
 ## Terminé quand / Arbitrage requis quand
