@@ -778,11 +778,7 @@ fn video0340_the_exercise_video_link_triggers_exist_only_from_version_29() {
 #[test]
 fn myo0340_the_sides_trigger_exists_only_from_version_30() {
     assert_eq!(
-        trigger_body_for(
-            "sync_workout_set_sides_au",
-            "workout_set",
-            MYO_VERSION - 1
-        ),
+        trigger_body_for("sync_workout_set_sides_au", "workout_set", MYO_VERSION - 1),
         None
     );
     assert!(trigger_body_for("sync_workout_set_sides_au", "workout_set", MYO_VERSION).is_some());

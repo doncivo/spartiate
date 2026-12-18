@@ -1,7 +1,7 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, current1rmFromSessions, epley } from './estimate1rm';
+import { analyzeHistory, current1rmFromSessions, epley, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown } from './loadGrid';
 import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
@@ -166,4 +166,26 @@ export function anchorOf(history: readonly ExerciseSession[], workoutId: string,
   const estimates = analyzeHistory(before, config).estimates;
   const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
   return recalibrated1rm({ loadKg: amrap.loadKg, reps: amrap.reps, done: amrap.done }, current, config);
+}
+
+/**
+ * 1RM de la fiche (Q-165 C, D-1343, Ali le 18/12) : un seul 1RM partout. L'estimation de chaque séance effort maximal est remplacée par son
+ * recalage (`anchorOf` : Epley de l'AMRAP borné à ± `maxGainPerSession` du 1RM d'avant) ; tant que le repère vaut (dernière séance valide,
+ * aucune séance ordinaire après, `maxEffortAnchorValid`), le 1RM est ce recalage, celui de la phrase de la semaine 1 ; ensuite, la moyenne du
+ * moteur (`current1rmFromSessions`) sur les estimations bornées. Séance sans recalage (aucun 1RM d'avant) : son estimation reste telle quelle.
+ */
+export function boundedMaxEffortEstimates(
+  history: readonly ExerciseSession[],
+  config: ProgressionConfig,
+): { readonly estimates: readonly SessionEstimate[]; readonly current1rmKg: number | null } {
+  const estimates = analyzeHistory(history, config).estimates.map((e) => {
+    if (e.maxEffort !== true) return e;
+    const anchor = anchorOf(history, e.workoutId, config);
+    return anchor === null ? e : { ...e, e1rmKg: anchor.e1rmKg };
+  });
+  const latest = estimates[0];
+  if (latest?.maxEffort === true && maxEffortAnchorValid(latest.workoutId, history) && anchorOf(history, latest.workoutId, config) !== null) {
+    return { estimates, current1rmKg: latest.e1rmKg };
+  }
+  return { estimates, current1rmKg: current1rmFromSessions(estimates, config) };
 }

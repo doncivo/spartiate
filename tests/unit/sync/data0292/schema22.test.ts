@@ -90,7 +90,7 @@ describe('(c) et (d) démarrage d’une base à jour', () => {
     expect(load).not.toHaveBeenCalled();
     const options = vi.mocked(createSyncService).mock.calls[0]?.[0];
     expect(options?.sv).toBe(migrationManifest.at(-1)?.version);
-    expect(options?.sv).toBe(30);
+    expect(options?.sv).toBe(31); // MAX-0340 : schéma 31.
     await container?.sync?.syncNow('manual');
     expect(container?.sync?.status().phase).not.toBe('error');
     await db.close();
