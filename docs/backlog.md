@@ -564,7 +564,7 @@ Plan, tailles et versions : docs/LOT-0.32.0.md (D-1011). Inventaires : docs/refo
 | BL-199 | lot 3 (D-1020) | Progrès en 4 onglets (Séances, Force, Corps, Récup), test DOM d'inventaire | fait (PROG-0322, #319, publié en 0.32.2 ; D-1047) |
 | BL-200 | lot 4 (D-1020) | Nutrition en 3 onglets (Journal, Bilan, Plan), bandeau du Bilan avec lien, test DOM d'inventaire | fait (NUTRI-0322, #321, publié en 0.32.2 ; D-1047) |
 | BL-201 | lot 5 (D-1020) | Entraînement en 4 onglets (Programme, Journal, Cardio, Bibliothèque), Cardio compact (ressenti en 10 boutons, aide derrière ⓘ) | à faire (0.32.3, entraînement, M) |
-| BL-202 | lot 5 (D-1021) | Séance compacte : en-tête, lignes de série, appui long, glisser pour supprimer, menu ⋯, repli et ouverture automatique de l'exercice suivant | à faire (0.32.3, entraînement, L) |
+| BL-202 | lot 5 (D-1021) | Séance compacte : en-tête, lignes de série, appui long, glisser pour supprimer, menu ⋯, repli et ouverture automatique de l'exercice suivant | fait (SEANCE-0323 #326 : repli, ouverture du suivant, menu ⋯, D-1021 ; GEST-0303 #256 : glisser pour supprimer, appui long pour réordonner, D-653 ; publié en 0.32.2) |
 | BL-203 | lot 6 (D-1022) | Plus : carte État de l'app, 6 lignes avec résumé, zone Avancé, Face ID et SideStore masqués sur PC | à faire (0.32.4, réglages, L) |
 | BL-204 | lot 6 (D-1020) | Matériel dans Plus : familles repliées avec compteur, libellés corrigés, étiquette sur chaque disque | à faire (0.32.4, entraînement, M) |
 | BL-205 | livrables du 07/12 | Captures de CI des nouveaux écrans (iPhone et PC) et liste des constats d'Ali sur ses appareils | à faire (0.32.0, release, S) ; puis chaque version jusqu’à 0.32.4 |
