@@ -23,7 +23,7 @@ import { useCheckIn } from './useCheckIn';
 import { weekSummary } from './weekSummary';
 import './CheckIn.css';
 
-const CLAMP_KEY: Readonly<Record<Clamp, NutritionPlainKey>> = { 'max-weekly-delta': 'whyClampDelta', 'max-loss-rate': 'whyClampLoss', floor: 'whyClampFloor' };
+const CLAMP_KEY: Readonly<Record<Clamp, NutritionPlainKey>> = { 'max-weekly-delta': 'whyClampDelta', 'max-loss-rate': 'whyClampLoss', 'max-gain-rate': 'whyClampGain', floor: 'whyClampFloor' };
 const WARNING_KEY: Readonly<Record<CheckInWarning, NutritionPlainKey>> = {
   'below-floor': 'warnBelowFloor',
   'protein-out-of-range': 'warnProtein',
@@ -139,7 +139,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     setBusy(true);
     setMessage(null);
     try {
-      const { outcome, record } = await recordCheckInDecision(data, { proposal, weekStart: period.checkInDate, weightKg: tdee.weightKg, currentTarget: current, decision, lowFloorConfirmed, restPlan });
+      const { outcome, record } = await recordCheckInDecision(data, { proposal, weekStart: period.checkInDate, weightKg: tdee.weightKg, currentTarget: current, decision, lowFloorConfirmed, restPlan, goalKind: goal.kind });
       if (record === null) {
         if (outcome.action === 'confirmation-required') {
           setMessage(tNutrition('decisionNeedsConfirm'));
@@ -162,7 +162,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
 
   const customWarnings: readonly CheckInWarning[] =
     proposal !== null && preview !== null && tdee.weightKg !== null
-      ? resolveCheckIn({ proposal, currentTarget: current, weightKg: tdee.weightKg, lowFloorConfirmed: true, decision: { action: 'customize', target: preview } }).warnings
+      ? resolveCheckIn({ proposal, currentTarget: current, weightKg: tdee.weightKg, lowFloorConfirmed: true, goalKind: goal.kind, decision: { action: 'customize', target: preview } }).warnings
       : [];
 
   const summary = useMemo(() => weekSummary({ trend: snapshot.trend, days: snapshot.days, weekEnd: period.weekEnd }), [snapshot.trend, snapshot.days, period.weekEnd]);
@@ -247,7 +247,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     tNutrition('whyGoal', { goal: goalText(goal) }),
     tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) }),
     ...proposal.clampedBy.map((clamp) => tNutrition(CLAMP_KEY[clamp])),
-    tNutrition('whyMacros'),
+    tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
   ];
   return (
     <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
@@ -316,7 +316,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
           {customWarnings.length > 0 ? (
             <ul className="ct-nutrition__list ct-nutrition__warning" role="status">
               {customWarnings.map((warning) => (
-                <li key={warning}>{tNutrition(WARNING_KEY[warning])}</li>
+                <li key={warning}>{tNutrition(warning === 'protein-out-of-range' && goal.kind === 'loss' ? 'warnProteinLoss' : WARNING_KEY[warning])}</li>
               ))}
             </ul>
           ) : null}

@@ -240,6 +240,8 @@ export async function recordCheckInDecision(
     readonly lowFloorConfirmed: boolean;
     /** PROG-01 : cible de repos en vigueur ; la nouvelle garde ses jours d'entraînement (D-272). */
     readonly restPlan?: RestPlan | null;
+    /** D-1340 : objectif en cours (plafond protéines en perte). */
+    readonly goalKind?: Goal['kind'];
   },
 ): Promise<RecordedDecision> {
   const { proposal, weekStart, lowFloorConfirmed } = input;
@@ -248,7 +250,7 @@ export async function recordCheckInDecision(
   const proposedRest: RestPlan | null = plan === null ? null : { rest: proposal.restTarget ?? plan.rest, trainingDays: plan.trainingDays };
   const customRest = (target: Target): RestPlan | null =>
     plan === null || input.currentTarget === null ? null : { rest: restTargetFromGap(target, plan.rest.kcal - input.currentTarget.kcal), trainingDays: plan.trainingDays };
-  const outcome = resolveCheckIn({ proposal, currentTarget: input.currentTarget, weightKg: input.weightKg, lowFloorConfirmed, decision: input.decision });
+  const outcome = resolveCheckIn({ proposal, currentTarget: input.currentTarget, weightKg: input.weightKg, lowFloorConfirmed, decision: input.decision, goalKind: input.goalKind });
   const repo = await access.repos.nutritionTargets();
   const engineVersion = proposal.trace.engineVersion;
 

@@ -56,6 +56,9 @@ export const NUTRITION_CONFIG = {
   /** § 15.2 : macros. */
   proteinMinPerKg: 1.6,
   proteinMaxPerKg: 2.2,
+  /** D-1340 (Q-162 B ; Helms 2014) : en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue. */
+  proteinMaxPerKgLoss: 2.6,
+  proteinMaxPerKgLeanMass: 3.1,
   proteinStepG: 2,
   fatMinPerKg: 0.6,
   /** D-74 point 5 : valeurs initiales quand aucune cible n'existe. */
@@ -65,6 +68,8 @@ export const NUTRITION_CONFIG = {
   floorKcal: 1200,
   confirmedFloorKcal: 800,
   maxLossPerWeekFraction: 0.01,
+  /** D-1339 (Q-161 B ; Iraki 2019) : prise de poids plafonnée à 0,5 % du poids par semaine. */
+  maxGainPerWeekFraction: 0.005,
   alertTdeeFraction: 0.25,
   /** Jours hauts / bas désactivés par défaut (D-74 c). */
   highLowDaysEnabled: false,
