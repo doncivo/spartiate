@@ -10,8 +10,8 @@ import type { Exercise, ExerciseSession, HistorySet } from './types';
  *
  * Règles d'Ali (15/12) :
  * - D-1216 (Q-MYO-1 A) : une ligne pour l'activation, une ligne cochable par mini-série, nombre libre ;
- * - D-1217 (Q-MYO-2 A) : repos de 20 s (myo-reps) ou 15 s (rest-pause) après l'activation et entre deux mini-séries ; après la dernière, le
- *   repos normal de l'exercice ;
+ * - D-1217 (Q-MYO-2 A), amendée par D-1347 (Q-169 B, 18/12) : repos de 20 s (myo-reps comme rest-pause) après l'activation et entre deux
+ *   mini-séries ; après la dernière, le repos normal de l'exercice ;
  * - D-1218 (Q-MYO-3 A) : 1RM et records : l'activation compte comme une série normale, une mini-série jamais ;
  * - D-1219 (Q-MYO-4 A) : volume : la série entière compte pour 1 série ; kg soulevés : toutes les lignes ;
  * - D-1220 (Q-MYO-5 A) : moteur : l'activation est lue comme une série normale, son RIR ne bloque pas la hausse ; mini-séries ignorées ;
@@ -21,8 +21,8 @@ import type { Exercise, ExerciseSession, HistorySet } from './types';
 
 export { SET_TECHNIQUES, type SetSides, type SetTechnique } from './session';
 
-/** D-1217 : repos entre mini-séries, en secondes. */
-export const MINI_REST_SEC: Readonly<Record<SetTechnique, number>> = Object.freeze({ myo: 20, rest_pause: 15 });
+/** D-1217, D-1347 : repos entre mini-séries, en secondes (rest-pause 20 s comme les myo-reps, au lieu de 15 s). */
+export const MINI_REST_SEC: Readonly<Record<SetTechnique, number>> = Object.freeze({ myo: 20, rest_pause: 20 });
 
 interface TechniqueFields {
   readonly technique?: SetTechnique | null;

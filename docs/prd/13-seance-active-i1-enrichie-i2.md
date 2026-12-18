@@ -21,7 +21,7 @@ Aujourd'hui (séance du jour), Entraîner (routine ou vide), Siri / Action butto
 
 ### 13.3 Timer
 
-Date de fin persistée (jamais un compteur) ; Live Activity via plugin si `CONFIRMED` (compact anneau + secondes ; étendu exercice suivant, charge, +30 s, passer) ; fallback notification locale programmée (plugin notifications repris, catégorie avec action « +30 s ») ; haptique via plugin `haptics`.
+Date de fin persistée (jamais un compteur) ; Live Activity via plugin si `CONFIRMED` (compact anneau + secondes ; étendu exercice suivant, charge, +30 s, passer) ; fallback notification locale programmée (plugin notifications repris, catégorie avec action « +30 s ») ; haptique via plugin `haptics`. Myo-reps et rest-pause (MYO-0340) : repos court de 20 s après l'activation (ou la série initiale) et entre deux mini-séries, « +30 s » et « passer » gardés, repos normal après la dernière (D-1217, amendée par D-1347 : rest-pause 20 s comme les myo-reps, au lieu de 15 s).
 
 ### 13.4 Persistance et interruptions
 
