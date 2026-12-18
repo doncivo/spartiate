@@ -7,6 +7,6 @@ describe('libellés des groupes musculaires', () => {
   it('un libellé par identifiant neutre', () => {
     const labels = recoveryFr as unknown as Record<string, string>;
     expect(labels['muscleGroup_legs']).toBe('Jambes');
-    for (const key of Object.keys(RECOVERY_CONFIG.groupRecoveryClass)) expect(typeof labels[`muscleGroup_${key}`]).toBe('string');
+    for (const key of RECOVERY_CONFIG.groupIds) expect(typeof labels[`muscleGroup_${key}`]).toBe('string');
   });
 });

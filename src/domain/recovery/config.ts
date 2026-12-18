@@ -97,17 +97,11 @@ export const RECOVERY_CONFIG = {
    */
   levelB: { shortSleepHours: 7 },
 
-  /** § 16.3 Par muscle : 48 / 72 / 96 h par classe de récupération. Approximation, dite telle quelle. */
-  recoveryHours: { small: 48, medium: 72, large: 96 },
-  /** Proposition : classe par groupe (identifiants neutres, BL-142 ; libellés français dans src/i18n/fr.recovery.ts : muscleGroup_<id>). */
-  groupRecoveryClass: {
-    arms: 'small',
-    shoulders: 'small',
-    core: 'small',
-    chest: 'medium',
-    back: 'medium',
-    legs: 'large',
-  } as Readonly<Record<string, 'small' | 'medium' | 'large'>>,
+  /**
+   * Groupes musculaires (identifiants neutres, BL-142 ; libellés français dans src/i18n/fr.recovery.ts : muscleGroup_<id>). Depuis D-1336, le
+   * groupe ne règle plus la durée de récupération (les classes 48 / 72 / 96 h n'avaient pas de source) ; il sert à l'affichage.
+   */
+  groupIds: ['arms', 'shoulders', 'core', 'chest', 'back', 'legs'] as readonly string[],
   /** Groupe de chaque muscle du catalogue (content/exercises/muscles.json) ; un identifiant absent n'est pas deviné : il est ignoré. */
   muscleGroups: {
     'chest': 'chest',
@@ -145,14 +139,25 @@ export const RECOVERY_CONFIG = {
     'quadratus-lumborum': 'core',
     'hip-flexors': 'core',
   } as Readonly<Record<string, string>>,
+  /**
+   * § 16.3 Par muscle, APPROXIMATION dite telle quelle. D-1336 (Q-158 B, décision d'Ali du 18/12/2026) : Morán-Navarro 2017
+   * (https://pubmed.ncbi.nlm.nih.gov/28965198/, squat et développé couché, hommes entraînés) : hors échec, performance retrouvée en 24 à 48 h ;
+   * l'échec l'allonge nettement. Forme simple : durée = `baseHours` × volume × (1 + `hardExtension` × part des séries « Dur »).
+   */
   muscle: {
-    /** Proposition : « séries × difficulté » règle la durée : 6 séries effectives = durée nominale, bornée à [0,5 ; 1,5]. */
+    /** Durée hors échec, quel que soit le groupe (borne haute des 24 à 48 h de l'étude). */
+    baseHours: 48,
+    /**
+     * Allongement quand toutes les séries du muscle sont « Dur » (proche de l'échec) : + 50 %, soit 72 h. L'étude ne donne pas de facteur
+     * unique (performance de l'échec encore abaissée à 48 h, retrouvée vers 72 h) ; choix de l'agent dans ce cadre, révisable par Ali.
+     */
+    hardExtension: 0.5,
+    /** Le volume ne fait que raccourcir hors échec : 6 séries effectives (poids du muscle) ou plus = `baseHours`, moins = au plus 50 % de moins (24 h). */
     referenceEffectiveSets: 6,
     minScale: 0.5,
-    maxScale: 1.5,
+    maxScale: 1,
     /** Un muscle sans séance dans cette fenêtre n'a pas de ligne (inconnu ≠ 100 %). */
     lookbackHours: 240,
   },
 } as const;
 
-export type RecoveryClass = keyof typeof RECOVERY_CONFIG.recoveryHours;

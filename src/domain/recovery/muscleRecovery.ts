@@ -4,9 +4,10 @@ import type { MuscleRecoveryRow, RecoveryWorkout } from './types';
 const HOUR_MS = 3_600_000;
 
 /**
- * Récupération par muscle (§ 16.3), APPROXIMATION dite telle quelle : 0 % à la fin de la séance, linéaire jusqu'à 100 % sur la durée
- * de la classe du groupe (48 / 72 / 96 h) mise à l'échelle par la charge de la séance (séries × poids du muscle × facteur de difficulté,
- * proposition, voir `config.muscle`). Le cardio importé n'entre pas (D-88). Séries comptées : terminées, hors échauffement.
+ * Récupération par muscle (§ 16.3), APPROXIMATION dite telle quelle : 0 % à la fin de la séance, linéaire jusqu'à 100 % sur une durée de
+ * 48 h hors échec, quel que soit le groupe, allongée surtout par « Dur » (D-1336, Morán-Navarro 2017, voir `config.muscle`) :
+ * `baseHours × volume × (1 + hardExtension × part « Dur »)`, le volume (séries × poids du muscle) ne faisant que raccourcir (24 à 48 h).
+ * Le cardio importé n'entre pas (D-88). Séries comptées : terminées, hors échauffement.
  * Plusieurs séances : la moins récupérée l'emporte. Un muscle sans séance dans la fenêtre n'a pas de ligne (inconnu ≠ 100 %) ;
  * un identifiant absent du catalogue est ignoré, jamais deviné.
  */
@@ -18,19 +19,20 @@ export function muscleRecovery(input: { readonly workouts: readonly RecoveryWork
     const endMs = Date.parse(w.endedAt);
     const elapsedH = (nowMs - endMs) / HOUR_MS;
     if (!Number.isFinite(elapsedH) || elapsedH < 0 || elapsedH > cfg.muscle.lookbackHours) continue;
-    const load = new Map<string, number>();
+    const load = new Map<string, { sets: number; hard: number }>();
     for (const s of w.sets) {
       if (!s.completed || s.isWarmup) continue;
       for (const m of s.muscles) {
         if (!Object.prototype.hasOwnProperty.call(cfg.muscleGroups, m.id)) continue;
-        load.set(m.id, (load.get(m.id) ?? 0) + m.weight * cfg.exertion.difficultyFactor[s.difficulty ?? 'ok']);
+        const acc = load.get(m.id) ?? { sets: 0, hard: 0 };
+        load.set(m.id, { sets: acc.sets + m.weight, hard: acc.hard + (s.difficulty === 'hard' ? m.weight : 0) });
       }
     }
-    for (const [muscleId, effectiveSets] of load) {
+    for (const [muscleId, { sets, hard }] of load) {
+      if (!(sets > 0)) continue;
       const group = cfg.muscleGroups[muscleId] ?? '';
-      const nominal = cfg.recoveryHours[cfg.groupRecoveryClass[group] ?? 'medium'];
-      const scale = Math.min(cfg.muscle.maxScale, Math.max(cfg.muscle.minScale, effectiveSets / cfg.muscle.referenceEffectiveSets));
-      const hours = nominal * scale;
+      const volume = Math.min(cfg.muscle.maxScale, Math.max(cfg.muscle.minScale, sets / cfg.muscle.referenceEffectiveSets));
+      const hours = cfg.muscle.baseHours * volume * (1 + cfg.muscle.hardExtension * (hard / sets));
       const percent = Math.min(100, Math.max(0, Math.round((elapsedH / hours) * 100)));
       const row: MuscleRecoveryRow = {
         muscleId,
