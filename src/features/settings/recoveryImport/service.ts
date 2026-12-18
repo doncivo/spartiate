@@ -270,7 +270,16 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
 
     const recovery = await deps.recovery();
     const oldest = shiftDay(today, -(RECOMPUTE_DAYS - 1));
-    const computedAt = new Map((await recovery.listDays(oldest as LocalDate, today as LocalDate)).map((d) => [d.summary.day, d.summary.computedAt] as const));
+    const stored = await recovery.listDays(oldest as LocalDate, today as LocalDate);
+    const computedAt = new Map(stored.map((d) => [d.summary.day, d.summary.computedAt] as const));
+    // FIX-1812 (BL-216) : dernière écriture réelle du résumé (`computedAt` d'un jour passé est la fin du jour, pas l'instant du calcul).
+    const savedAt = new Map(stored.map((d) => [d.summary.day, Date.parse(d.updatedAt)] as const));
+    // Séances dont l'instant d'écriture (clôture) est connu ; sans `writtenAt`, la règle par `ended_at` ci-dessous suffit.
+    const written = workouts.flatMap((w) => {
+      const ended = Date.parse(w.endedAt);
+      const at = w.writtenAt === undefined ? Number.NaN : Date.parse(w.writtenAt);
+      return Number.isFinite(ended) && Number.isFinite(at) ? [{ ended, at }] : [];
+    });
     if (!imported && records.length === 0 && computedAt.size === 0) return 0;
     // Jours dont une mesure a été écrite par CET import (ajoutée ou remplacée) : sommeil = jour du réveil, hrv / fc-repos = jour de la mesure.
     const touched = new Set<string>();
@@ -278,6 +287,16 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
       for (const r of rows) if (r.importedAt === now) touched.add(useEnd ? utcToLocal(r.endAt, tz).date : dayOfMeasure(r.startAt, r.utcOffsetMin, tz));
     }
     const dayEndMs = (day: string): number => localToUtcMs(shiftDay(day, 1) as LocalDate, '00:00', tz) - 1;
+    // FIX-1812 (BL-216) : séance de ce jour CLOSE après la fin du jour (FIX-0320a : `ended_at` = dernière activité, antérieure au calcul)
+    // et après la dernière écriture du résumé ; une fois le jour réécrit avec elle, il n'est plus périmé. Jour sans résumé enregistré (jamais
+    // calculé) : toute séance de ce jour écrite après sa fin suffit (il est calculé maintenant, les jours suivants déjà calculés aussi).
+    const closedLate = (day: string): boolean => {
+      const saved = savedAt.get(day);
+      const end = dayEndMs(day);
+      const start = dayEndMs(shiftDay(day, -1));
+      if (saved !== undefined && !Number.isFinite(saved)) return false;
+      return written.some((w) => w.ended > start && w.ended <= end && w.at > end && (saved === undefined || w.at > saved));
+    };
     const stale = (day: string, at: string): boolean => {
       if (touched.has(day) && Date.parse(now) > Date.parse(at)) return true;
       const end = dayEndMs(day);
@@ -285,11 +304,23 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
     };
     // Aujourd'hui et la veille : toujours. Un autre jour passé (29 au plus) : absent avec des données, ou périmé (séance close / mesure plus récente que son résumé).
     const days = [today, shiftDay(today, -1)];
-    for (let k = 2; k < RECOMPUTE_DAYS; k += 1) {
+    // Parcours du plus ancien au plus récent : un jour périmé par une clôture tardive entraîne les jours suivants déjà calculés (FIX-1812 :
+    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent).
+    let cascade = false;
+    for (let k = RECOMPUTE_DAYS - 1; k >= 2; k -= 1) {
       const day = shiftDay(today, -k);
       const at = computedAt.get(day);
-      // `force` (règle du sommeil changée, I5-06) : tout jour déjà calculé ou ayant des données est recalculé.
-      const wanted = force ? at !== undefined || dataDays.has(day) : at === undefined ? dataDays.has(day) : stale(day, at);
+      let wanted: boolean;
+      if (force) {
+        // `force` (règle du sommeil changée, I5-06) : tout jour déjà calculé ou ayant des données est recalculé.
+        wanted = at !== undefined || dataDays.has(day);
+      } else if (at === undefined) {
+        wanted = dataDays.has(day);
+        if (wanted && closedLate(day)) cascade = true;
+      } else {
+        if (closedLate(day)) cascade = true;
+        wanted = cascade || stale(day, at);
+      }
       if (wanted) days.push(day);
     }
     let exertionToday = 0;

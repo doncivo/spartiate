@@ -46,7 +46,8 @@ export async function loadRecoveryWorkouts(container: AppContainer, sinceIso: st
         muscles: resolved.exercise === null ? [] : resolved.exercise.muscles.map((m) => ({ id: m.id, weight: m.weight })),
       };
     });
-    result.push({ endedAt: full.endedAt, sets });
+    // FIX-1812 : `updated_at` = instant de la clôture (FIX-0320a le garde au geste quand `ended_at` prend la dernière activité).
+    result.push({ endedAt: full.endedAt, writtenAt: full.updatedAt, sets });
   }
   return result;
 }
