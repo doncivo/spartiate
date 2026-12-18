@@ -35,6 +35,8 @@ export const totalLoad = (loadKg: number, body: BodyLoad | null | undefined): nu
  */
 export function isEligibleSet(set: HistorySet, body: BodyLoad | null = null): boolean {
   if (!(set.done && set.setKind === 'work' && set.reps !== null && Number.isInteger(set.reps) && set.reps >= 1)) return false;
+  // MYO-0340 (D-1218) : une mini-série de myo-reps ou de rest-pause n'entre jamais dans le 1RM (`isMiniSet`, setTechnique.ts) ; l'activation, oui.
+  if ((set.techniqueParentId ?? null) !== null) return false;
   if (body !== null) {
     const entered = set.loadKg ?? 0;
     return Number.isFinite(entered) && entered >= 0 && totalLoad(entered, body) > 0;
@@ -134,7 +136,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   const unconfirmed: OutlierRef[] = [];
   let latest: HistoryAnalysis['latest'] = null;
   const ordered = [...history].sort(chronological);
-  const workOf = (session: ExerciseSession): readonly HistorySet[] => session.sets.filter((s) => s.setKind === 'work');
+  const workOf = (session: ExerciseSession): readonly HistorySet[] => session.sets.filter((s) => s.setKind === 'work' && (s.techniqueParentId ?? null) === null);
   // Lest nul ou absent d'une série éligible (poids de corps connu) : lu comme 0.
   const eligibleOf = (session: ExerciseSession): EligibleSet[] => workOf(session).filter(eligibleSet).map((s) => ({ ...s, loadKg: s.loadKg ?? 0 })) as EligibleSet[];
   const isPartial = (session: ExerciseSession): boolean => eligibleOf(session).length < config.minCompletedFraction * workOf(session).length;

@@ -43,7 +43,7 @@ async function readList(access: DataAccess, pages: number): Promise<{ items: Ite
   // BL-090 : assistés hors volume comme au résumé de séance (FIX-ASSIST) : catalogue et personnalisés avec la machine, supprimés compris.
   const customs = await (await access.repos.exercises()).list({ includeDeleted: true });
   const assisted = new Set([...CATALOG_ASSISTED_IDS, ...customs.filter((c) => isAssistedEquipment(c.equipment)).map((c) => c.id)]);
-  const items = full.map((w) => ({ workout: w, durationSec: workoutDurationSec(w), sets: w.sets.filter((s) => s.done && s.setKind !== 'warmup').length, volumeKg: tonnageKg(w.sets, assisted) }));
+  const items = full.map((w) => ({ workout: w, durationSec: workoutDurationSec(w), sets: w.sets.filter((s) => s.done && s.setKind !== 'warmup' && (s.techniqueParentId ?? null) === null).length, volumeKg: tonnageKg(w.sets, assisted) }));
   return { items, more };
 }
 

@@ -4,6 +4,7 @@ import { analyzeHistory, compareInstants, current1rmFromSessions, epley, totalLo
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
+import { engineSession } from './setTechnique';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
 /**
@@ -88,7 +89,9 @@ const reducedHeadline = (c: ActiveConstraints): PrescriptionHeadline => (c.deloa
 
 type Defaulted = 'options' | 'deload' | 'rirTarget' | 'inactivityCut';
 
-export function prescribe(input: PrescribeInput): Prescription {
+export function prescribe(raw: PrescribeInput): Prescription {
+  // MYO-0340 (D-1220, D-1171) : mini-séries retirées, RIR de l'activation ignoré ; un historique sans technique est inchangé.
+  const input: PrescribeInput = { ...raw, history: raw.history.map(engineSession) };
   // § 11 : constantes ajustables par exercice (surcharges bornées), tracées dans `activeConfig`.
   const config = withExerciseOverrides(input.config, input.exercise.configOverrides);
   const { target } = input;
@@ -601,7 +604,9 @@ function unloadedLadderIndex(values: readonly number[], goal: number): number {
   return under >= 0 ? under : 0;
 }
 
-export function prescribeUnloaded(input: PrescribeInput): Prescription {
+export function prescribeUnloaded(raw: PrescribeInput): Prescription {
+  // MYO-0340 (D-1220, D-1171) : même vue de l'historique que `prescribe` (sans effet sur un historique déjà vu par elle).
+  const input: PrescribeInput = { ...raw, history: raw.history.map(engineSession) };
   const config = withExerciseOverrides(input.config, input.exercise.configOverrides);
   const { target } = input;
   const timed = input.exercise.metric === 'time';

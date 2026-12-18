@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { defaultEntry, draftEntryPatch, validateSetEntry, type LoadField, type SetEntry, type SetKind, type WorkoutSet, type WorkoutSource } from '../../../domain/training';
 import { stepLoad } from '../../../domain/training/loadGrid';
+import { isMiniSet, sidedEntry } from '../../../domain/training/setTechnique';
 import { formatExerciseLoad, formatMeters, formatNumber, parseNumber, tTraining, type TrainingPlainKey } from '../../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
@@ -26,10 +27,13 @@ interface Draft {
   readonly rir: string;
   /** MOTEUR-0307 (BL-112) : distance (m) d'un exercice de distance. */
   readonly distance: string;
+  /** MYO-0340 (D-1221) : répétitions (ou secondes) de chaque côté d'un exercice unilatéral. */
+  readonly left: string;
+  readonly right: string;
 }
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
-const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir && x.distance === y.distance;
+const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir && x.distance === y.distance && x.left === y.left && x.right === y.right;
 
 function initialDraft(set: WorkoutSet, timed: boolean, distance = false): Draft {
   const entry = defaultEntry(set);
@@ -42,6 +46,9 @@ function initialDraft(set: WorkoutSet, timed: boolean, distance = false): Draft 
     // Exercice chronométré saisi en série de travail : la cible unique est une durée.
     duration: timed ? text(set.durationSec ?? entry.durationSec ?? single) : '',
     rir: text(entry.rir),
+    // MYO-0340 (D-1221) : côtés enregistrés, sinon la cible unique (répétitions, ou secondes d'un exercice en durée) des deux côtés.
+    left: text(set.sides?.left ?? (timed ? (set.durationSec ?? entry.durationSec ?? single) : entry.reps)),
+    right: text(set.sides?.right ?? (timed ? (set.durationSec ?? entry.durationSec ?? single) : entry.reps)),
   };
 }
 
@@ -65,6 +72,14 @@ export function targetText(set: WorkoutSet, timed: boolean, source: WorkoutSourc
 }
 
 function doneText(set: WorkoutSet, held: Held): string {
+  // MYO-0340 (D-1221) : « G 10 · D 8 » ; une série d'avant (un seul chiffre) reste affichée telle quelle.
+  const sides = set.sides ?? null;
+  if (sides !== null) {
+    const timed = set.durationSec !== null && set.reps === null;
+    const values = { left: sides.left, right: sides.right };
+    if (set.loadKg === null) return tSession(timed ? 'doneSidesDuration' : 'doneSides', values);
+    return tSession(timed ? 'doneSidesLoadDuration' : 'doneSidesLoad', { load: formatExerciseLoad(set.loadKg, held), ...values });
+  }
   const meters = set.distanceM ?? null;
   if (meters !== null && set.reps === null)
     return set.loadKg === null ? tTraining('sessionDoneDistance', { n: formatMeters(meters) }) : tTraining('sessionDoneLoadDistance', { load: formatExerciseLoad(set.loadKg, held), n: formatMeters(meters) });
@@ -117,6 +132,14 @@ export interface SetRowProps {
    * aucun accès depuis la série.
    */
   readonly onPlates?: ((kg: number) => void) | undefined;
+  /** MYO-0340 (D-1221) : exercice unilatéral suivi par côté : deux champs « Gauche » et « Droite » à la place des répétitions (ou de la durée). */
+  readonly sides?: boolean;
+  /** MYO-0340 (D-1216) : rang de la mini-série dans son groupe (« Mini-série 2 ») ; absent ou null : série ordinaire ou activation. */
+  readonly mini?: number | null;
+  /** MYO-0340 (D-1216) : « + mini-série », sur la dernière ligne d'un groupe myo-reps ou rest-pause ; absent : aucun bouton. */
+  readonly onAddMini?: (() => void) | undefined;
+  /** Q-139 A (D-1313) : nombre de mini-séries de cette activation ; retirer la ligne ou changer son type le demande d'abord. */
+  readonly minis?: number;
 }
 
 /** Texte de la question avant écriture (FIX-ABERR) : contrôle relatif, ou vraisemblance à la première séance (décision d'Ali du 20/11). */
@@ -136,7 +159,7 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
-export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates }: SetRowProps) {
+export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini, minis = 0 }: SetRowProps) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
@@ -155,7 +178,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   }, [set.done]);
   // I2-01 : une proposition acceptée écrit charge et répétitions dans une série à faire ; la saisie repart des valeurs enregistrées (la ligne
   // n'est pas remontée : le focus reste où il est), SAUF si Ali a déjà tapé quelque chose dans cette ligne : sa saisie l'emporte toujours.
-  const stored = [set.loadKg, set.reps, set.durationSec, set.rir, set.distanceM ?? null].map(String).join('|');
+  const stored = [set.loadKg, set.reps, set.durationSec, set.rir, set.distanceM ?? null, set.sides?.left ?? null, set.sides?.right ?? null].map(String).join('|');
   const [synced, setSynced] = useState<{ readonly key: string; readonly draft: Draft }>(() => ({ key: stored, draft: draft }));
   if (synced.key !== stored) {
     const next = initialDraft(set, timed, distance);
@@ -169,14 +192,21 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     if (set.done || sameDraft(draft, savedDraft.current) || sameDraft(draft, synced.draft)) return null;
     savedDraft.current = draft;
     const read = (t: string): number | null | undefined => (t.trim() === '' ? null : (parseNumber(t) ?? undefined));
+    // MYO-0340 (D-1221) : côtés gardés ensemble, avec le plus faible en répétitions (ou en durée), seulement quand les deux sont lisibles.
+    const left = read(draft.left);
+    const right = read(draft.right);
+    const sideValues = sides && typeof left === 'number' && typeof right === 'number' ? sidedEntry({ reps: null, loadKg: null, durationSec: null, rir: null }, { left, right }, timed) : null;
     const patch = draftEntryPatch(
-      timed
-        ? { loadKg: read(draft.load), durationSec: read(draft.duration), rir: read(draft.rir) }
-        : distance
-          ? { loadKg: read(draft.load), distanceM: read(draft.distance), rir: read(draft.rir) }
-          : { loadKg: read(draft.load), reps: read(draft.reps), rir: read(draft.rir) },
+      sides
+        ? { loadKg: read(draft.load), rir: read(draft.rir), ...(sideValues === null ? {} : timed ? { durationSec: sideValues.durationSec } : { reps: sideValues.reps }) }
+        : timed
+          ? { loadKg: read(draft.load), durationSec: read(draft.duration), rir: read(draft.rir) }
+          : distance
+            ? { loadKg: read(draft.load), distanceM: read(draft.distance), rir: read(draft.rir) }
+            : { loadKg: read(draft.load), reps: read(draft.reps), rir: read(draft.rir) },
     );
-    return Object.keys(patch).length > 0 ? patch : null;
+    const withSides = sideValues !== null && (timed ? patch.durationSec : patch.reps) !== undefined ? { ...patch, sides: sideValues.sides ?? null } : patch;
+    return Object.keys(withSides).length > 0 ? withSides : null;
   };
   const flushDraft = (): void => {
     if (onDraft === undefined) return;
@@ -190,7 +220,8 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     flushRef.current = flushDraft;
     swipeRef.current = {
       enabled: onSwipeRemove !== undefined && !busy && !set.done && !checking && ask === null && !confirmRemove,
-      run: () => onSwipeRemove?.(takeDraft()),
+      // Q-139 A (D-1313) : une activation qui a des mini-séries passe par la confirmation (l'annulation ne rendrait pas ses mini-séries).
+      run: () => (minis > 0 ? setConfirmRemove(true) : onSwipeRemove?.(takeDraft())),
     };
   });
   useEffect(() => {
@@ -206,25 +237,36 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   // Relecture B : la ligne démontée (exercice changé, écran quitté) avant la seconde de délai enregistre la saisie au lieu de la perdre.
   useEffect(() => () => flushRef.current(), []);
   // SEANCE-0292 (C-080) : type de série parcouru au clavier écrit une fois (Entrée ou sortie du champ), pas à chaque flèche.
-  const kindSelect = useKeyboardSelect(setKindChoiceOf(set), (next) => onKind(next as SetKindChoice));
+  // Q-139 A (D-1313) : type choisi pour une activation qui a des mini-séries : gardé en attente de la confirmation.
+  const [pendingKind, setPendingKind] = useState<SetKindChoice | null>(null);
+  const kindSelect = useKeyboardSelect(setKindChoiceOf(set), (next) => (minis > 0 && next !== setKindChoiceOf(set) ? setPendingKind(next as SetKindChoice) : onKind(next as SetKindChoice)));
   const warmup = set.setKind === 'warmup';
+  const isMini = isMiniSet(set);
   const target = targetText(set, timed, source, held, distance);
-  const label = warmup ? tTraining('sessionWarmupSet') : tTraining('sessionSet', { n: number });
+  const label = warmup ? tTraining('sessionWarmupSet') : isMini ? tSession('miniSet', { n: mini ?? 1 }) : tTraining('sessionSet', { n: number });
 
   async function validate(): Promise<void> {
     if (checking) return;
-    const fields = timed ? [draft.load, draft.duration, draft.rir] : distance ? [draft.load, draft.distance, draft.rir] : [draft.load, draft.reps, draft.rir];
+    const fields = sides ? [draft.load, draft.left, draft.right, draft.rir] : timed ? [draft.load, draft.duration, draft.rir] : distance ? [draft.load, draft.distance, draft.rir] : [draft.load, draft.reps, draft.rir];
     if (fields.some((f) => f.trim() !== '' && parseNumber(f) === null)) {
       setIssue(tTraining('sessionErrorValues'));
       return;
     }
-    const entry: SetEntry = {
-      reps: timed || distance ? null : parseNumber(draft.reps),
+    const left = sides ? parseNumber(draft.left) : null;
+    const right = sides ? parseNumber(draft.right) : null;
+    if (sides && (left === null || right === null)) {
+      setIssue(tSession(timed ? 'errorSidesDuration' : 'errorSides'));
+      return;
+    }
+    const plain: SetEntry = {
+      reps: timed || distance || sides ? null : parseNumber(draft.reps),
       loadKg: parseNumber(draft.load),
-      durationSec: timed ? parseNumber(draft.duration) : null,
+      durationSec: timed && !sides ? parseNumber(draft.duration) : null,
       rir: parseNumber(draft.rir),
       ...(distance ? { distanceM: parseNumber(draft.distance) } : {}),
     };
+    // MYO-0340 (D-1222) : le côté le plus faible devient les répétitions (ou la durée) de la série.
+    const entry: SetEntry = sides && left !== null && right !== null ? sidedEntry(plain, { left, right }, timed) : plain;
     const kind = timed ? 'timed' : set.setKind;
     const issues = validateSetEntry(entry, kind);
     if (distance && (entry.distanceM ?? null) === null) {
@@ -313,6 +355,26 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     </label>
   );
 
+  /** MYO-0340 (D-1221) : champ d'un côté (répétitions, ou secondes d'un exercice en durée). */
+  const sideField = (key: 'left' | 'right', labelKey: 'sideLeft' | 'sideRight' | 'sideLeftSec' | 'sideRightSec') => (
+    <label className="ct-session__field">
+      <span className="ct-training__label">{tSession(labelKey)}</span>
+      <input
+        className="ct-session__input"
+        inputMode="numeric"
+        enterKeyHint="done"
+        autoComplete="off"
+        value={draft[key]}
+        onChange={(e) => {
+          setAsk(null);
+          setDraft((now) => ({ ...now, [key]: e.target.value }));
+        }}
+        onKeyDown={onKey}
+        onBlur={flushDraft}
+      />
+    </label>
+  );
+
   return (
     <li
       ref={rowRef}
@@ -325,9 +387,9 @@ export function SetRow({ set, number, current = false, loads = null, held = null
       {current ? <span className="ct-session__current">{tTraining('sessionCurrentSet')}</span> : null}
       <div className="ct-session__set-head">
         <span className="ct-session__set-mark ct-session__num" aria-hidden="true">
-          {warmup ? tTraining('sessionWarmupMark') : number}
+          {warmup ? tTraining('sessionWarmupMark') : isMini ? tSession('miniMark') : number}
         </span>
-        <span className="ct-session__set-target">{target ?? ''}</span>
+        <span className="ct-session__set-target">{isMini ? label : (target ?? '')}</span>
         <span className={set.done ? 'ct-session__state ct-session__state--done' : 'ct-session__state'}>
           {set.done ? <Icon icon={Check} size="sm" /> : null}
           {tTraining(set.done ? 'sessionDone' : 'sessionTodo')}
@@ -353,8 +415,19 @@ export function SetRow({ set, number, current = false, loads = null, held = null
               </output>
             )}
             {steps ? stepper('load', 'sessionLoadDown', 'sessionLoadUp') : null}
-            {timed ? field('duration', 'sessionDuration', 'numeric') : distance ? field('distance', 'sessionDistance', 'decimal') : field('reps', 'sessionReps', 'numeric')}
-            {steps && !distance ? stepper('reps', 'sessionRepsDown', 'sessionRepsUp') : null}
+            {sides ? (
+              <>
+                {sideField('left', timed ? 'sideLeftSec' : 'sideLeft')}
+                {sideField('right', timed ? 'sideRightSec' : 'sideRight')}
+              </>
+            ) : timed ? (
+              field('duration', 'sessionDuration', 'numeric')
+            ) : distance ? (
+              field('distance', 'sessionDistance', 'decimal')
+            ) : (
+              field('reps', 'sessionReps', 'numeric')
+            )}
+            {steps && !distance && !sides ? stepper('reps', 'sessionRepsDown', 'sessionRepsUp') : null}
             {field('rir', 'sessionRir', 'numeric')}
           </div>
           {platesKg !== null && onPlates !== undefined ? (
@@ -363,17 +436,22 @@ export function SetRow({ set, number, current = false, loads = null, held = null
             </button>
           ) : null}
           <div className="ct-session__set-actions">
-            <label className="ct-session__field ct-session__field--kind">
-              <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
-              <select className="ct-session__input" value={kindSelect.value} disabled={busy} onKeyDown={kindSelect.onKeyDown} onChange={kindSelect.onChange} onBlur={kindSelect.onBlur}>
-                <option value={timed && set.setKind === 'timed' ? 'timed' : 'work'}>{tTraining(timed && set.setKind === 'timed' ? 'kindTimed' : 'kindWork')}</option>
-                {!timed && <option value="failure">{tSession('kindFailure')}</option>}
-                <option value="warmup">{tTraining('kindWarmup')}</option>
-                <option value="drop">{tTraining('kindDrop')}</option>
-                <option value="partial">{tTraining('kindPartial')}</option>
-              </select>
-            </label>
-            <button type="button" className="ct-training__icon-button" aria-label={tTraining('sessionRemoveSet')} disabled={busy} onClick={() => (sameDraft(draft, synced.draft) ? onRemove() : setConfirmRemove(true))}>
+            {/* MYO-0340 (D-1216) : une mini-série suit son activation, sans sélecteur de type. */}
+            {isMini ? null : (
+              <label className="ct-session__field ct-session__field--kind">
+                <span className="ct-training__label">{tTraining('sessionSetKind')}</span>
+                <select className="ct-session__input" value={kindSelect.value} disabled={busy} onKeyDown={kindSelect.onKeyDown} onChange={kindSelect.onChange} onBlur={kindSelect.onBlur}>
+                  <option value={timed && set.setKind === 'timed' ? 'timed' : 'work'}>{tTraining(timed && set.setKind === 'timed' ? 'kindTimed' : 'kindWork')}</option>
+                  {!timed && <option value="failure">{tSession('kindFailure')}</option>}
+                  <option value="warmup">{tTraining('kindWarmup')}</option>
+                  <option value="drop">{tTraining('kindDrop')}</option>
+                  <option value="partial">{tTraining('kindPartial')}</option>
+                  {!timed && !distance && <option value="myo">{tSession('kindMyo')}</option>}
+                  {!timed && !distance && <option value="rest_pause">{tSession('kindRestPause')}</option>}
+                </select>
+              </label>
+            )}
+            <button type="button" className="ct-training__icon-button" aria-label={tTraining('sessionRemoveSet')} disabled={busy} onClick={() => (sameDraft(draft, synced.draft) && minis === 0 ? onRemove() : setConfirmRemove(true))}>
               <Icon icon={X} size="md" />
             </button>
             <button type="button" className="ct-session__validate" disabled={busy || checking || ask !== null} onClick={() => void validate()}>
@@ -403,10 +481,28 @@ export function SetRow({ set, number, current = false, loads = null, held = null
           )}
         </>
       )}
+      {onAddMini === undefined ? null : (
+        <button type="button" className="ct-training__link" disabled={busy} onClick={onAddMini}>
+          {tSession('addMini')}
+        </button>
+      )}
+      {pendingKind !== null && (
+        <ConfirmDialog
+          title={tSession('miniDropKindTitle')}
+          description={tPlural(tSession, minis, 'miniDropKindOne', 'miniDropKind')}
+          confirmLabel={tSession('miniDropKindConfirm')}
+          onCancel={() => setPendingKind(null)}
+          onConfirm={() => {
+            const next = pendingKind;
+            setPendingKind(null);
+            onKind(next);
+          }}
+        />
+      )}
       {confirmRemove && (
         <ConfirmDialog
           title={tTraining('sessionRemoveSetTitle')}
-          description={tTraining('sessionRemoveSetHint')}
+          description={minis > 0 ? tPlural(tSession, minis, 'miniDropRemoveOne', 'miniDropRemove') : tTraining('sessionRemoveSetHint')}
           confirmLabel={tTraining('sessionRemoveConfirm')}
           onCancel={() => setConfirmRemove(false)}
           onConfirm={() => {
