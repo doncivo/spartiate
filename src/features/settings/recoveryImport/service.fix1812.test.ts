@@ -106,6 +106,34 @@ describe('FIX-1812 : jour d’une séance close plus tard à l’heure de sa der
     expect(again.recomputedDays).toBe(2);
   });
 
+  it('jour de la séance jamais calculé, lendemain calculé, clôture à J+3 : le lendemain est recalculé avec la séance de la veille', async () => {
+    const repo = await db.data.repos.workouts();
+    const w = await db.data.transaction(async (repos) => (await repos.workouts()).start({ source: 'empty', name: 'Jambes' }));
+    await repo.addExercise(w.id, { exerciseId: 'squat-barbell', exerciseName: 'Squat', sets: 5, targetRepsMin: 10, targetRepsMax: 10, targetRestSec: null });
+    const open = await repo.getOpen();
+    db.clock.set(LAST_ACTIVITY);
+    for (const set of open?.sets ?? []) await repo.validateSet(set.id, { reps: 10, loadKg: 300 });
+    // Aucun import le 08/12 ni le 09/12 : premier import le 10/12 (calcule le 10 et le 09 ; le 08, sans nuit ni séance close, ne l'est pas).
+    await run('2026-12-10T08:00:00.000Z');
+    const recovery = async () => db.data.repos.recovery();
+    expect(await (await recovery()).getDay('2026-12-08' as LocalDate)).toBeNull();
+    expect((await (await recovery()).getDay('2026-12-09' as LocalDate))?.summary.exertionPrevDay).toBe(0);
+    db.clock.set('2026-12-11T09:00:00.000Z');
+    await repo.close(w.id, { endedAt: LAST_ACTIVITY });
+    const after = await run('2026-12-11T09:05:00.000Z');
+    // Aujourd'hui (11), la veille (10), le jour de la séance (08, nouveau) et le lendemain déjà calculé (09).
+    expect(after.recomputedDays).toBe(4);
+    const exertion = (await (await recovery()).getDay('2026-12-08' as LocalDate))?.summary.exertion ?? 0;
+    expect(exertion).toBeGreaterThan(5);
+    const next = await (await recovery()).getDay('2026-12-09' as LocalDate);
+    expect(next?.summary.exertionPrevDay).toBe(exertion);
+    expect(next?.summary.sleepNeedMinutes).toBeGreaterThan(450);
+    const muscles = await (await recovery()).listMuscles('2026-12-09' as LocalDate);
+    expect(muscles.some((m) => m.lastWorkedAt === LAST_ACTIVITY && m.percent < 100)).toBe(true);
+    const again = await run('2026-12-11T10:00:00.000Z');
+    expect(again.recomputedDays).toBe(2);
+  });
+
   it('séance close le soir même : le jour passé, non touché depuis son calcul, n’est pas recalculé', async () => {
     const id = await openWithOneSet();
     db.clock.set('2026-12-08T20:30:00.000Z');
