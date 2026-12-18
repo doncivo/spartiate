@@ -75,4 +75,17 @@ describe('Progrès › Entraînement — Succès', () => {
     expect(within(card).queryByRole('button', { name: /Tous les succès/ })).toBeNull();
     for (const title of ['constancyTitle', 'volumeTitle'] as const) expect(screen.getByRole('region', { name: tTrainingProgress(title) })).toBeInTheDocument();
   });
+
+  it('avec profil (sexe, pesée) : la ligne Strength Score dit le niveau suivant (D-1312)', async () => {
+    await (await db.data.repos.profile()).save({ sex: 'male' }, 2026);
+    await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-10-20' as never, kg: 80, timezone: 'Europe/Paris' }, '2026-10-20' as never);
+    await benchAt('2026-10-27T12:00:00.000Z');
+    db.clock.set('2026-11-18T12:00:00.000Z');
+    mount(<TrainingProgress afterConstancy={<AchievementsCard />} />);
+    const card = await screen.findByRole('region', { name: tAchievements('title') });
+    const global = await within(card).findByText(tAchievements('strengthGlobal'));
+    const value = global.parentElement?.querySelector('.ct-tprogress__value')?.textContent ?? '';
+    // 1RM 76 kg à 80 kg de poids de corps : entre 60 et 80 (seuils homme du développé couché) → Novice.
+    expect(value).toBe('Novice le 27/10/2026 · prochain : Intermédiaire');
+  });
 });
