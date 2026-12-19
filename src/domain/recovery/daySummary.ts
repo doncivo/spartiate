@@ -1,7 +1,7 @@
 import { RECOVERY_CONFIG } from './config';
 import { dayExertion } from './exertion';
 import { muscleRecovery } from './muscleRecovery';
-import { beyondUnusualSigma, recoveryScore, targetZone } from './recoveryScore';
+import { beyondUnusualSigma, recoveryScore, targetZone, type RecoveryScoreResult } from './recoveryScore';
 import { bedtimeRegularity, debtNights, sleepNeed } from './sleepNeed';
 import type { Contributor, MuscleRecoveryRow, NightRecord, RecoveryCardio, RecoveryDaySummary, RecoveryExplanationKey, RecoveryLevel, RecoveryQuality, RecoveryWorkout } from './types';
 
@@ -59,17 +59,7 @@ export function summarizeRecoveryDay(input: RecoveryDayInput): RecoveryDayOutput
   const quality: RecoveryQuality =
     score.score === null ? 'insufficient' : sleepMinutes !== null && score.baselineNights >= cfg.baselineDays ? 'good' : 'partial';
 
-  const contributors: Contributor[] =
-    score.score === null || score.zHrv === null || score.zRhr === null
-      ? []
-      : [
-          // FIX-0172 (D-134) : la décision « inhabituel » est prise ici, sur le z non arrondi, et publiée avec le résumé.
-          // D-1334 : le contributeur HRV reste la nuit du jour contre la base (il accompagne la HRV de la nuit affichée et juge les valeurs
-          // inhabituelles nuit par nuit, § 16.7) ; le score, lui, prend la moyenne sur 7 jours du logarithme (ⓘ du score).
-          { key: 'hrv', value: round2(score.zHrvNight ?? score.zHrv), weight: cfg.hrvWeight, unusual: beyondUnusualSigma(score.zHrvNight ?? score.zHrv) },
-          { key: 'resting_hr', value: round2(score.zRhr), weight: cfg.rhrWeight, unusual: beyondUnusualSigma(score.zRhr) },
-          { key: 'sleep', value: score.sleepFactor, weight: null },
-        ];
+  const contributors = recoveryContributors(score);
 
   const keys: RecoveryExplanationKey[] = [...exertionToday.explanationKeys];
   if (sleepMinutes !== null && sleepMinutes < cfg.levelB.shortSleepHours * 60) keys.push('sleep_short');
@@ -99,6 +89,22 @@ export function summarizeRecoveryDay(input: RecoveryDayInput): RecoveryDayOutput
   };
   const muscles = muscleRecovery({ workouts: input.workouts, now: input.now }).map((r) => ({ day: input.today, ...r }));
   return { summary, muscles };
+}
+
+/**
+ * Contributeurs publiés avec le résumé (§ 16.5) ; aucun sans score. FIX-0172 (D-134) : la décision « inhabituel » est prise ici, sur le z non
+ * arrondi. D-1334 : le contributeur HRV est la nuit du jour contre la base (il accompagne la HRV affichée et juge les valeurs inhabituelles nuit
+ * par nuit, § 16.7) ; le score, lui, prend la moyenne sur 7 jours du logarithme (ⓘ du score). Sans z de la nuit (σ linéaire nul ou indéfini), pas
+ * de contributeur HRV : jamais une bascule muette sur le z à 7 jours (relecture de #378).
+ */
+export function recoveryContributors(score: RecoveryScoreResult): Contributor[] {
+  if (score.score === null || score.zHrv === null || score.zRhr === null) return [];
+  const cfg = RECOVERY_CONFIG;
+  return [
+    ...(score.zHrvNight === null ? [] : [{ key: 'hrv' as const, value: round2(score.zHrvNight), weight: cfg.hrvWeight, unusual: beyondUnusualSigma(score.zHrvNight) }]),
+    { key: 'resting_hr', value: round2(score.zRhr), weight: cfg.rhrWeight, unusual: beyondUnusualSigma(score.zRhr) },
+    { key: 'sleep', value: score.sleepFactor, weight: null },
+  ];
 }
 
 function round2(v: number): number {

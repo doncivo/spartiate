@@ -20,3 +20,9 @@ Branche RECUP-1812 depuis `origin/main` `b19da869`, PR #378. Relecture : relecte
 - Facteur « Dur » de 50 % (tout « Dur » → 72 h).
 - Retiré (aucune décision) : écarter de la moyenne sur 7 jours une nuit à plus de 2,5 σ au-dessus de la baseline ; une aberrante de la fenêtre compte
   donc dans la moyenne (question posée à Ali).
+
+## Relecture à froid (refusée, attente de Q-178 à Q-182)
+
+- Tests ajoutés : HRV nulle ou négative (nuit du jour : `measure_missing_hrv` ; nuit de la fenêtre ou de la baseline : ignorée du logarithme).
+- Corrigé (test rouge puis vert) : sans z de la nuit (σ linéaire nul ou indéfini), plus de contributeur HRV ; l'ancien `zHrvNight ?? zHrv`
+  basculait sans le dire sur le z à 7 jours (`recoveryContributors`, daySummary.ts).
