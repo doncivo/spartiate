@@ -4,7 +4,7 @@ import type { LocalDate } from '../types';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
 import { analyzeHistory, epley } from './estimate1rm';
 import { exerciseCurve } from './exerciseCurve';
-import { boundedMaxEffortEstimates, maxEffortPlanFor } from './maxEffort';
+import { anchorOf, boundedMaxEffortEstimates, maxEffortPlanFor } from './maxEffort';
 import { entryOutlier } from './outlierEntry';
 import { sheetStats } from './exerciseSheet';
 import { prescribe } from './prescribe';
@@ -134,5 +134,12 @@ describe('borne de l’AMRAP : coût et lectures restantes (D-1343)', () => {
     const loads = Array.from({ length: 73 }, (_, i) => 20 + i * 2.5);
     const history = [...base(), session(5, 120, [10], { maxEffort: true })];
     expect(maxEffortPlanFor(history, loads, config)?.amrap.loadKg).toBe(92.5);
+  });
+});
+
+describe('sens de la borne du recalage, sans tolérance (D-1343)', () => {
+  it('AMRAP qui dépasse le plafond de 0,005 kg (Epley 110,005 pour un 1RM de 100) : borné vers le haut, et dit', () => {
+    const max = session(5, 82.50375, [10], { maxEffort: true });
+    expect(anchorOf([...base(), max], max.workoutId, DEFAULT_PROGRESSION_CONFIG)).toEqual({ e1rmKg: 110, bounded: 'up' });
   });
 });
