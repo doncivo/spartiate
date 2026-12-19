@@ -227,3 +227,22 @@
   block-size: 100%;
   background: var(--ct-color-bronze);
 }
+
+/* SUCCES-0340 (D-1257) : note de l'exercice sous le 1RM estimé, bouton ⓘ à côté. */
+.ct-sheet__rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ct-space-2);
+  min-width: 0;
+}
+
+.ct-sheet__rating-value {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-sheet__rating-parts {
+  flex-basis: 100%;
+  margin: 0;
+}
