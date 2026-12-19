@@ -179,6 +179,8 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
             <p className="ct-recovery__name">
               {tRecovery('recoveryLabel')}
               {recovery.kind === 'value' ? <span className="ct-today__muted"> {tRecovery('outOf100')}</span> : null}
+              {/* D-1334 (Q-156 B) : la méthode du score derrière ⓘ. */}
+              <InfoTip subject={tRecovery('recoveryLabel')} text={tRecovery('recoveryMethodInfo')} />
             </p>
             <p className="ct-today__text">
               {recovery.kind === 'value' ? (zoneTier === null ? '' : tRecovery(PHRASE[zoneTier])) : recovery.kind === 'learning' ? tRecovery('learning') : tRecovery(`abstain_${recovery.reason}`)}

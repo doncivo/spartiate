@@ -32,6 +32,13 @@ export const RECOVERY_CONFIG = {
   validNightMinAsleepMinutes: 180,
 
   /** § 16.3 Recovery. */
+  /**
+   * D-1334 (Q-156 B, décision d'Ali du 18/12/2026) : la HRV du score est la moyenne sur `hrvRollingDays` jours (nuit du jour comprise) du
+   * logarithme de la HRV, comparée à la baseline du logarithme : Plews 2012 (https://link.springer.com/doi/10.1007/s00421-012-2354-4) et
+   * Vesterinen 2016 (https://pubmed.ncbi.nlm.nih.gov/26909534/) jugent la moyenne glissante sur 7 jours plus fiable qu'une nuit isolée.
+   * Moins de 7 nuits valides dans la fenêtre : moyenne des nuits disponibles (choix neutre de l'agent, à confirmer par Ali).
+   */
+  hrvRollingDays: 7,
   hrvWeight: 0.7,
   rhrWeight: 0.3,
   zClamp: 2,

@@ -179,8 +179,7 @@ describe('cadrans', () => {
     mount('other');
     await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
     await open('ⓘ Recovery');
-    expect(screen.getByText(/moyenne sur 7 jours du logarithme de la HRV/)).toBeInTheDocument();
-    expect(screen.getByText(/ta base/)).toBeInTheDocument();
+    expect(screen.getByText(/moyenne sur 7 jours du logarithme de la HRV à ta base/)).toBeInTheDocument();
   });
 
   it('baseline non prête : « En apprentissage J+5/14 », aucun score, aucun 0', async () => {

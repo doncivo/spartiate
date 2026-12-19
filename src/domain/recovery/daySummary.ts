@@ -64,7 +64,9 @@ export function summarizeRecoveryDay(input: RecoveryDayInput): RecoveryDayOutput
       ? []
       : [
           // FIX-0172 (D-134) : la décision « inhabituel » est prise ici, sur le z non arrondi, et publiée avec le résumé.
-          { key: 'hrv', value: round2(score.zHrv), weight: cfg.hrvWeight, unusual: beyondUnusualSigma(score.zHrv) },
+          // D-1334 : le contributeur HRV reste la nuit du jour contre la base (il accompagne la HRV de la nuit affichée et juge les valeurs
+          // inhabituelles nuit par nuit, § 16.7) ; le score, lui, prend la moyenne sur 7 jours du logarithme (ⓘ du score).
+          { key: 'hrv', value: round2(score.zHrvNight ?? score.zHrv), weight: cfg.hrvWeight, unusual: beyondUnusualSigma(score.zHrvNight ?? score.zHrv) },
           { key: 'resting_hr', value: round2(score.zRhr), weight: cfg.rhrWeight, unusual: beyondUnusualSigma(score.zRhr) },
           { key: 'sleep', value: score.sleepFactor, weight: null },
         ];

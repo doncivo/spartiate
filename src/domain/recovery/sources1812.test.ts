@@ -103,10 +103,11 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(r.score as number).toBeGreaterThanOrEqual(RECOVERY_CONFIG.zones.mid.from);
   });
 
-  it('une baisse durable sur 7 nuits fait baisser le score bien plus qu’une nuit isolée', () => {
+  it('une baisse durable sur 7 nuits fait baisser le score plus qu’une nuit isolée (la baseline, qui contient 6 de ces nuits, amortit l’écart)', () => {
     const low = recoveryScore({ today: TODAY, nights: q156((n, i) => (i >= 23 ? { ...n, hrvMs: 39 } : n)), sleepRatio: 1 });
     const isolated = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
-    expect(low.score as number).toBeLessThan((isolated.score as number) - 10);
+    expect(low.score).toBe(34);
+    expect(low.score as number).toBeLessThan(isolated.score as number);
   });
 
   it('moins de 7 nuits mesurées dans la fenêtre : moyenne des nuits disponibles (nuits sans HRV ou trop courtes ignorées)', () => {
@@ -124,14 +125,28 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(a.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE.filter((_, k) => k !== 7)));
   });
 
-  it('le z nocturne reste exposé pour les valeurs inhabituelles (§ 16.7, nuit par nuit, inchangé)', () => {
+  it('artefact haut dans la fenêtre (plus de 2,5 σ au-dessus de la baseline) : écarté de la moyenne, jamais une hausse du score', () => {
+    const withArtefact = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: 200 } : n)), sleepRatio: 1 });
+    // Nuit 27 écartée de la baseline (aberrante) et de la fenêtre : nuits 23 à 26, 28 et 29.
+    expect(withArtefact.score).toBe(expected([55, 45, 55, 45, 45, 39], BASE.filter((_, k) => k !== 12)));
+    expect(withArtefact.score as number).toBeLessThanOrEqual(recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 }).score as number);
+  });
+
+  it('une nuit basse dans la fenêtre n’est jamais écartée (la fatigue n’est pas masquée)', () => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: 15 } : n)), sleepRatio: 1 });
+    const ln = baselineStats(BASE.map((v, k) => (k === 12 ? 15 : v)).map(Math.log));
+    const mean7 = [55, 45, 55, 45, 15, 45, 39].map(Math.log).reduce((s, v) => s + v, 0) / 7;
+    expect(r.zHrv).toBeCloseTo((mean7 - (ln.mean as number)) / (ln.sd as number), 10);
+  });
+
+  it('le contributeur HRV et les valeurs inhabituelles restent jugés nuit par nuit (§ 16.7, inchangé)', () => {
     const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
     const linear = baselineStats(BASE);
     expect(r.zHrvNight).toBeCloseTo((39 - (linear.mean as number)) / (linear.sd as number), 10);
     const { summary } = summarizeRecoveryDay({ today: TODAY, now: NOW, timeZone: TZ, workouts: [], nights: q156() });
     const hrv = summary.contributors.find((c) => c.key === 'hrv');
     expect(hrv?.unusual).toBe(true);
-    expect(hrv?.value as number).toBeGreaterThan(-1);
+    expect(hrv?.value).toBe(Math.round((r.zHrvNight as number) * 100) / 100);
   });
 
 });

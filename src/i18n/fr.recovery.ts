@@ -28,6 +28,9 @@ export const recoveryFr = {
   staleSummary: 'Dernier résumé reçu il y a {n} jours : les valeurs peuvent être dépassées.',
   summaryOfDay: 'Résumé du {date}',
   recoveryLabel: 'Recovery',
+  /** D-1334 (Q-156 B) : méthode du score, derrière ⓘ près du score. */
+  recoveryMethodInfo:
+    'Le score compare la moyenne sur 7 jours du logarithme de la HRV à ta base, avec la FC de repos de la nuit. Une mauvaise nuit isolée pèse moins ; une fatigue qui dure apparaît en un à deux jours.',
   exertionLabel: 'Exertion',
   sleepLabel: 'Sommeil',
   outOf100: 'sur 100',

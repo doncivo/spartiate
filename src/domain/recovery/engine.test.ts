@@ -66,11 +66,15 @@ describe('buildBaseline : 14 dernières nuits VALIDES avant le jour', () => {
 });
 
 describe('recoveryScore (§ 16.3)', () => {
-  it('nominal : HRV 54 (z 1,93) et FC 53 (z 1,93) → raw 1,93 → 98', () => {
+  // D-1334 (Q-156 B) : la HRV du score est la moyenne sur 7 jours de son logarithme (nuits 52, 48, 52, 48, 52, 48 et 54), contre la baseline du
+  // logarithme (7 × ln 48, 7 × ln 52 : μ 3,91122, σ 0,04153) : z HRV ≈ 0,268 ; z FC = (55 − 53) / 1,0377 ≈ 1,927 (recalculé à la main).
+  it('nominal : HRV 54 (moyenne 7 j : z 0,27) et FC 53 (z 1,93) → raw 0,765 → 69', () => {
     const r = recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 54, restingHr: 53 }), sleepRatio: 1 });
-    expect(r.score).toBe(98);
+    expect(r.score).toBe(69);
     expect(r.reason).toBeNull();
-    expect(r.raw).toBeCloseTo(1.927, 2);
+    expect(r.zHrv).toBeCloseTo(0.2675, 3);
+    expect(r.zHrvNight).toBeCloseTo(1.927, 2);
+    expect(r.raw).toBeCloseTo(0.765, 2);
     expect(r.sleepFactor).toBe(1);
     expect(r.baselineNights).toBe(14);
   });
@@ -84,10 +88,10 @@ describe('recoveryScore (§ 16.3)', () => {
     expect(recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 10, restingHr: 120 }), sleepRatio: 1 }).score).toBe(0);
   });
 
-  it('nuit courte : facteur sommeil 0,8 (ratio 0,667) → 79', () => {
+  it('nuit courte : facteur sommeil 0,8 (ratio 0,667) → 55 (69,14 × 0,8, D-1334)', () => {
     const r = recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 54, restingHr: 53 }), sleepRatio: 300 / 450 });
     expect(r.sleepFactor).toBe(0.8);
-    expect(r.score).toBe(79);
+    expect(r.score).toBe(55);
   });
 
   it('facteur sommeil = ratio borné à [0,8 ; 1]', () => {
@@ -146,7 +150,8 @@ describe('recoveryScore (§ 16.3)', () => {
     const nights = thirty({ hrvMs: 54, restingHr: 53 }, (n, i) => (i === 20 ? { ...n, hrvMs: 90 } : n));
     const r = recoveryScore({ today: TODAY, nights, sleepRatio: 1 });
     expect(r.excludedOutliers).toBe(1);
-    expect(r.score).toBe(97);
+    // D-1334 : la nuit 90 (nuit 20) est hors de la fenêtre de 7 jours ; la baseline propre (13 nuits) donne 68.
+    expect(r.score).toBe(68);
   });
 
   it('déterminisme : même entrée, même sortie', () => {
@@ -347,7 +352,7 @@ describe('summarizeRecoveryDay : résumé du jour (§ 16.4)', () => {
   it('niveau C nominal : score, qualité good, zone cible, sommeil, contributeurs, explication cardio', () => {
     const { summary, muscles } = summarizeRecoveryDay({ ...base, nights: thirty({ hrvMs: 54, restingHr: 53 }) });
     expect(summary).toMatchObject({
-      day: TODAY, level: 'C', recovery: 98, abstainReason: null, quality: 'good', targetZone: { from: 6, to: 8 },
+      day: TODAY, level: 'C', recovery: 69, abstainReason: null, quality: 'good', targetZone: { from: 6, to: 8 },
       learningNights: 14, sleepMinutes: 450, sleepNeedMinutes: 450, sleepScore: 100, bedtimeSigmaMinutes: 0,
     });
     expect(summary.explanationKeys).toContain('exertion_cardio_srpe');
@@ -364,7 +369,7 @@ describe('summarizeRecoveryDay : résumé du jour (§ 16.4)', () => {
 
   it('nuit courte de 4 h avec baseline : sommeil sous le seuil absolu signalé, facteur appliqué', () => {
     const { summary } = summarizeRecoveryDay({ ...base, nights: thirty({ hrvMs: 54, restingHr: 53, asleepMinutes: 240 }) });
-    expect(summary.recovery).toBe(Math.round(98.18 * 0.8));
+    expect(summary.recovery).toBe(Math.round(69.14 * 0.8));
     expect(summary.explanationKeys).toContain('sleep_short');
   });
 

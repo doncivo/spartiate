@@ -432,6 +432,46 @@
       "old": " ; cardio importé retire 10 / 25 / 40 % aux jambes, 5 / 10 / 20 % au reste ;",
       "new": " ; le cardio importé ne compte que dans l'Exertion et ne retire aucune récupération aux muscles (D-498, D-952) ;",
       "why": "CP-8 B (Ali, 29/11) : le cardio ne touche que l'Exertion ; confirme D-498."
+    },
+    {
+      "id": "recup1812-16-sommeil-court",
+      "decision": "D-1337",
+      "section": "16",
+      "old": "Modulation prudente par seuils absolus, avec message | I5 |",
+      "new": "Modulation prudente par seuils absolus, avec message ; « sommeil court » sous 7 h, message sans effet sur le score (D-1337, Watson 2015) | I5 |",
+      "why": "Q-159 B (Ali, 18/12) : « sommeil court » sous 7 h au niveau B, message sans effet sur le score (Watson 2015)."
+    },
+    {
+      "id": "recup1812-16-hrv-7j",
+      "decision": "D-1334",
+      "section": "16",
+      "old": "`z_hrv = (HRV − μ) / σ`, `z_fc",
+      "new": "`z_hrv = (moy_7j(ln HRV) − μ_ln) / σ_ln` : moyenne sur 7 jours (nuit du jour et nuits valides des 6 jours d'avant ; moins de 7 : moyenne des nuits disponibles ; artefact à plus de 2,5 σ au-dessus de la baseline écarté) du logarithme de la HRV, contre la baseline du logarithme, ⓘ près du score (D-1334, Plews 2012, Vesterinen 2016) ; le contributeur HRV et les valeurs inhabituelles restent jugés sur la nuit seule ; `z_fc",
+      "why": "Q-156 B (Ali, 18/12) : moyenne sur 7 jours du logarithme de la HRV contre la baseline (Plews 2012, Vesterinen 2016), ⓘ près du score."
+    },
+    {
+      "id": "recup1812-16-hrv-7j-constante",
+      "decision": "D-1334",
+      "section": "16",
+      "old": "| `hrvWeight: 0.7` |",
+      "new": "| `hrvWeight: 0.7`, `hrvRollingDays: 7` |",
+      "why": "Q-156 B (Ali, 18/12) : constante de la fenêtre de 7 jours de la HRV."
+    },
+    {
+      "id": "recup1812-16-muscle-48h",
+      "decision": "D-1336",
+      "section": "16",
+      "old": "0 % après séance (séries × difficulté) → 100 % sur `recoveryHours[muscle]` (48 / 72 / 96 h) ;",
+      "new": "0 % après séance → 100 % sur 48 h hors échec, quel que soit le groupe ; durée = 48 h × volume (séries effectives / 6, borné à \\[0,5 ; 1\\] : le volume ne fait que raccourcir) × (1 + 0,5 × part des séries « Dur ») : tout « Dur » → 72 h (D-1336, Morán-Navarro 2017 ; remplace 48 / 72 / 96 h par classe, sans source) ;",
+      "why": "Q-158 B (Ali, 18/12) : 48 h hors échec, allongement porté par « Dur » (Morán-Navarro 2017)."
+    },
+    {
+      "id": "recup1812-16-muscle-constantes",
+      "decision": "D-1336",
+      "section": "16",
+      "old": "**approximation** | `recoveryHours` |",
+      "new": "**approximation** | `muscle.baseHours: 48`, `hardExtension: 0.5` |",
+      "why": "Q-158 B (Ali, 18/12) : constantes de la récupération par muscle."
     }
   ]
 }
