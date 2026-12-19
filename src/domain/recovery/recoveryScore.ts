@@ -63,14 +63,14 @@ export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
   const { mean: muR, sd: sdR } = rhr.stats;
   if (muH === null || muR === null || sdH === null || sdR === null || sdH === 0 || sdR === 0) return abstain('zero_variance');
 
-  // D-1334 : nuit du jour (déjà jugée valide ci-dessus) et nuits valides des 6 jours d'avant. Une nuit passée à plus de `outlierSigma` σ de la
-  // baseline AU-DESSUS (artefact haut) est écartée de la moyenne : elle ne fait jamais monter le score ; une nuit basse reste (fatigue jamais masquée).
+  // D-1334 : nuit du jour (déjà jugée valide ci-dessus) et toutes les nuits valides des 6 jours d'avant, aberrantes de la baseline comprises
+  // (aucune règle d'exclusion dans la fenêtre n'est décidée : Q- posée à Ali).
   const windowFrom = dayShifted(input.today, -(cfg.hrvRollingDays - 1));
   const windowLogs = [tonightLog];
   for (const n of input.nights) {
     if (n.day < windowFrom || n.day >= input.today || n.hrvMs === null || n.asleepMinutes === null || n.asleepMinutes < cfg.validNightMinAsleepMinutes) continue;
     const v = logHrv(n.hrvMs);
-    if (v !== null && v - muH <= cfg.outlierSigma * sdH) windowLogs.push(v);
+    if (v !== null) windowLogs.push(v);
   }
   const zHrv = (meanOf(windowLogs) - muH) / sdH;
   const { mean: muLin, sd: sdLin } = hrvLinear.stats;

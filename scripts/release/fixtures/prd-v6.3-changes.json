@@ -446,7 +446,7 @@
       "decision": "D-1334",
       "section": "16",
       "old": "`z_hrv = (HRV − μ) / σ`, `z_fc",
-      "new": "`z_hrv = (moy_7j(ln HRV) − μ_ln) / σ_ln` : moyenne sur 7 jours (nuit du jour et nuits valides des 6 jours d'avant ; moins de 7 : moyenne des nuits disponibles ; artefact à plus de 2,5 σ au-dessus de la baseline écarté) du logarithme de la HRV, contre la baseline du logarithme, ⓘ près du score (D-1334, Plews 2012, Vesterinen 2016) ; le contributeur HRV et les valeurs inhabituelles restent jugés sur la nuit seule ; `z_fc",
+      "new": "`z_hrv = (moy_7j(ln HRV) − μ_ln) / σ_ln` : moyenne sur 7 jours (nuit du jour et nuits valides des 6 jours d'avant ; moins de 7 : moyenne des nuits disponibles) du logarithme de la HRV, contre la baseline du logarithme, ⓘ près du score (D-1334, Plews 2012, Vesterinen 2016) ; le contributeur HRV et les valeurs inhabituelles restent jugés sur la nuit seule ; `z_fc",
       "why": "Q-156 B (Ali, 18/12) : moyenne sur 7 jours du logarithme de la HRV contre la baseline (Plews 2012, Vesterinen 2016), ⓘ près du score."
     },
     {

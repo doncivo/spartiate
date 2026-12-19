@@ -125,11 +125,10 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(a.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE.filter((_, k) => k !== 7)));
   });
 
-  it('artefact haut dans la fenêtre (plus de 2,5 σ au-dessus de la baseline) : écarté de la moyenne, jamais une hausse du score', () => {
+  it('aberrante haute dans la fenêtre : écartée de la baseline, mais comptée dans la moyenne sur 7 jours (aucune règle d’exclusion décidée, Q- en attente)', () => {
     const withArtefact = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: 200 } : n)), sleepRatio: 1 });
-    // Nuit 27 écartée de la baseline (aberrante) et de la fenêtre : nuits 23 à 26, 28 et 29.
-    expect(withArtefact.score).toBe(expected([55, 45, 55, 45, 45, 39], BASE.filter((_, k) => k !== 12)));
-    expect(withArtefact.score as number).toBeLessThanOrEqual(recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 }).score as number);
+    expect(withArtefact.excludedOutliers).toBe(1);
+    expect(withArtefact.score).toBe(expected([55, 45, 55, 45, 200, 45, 39], BASE.filter((_, k) => k !== 12)));
   });
 
   it('une nuit basse dans la fenêtre n’est jamais écartée (la fatigue n’est pas masquée)', () => {

@@ -19,14 +19,15 @@ describe('C-049 baseline : une aberrante est jugée contre la moyenne et le σ d
     expect([b.validNights, b.stats.excluded, b.stats.used, b.stats.mean]).toEqual([7, 1, 6, 50]);
     expect(b.stats.sd).toBeCloseTo(Math.sqrt(16 / 5), 6);
   });
-  it('nuit suivante HRV 30, FC 60 : score calculé (7 nuits valides), z HRV de la nuit ≈ −11,18, brut borné à −2, score 0 (journée rouge)', () => {
+  it('nuit suivante HRV 30, FC 60 : score calculé (7 nuits valides, 200 exclu de la baseline), z HRV de la nuit ≈ −11,18 ; la moyenne sur 7 jours contient 200', () => {
     const nights = [...seven.map((v, i) => night(dd(3, i + 1), v, i % 2 ? 62 : 58)), night('2026-03-10', 30, 60)];
     const r = recoveryScore({ today: '2026-03-10', nights, sleepRatio: 1 });
     expect(r.reason).toBeNull();
-    // D-1334 : le z de la nuit seule reste exposé (valeurs inhabituelles) ; le score prend la moyenne sur 7 jours du logarithme, 200 (artefact haut) écarté.
+    // D-1334 : le z de la nuit seule reste exposé (valeurs inhabituelles). Le score prend la moyenne sur 7 jours du logarithme (nuits du 4 au 10 :
+    // 50, 48, 52, 200, 30) : aucune règle n'écarte une aberrante de cette fenêtre (Q- en attente), 200 la tire vers le haut, brut borné à 2.
     expect(r.zHrvNight as number).toBeCloseTo(-20 / Math.sqrt(16 / 5), 6);
-    expect(r.zHrv as number).toBeLessThan(-2);
-    expect([r.raw, r.score, r.excludedOutliers, r.baselineNights]).toEqual([-2, 0, 1, 7]);
+    expect(r.zHrv as number).toBeGreaterThan(2);
+    expect([r.raw, r.score, r.excludedOutliers, r.baselineNights]).toEqual([2, 100, 1, 7]);
   });
   // D-1334 : fenêtre 45, 55, 45, 55, 45, 55, 55 → moyenne des ln 3,92133 ; baseline ln μ 3,90699, σ 0,10413 → z 0,138 ; FC (60 − 58) / 2,0755 → z 0,964 ;
   // raw 0,386 → 59,6 (recalculé à la main).
