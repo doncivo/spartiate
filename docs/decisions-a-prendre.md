@@ -34,7 +34,7 @@ Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées pa
 
 ## Questions ouvertes (19/12)
 
-Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-175). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-181). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
 
 **Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
 - **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
@@ -66,6 +66,31 @@ Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-175). Tant qu'une qu
 - **B (codé)** : lest seul pour le repère et la semaine 1. Ce que ça change pour toi : deux chiffres, et un lest sous-estimé.
 - Recommandation : **A**.
 
+
+**Q-177 — Longueur de pas pour l'énergie par pas (D-1341, #377).** Aucune longueur de pas n'existait dans l'app. La règle 0,415 × taille vient des fabricants de podomètres (pas de source primaire sûre) ; la vitesse pèse plus que la taille. Exemple : à 1,70 m, 0,71 m au lieu de 0,75 m, soit ≈ 7 kcal d'écart pour 4 000 pas.
+- **A (codé)** : 0,75 m pour tous. Ce que ça change pour toi : rien de plus à renseigner.
+- **B** : 0,415 × la taille du profil, 0,75 m si elle manque. Ce que ça change pour toi : quelques kcal par jour d'écart.
+- Recommandation : **A**.
+
+**Q-178 — Nuit à HRV très haute dans la moyenne sur 7 jours (D-1334, #378).** Un artefact de mesure (HRV anormalement haute) ferait monter le score pendant 7 jours. Aucune source ne fixe de seuil.
+- **A (codé)** : toutes les nuits comptent. Ce que ça change pour toi : une mesure aberrante haute relève le score toute la semaine.
+- **B** : une nuit à plus de 2,5 σ au-dessus de ta base est écartée de la moyenne (une nuit basse reste comptée). Ce que ça change pour toi : le score ignore un pic isolé.
+- Recommandation : **B**.
+
+**Q-179 — Contributeur HRV affiché sous le score (D-1334, #378).** Le score utilise la moyenne sur 7 jours ; le détail « HRV » et le message « valeur inhabituelle » regardent encore la nuit seule.
+- **A (codé)** : nuit seule pour le détail. Ce que ça change pour toi : le détail peut être rouge alors que le score reste moyen ; tu vois la nuit d'hier.
+- **B** : moyenne sur 7 jours partout. Ce que ça change pour toi : détail et score concordent ; la nuit isolée ne se voit plus.
+- Recommandation : **A** (le score est lissé, le détail montre la nuit).
+
+**Q-180 — Moins de 7 nuits disponibles (D-1334, #378).** Exemple : montre oubliée 4 nuits sur 7.
+- **A (codé)** : moyenne des nuits disponibles. Ce que ça change pour toi : le score reste calculé, sur moins de nuits.
+- **B** : sous 3 nuits, la nuit seule. Ce que ça change pour toi : pas de moyenne sur une ou deux nuits.
+- Recommandation : **A**.
+
+**Q-181 — Allongement de la récupération par muscle en « Dur » (D-1336, #378).** [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/) : à l'échec, la récupération dépasse 48 h, sans facteur unique. Exemple : 6 séries de jambes toutes en « Dur ».
+- **A (codé)** : + 50 % (72 h). Ce que ça change pour toi : jambes « à ménager » jusqu'à 72 h après une séance à l'échec.
+- **B** : + 100 % (96 h). Ce que ça change pour toi : plus prudent, la carte du corps reste orange un jour de plus.
+- Recommandation : **A** (l'étude mesure surtout 24 à 48 h hors échec et un retour sous 72 h à l'échec).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
