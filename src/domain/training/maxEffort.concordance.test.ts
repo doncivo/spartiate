@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { NOW, input, session, target } from '../../../tests/fixtures/training/progression';
 import type { LocalDate } from '../types';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
-import { epley } from './estimate1rm';
+import { analyzeHistory, epley } from './estimate1rm';
 import { exerciseCurve } from './exerciseCurve';
-import { boundedMaxEffortEstimates } from './maxEffort';
+import { boundedMaxEffortEstimates, maxEffortPlanFor } from './maxEffort';
+import { entryOutlier } from './outlierEntry';
 import { sheetStats } from './exerciseSheet';
 import { prescribe } from './prescribe';
 import { strengthScore, type ReferenceLift } from './strengthScore';
@@ -84,5 +85,54 @@ describe('borne de l’AMRAP : cas de la relecture (D-1343)', () => {
     const history = [...base(), session(5, 120, [10], { maxEffort: true })];
     expect(boundedMaxEffortEstimates(history, config).current1rmKg).toBeCloseTo(110, 6);
     for (const v of [sheetKg(history), strengthKg(history), prescribedKg(history)]) expect(v).toBeCloseTo(110, 6);
+  });
+});
+
+/** Seconde relecture à froid de #358 (D-1343) : coût linéaire, et toutes les lectures du 1RM passent par l'AMRAP borné. */
+describe('borne de l’AMRAP : coût et lectures restantes (D-1343)', () => {
+  const config = DEFAULT_PROGRESSION_CONFIG;
+  /** Historique de `k` efforts maximaux après 3 séances ordinaires ; compte les lectures de `sets` (travail par séance). */
+  const counted = (k: number): { history: ExerciseSession[]; reads: () => number } => {
+    let n = 0;
+    const raw = [...base(), ...Array.from({ length: k }, (_, i) => session(4 - i * 0.1, 80, [10], { maxEffort: true }))];
+    const history = raw.map((s) => {
+      const copy = { ...s };
+      Object.defineProperty(copy, 'sets', { get: () => ((n += 1), s.sets), enumerable: true });
+      return copy;
+    });
+    return { history, reads: () => n };
+  };
+
+  it('coût linéaire : 16 efforts maximaux lisent chaque séance un nombre borné de fois (jamais une relecture de tout l’historique par effort)', () => {
+    const small = counted(8);
+    boundedMaxEffortEstimates(small.history, config);
+    const large = counted(16);
+    boundedMaxEffortEstimates(large.history, config);
+    expect(large.reads()).toBeLessThanOrEqual(40 * large.history.length);
+    expect(large.reads() / small.reads()).toBeLessThan(3);
+  });
+
+  it('analyse du moteur : l’estimation de la séance effort maximal est bornée (120 × 10 → 110, jamais 160)', () => {
+    const max = session(5, 120, [10], { maxEffort: true });
+    const estimate = analyzeHistory([...base(), max], config).estimates.find((e) => e.workoutId === max.workoutId);
+    expect(estimate?.e1rmKg).toBeCloseTo(110, 6);
+  });
+
+  it('seuil d’aberrante de la séance ordinaire suivante : 1,5 × le 1RM borné (130 × 10, Epley 173,3 > 165 : écartée), prescription comprise', () => {
+    const next = session(2, 130, [10]);
+    const history = [...base(), session(5, 120, [10], { maxEffort: true }), next];
+    expect(analyzeHistory(history, config).unconfirmed.map((r) => r.workoutId)).toContain(next.workoutId);
+    expect(prescribe(input({ history, target: target(8, 10) })).reasons).toContain('outlier-excluded');
+  });
+
+  it('saisie aberrante (entryOutlier) : jugée sur le 1RM borné (130 × 10 signalé ; jamais sur la moyenne avec l’Epley brut 160)', () => {
+    const history = [...base(), session(5, 120, [10], { maxEffort: true })];
+    expect(entryOutlier({ loadKg: 130, reps: 10 }, 'work', history, { config })).not.toBeNull();
+  });
+
+  it('charge de l’AMRAP suivant (maxEffortPlanFor) : 85 % du 1RM borné (110 → 92,5 kg), jamais de la moyenne brute', () => {
+    const loads = Array.from({ length: 73 }, (_, i) => 20 + i * 2.5);
+    const history = [...base(), session(5, 120, [10], { maxEffort: true })];
+    expect(maxEffortPlanFor(history, loads, config)?.amrap.loadKg).toBe(92.5);
   });
 });
