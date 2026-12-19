@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { baselineStats } from './baseline';
 import { RECOVERY_CONFIG } from './config';
-import { summarizeRecoveryDay } from './daySummary';
+import { recoveryContributors, summarizeRecoveryDay } from './daySummary';
 import { muscleRecovery } from './muscleRecovery';
-import { recoveryScore } from './recoveryScore';
+import { recoveryScore, type RecoveryScoreResult } from './recoveryScore';
 import type { NightRecord, RecoverySet, RecoveryWorkout } from './types';
 
 /**
@@ -169,4 +169,23 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(hrv?.value).toBe(Math.round((r.zHrvNight as number) * 100) / 100);
   });
 
+});
+
+describe('revue de #378 : contributeur HRV sans z de la nuit (σ linéaire nul ou indéfini)', () => {
+  const score = (patch: Partial<RecoveryScoreResult> = {}): RecoveryScoreResult => ({
+    score: 60, reason: null, raw: 0.4, zHrv: 0.5, zHrvNight: 1.2, zRhr: 0.3, sleepFactor: 1, baselineNights: 14, excludedOutliers: 0, ...patch,
+  });
+
+  it('z de la nuit présent : le contributeur HRV le porte (jamais le z à 7 jours)', () => {
+    expect(recoveryContributors(score()).find((c) => c.key === 'hrv')).toMatchObject({ value: 1.2, unusual: false });
+  });
+
+  it('z de la nuit nul : pas de contributeur HRV (jamais une bascule muette sur le z à 7 jours) ; FC de repos et sommeil restent', () => {
+    const contributors = recoveryContributors(score({ zHrvNight: null, zHrv: -3 }));
+    expect(contributors.map((c) => c.key)).toEqual(['resting_hr', 'sleep']);
+  });
+
+  it('sans score : aucun contributeur', () => {
+    expect(recoveryContributors(score({ score: null, reason: 'baseline_incomplete' }))).toEqual([]);
+  });
 });
