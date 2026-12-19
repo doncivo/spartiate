@@ -138,6 +138,27 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(r.zHrv).toBeCloseTo((mean7 - (ln.mean as number)) / (ln.sd as number), 10);
   });
 
+  // Revue de #378 : une HRV nulle ou négative n'a pas de logarithme ; elle n'est jamais devinée.
+  const hrvOf = (i: number): number => (i % 2 === 0 ? 45 : 55);
+  it.each([0, -5])('HRV %i la nuit du jour : pas de score, « measure_missing_hrv »', (hrv) => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 29 ? { ...n, hrvMs: hrv } : n)), sleepRatio: 1 });
+    expect(r).toMatchObject({ score: null, reason: 'measure_missing_hrv', zHrv: null, zHrvNight: null });
+  });
+
+  it.each([0, -5])('HRV %i une nuit de la fenêtre (nuit 25) : ignorée de la moyenne sur 7 jours et de la baseline du logarithme', (hrv) => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 25 ? { ...n, hrvMs: hrv } : n)), sleepRatio: 1 });
+    const base = [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28].map(hrvOf);
+    expect(r.baselineNights).toBe(14);
+    expect(r.score).toBe(expected([55, 45, 45, 55, 45, 39], base));
+  });
+
+  it.each([0, -5])('HRV %i une nuit de la baseline seule (nuit 20) : ignorée de la baseline du logarithme, la nuit 14 la remplace', (hrv) => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 20 ? { ...n, hrvMs: hrv } : n)), sleepRatio: 1 });
+    const base = [14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28].map(hrvOf);
+    expect(r.baselineNights).toBe(14);
+    expect(r.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], base));
+  });
+
   it('le contributeur HRV et les valeurs inhabituelles restent jugés nuit par nuit (§ 16.7, inchangé)', () => {
     const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
     const linear = baselineStats(BASE);
