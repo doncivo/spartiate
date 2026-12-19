@@ -34,7 +34,7 @@ Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées pa
 
 ## Questions ouvertes (19/12)
 
-Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-181). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-182). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
 
 **Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
 - **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
@@ -91,6 +91,11 @@ Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-181). Tant qu'une qu
 - **A (codé)** : + 50 % (72 h). Ce que ça change pour toi : jambes « à ménager » jusqu'à 72 h après une séance à l'échec.
 - **B** : + 100 % (96 h). Ce que ça change pour toi : plus prudent, la carte du corps reste orange un jour de plus.
 - Recommandation : **A** (l'étude mesure surtout 24 à 48 h hors échec et un retour sous 72 h à l'échec).
+
+**Q-182 — Base de comparaison de la HRV et fenêtre de 7 jours (D-1334, #378).** La base prend les 14 nuits avant le jour : elle contient 6 des 7 nuits de la moyenne, ce qui amortit une baisse qui dure ([Vesterinen 2016](https://europepmc.org/article/MED/26909534) compare la moyenne glissante à une période de référence individuelle). Exemple synthétique : base 50 ms (σ 5), puis 7 nuits de suite à 39 ms. Le ⓘ du score dit aujourd'hui « une fatigue qui dure apparaît en un à deux jours ».
+- **A (codé)** : base sur les 14 nuits jusqu'à la veille. Ce que ça change pour toi : dans l'exemple, le score reste à 34 (limite basse de la zone moyenne) ; le ⓘ dira « une baisse sur plusieurs jours pèse plus qu'une nuit isolée ».
+- **B** : base sur les 14 nuits avant la fenêtre de 7 jours. Ce que ça change pour toi : dans l'exemple, le score descend vers 9 (zone basse) ; le ⓘ garde sa phrase.
+- Recommandation : **B**.
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
