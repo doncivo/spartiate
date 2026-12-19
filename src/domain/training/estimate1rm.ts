@@ -154,7 +154,8 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     if (work.length === 0) continue;
     const eligible = eligibleOf(session);
     const current = current1rmFromSessions(valid, config);
-    const outlier = (s: EligibleSet): boolean => detect && s.confirmed !== true && current !== null && e1rm(s) > config.outlierRatio * current && !repeatedLater(index, e1rm(s));
+    // Q-165 C (D-1343) : l'AMRAP d'une séance effort maximal n'est jamais une aberrante, il est borné à ± `maxGainPerSession` (maxEffort.ts).
+    const outlier = (s: EligibleSet): boolean => detect && session.maxEffort !== true && s.confirmed !== true && current !== null && e1rm(s) > config.outlierRatio * current && !repeatedLater(index, e1rm(s));
     for (const s of eligible) if (outlier(s)) unconfirmed.push({ workoutId: session.workoutId, position: s.position });
     // Deload (I2-02, § 11.3) : visible dans l'historique brut, exclu des statistiques.
     if (session.deload === true) continue;

@@ -155,7 +155,8 @@ export function maxEffortPlannedSets(exerciseId: string, exerciseName: string, p
 /**
  * Repère établi par la séance effort maximal `workoutId` (clôture) : 1RM courant calculé sur les séances ANTÉRIEURES (la séance exclue), puis
  * `recalibrated1rm` de sa première série de travail. Séance absente, non marquée, AMRAP raté ou sans 1RM d'avant : null (rien ne change).
- * `body` et `options` : ceux de l'appelant (`analyzeHistory`) ; charge totale de l'AMRAP avec le poids de corps (Q-165 C, D-1343).
+ * `body` et `options` : ceux de l'appelant (`analyzeHistory`) ; charge totale de l'AMRAP avec le poids de corps, lest absent lu 0 (Q-165 C,
+ * D-1343). Le 1RM d'avant est celui des estimations déjà bornées (`boundedMaxEffortEstimates`) : un second effort maximal part du premier recalé.
  */
 export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): Recalibration | null {
   const session = history.find((s) => s.workoutId === workoutId);
@@ -164,9 +165,8 @@ export function anchorOf(history: readonly ExerciseSession[], workoutId: string,
   if (amrap === undefined) return null;
   const end = Date.parse(session.endedAt);
   const before = history.filter((s) => s.workoutId !== workoutId && Date.parse(s.endedAt) < end);
-  const estimates = analyzeHistory(before, config, body, options).estimates;
-  const current = current1rmFromSessions(estimates.slice(0, config.recencyWeights.length), config);
-  const loadKg = body === null || amrap.loadKg === null ? amrap.loadKg : totalLoad(amrap.loadKg, body);
+  const current = boundedMaxEffortEstimates(before, config, body, options).current1rmKg;
+  const loadKg = body === null ? amrap.loadKg : totalLoad(amrap.loadKg ?? 0, body);
   return recalibrated1rm({ loadKg, reps: amrap.reps, done: amrap.done }, current, config);
 }
 
