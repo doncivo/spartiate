@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { NOW, input, session, target } from '../../../tests/fixtures/training/progression';
 import type { LocalDate } from '../types';
+import { DEFAULT_PROGRESSION_CONFIG } from './config';
+import { epley } from './estimate1rm';
 import { exerciseCurve } from './exerciseCurve';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import { sheetStats } from './exerciseSheet';
 import { prescribe } from './prescribe';
 import { strengthScore, type ReferenceLift } from './strengthScore';
@@ -55,5 +58,31 @@ describe('un seul 1RM après une séance effort maximal (Q-165 C, D-1343)', () =
     const history = [...base(), amrap(), session(2, 75, [10, 10, 10])];
     const expected = (100 + 0.6 * 110 + 0.3 * 100) / 1.9;
     for (const v of [sheetKg(history), strengthKg(history), prescribedKg(history)]) expect(v).toBeCloseTo(expected, 6);
+  });
+});
+
+/** Relecture à froid de #358 (D-1343) : poids de corps sans lest, deux efforts maximaux, AMRAP au-delà du seuil d'aberrante. */
+describe('borne de l’AMRAP : cas de la relecture (D-1343)', () => {
+  const config = DEFAULT_PROGRESSION_CONFIG;
+  it('poids de corps 80 kg, 3 × 8 sans lest, AMRAP de 15 à charge vide : borné comme avec une charge à 0 (111,47, jamais 120)', () => {
+    const body = { baseKg: 80, sign: 1 } as const;
+    const prior = (): ExerciseSession[] => [session(20, 0, [8, 8, 8]), session(15, 0, [8, 8, 8]), session(10, 0, [8, 8, 8])].map((s) => ({ ...s, sets: s.sets.map((x) => ({ ...x, loadKg: null })) }));
+    const empty = session(5, 0, [15], { maxEffort: true });
+    const nullLoad = { ...empty, sets: empty.sets.map((x) => ({ ...x, loadKg: null })) };
+    const zero = boundedMaxEffortEstimates([...prior(), empty], config, body).current1rmKg;
+    expect(zero).toBeCloseTo(Math.round(epley(80, 8) * 1.1 * 100) / 100, 6);
+    expect(boundedMaxEffortEstimates([...prior(), nullLoad], config, body).current1rmKg).toBeCloseTo(zero ?? 0, 6);
+  });
+
+  it('deux efforts maximaux : le second est borné à partir du premier recalé (110 → 121), jamais de la moyenne brute (107,02)', () => {
+    const history = [...base(), amrap(), session(3, 95, [10], { maxEffort: true })];
+    expect(boundedMaxEffortEstimates(history, config).current1rmKg).toBeCloseTo(121, 6);
+    expect(sheetKg(history)).toBeCloseTo(121, 6);
+  });
+
+  it('AMRAP au-delà de 1,5 × le 1RM (120 kg × 10, Epley 160) : jamais écarté comme aberrant, borné à 110 comme le repère enregistré', () => {
+    const history = [...base(), session(5, 120, [10], { maxEffort: true })];
+    expect(boundedMaxEffortEstimates(history, config).current1rmKg).toBeCloseTo(110, 6);
+    for (const v of [sheetKg(history), strengthKg(history), prescribedKg(history)]) expect(v).toBeCloseTo(110, 6);
   });
 });
