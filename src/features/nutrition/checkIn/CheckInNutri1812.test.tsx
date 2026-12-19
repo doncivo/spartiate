@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import { addDays } from '../../../domain/localDate';
 import { proposeCheckIn, type MealEntryDraft } from '../../../domain/nutrition';
@@ -86,7 +86,7 @@ describe('NUTRI-1812 : masse maigre importée et plafond protéines en perte (D-
     open();
     const r = await region();
     await within(r).findByRole('button', { name: /^Accepter/ });
-    expect(proposedProtein(r)).not.toContain('198');
+    expect(proposedProtein(r)).toBe('Protéines2,5 g/kg200 g200 g=');
   });
 
   it('personnaliser : 200 g avec 60 kg de masse maigre est signalé hors plage par recordCheckInDecision', async () => {
@@ -96,6 +96,33 @@ describe('NUTRI-1812 : masse maigre importée et plafond protéines en perte (D-
     if (proposal === null) throw new Error('proposition attendue');
     const out = await recordCheckInDecision(db.data, { proposal, weekStart: TODAY, weightKg: 80, currentTarget: proposal.previousTarget, lowFloorConfirmed: false, goalKind: 'loss', leanMassKg: 60, decision: { action: 'customize', target: { kcal: 2400, proteinG: 200, fatG: 70, carbG: 242 } } });
     expect(out.outcome.warnings).toContain('protein-out-of-range');
+  });
+});
+
+describe('NUTRI-1812 : masse maigre illisible ou absente (échec jamais silencieux)', () => {
+  const unreadable = (): typeof db.data => ({ ...db.data, repos: { ...db.data.repos, measurements: async () => { throw new Error('lecture impossible'); } } }) as unknown as typeof db.data;
+
+  it('lecture impossible : masse maigre null, marquée illisible, échec journalisé sans la valeur', async () => {
+    await seed({ kind: 'loss', weeklyRateKg: 0.3 }, 200, 60);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const snap = await loadNutritionSnapshot(unreadable(), TODAY);
+    expect(snap.leanMassKg).toBeNull();
+    expect(snap.leanMassUnreadable).toBe(true);
+    const lines = warn.mock.calls.map((c) => String(c[0]));
+    warn.mockRestore();
+    expect(lines.some((l) => l.includes('lean-mass-read-failed'))).toBe(true);
+    expect(lines.join(' ')).not.toMatch(/60/);
+  });
+
+  it('absente (aucune mesure) : null et non illisible, rien de journalisé', async () => {
+    await seed({ kind: 'loss', weeklyRateKg: 0.3 }, 200, null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const snap = await loadNutritionSnapshot(db.data, TODAY);
+    const logged = warn.mock.calls.some((c) => String(c[0]).includes('lean-mass-read-failed'));
+    warn.mockRestore();
+    expect(snap.leanMassKg).toBeNull();
+    expect(snap.leanMassUnreadable ?? false).toBe(false);
+    expect(logged).toBe(false);
   });
 });
 
