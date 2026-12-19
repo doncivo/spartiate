@@ -35,7 +35,7 @@ export interface CheckInInput {
   /** PROG-01 (D-272) : cible des jours de repos ; `currentTarget` est alors celle des jours d'entraînement. Absente : comportement d'avant. */
   readonly restPlan?: RestPlan | null;
   /** D-1340 : masse maigre connue (kg) ; plafond protéines en perte à 3,1 g/kg de masse maigre. Absente : 2,6 g/kg du poids. */
-  readonly leanMassKg?: number | null;
+  readonly leanMassKg?: number | null | undefined;
 }
 
 export type CheckInReason = 'manual-style' | 'insufficient-coverage' | 'no-tdee' | 'no-weight' | 'no-goal-rate';
@@ -277,8 +277,8 @@ export function resolveCheckIn(input: {
   readonly lowFloorConfirmed: boolean;
   readonly decision: CheckInDecision;
   /** D-1340 : objectif et masse maigre pour le plafond protéines ; absents : plafond 2,2 g/kg. */
-  readonly goalKind?: Goal['kind'];
-  readonly leanMassKg?: number | null;
+  readonly goalKind?: Goal['kind'] | undefined;
+  readonly leanMassKg?: number | null | undefined;
 }): CheckInOutcome {
   const { proposal, currentTarget, decision } = input;
   const proposedTarget = proposal.target;

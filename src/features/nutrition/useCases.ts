@@ -254,9 +254,9 @@ export async function recordCheckInDecision(
     /** PROG-01 : cible de repos en vigueur ; la nouvelle garde ses jours d'entraînement (D-272). */
     readonly restPlan?: RestPlan | null;
     /** D-1340 : objectif en cours (plafond protéines en perte). */
-    readonly goalKind?: Goal['kind'];
+    readonly goalKind?: Goal['kind'] | undefined;
     /** D-1340 : masse maigre connue (kg). */
-    readonly leanMassKg?: number | null;
+    readonly leanMassKg?: number | null | undefined;
   },
 ): Promise<RecordedDecision> {
   const { proposal, weekStart, lowFloorConfirmed } = input;
