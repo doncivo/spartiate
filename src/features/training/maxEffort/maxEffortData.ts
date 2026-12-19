@@ -1,9 +1,8 @@
 import { DEFAULT_GENERATION_CONFIG, DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
 import { isLowRecovery } from '../../../domain/training/constraints';
-import { analyzeHistory, current1rmFromSessions } from '../../../domain/training/estimate1rm';
 import { injuryAvoidance, type InjuriesValue } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
-import { maxEffortMovements, maxEffortOffer, maxEffortPlan, maxEffortPlannedSets, maxEffortWindow } from '../../../domain/training/maxEffort';
+import { maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow } from '../../../domain/training/maxEffort';
 import type { PlannedSet } from '../../../domain/training/session';
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
@@ -69,9 +68,8 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
       const e = exerciseOf(id);
       const line = day.exercises.find((l) => l.exerciseId === id);
       if (e === undefined || line === undefined) continue;
-      const estimates = analyzeHistory(await progression.history(id), DEFAULT_PROGRESSION_CONFIG).estimates;
-      const current = current1rmFromSessions(estimates.slice(0, DEFAULT_PROGRESSION_CONFIG.recencyWeights.length), DEFAULT_PROGRESSION_CONFIG);
-      const p = maxEffortPlan(current, loadGrid(e.equipment, data.active)?.loads ?? null);
+      // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout.
+      const p = maxEffortPlanFor(await progression.history(id), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG);
       if (p === null) continue;
       plan.push(...maxEffortPlannedSets(id, line.exerciseName, p));
       names.push(line.exerciseName);

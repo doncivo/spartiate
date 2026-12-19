@@ -153,29 +153,40 @@ export function maxEffortPlannedSets(exerciseId: string, exerciseName: string, p
 }
 
 /**
- * Repère établi par la séance effort maximal `workoutId` (clôture) : 1RM courant calculé sur les séances ANTÉRIEURES (la séance exclue), puis
- * `recalibrated1rm` de sa première série de travail. Séance absente, non marquée, AMRAP raté ou sans 1RM d'avant : null (rien ne change).
- * `body` et `options` : ceux de l'appelant (`analyzeHistory`) ; charge totale de l'AMRAP avec le poids de corps, lest absent lu 0 (Q-165 C,
- * D-1343). Le 1RM d'avant est celui des estimations déjà bornées (`boundedMaxEffortEstimates`) : un second effort maximal part du premier recalé.
+ * Repère établi par la séance effort maximal `workoutId` (clôture) : son estimation dans l'analyse du moteur arrêtée à cette séance (séances
+ * postérieures exclues). L'analyse recale l'AMRAP en une passe (estimate1rm.ts, Q-165 C, D-1343) : Epley de sa première série de travail, charge
+ * totale avec le poids de corps (lest absent lu 0), borné à ± `maxGainPerSession` du 1RM d'avant, lui-même tiré des estimations déjà bornées.
+ * Séance absente, non marquée, AMRAP raté ou sans 1RM d'avant : null (rien ne change).
  */
 export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): Recalibration | null {
   const session = history.find((s) => s.workoutId === workoutId);
   if (session === undefined || session.maxEffort !== true) return null;
   const amrap = [...session.sets].filter((s) => s.setKind === 'work').sort((a, b) => a.position - b.position)[0];
-  if (amrap === undefined) return null;
+  if (amrap === undefined || amrap.reps === null) return null;
   const end = Date.parse(session.endedAt);
-  const before = history.filter((s) => s.workoutId !== workoutId && Date.parse(s.endedAt) < end);
-  const current = boundedMaxEffortEstimates(before, config, body, options).current1rmKg;
-  const loadKg = body === null ? amrap.loadKg : totalLoad(amrap.loadKg ?? 0, body);
-  return recalibrated1rm({ loadKg, reps: amrap.reps, done: amrap.done }, current, config);
+  const upTo = history.filter((s) => s.workoutId === workoutId || Date.parse(s.endedAt) < end);
+  const estimate = analyzeHistory(upTo, config, body, options).estimates.find((e) => e.workoutId === workoutId);
+  if (estimate?.recalibrated !== true) return null;
+  const raw = epley(body === null ? (amrap.loadKg ?? 0) : totalLoad(amrap.loadKg ?? 0, body), amrap.reps);
+  const bounded = raw > estimate.e1rmKg + ROUNDING_KG ? 'up' : raw < estimate.e1rmKg - ROUNDING_KG ? 'down' : null;
+  return { e1rmKg: estimate.e1rmKg, bounded };
+}
+
+/** Écart d'arrondi du recalage (`roundKg`, au centième). */
+const ROUNDING_KG = 0.01;
+
+/** 1RM courant d'estimations déjà bornées : le recalage tant que le repère vaut (`maxEffortAnchorValid`), sinon la moyenne du moteur. */
+export function boundedCurrent1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig): number | null {
+  const latest = estimates[0];
+  if (latest?.recalibrated === true && maxEffortAnchorValid(latest.workoutId, history)) return latest.e1rmKg;
+  return current1rmFromSessions(estimates, config);
 }
 
 /**
- * 1RM de la fiche (Q-165 C, D-1343, Ali le 18/12) : un seul 1RM partout. L'estimation de chaque séance effort maximal est remplacée par son
- * recalage (`anchorOf` : Epley de l'AMRAP borné à ± `maxGainPerSession` du 1RM d'avant) ; tant que le repère vaut (dernière séance valide,
- * aucune séance ordinaire après, `maxEffortAnchorValid`), le 1RM est ce recalage, celui de la phrase de la semaine 1 ; ensuite, la moyenne du
- * moteur (`current1rmFromSessions`) sur les estimations bornées. Séance sans recalage (aucun 1RM d'avant) : son estimation reste telle quelle.
- * Lu par la fiche, la courbe de Progrès, le Strength Score et la prescription (concordance : maxEffort.concordance.test.ts).
+ * 1RM de la fiche (Q-165 C, D-1343, Ali le 18/12) : un seul 1RM partout. L'analyse du moteur remplace l'estimation de chaque séance effort
+ * maximal par son recalage (une passe chronologique, coût linéaire) ; tant que le repère vaut, le 1RM est ce recalage, celui de la phrase de la
+ * semaine 1 ; ensuite, la moyenne du moteur sur les estimations bornées. Séance sans recalage (aucun 1RM d'avant) : son estimation telle quelle.
+ * Lu par la fiche, la courbe de Progrès, le Strength Score, la prescription, la saisie aberrante et l'AMRAP suivant (maxEffort.concordance.test.ts).
  */
 export function boundedMaxEffortEstimates(
   history: readonly ExerciseSession[],
@@ -183,14 +194,11 @@ export function boundedMaxEffortEstimates(
   body: BodyLoad | null = null,
   options: AnalyzeOptions = {},
 ): { readonly estimates: readonly SessionEstimate[]; readonly current1rmKg: number | null } {
-  const estimates = analyzeHistory(history, config, body, options).estimates.map((e) => {
-    if (e.maxEffort !== true) return e;
-    const anchor = anchorOf(history, e.workoutId, config, body, options);
-    return anchor === null ? e : { ...e, e1rmKg: anchor.e1rmKg };
-  });
-  const latest = estimates[0];
-  if (latest?.maxEffort === true && maxEffortAnchorValid(latest.workoutId, history) && anchorOf(history, latest.workoutId, config, body, options) !== null) {
-    return { estimates, current1rmKg: latest.e1rmKg };
-  }
-  return { estimates, current1rmKg: current1rmFromSessions(estimates, config) };
+  const estimates = analyzeHistory(history, config, body, options).estimates;
+  return { estimates, current1rmKg: boundedCurrent1rm(estimates, history, config) };
+}
+
+/** Rampe et AMRAP de la prochaine séance effort maximal depuis l'historique : 85 % du 1RM borné (`boundedMaxEffortEstimates`). */
+export function maxEffortPlanFor(history: readonly ExerciseSession[], loads: readonly number[] | null, config: ProgressionConfig): MaxEffortPlan | null {
+  return maxEffortPlan(boundedMaxEffortEstimates(history, config).current1rmKg, loads);
 }
