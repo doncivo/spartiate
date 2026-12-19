@@ -174,6 +174,14 @@ describe('cadrans', () => {
     expect(screen.getByText('Besoin : 7 h 30')).toBeInTheDocument();
   });
 
+  it('D-1334 (Q-156 B) : ⓘ près du score, qui dit la méthode (moyenne sur 7 jours du logarithme de la HRV comparée à ta base)', async () => {
+    await save(summary());
+    mount('other');
+    await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
+    await open('ⓘ Recovery');
+    expect(screen.getByText(/moyenne sur 7 jours du logarithme de la HRV à ta base/)).toBeInTheDocument();
+  });
+
   it('baseline non prête : « En apprentissage J+5/14 », aucun score, aucun 0', async () => {
     await save(summary({ recovery: null, abstainReason: 'baseline_incomplete', quality: 'insufficient', learningNights: 5 }));
     mount('other');
