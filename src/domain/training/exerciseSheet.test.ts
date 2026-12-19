@@ -117,3 +117,43 @@ describe('1RM estimé et 8 semaines de la fiche', () => {
     expect((stats.trend?.deltaKg ?? 0) > 0).toBe(true);
   });
 });
+
+/**
+ * MAX-0340, Q-165 C (D-1343, Ali le 18/12) : la fiche borne l'AMRAP de la séance effort maximal à ± `maxGainPerSession` du 1RM d'avant,
+ * exactement comme le recalage (`anchorOf`) : un seul 1RM partout. Exemple de Q-165 : 1RM 100 (75 kg × 10), AMRAP 85 kg × 10 (Epley 113,3) :
+ * la phrase de la semaine 1 dit « 1RM 110 kg », la fiche affiche 110 (et non 107, moyenne avec l'AMRAP brut). Données SYNTHÉTIQUES.
+ */
+describe('1RM de la fiche après une séance effort maximal (Q-165 C, D-1343)', () => {
+  const base = [straight(10, 75, [10, 10, 10]), straight(12, 75, [10, 10, 10]), straight(14, 75, [10, 10, 10])];
+  const amrap = (n: number, loadKg: number, reps: number): ExerciseSession => session(n, [set(1, 40, 5, { setKind: 'warmup' }), set(2, loadKg, reps)], { maxEffort: true });
+  const kgOf = (history: readonly ExerciseSession[]): number | null => {
+    const oneRm = sheetStats(history, LOAD, NOW).oneRm;
+    return oneRm.kind === 'value' ? oneRm.kg : null;
+  };
+
+  it('AMRAP au-dessus du plafond : la fiche affiche le 1RM recalé (110), celui de la phrase de la semaine 1', () => {
+    expect(kgOf([...base, amrap(20, 85, 10)])).toBeCloseTo(110, 6);
+  });
+
+  it('AMRAP sous le plancher : la fiche affiche le 1RM recalé vers le bas (90)', () => {
+    expect(kgOf([...base, amrap(20, 60, 5)])).toBeCloseTo(90, 6);
+  });
+
+  it('AMRAP dans la bande : le 1RM recalé est l’Epley de l’AMRAP (90 kg × 5 : 105), sans moyenne', () => {
+    expect(kgOf([...base, amrap(20, 90, 5)])).toBeCloseTo(105, 6);
+  });
+
+  it('séance ordinaire après : moyenne du moteur avec l’AMRAP borné (110), jamais l’AMRAP brut (113,3)', () => {
+    const history = [...base, amrap(20, 85, 10), straight(22, 75, [10, 10, 10])];
+    expect(kgOf(history)).toBeCloseTo((100 + 0.6 * 110 + 0.3 * 100) / 1.9, 6);
+  });
+
+  it('courbe des 8 semaines : le point de la séance effort maximal est le 1RM recalé', () => {
+    const trend = sheetStats([...base, amrap(20, 85, 10)], LOAD, NOW).trend;
+    expect(trend?.points.at(-1)?.kg).toBeCloseTo(110, 6);
+  });
+
+  it('aucun 1RM d’avant (première séance) : rien à borner, l’Epley de l’AMRAP est lu tel quel', () => {
+    expect(kgOf([amrap(20, 85, 10)])).toBeCloseTo(85 * (1 + 10 / 30), 6);
+  });
+});

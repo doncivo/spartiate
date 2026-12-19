@@ -427,6 +427,8 @@ const WORKOUT_TABLE = table(
     // masqués (aucun déclencheur : séance ouverte seulement, la clôture publie la ligne entière).
     c('paused_at', 'datetime', true, hidden),
     c('paused_ms', 'int', true, hidden),
+    // MAX-0340 (migration 0031, D-1250) : séance effort maximal (1) ; publiée avec la séance close, masquée (aucun déclencheur).
+    c('max_effort', 'int', true, { values: [0, 1], ...hidden }),
   ],
   { local: ['rest_timer_end_at', 'rest_timer_seconds'], publishWhen: { notNull: 'ended_at' }, titleSource: { kind: 'own', column: 'name' } },
 );
@@ -496,6 +498,9 @@ const PROGRESSION_PROFILE_TABLE = table(
     c('engine_version', 'int', false, hidden),
     // DATA-0293 (migration 0023, § 11) : surcharges par exercice (JSON borné), saisies par Ali.
     c('config_overrides', 'text', true, { max: 512 }),
+    // MAX-0340 (migration 0031, D-1248) : repère du 1RM recalé par l'AMRAP et séance qui l'a établi (référence logique) ; masqués comme les estimations.
+    c('max_effort_1rm_kg', 'real', true, hidden),
+    c('max_effort_workout_id', 'text', true, { max: ID_MAX, ...hidden }),
     createdAt,
     deletedAt,
   ],
@@ -553,6 +558,8 @@ const MESOCYCLE_TABLE = table(
     c('ended_on', 'date', true),
     c('next_weeks', 'int', true, { values: [4, 5, 6, 7] }),
     c('ramp_up', 'bool', true),
+    // MAX-0340 (migration 0031, D-1245) : bloc dont la séance effort maximal a été ignorée (refus publié) ; masqué du journal des conflits.
+    c('max_effort_ignored_block', 'int', true, hidden),
     createdAt,
     deletedAt,
   ],

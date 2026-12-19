@@ -66,6 +66,8 @@ export function prescriptionInputOf(a: PrescriptionInputArgs): PrescribeInput {
     positionRank: a.positionRank,
     ...(a.context.lastPositionRank === null ? {} : { lastPositionRank: a.context.lastPositionRank }),
     bodyweightKg: a.context.bodyweightKg,
+    // MAX-0340 (D-1248, D-1296) : repère de la séance effort maximal, porté par le profil.
+    ...(a.context.profile?.maxEffortAnchor ? { maxEffortAnchor: a.context.profile.maxEffortAnchor } : {}),
     ...(a.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: a.utcOffsetMinutes } : {}),
   };
 }

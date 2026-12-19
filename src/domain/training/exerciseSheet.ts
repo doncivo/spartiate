@@ -2,13 +2,14 @@ import type { IsoDateTime } from '../types';
 import { isAssistedEquipment } from './assisted';
 import { confidenceOf } from './confidence';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
-import { analyzeHistory, current1rmFromSessions, isUnconfirmedOutlier } from './estimate1rm';
+import { analyzeHistory, isUnconfirmedOutlier } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import { isMiniSet, isTechniqueLead } from './setTechnique';
 import type { Difficulty, Exercise, ExerciseSession, HistorySet } from './types';
 
 /**
  * ERGO-02 : chiffres de la fiche exercice (aperçu Fiche-apres, PC-Fiche-apres), lus de l'historique clos de l'exercice. Aucune règle neuve :
- * le 1RM estimé et sa confiance sont ceux du moteur (`analyzeHistory`, `current1rmFromSessions`, `confidenceOf`, config du PRD) ; le reste est
+ * le 1RM estimé et sa confiance sont ceux du moteur (`analyzeHistory`, `current1rmFromSessions` via `boundedMaxEffortEstimates`, `confidenceOf`, config du PRD) ; le reste est
  * une lecture (meilleure série validée, séances récentes). Module pur (déplacé de l'écran en ERGO-02b), importé directement par la fiche
  * (hors de l'index du domaine) : il reste à la demande, avec elle.
  */
@@ -108,7 +109,8 @@ function oneRmOf(history: readonly ExerciseSession[], exercise: SheetExercise, n
   if (unavailable !== null) return { kind: 'none', reason: unavailable };
   if (history.length === 0) return { kind: 'none', reason: 'noHistory' };
   const { estimates } = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG);
-  const kg = current1rmFromSessions(estimates, DEFAULT_PROGRESSION_CONFIG);
+  // Q-165 C (D-1343) : séance effort maximal bornée comme le recalage, un seul 1RM partout.
+  const kg = boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG).current1rmKg;
   if (kg === null) return { kind: 'none', reason: 'noValid' };
   return { kind: 'value', kg, confidence: confidenceOf(estimates, now, DEFAULT_PROGRESSION_CONFIG), sessions: estimates.length };
 }
@@ -142,7 +144,7 @@ export function sheetStats(history: readonly ExerciseSession[], exercise: SheetE
   let trend: SheetTrend | null = null;
   if (oneRm.kind === 'value') {
     const from = Date.parse(now) - TREND_DAYS * DAY_MS;
-    const points = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
+    const points = boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG)
       .estimates.filter((e) => Date.parse(e.endedAt) >= from)
       .map((e) => ({ endedAt: e.endedAt, kg: e.e1rmKg }))
       .reverse();

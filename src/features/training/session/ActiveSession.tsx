@@ -58,6 +58,7 @@ import { todayLocal } from '../../../domain/clock';
 import { closeWorkout } from './closeWorkout';
 import { isStaleSession, sessionClockMs, staleCloseAt } from '../../../domain/training/staleSession';
 import { SEP } from '../../../i18n/units';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
 
 /**
  * SHELL-0294b (§ 13.3 b, D-604) : événement du document émis par le répartiteur des actions de notification (`supplementWake.ts`, même nom)
@@ -739,6 +740,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       <header className="ct-session__head">
         <div>
           <h2 className="ct-session__title">{workout.name === '' ? tTraining('sessionFree') : workout.name}</h2>
+          {/* MAX-0340 (D-1247, D-1250) : séance effort maximal : marquée, consigne de l'AMRAP. */}
+          {workout.maxEffort === true ? <p className="ct-session__muted">{`${tMaxEffort('marker')}${SEP}${tMaxEffort('amrap')}`}</p> : null}
           <p className="ct-session__muted ct-session__num">
             <span role="timer" aria-live="off" aria-label={tTraining('sessionElapsed')}>
               {formatSessionClock(sessionClockMs(workout, now))}

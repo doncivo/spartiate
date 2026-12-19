@@ -39,8 +39,8 @@ const outbox = async (db: SqlDriver): Promise<string[]> => (await db.select<{ fi
 const COLUMNS = ['technique', 'technique_parent_id', 'side_left', 'side_right'];
 
 describe('migration 0030 : set_technique_sides (MYO-0340)', () => {
-  it('registre : dernière migration, version 30, nom set_technique_sides', () => {
-    expect(migrations.at(-1)).toBe(migration0030SetTechniqueSides);
+  it('registre : trentième migration (la 0031 suit, MAX-0340), version 30, nom set_technique_sides', () => {
+    expect(migrations[29]).toBe(migration0030SetTechniqueSides);
     expect(migration0030SetTechniqueSides.version).toBe(30);
     expect(migration0030SetTechniqueSides.name).toBe('set_technique_sides');
   });

@@ -1,0 +1,117 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { RecoveryDayOutput } from '../../../domain/recovery';
+import { createHlcClock } from '../../../domain/hlc';
+import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { createMesocycleSpec } from '../../../domain/training/mesocycle';
+import type { RoutineInput } from '../../../domain/training';
+import type { DeviceId, LocalDate } from '../../../domain/types';
+import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
+import { AppContainerProvider } from '../../app/AppContainerContext';
+import { createAppContainer } from '../../app/container';
+import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
+import { localDayOf } from '../cycle/currentCycle';
+import { TodaySessionCard } from '../session/TodaySessionCard';
+
+/**
+ * MAX-0340 (D-1244, D-1245, D-1249, D-1250) : carte « Séance effort maximal » d'Aujourd'hui pendant la fenêtre (cycle de 4 semaines fini, décharge
+ * terminée la veille du 9/11, jour du test 12/11). Proposée, jamais imposée : « Saisir la séance ici » (mise en page PC des tests) lance la séance
+ * marquée (rampe puis AMRAP) ; « Ignorer » publie le refus sur le cycle et rend la carte d'avant ; récupération basse : reportée. Valeurs inventées.
+ */
+const DEVICE = '60000000-0000-4000-8000-000000000341' as DeviceId;
+const START = new Date(2026, 10, 12, 9, 0, 0).getTime();
+const u = (n: number): string => `3b100000-0000-4000-8000-${String(n + 340).padStart(12, '0')}`;
+const ROUTINE: RoutineInput = {
+  id: u(1),
+  name: 'Haut / Bas',
+  mode: 'programme',
+  days: [{ id: u(2), name: 'Haut A', dayOrder: 1, exercises: [{ id: u(3), exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché à la barre', sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }],
+};
+const TITLE = 'Séance effort maximal';
+let db: TestDb;
+const mountCard = () =>
+  render(
+    <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data })}>
+      <TodaySessionCard />
+    </AppContainerProvider>,
+  );
+
+async function finishedCycleWithHistory(): Promise<void> {
+  await db.data.transaction(async (r) => (await r.trainingRoutines()).create(ROUTINE));
+  // Séance ordinaire close : 1RM courant connu (75 × 8 → 95 kg).
+  const r = await db.data.repos.workouts();
+  const w = await r.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+  for (const s of w.sets) await r.validateSet(s.id, { reps: 8, loadKg: 75 });
+  await db.data.transaction(async (repos) => (await repos.workouts()).close(w.id));
+  const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-10-12' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
+  if (spec === null) throw new Error('spec');
+  await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: localDayOf(db.clock.nowMs()) }));
+}
+async function seedRecovery(recovery: number): Promise<void> {
+  const day = localDayOf(db.clock.nowMs());
+  const now = new Date(db.clock.nowMs()).toISOString();
+  const output: RecoveryDayOutput = {
+    summary: {
+      day, level: 'C', recovery, abstainReason: null, quality: 'good',
+      exertion: 2, exertionPrevDay: 3, sleepMinutes: null, sleepNeedMinutes: 450, sleepScore: null, bedtimeSigmaMinutes: null, targetZone: null, hrvMs: null, restingHr: null,
+      learningNights: 14, contributors: [], explanationKeys: [], computedAt: now,
+    },
+    muscles: [],
+  };
+  await (await db.data.repos.recovery()).saveDay(output);
+}
+
+beforeAll(async () => {
+  await import('./MaxEffortCard');
+  await import('../session/todaySessionPreview');
+  // Contenu embarqué (catalogue) chargé une fois : aucun chargement froid dans un test.
+  await (await import('../content')).loadTrainingContent();
+}, 60_000);
+beforeEach(async () => {
+  useNavigationStore.setState(INITIAL_NAVIGATION);
+  db = await openBaseDb(DEVICE, START);
+  await finishedCycleWithHistory();
+}, 30_000);
+afterEach(async () => {
+  cleanup();
+  await db.close();
+});
+
+describe('MAX-0340 : carte « Séance effort maximal »', () => {
+  it('fenêtre ouverte : titre, consigne facultative, mouvement testé ; rien ne démarre sans geste ; « Saisir la séance ici » lance la séance marquée', async () => {
+    mountCard();
+    expect(await screen.findByRole('heading', { name: TITLE }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.getByText(/Fin de cycle : séries progressives puis une série au maximum de répétitions par mouvement principal\. Facultatif\./)).toBeInTheDocument();
+    expect(screen.getByText('Développé couché à la barre')).toBeInTheDocument();
+    expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+    // Rien ne disparaît : une autre séance reste à un geste.
+    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Saisir la séance ici' }));
+    await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true));
+    const open = await (await db.data.repos.workouts()).getOpen();
+    const work = open?.sets.filter((s) => s.setKind === 'work') ?? [];
+    expect(work).toHaveLength(1);
+    // 85 % de 95 kg = 80,75 kg, arrondi vers le bas sur la grille de la barre.
+    expect(work[0]?.targetLoadKg ?? 0).toBeLessThanOrEqual(80.75);
+    expect(work[0]?.targetLoadKg ?? 0).toBeGreaterThan(75);
+    expect(open?.sets.some((s) => s.setKind === 'warmup')).toBe(true);
+  }, 30_000);
+
+  it('« Ignorer » : refus publié sur le cycle (bloc 0), la carte d\'avant revient', async () => {
+    mountCard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ignorer' }, { timeout: 10_000 }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
+    expect(await db.driver.select('SELECT max_effort_ignored_block FROM mesocycle')).toEqual([{ max_effort_ignored_block: 0 }]);
+    expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+  }, 30_000);
+
+  it('récupération basse : reportée (ⓘ avec le score et le seuil), aucun bouton de séance effort maximal ni « Alléger »', async () => {
+    await seedRecovery(20);
+    mountCard();
+    expect(await screen.findByText(/Séance effort maximal reportée : récupération basse/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ignorer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Alléger la séance' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Explication : Séance effort maximal reportée/ }));
+    expect(await screen.findByText(/Recovery du jour : 20 ; seuil : 33/)).toBeInTheDocument();
+  }, 30_000);
+});

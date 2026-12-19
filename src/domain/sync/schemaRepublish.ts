@@ -25,6 +25,8 @@ export const SCHEMA_REPUBLISH: Readonly<Record<number, readonly string[]>> = {
   26: ['profile'],
   // MYO-0340 (D-1173) : technique et côtés ; une série créée par un appareil resté au schéma < 30 est reçue entière (colonnes nulles) après sa migration.
   30: ['workout_set'],
+  // MAX-0340 (D-1245, D-1248, D-1250) : refus sur le cycle, séance marquée, repère du 1RM ; lignes reçues entières (champs nuls) après la migration de leur appareil.
+  31: ['mesocycle', 'workout', 'progression_profile'],
 };
 
 /**

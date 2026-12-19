@@ -88,6 +88,7 @@ const EXPLAIN_TEXT = {
   redDayNoLoad: 'explainRedDayNoLoad',
   lightenedNoLoad: 'explainLightenedNoLoad',
   decisionNoLoad: 'explainDecisionNoLoad',
+  maxEffort: 'explainMaxEffort',
   revert: 'explainRevert',
   declaredFatigue: 'explainDeclaredFatigue',
   declaredFatigueNoLoad: 'explainDeclaredFatigueNoLoad',
@@ -118,6 +119,7 @@ const NOTE_TEXT = {
   noteBodyweightUnknown: 'noteBodyweightUnknown',
   noteAssistanceHeld: 'noteAssistanceHeld',
   noteDecisionReference: 'noteDecisionReference',
+  noteMaxEffortReference: 'noteMaxEffortReference',
 } as const satisfies Readonly<Record<keyof NoteParams, ProgressionTextKey>>;
 
 const ALERT_TEXT = {

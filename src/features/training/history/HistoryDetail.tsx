@@ -4,6 +4,7 @@ import { isMiniSet, miniRank } from '../../../domain/training/setTechnique';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { SetCorrection } from '../../../db/repositories/workoutRepository';
 import { formatDay, tTraining } from '../../../i18n/trainingText';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
 import { Button, ConfirmDialog } from '../../../ui';
 import { recordText, SummaryFigures } from '../session/SummaryFigures';
 import { heldLookup } from '../loadDisplay';
@@ -165,6 +166,8 @@ export function HistoryDetail({ data, access, workoutId, synced, onDeleted, onRe
             <h2 ref={heading} tabIndex={-1} className="ct-session__title">
               {load.workout.name === '' ? tTraining('sessionFree') : load.workout.name}
             </h2>
+            {/* MAX-0340 (D-1250) : séance effort maximal marquée dans le journal. */}
+            {load.workout.maxEffort === true ? <p className="ct-training__eyebrow">{tMaxEffort('marker')}</p> : null}
           </div>
           <SummaryFigures summary={load.summary} />
           {load.summary.records.length > 0 ? (

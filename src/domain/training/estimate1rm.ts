@@ -76,6 +76,10 @@ export interface SessionEstimate {
   readonly sets: readonly (HistorySet & { readonly loadKg: number; readonly reps: number })[];
   /** I4-08 : choix de fatigue retenu pour cette séance (`ExerciseSession.fatigueChoice`) ; absent : non. */
   readonly fatigueChoice?: boolean;
+  /** MAX-0340 (D-1250) : séance effort maximal (`ExerciseSession.maxEffort`) : dans le 1RM, jamais référence ni comparaison ; absent : non. */
+  readonly maxEffort?: boolean;
+  /** Q-165 C (D-1343) : estimation = AMRAP recalé (Epley borné à ± `maxGainPerSession` du 1RM d'avant) ; absent : non. */
+  readonly recalibrated?: true;
 }
 
 export interface HistoryAnalysis {
@@ -147,12 +151,29 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     return values.length > 0 ? Math.max(...values) : 0;
   });
   const repeatedLater = (index: number, value: number): boolean => confirmingBest.slice(index + 1).some((b) => b >= REPEAT_CONFIRMS_FROM * value);
+  // Q-165 C (D-1343) : un seul 1RM partout, en une passe chronologique. Tant que la dernière estimation est un AMRAP recalé et qu'aucune séance
+  // ordinaire ne l'a suivie (règle de `maxEffortAnchorValid`), le 1RM courant est ce recalage ; sinon la moyenne pondérée des estimations.
+  let ordinarySinceTop = true;
+  const currentNow = (): number | null => (valid[0]?.recalibrated === true && !ordinarySinceTop ? valid[0].e1rmKg : current1rmFromSessions(valid, config));
+  // AMRAP recalé : première série de travail validée (≥ 1 répétition, charge totale > 0), Epley borné à ± `maxGainPerSession` du 1RM d'avant ;
+  // null sans 1RM d'avant (rien à borner).
+  const recalibratedAmrap = (amrap: HistorySet | undefined, current: number | null): number | null => {
+    if (amrap === undefined || !amrap.done || amrap.reps === null || !Number.isInteger(amrap.reps) || amrap.reps < 1) return null;
+    if (current === null || !Number.isFinite(current) || current <= 0) return null;
+    const total = body === null ? (amrap.loadKg ?? 0) : totalLoad(amrap.loadKg ?? 0, body);
+    if (!Number.isFinite(total) || total <= 0) return null;
+    const raw = epley(total, amrap.reps);
+    const bounded = Math.min(current * (1 + config.maxGainPerSession), Math.max(current * (1 - config.maxGainPerSession), raw));
+    return Math.round(bounded * 100) / 100;
+  };
   for (const [index, session] of ordered.entries()) {
+    const current = currentNow();
+    if (session.maxEffort !== true) ordinarySinceTop = true;
     const work = workOf(session);
     if (work.length === 0) continue;
     const eligible = eligibleOf(session);
-    const current = current1rmFromSessions(valid, config);
-    const outlier = (s: EligibleSet): boolean => detect && s.confirmed !== true && current !== null && e1rm(s) > config.outlierRatio * current && !repeatedLater(index, e1rm(s));
+    // Q-165 C (D-1343) : l'AMRAP d'une séance effort maximal n'est jamais une aberrante, il est borné à ± `maxGainPerSession` (maxEffort.ts).
+    const outlier = (s: EligibleSet): boolean => detect && session.maxEffort !== true && s.confirmed !== true && current !== null && e1rm(s) > config.outlierRatio * current && !repeatedLater(index, e1rm(s));
     for (const s of eligible) if (outlier(s)) unconfirmed.push({ workoutId: session.workoutId, position: s.position });
     // Deload (I2-02, § 11.3) : visible dans l'historique brut, exclu des statistiques.
     if (session.deload === true) continue;
@@ -164,6 +185,26 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     latest = { workoutId: session.workoutId, partial: false, outliers: eligible.length - kept.length };
     if (kept.length === 0) continue;
     const sets = [...kept].sort((a, b) => a.position - b.position);
+    if (session.maxEffort === true) {
+      const amrap = [...work].sort((a, b) => a.position - b.position)[0];
+      const recalibrated = recalibratedAmrap(amrap, current);
+      if (recalibrated !== null && amrap !== undefined) {
+        valid.unshift({
+          workoutId: session.workoutId,
+          endedAt: session.endedAt,
+          difficulty: session.difficulty,
+          e1rmKg: recalibrated,
+          quality: setWeight({ loadKg: amrap.loadKg ?? 0, reps: amrap.reps ?? 0 }, current, config, body),
+          validSets: sets.length,
+          sets,
+          ...fatigueMark(session),
+          maxEffort: true,
+          recalibrated: true,
+        });
+        ordinarySinceTop = false;
+        continue;
+      }
+    }
     // Meilleure série : e1RM maximal, la première par position à égalité.
     const best = sets.reduce((top, s) => (e1rm(s) > e1rm(top) ? s : top));
     valid.unshift({
@@ -175,6 +216,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
       validSets: sets.length,
       sets,
       ...fatigueMark(session),
+      ...(session.maxEffort === true ? { maxEffort: true } : {}),
     });
   }
   return { estimates: valid, latest, unconfirmed };

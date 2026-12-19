@@ -1,0 +1,112 @@
+import { DEFAULT_GENERATION_CONFIG, DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
+import { isLowRecovery } from '../../../domain/training/constraints';
+import { injuryAvoidance, type InjuriesValue } from '../../../domain/training/injuries';
+import { loadGrid } from '../../../domain/training/loadGrid';
+import { maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow } from '../../../domain/training/maxEffort';
+import type { PlannedSet } from '../../../domain/training/session';
+import type { Exercise, RoutineDay } from '../../../domain/training/types';
+import { isAssistedEquipment } from '../../../domain/training/assisted';
+import type { LocalDate } from '../../../domain/types';
+import type { DataAccess } from '../../../db/repositories/dataAccess';
+import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
+import { loadInjuries } from '../../settings/injuries/injuriesStore';
+import { readTrainingData } from '../trainingState';
+import { localDayOf } from '../cycle/currentCycle';
+
+/**
+ * MAX-0340 (BL-225, D-1053 ; D-1244 à D-1250) : lecture de la séance effort maximal proposée et gestes (lancer, ignorer). Module chargé à la
+ * demande par la carte « Séance du jour » et le bilan de l'écran Cycle : rien du moteur dans le départ. Règles : src/domain/training/maxEffort.ts.
+ */
+
+export interface MaxEffortProposal {
+  readonly kind: 'offer' | 'postponed';
+  readonly cycleId: string;
+  readonly blockIndex: number;
+  readonly routineId: string;
+  readonly dayId: string;
+  readonly dayName: string;
+  /** Séries de la séance (rampe puis AMRAP par mouvement), dans l'ordre des mouvements. */
+  readonly plan: readonly PlannedSet[];
+  /** Noms des mouvements testés, dans l'ordre. */
+  readonly names: readonly string[];
+  /** Recovery du jour (reportée) ; null : autre donnée basse ou inconnue. */
+  readonly recovery: number | null;
+}
+
+/** Proposition du jour pour le cycle `record` ; null : rien à proposer (hors fenêtre, refusée, faite, aucun mouvement testable). */
+export async function loadMaxEffortProposal(access: DataAccess, record: MesocycleRecord, today: LocalDate): Promise<MaxEffortProposal | null> {
+  if (maxEffortWindow(record, today, DEFAULT_GENERATION_CONFIG) === null) return null;
+  const [routine, closed, data, injuries, recoveryDay] = await Promise.all([
+    (await access.repos.trainingRoutines()).get(record.routineId),
+    (await access.repos.workouts()).listClosed(50),
+    readTrainingData(access),
+    loadInjuries(access.repos).catch((): InjuriesValue => ({ v: 1, items: [] })),
+    access.repos
+      .recovery()
+      .then((repo) => repo.getDay(today))
+      .catch(() => null),
+  ]);
+  if (routine === null) return null;
+  const exerciseOf = (id: string): Exercise | undefined => data.content.catalog.get(id) ?? data.allCustoms.find((c) => c.id === id);
+  const all = routine.days.flatMap((d) => d.exercises.map((l) => exerciseOf(l.exerciseId))).filter((e): e is Exercise => e !== undefined);
+  const avoided = injuryAvoidance(injuries, all);
+  const progression = await access.repos.progression();
+  const plans = new Map<string, { readonly plan: PlannedSet[]; readonly names: string[] }>();
+  for (const day of [...routine.days].sort((a, b) => a.dayOrder - b.dayOrder)) {
+    const ids = maxEffortMovements(
+      day.exercises.flatMap((l) => {
+        const e = exerciseOf(l.exerciseId);
+        if (e === undefined) return [];
+        const assisted = isAssistedEquipment(e.equipment);
+        const isAvoided = avoided.patterns.includes(e.pattern) || avoided.exerciseIds.includes(e.id);
+        return [{ exerciseId: l.exerciseId, position: l.position, pattern: e.pattern, kind: e.kind, metric: e.metric, assisted, avoided: isAvoided }];
+      }),
+    );
+    const plan: PlannedSet[] = [];
+    const names: string[] = [];
+    for (const id of ids) {
+      const e = exerciseOf(id);
+      const line = day.exercises.find((l) => l.exerciseId === id);
+      if (e === undefined || line === undefined) continue;
+      // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout.
+      const p = maxEffortPlanFor(await progression.history(id), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG);
+      if (p === null) continue;
+      plan.push(...maxEffortPlannedSets(id, line.exerciseName, p));
+      names.push(line.exerciseName);
+    }
+    if (plan.length > 0) plans.set(day.id, { plan, names });
+  }
+  const eligibleDayIds = [...routine.days].sort((a, b) => a.dayOrder - b.dayOrder).map((d) => d.id).filter((id) => plans.has(id));
+  const doneDayIds = closed.filter((w) => w.maxEffort === true && w.routineId === routine.id && w.routineDayId !== null && localDayOf(Date.parse(w.startedAt)) >= windowStartOf(record, today)).map((w) => w.routineDayId as string);
+  const summary = recoveryDay?.summary ?? null;
+  const snapshot = summary === null ? null : { recovery: summary.recovery ?? null, sleepHours: null, restingHrDelta: null };
+  const offer = maxEffortOffer({ spec: record, today, config: DEFAULT_GENERATION_CONFIG, lowRecovery: isLowRecovery(snapshot, DEFAULT_PROGRESSION_CONFIG), eligibleDayIds, doneDayIds });
+  if (offer.kind === 'none') return null;
+  const day = routine.days.find((d) => d.id === offer.dayId) as RoutineDay;
+  const chosen = plans.get(offer.dayId) as { readonly plan: PlannedSet[]; readonly names: string[] };
+  return { kind: offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, names: chosen.names, recovery: snapshot?.recovery ?? null };
+}
+
+/** Premier jour de la fenêtre : au plus 14 jours avant aujourd'hui (les séances d'un cycle précédent n'y entrent pas : le cycle a commencé après). */
+function windowStartOf(record: MesocycleRecord, today: LocalDate): LocalDate {
+  const t = Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000;
+  const from = new Date(t).toISOString().slice(0, 10) as LocalDate;
+  return from > record.startDate ? from : record.startDate;
+}
+
+/** Lance la séance effort maximal du jour proposé (séries de la proposition, séance marquée). */
+export async function startMaxEffort(access: DataAccess, proposal: MaxEffortProposal): Promise<void> {
+  await access.transaction(async (repos) => {
+    await (await repos.workouts()).start({ source: 'routine', routineId: proposal.routineId, dayId: proposal.dayId, maxEffortPlan: proposal.plan });
+  });
+}
+
+/** Ignore la séance effort maximal de ce bloc (refus publié sur le cycle, D-1245). Cycle changé entre-temps : rien n'est écrit. */
+export async function ignoreMaxEffort(access: DataAccess, proposal: MaxEffortProposal): Promise<void> {
+  await access.transaction(async (repos) => {
+    const repo = await repos.mesocycles();
+    const record = await repo.get(proposal.cycleId);
+    if (record === null || record.status !== 'active') return;
+    await repo.save(record.id, { ...record, maxEffortIgnoredBlock: proposal.blockIndex });
+  });
+}

@@ -29,6 +29,12 @@ export interface ProgressionProfileRecord extends ProgressionProfileState {
   readonly hlc: Hlc;
 }
 
+/** MAX-0340 (D-1248) : repère publié du 1RM recalé (`progression_profile.max_effort_1rm_kg`, `max_effort_workout_id`). */
+export interface MaxEffortAnchor {
+  readonly e1rmKg: number;
+  readonly workoutId: string;
+}
+
 export interface ProgressionProfileInput extends ProgressionProfileState {
   readonly exerciseId: string;
   readonly engineVersion: number;
@@ -78,6 +84,10 @@ export interface ProgressionRepository {
   configOverrides(exerciseId: string): Promise<ConfigOverrides>;
   /** Écrit les surcharges (objet vide : effacées) ; crée le profil s'il manque ; hors bornes ou clé inconnue : `'invalid'`, rien d'écrit. N'est jamais touchée par `saveProfile`. */
   saveConfigOverrides(exerciseId: string, overrides: ConfigOverrides): Promise<void>;
+  /** MAX-0340 (D-1248, migration 0031) : repère du 1RM recalé par l'AMRAP et séance qui l'a établi ; profil absent, supprimé ou repère incomplet : null. */
+  maxEffortAnchor(exerciseId: string): Promise<MaxEffortAnchor | null>;
+  /** Écrit le repère (seules ces deux colonnes) ; crée le profil s'il manque ; hors bornes : `'invalid'`, rien d'écrit. Aucune série n'est réécrite. */
+  saveMaxEffortAnchor(exerciseId: string, anchor: MaxEffortAnchor): Promise<void>;
   recordDecision(input: RecordDecisionInput): Promise<RecommendationDecisionRecord>;
   /**
    * Dernière décision non supprimée d'une séance CLOSE non supprimée (date, puis identifiant), ou null : jamais d'une séance ouverte ou

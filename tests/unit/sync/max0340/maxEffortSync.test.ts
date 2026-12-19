@@ -1,0 +1,199 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { createManualClock } from '../../../../src/domain/clock';
+import { DEFAULT_GENERATION_CONFIG } from '../../../../src/domain/training/config';
+import { createMesocycleSpec } from '../../../../src/domain/training/mesocycle';
+import type { LocalDate } from '../../../../src/domain/types';
+import { createSimDevice, pair, setupFirst, syncFolders, selectSimSchema, warmSimDevices, type SimDevice, type SimSchema } from '../../../sim/syncDevice';
+
+/**
+ * MAX-0340 (D-1245, D-1248, D-26) : à deux bases, le refus publié sur le cycle (`mesocycle.max_effort_ignored_block`) et le repère du 1RM
+ * (`progression_profile.max_effort_1rm_kg`, `max_effort_workout_id`) arrivent sur l'autre appareil ; un appareil resté au schéma 28 garde les champs
+ * dans `sync_unknown` et les réintègre après sa mise à jour (non-régression : rien ne disparaît). Données synthétiques.
+ */
+const A_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbb340';
+const B_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa340';
+const ROUTINE = '5c1d0e2f-0000-4000-8000-000000000341';
+const DAY = '5c1d0e2f-0000-4000-8000-000000000342';
+const LINE = '5c1d0e2f-0000-4000-8000-000000000343';
+const W_MAX = '5c1d0e2f-0000-4000-8000-000000000344';
+
+selectSimSchema('i0');
+let devices: SimDevice[] = [];
+beforeAll(async () => {
+  await warmSimDevices();
+}, 120_000);
+afterEach(async () => {
+  await Promise.all(devices.map((d) => d.close()));
+  devices = [];
+});
+async function two(bSchema: SimSchema = 'i0'): Promise<{ a: SimDevice; b: SimDevice }> {
+  const a = await createSimDevice(A_ID, { name: 'PC', schema: 'i0' });
+  const b = await createSimDevice(B_ID, { name: 'iPhone', schema: bSchema, clock: createManualClock(a.clock.nowMs()) });
+  devices = [a, b];
+  await setupFirst(a);
+  await a.cycle();
+  await pair(a, b);
+  await b.cycle();
+  syncFolders(devices);
+  await a.cycle();
+  return { a, b };
+}
+async function roundTrip(times = 2): Promise<void> {
+  for (let i = 0; i < times; i += 1) {
+    for (const d of devices) {
+      d.clock.advance(1_000);
+      await d.cycle();
+    }
+    syncFolders(devices);
+  }
+}
+/** Cycle de 4 semaines suivi sur `a` (sans refus : appareil au schéma 30, colonne absente). */
+async function cycleOn(a: SimDevice): Promise<string> {
+  await a.data.transaction(async (r) =>
+    (await r.trainingRoutines()).create({
+      id: ROUTINE,
+      name: 'Haut / Bas',
+      mode: 'programme',
+      days: [{ id: DAY, name: 'Haut A', dayOrder: 1, exercises: [{ id: LINE, exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }],
+    }),
+  );
+  const spec = createMesocycleSpec({ routineId: ROUTINE, startDate: '2026-09-01' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
+  if (spec === null) throw new Error('spec');
+  return (await a.data.transaction(async (r) => (await r.mesocycles()).start(spec, { today: spec.startDate }))).id;
+}
+/** Cycle de 4 semaines suivi sur A, refus de la séance effort maximal du bloc 0. */
+async function ignoredOn(a: SimDevice): Promise<string> {
+  const startedId = await cycleOn(a);
+  await a.data.transaction(async (r) => {
+    const repo = await r.mesocycles();
+    const rec = await repo.get(startedId);
+    if (rec === null) throw new Error('cycle');
+    await repo.save(rec.id, { ...rec, maxEffortIgnoredBlock: 0 });
+  });
+  return startedId;
+}
+const anchorOn = (d: SimDevice) => d.data.transaction(async (r) => (await r.progression()).saveMaxEffortAnchor('bench-press-barbell', { e1rmKg: 102, workoutId: W_MAX }));
+const anchorRow = (d: SimDevice) => d.driver.select("SELECT max_effort_1rm_kg, max_effort_workout_id FROM progression_profile WHERE exercise_id = 'bench-press-barbell'");
+
+describe('MAX-0340 : refus et repère du 1RM à deux bases', () => {
+  it('refus du cycle et repère publiés : reçus par l’autre appareil, aucune ligne de côté, aucun conflit', async () => {
+    const { a, b } = await two();
+    const id = await ignoredOn(a);
+    await anchorOn(a);
+    await roundTrip(2);
+    expect(await b.driver.select('SELECT max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ max_effort_ignored_block: 0 }]);
+    expect(await anchorRow(b)).toEqual([{ max_effort_1rm_kg: 102, max_effort_workout_id: W_MAX }]);
+    expect((await (await b.data.repos.progression()).maxEffortAnchor('bench-press-barbell'))?.e1rmKg).toBe(102);
+    expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+    expect((await b.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM conflict_log'))[0]?.n).toBe(0);
+  });
+
+  it('appareil resté au schéma 28 : champs gardés dans sync_unknown, réintégrés après sa mise à jour', async () => {
+    const { a, b } = await two('v28');
+    const id = await ignoredOn(a);
+    await anchorOn(a);
+    await roundTrip(3);
+    expect(await b.driver.select('SELECT routine_id FROM mesocycle WHERE id = ?', [id])).toEqual([{ routine_id: ROUTINE }]);
+    const unknown = (await b.driver.select<{ t: string; field: string }>("SELECT table_name AS t, field FROM sync_unknown WHERE field LIKE 'max_effort%' ORDER BY t, field")).map((r) => `${r.t}.${r.field}`);
+    expect(unknown).toEqual(['mesocycle.max_effort_ignored_block', 'progression_profile.max_effort_1rm_kg', 'progression_profile.max_effort_workout_id']);
+    await b.upgradeSchema('i0');
+    await roundTrip(3);
+    expect(await b.driver.select('SELECT max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ max_effort_ignored_block: 0 }]);
+    expect(await anchorRow(b)).toEqual([{ max_effort_1rm_kg: 102, max_effort_workout_id: W_MAX }]);
+    expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE field LIKE 'max_effort%'")).toEqual([]);
+  });
+});
+
+/** Séance close sur `d` : séance effort maximal du jour (A, schéma courant) ou séance libre (appareil en retard). */
+async function closedOn(d: SimDevice, id: string, maxEffort: boolean): Promise<void> {
+  await d.data.transaction(async (r) => {
+    const repo = await r.workouts();
+    const w = maxEffort
+      ? await repo.start({ source: 'routine', id, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] })
+      : await repo.start({ source: 'empty', id, name: 'Séance' });
+    const set = maxEffort ? w.sets[0] : (await repo.addExercise(id, { exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', sets: 1, targetRepsMin: 8, targetRepsMax: 10 })).sets[0];
+    if (set === undefined) throw new Error('série');
+    await repo.validateSet(set.id, { reps: 10, loadKg: 85 });
+    await repo.close(id);
+  });
+}
+const workoutRow = (d: SimDevice, id: string) => d.driver.select('SELECT ended_at IS NOT NULL AS closed, max_effort FROM workout WHERE id = ?', [id]);
+const parked = async (d: SimDevice, table: string) => (await d.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_parked WHERE table_name = ?', [table]))[0]?.n ?? 0;
+const W_OLD = '5c1d0e2f-0000-4000-8000-000000000345';
+const M_OLD = '5c1d0e2f-0000-4000-8000-000000000346';
+
+describe('MAX-0340 (relecture sync-icloud, D-26) : appareil au schéma 30 (0.34.4 publiée)', () => {
+  it('reçoit des lignes sv 31 : champs gardés dans sync_unknown, réintégrés après sa mise à jour, puis republiés par lui', async () => {
+    const { a, b } = await two('v30');
+    const id = await ignoredOn(a);
+    await anchorOn(a);
+    await roundTrip(3);
+    expect(await b.driver.select('SELECT routine_id FROM mesocycle WHERE id = ?', [id])).toEqual([{ routine_id: ROUTINE }]);
+    const unknown = (await b.driver.select<{ t: string; field: string }>("SELECT table_name AS t, field FROM sync_unknown WHERE field LIKE 'max_effort%' ORDER BY t, field")).map((r) => `${r.t}.${r.field}`);
+    expect(unknown).toEqual(['mesocycle.max_effort_ignored_block', 'progression_profile.max_effort_1rm_kg', 'progression_profile.max_effort_workout_id']);
+    await b.upgradeSchema('i0');
+    await roundTrip(3);
+    expect(await b.driver.select('SELECT max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ max_effort_ignored_block: 0 }]);
+    expect(await anchorRow(b)).toEqual([{ max_effort_1rm_kg: 102, max_effort_workout_id: W_MAX }]);
+    expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE field LIKE 'max_effort%'")).toEqual([]);
+    // Republication : le repère changé par l'appareil mis à jour revient sur A, le refus du cycle reste.
+    b.clock.advance(60_000);
+    await b.data.transaction(async (r) => (await r.progression()).saveMaxEffortAnchor('bench-press-barbell', { e1rmKg: 105, workoutId: W_MAX }));
+    await roundTrip(3);
+    expect(await anchorRow(a)).toEqual([{ max_effort_1rm_kg: 105, max_effort_workout_id: W_MAX }]);
+    expect(await a.driver.select('SELECT max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ max_effort_ignored_block: 0 }]);
+    expect((await a.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM conflict_log'))[0]?.n).toBe(0);
+  });
+
+  it('séance effort maximal close reçue : workout.max_effort gardé dans sync_unknown, réintégré après la mise à jour', async () => {
+    const { a, b } = await two('v30');
+    await ignoredOn(a);
+    await closedOn(a, W_MAX, true);
+    await roundTrip(3);
+    expect(await workoutRow(a, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await b.driver.select('SELECT ended_at IS NOT NULL AS closed FROM workout WHERE id = ?', [W_MAX])).toEqual([{ closed: 1 }]);
+    expect((await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout'")).map((r) => r.field)).toEqual(['max_effort']);
+    await b.upgradeSchema('i0');
+    await roundTrip(3);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE table_name = 'workout'")).toEqual([]);
+  });
+
+  it('séance close et cycle créés au schéma 30 : mis de côté chez l’appareil à jour, puis republiés entiers après la migration', async () => {
+    const { a, b } = await two('v30');
+    // Cycle écrit comme la 0.34.4 l'écrit (colonnes du schéma 30, déclencheurs de capture de sa base) : le dépôt courant connaît la 0031.
+    await b.data.transaction(async (r) =>
+      (await r.trainingRoutines()).create({ id: ROUTINE, name: 'Haut / Bas', mode: 'programme', days: [{ id: DAY, name: 'Haut A', dayOrder: 1, exercises: [{ id: LINE, exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }] }),
+    );
+    const id = M_OLD;
+    const at = new Date(b.clock.nowMs()).toISOString();
+    await b.driver.execute(
+      `INSERT INTO mesocycle (id, routine_id, start_date, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, next_weeks, ramp_up, created_at, updated_at, device_id, hlc)
+       VALUES (?, ?, '2026-09-01', 4, 0, NULL, 1, 0, 0, '[]', 'active', NULL, NULL, NULL, NULL, ?, ?, ?, ?)`,
+      [id, ROUTINE, at, at, b.id, b.hlc.now()],
+    );
+    // Séance ouverte écrite comme la 0.34.4 (sans `max_effort`), puis remplie et close par les dépôts.
+    await b.driver.execute(
+      `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, ended_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc)
+       VALUES (?, NULL, NULL, 'Séance', ?, NULL, 'empty', NULL, ?, ?, ?, ?)`,
+      [W_OLD, at, at, at, b.id, b.hlc.now()],
+    );
+    await b.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      const set = (await repo.addExercise(W_OLD, { exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', sets: 1, targetRepsMin: 8, targetRepsMax: 10 })).sets[0];
+      if (set === undefined) throw new Error('série');
+      await repo.validateSet(set.id, { reps: 10, loadKg: 85 });
+      await repo.close(W_OLD);
+    });
+    await roundTrip(3);
+    expect(await a.driver.select('SELECT 1 FROM mesocycle WHERE id = ?', [id])).toEqual([]);
+    expect(await a.driver.select('SELECT 1 FROM workout WHERE id = ?', [W_OLD])).toEqual([]);
+    expect(await parked(a, 'mesocycle')).toBeGreaterThan(0);
+    expect(await parked(a, 'workout')).toBeGreaterThan(0);
+    await b.upgradeSchema('i0');
+    await roundTrip(4);
+    expect(await a.driver.select('SELECT routine_id, max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ routine_id: ROUTINE, max_effort_ignored_block: null }]);
+    expect(await workoutRow(a, W_OLD)).toEqual([{ closed: 1, max_effort: null }]);
+    expect(await a.driver.select('SELECT COUNT(*) AS n FROM workout_set WHERE workout_id = ?', [W_OLD])).toEqual([{ n: 1 }]);
+  });
+});

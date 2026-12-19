@@ -1,6 +1,7 @@
 import { isAssistedEquipment } from './assisted';
 import { PLAUSIBILITY_CONFIG, type PlausibilityClass, type PlausibilityConfig, type ProgressionConfig } from './config';
-import { analyzeHistory, current1rmFromSessions, isEligibleSet, totalLoad, type BodyLoad } from './estimate1rm';
+import { isEligibleSet, totalLoad, type BodyLoad } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import type { SetKind } from './session';
 import type { ExerciseBase, ExercisePattern, ExerciseSession, MuscleWeight } from './types';
 
@@ -52,7 +53,8 @@ export function entryOutlier(entry: { readonly loadKg: number | null; readonly r
   if (body === null && !(loadKg > 0)) return null;
   const total = totalLoad(loadKg, body);
   if (!(total > 0) || history.length === 0) return null;
-  const current = current1rmFromSessions(analyzeHistory(history, config, body).estimates, config);
+  // Q-165 C (D-1343) : 1RM borné par la séance effort maximal, un seul 1RM partout.
+  const current = boundedMaxEffortEstimates(history, config, body).current1rmKg;
   let usual: number;
   if (current !== null) usual = current / (1 + reps / 30);
   else {

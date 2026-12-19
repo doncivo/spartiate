@@ -292,6 +292,11 @@ export interface ExerciseSession {
    */
   readonly fatigueChoice?: boolean;
   /**
+   * MAX-0340 (D-1250, `workout.max_effort`) : séance effort maximal. Son AMRAP compte dans le 1RM (estimation, records, volume), mais elle n'est
+   * jamais la référence de la double progression ni une séance de comparaison (fatigue, stagnation). Absent : séance ordinaire.
+   */
+  readonly maxEffort?: boolean;
+  /**
    * I4-08 : RIR cible présenté pour cet exercice dans la séance (semaine du cycle d'une séance proposée), lu dans la prescription tracée de la
    * dernière décision ; absent : aucun. Information : le moteur ne le prend jamais pour un RIR réalisé.
    */
@@ -311,6 +316,8 @@ export interface ProgressionProfileState {
   readonly estimated1rmKg: number | null;
   readonly confidence: number | null;
   readonly lastEasyRecalibrationAt: IsoDateTime | null;
+  /** MAX-0340 (D-1248) : repère publié du 1RM recalé par la séance effort maximal ; absent ou nul : aucun. Jamais écrit par `saveProfile`. */
+  readonly maxEffortAnchor?: { readonly e1rmKg: number; readonly workoutId: string } | null;
 }
 
 /** Dernière décision d'Ali sur une prescription (table `recommendation_decision`) : valeur effective, acceptée telle quelle ou modifiée. */
@@ -381,6 +388,8 @@ export interface PrescribeInput {
   readonly deloadLoad?: number;
   /** Dernier travail du muscle principal, tous exercices confondus ; absent ou nul : dernière séance de cet exercice (la plus récente des deux l'emporte). */
   readonly muscleLastWorkedAt?: IsoDateTime | null;
+  /** MAX-0340 (D-1248, D-1296) : repère publié du 1RM recalé (`progression_profile.max_effort_*`) ; valable tant qu'aucune séance ordinaire n'a suivi. */
+  readonly maxEffortAnchor?: { readonly e1rmKg: number; readonly workoutId: string } | null;
   /**
    * Rang de l'exercice parmi ceux du même muscle principal dans la séance (1 = premier ; REV-01 constat 6, § 11.3), et rang qu'il avait dans
    * la séance de référence (celle dont la charge vient). La décote de position appliquée est `m(rang) / m(rang de référence)`, jamais une
@@ -400,6 +409,8 @@ export type ReasonCode =
   | 'outlier-excluded'
   | 'no-history'
   | 'decision-reference'
+  // MAX-0340 (D-1248, D-1296) : référence = repère du 1RM recalé par la séance effort maximal (semaine 1 suivante).
+  | 'max-effort-reference'
   // MOTEUR-0281b (§ 11.5) : la décision de référence est un retour à la prescription d'avant la dernière hausse, demandé depuis la fiche.
   | 'revert-previous'
   | 'history-reference'
@@ -445,6 +456,8 @@ export type ReasonCode =
 export type PrescriptionHeadline =
   | 'to-enter'
   | 'decision'
+  // MAX-0340 (D-1296) : charge recalée par la séance effort maximal.
+  | 'max-effort'
   | 'increase'
   | 'rep-ladder'
   | 'recalibration'
