@@ -4,7 +4,7 @@ import { completeDay } from '../../../tests/fixtures/nutrition/dayKit';
 import { addDays } from '../localDate';
 import type { LocalDate } from '../types';
 import { proposeCheckIn, resolveCheckIn, type CheckInInput } from './checkIn';
-import { NUTRITION_CONFIG } from './config';
+import { NUTRITION_CONFIG, NUTRITION_ENGINE_VERSION } from './config';
 import type { Target } from './types';
 
 const d0 = '2026-09-07' as LocalDate;
@@ -78,5 +78,12 @@ describe('D-1340 (Q-162 B) : plafond protéines en perte, 2,6 g/kg ou 3,1 g/kg d
     expect(resolveCheckIn({ ...base, goalKind: 'loss' }).warnings).not.toContain('protein-out-of-range');
     expect(resolveCheckIn({ ...base, goalKind: 'maintain' }).warnings).toContain('protein-out-of-range');
     expect(resolveCheckIn({ ...base, goalKind: 'loss', leanMassKg: 60 }).warnings).toContain('protein-out-of-range');
+  });
+});
+
+describe('NUTRI-1812 : version du moteur (traçabilité des règles D-1338 à D-1340)', () => {
+  it('NUTRITION_ENGINE_VERSION vaut 2 et la trace de la proposition la porte', () => {
+    expect(NUTRITION_ENGINE_VERSION).toBe(2);
+    expect(proposeCheckIn(input()).proposal?.trace.engineVersion).toBe(2);
   });
 });

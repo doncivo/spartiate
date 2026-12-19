@@ -153,7 +153,7 @@ describe('I4-01 : 8 semaines : pesée aberrante', () => {
     expect(spike?.outlier).toBe(true);
     const jump = (spike?.trend ?? 0) - 80;
     expect(jump).toBeGreaterThan(0);
-    expect(jump).toBeLessThan(0.25);
+    expect(jump).toBeCloseTo(0.1423, 3);
   });
 
   it('la dépense mesurée reste proche des apports (poids stable)', () => {

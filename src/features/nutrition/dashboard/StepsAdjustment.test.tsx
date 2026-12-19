@@ -84,3 +84,17 @@ describe('REPAS-029b C-9 : la dépense du moteur (check-in) ignore les pas', () 
     }
   });
 });
+
+describe('NUTRI-1812 (D-1341) : énergie par pas selon le poids de tendance', () => {
+  it('poids de tendance inconnu : la raison est dite, aucun ajustement', async () => {
+    render(<DashboardView snapshot={{ ...snapshot([...base(8000), { day: d(-1), steps: 12000 }]), trend: [] }} />);
+    await openInfo('Dépense estimée');
+    expect(tipText(tNutrition('stepsAdjNoWeight'))).toBeTruthy();
+    expect(screen.queryByText(/sur la part formule/)).toBeNull();
+  });
+  it('le poids de tendance (et non un coefficient fixe) règle l\'énergie : 80 kg, 4 000 pas de plus = +120 kcal', async () => {
+    render(<DashboardView snapshot={snapshot([...base(8000), { day: d(-1), steps: 12000 }])} />);
+    await openInfo('Dépense estimée');
+    expect(tipText(/\+120 kcal sur la part formule/)).toBeTruthy();
+  });
+});
