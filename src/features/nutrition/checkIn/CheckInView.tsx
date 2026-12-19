@@ -139,7 +139,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     setBusy(true);
     setMessage(null);
     try {
-      const { outcome, record } = await recordCheckInDecision(data, { proposal, weekStart: period.checkInDate, weightKg: tdee.weightKg, currentTarget: current, decision, lowFloorConfirmed, restPlan, goalKind: goal.kind });
+      const { outcome, record } = await recordCheckInDecision(data, { proposal, weekStart: period.checkInDate, weightKg: tdee.weightKg, currentTarget: current, decision, lowFloorConfirmed, restPlan, goalKind: goal.kind, leanMassKg: snapshot.leanMassKg ?? null });
       if (record === null) {
         if (outcome.action === 'confirmation-required') {
           setMessage(tNutrition('decisionNeedsConfirm'));
@@ -162,7 +162,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
 
   const customWarnings: readonly CheckInWarning[] =
     proposal !== null && preview !== null && tdee.weightKg !== null
-      ? resolveCheckIn({ proposal, currentTarget: current, weightKg: tdee.weightKg, lowFloorConfirmed: true, goalKind: goal.kind, decision: { action: 'customize', target: preview } }).warnings
+      ? resolveCheckIn({ proposal, currentTarget: current, weightKg: tdee.weightKg, lowFloorConfirmed: true, goalKind: goal.kind, leanMassKg: snapshot.leanMassKg ?? null, decision: { action: 'customize', target: preview } }).warnings
       : [];
 
   const summary = useMemo(() => weekSummary({ trend: snapshot.trend, days: snapshot.days, weekEnd: period.weekEnd }), [snapshot.trend, snapshot.days, period.weekEnd]);

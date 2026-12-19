@@ -77,6 +77,8 @@ export interface NutritionSnapshot {
   readonly strengthDays?: ReadonlySet<LocalDate>;
   /** REPAS-029b : pas par jour des 28 derniers jours et du jour de référence (`pas.csv`, import Santé) ; `null` = lecture impossible ; absent : aucun. Affichage seul. */
   readonly stepsDays?: readonly StepsDay[] | null;
+  /** D-1340 : dernière masse maigre importée (kg, `health_lean_mass_kg`) ; `null` si aucune. */
+  readonly leanMassKg?: number | null;
   /** Cible en vigueur à `today` ; `null` tant qu'aucune n'est acceptée. */
   readonly target: NutritionTargetRecord | null;
   /** Toutes les décisions, de la plus récente à la plus ancienne. */
@@ -119,7 +121,18 @@ export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate
   // PROG-01 : les séances closes ne servent qu'avec une cible de repos (aucune lecture de plus sinon).
   const strength = decisions.some((d) => d.restPlan !== null && d.restPlan !== undefined) ? await strengthDays(access) : new Set<LocalDate>();
   const todayEntries: TodayEntry[] = records.filter((r) => r.date === today).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)).map((r) => ({ time: r.time, name: r.foodName, kcal: r.kcal, source: r.source }));
-  return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference) };
+  return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference), leanMassKg: await readLeanMassKg(access) };
+}
+
+/** D-1340 : dernière masse maigre importée de Santé ; `null` si aucune (jamais 0) ou lecture impossible. */
+async function readLeanMassKg(access: DataAccess): Promise<number | null> {
+  try {
+    const rows = await (await access.repos.measurements()).list('health_lean_mass_kg');
+    const last = rows.length === 0 ? null : rows[rows.length - 1];
+    return last !== null && last !== undefined && last.value > 0 ? last.value : null;
+  } catch {
+    return null;
+  }
 }
 
 /** REPAS-029b : pas importés de `reference − 28` à `reference` (un total par jour, `startAt` = midi UTC) ; `null` si la lecture échoue (dit, jamais 0). */
@@ -242,6 +255,8 @@ export async function recordCheckInDecision(
     readonly restPlan?: RestPlan | null;
     /** D-1340 : objectif en cours (plafond protéines en perte). */
     readonly goalKind?: Goal['kind'];
+    /** D-1340 : masse maigre connue (kg). */
+    readonly leanMassKg?: number | null;
   },
 ): Promise<RecordedDecision> {
   const { proposal, weekStart, lowFloorConfirmed } = input;
@@ -250,7 +265,7 @@ export async function recordCheckInDecision(
   const proposedRest: RestPlan | null = plan === null ? null : { rest: proposal.restTarget ?? plan.rest, trainingDays: plan.trainingDays };
   const customRest = (target: Target): RestPlan | null =>
     plan === null || input.currentTarget === null ? null : { rest: restTargetFromGap(target, plan.rest.kcal - input.currentTarget.kcal), trainingDays: plan.trainingDays };
-  const outcome = resolveCheckIn({ proposal, currentTarget: input.currentTarget, weightKg: input.weightKg, lowFloorConfirmed, decision: input.decision, goalKind: input.goalKind });
+  const outcome = resolveCheckIn({ proposal, currentTarget: input.currentTarget, weightKg: input.weightKg, lowFloorConfirmed, decision: input.decision, goalKind: input.goalKind, leanMassKg: input.leanMassKg });
   const repo = await access.repos.nutritionTargets();
   const engineVersion = proposal.trace.engineVersion;
 

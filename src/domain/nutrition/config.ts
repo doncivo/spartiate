@@ -5,7 +5,7 @@
 
 import type { Weekday } from '../types';
 
-export const NUTRITION_ENGINE_VERSION = 1;
+export const NUTRITION_ENGINE_VERSION = 2;
 
 /** Niveaux d'activité DÉCLARÉS par Ali (D-74 a) ; jamais déduits des pas. */
 export const ACTIVITY_LEVELS = ['sedentary', 'light', 'moderate', 'active'] as const;
