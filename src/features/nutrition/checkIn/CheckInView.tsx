@@ -248,6 +248,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
     tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) }),
     ...proposal.clampedBy.map((clamp) => tNutrition(CLAMP_KEY[clamp])),
     tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
+    ...(goal.kind === 'loss' && snapshot.leanMassUnreadable === true ? [tNutrition('whyLeanMassUnreadable')] : []),
   ];
   return (
     <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>

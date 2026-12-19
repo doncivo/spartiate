@@ -468,6 +468,7 @@ export const nutritionFr = {
   whyClampGain: 'Prise limitée à 0,5 % du poids par semaine.',
   whyClampFloor: 'Relevée au plancher de 1 200 kcal.',
   whyMacros: 'Protéines 1,6 à 2,2 g/kg, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
+  whyLeanMassUnreadable: 'Masse maigre importée illisible : le plafond de protéines se calcule sur le poids.',
   whyMacrosLoss: 'Protéines 1,6 à 2,6 g/kg en perte, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
   goalMaintainShort: 'maintien',
   goalLossShort: 'perte de {n} kg / sem.',
