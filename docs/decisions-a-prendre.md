@@ -34,15 +34,11 @@ Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées pa
 
 Q-170 à Q-175 et Q-177 à Q-182 tranchées par Ali le 22/12 : C (nouveau choix), A, A, B, B, A, A, B, A, A, A, B (D-1350 à D-1361). Q-176 (deux séances effort maximal rapprochées) retirée le 19/12 avant d'être posée : couverte par D-1343.
 
+Q-183 et Q-213 à Q-216 tranchées par Ali le 22/12 : B partout (D-1364 à D-1368 ; Q-213 à Q-216 posées dans la session).
+
 ## Questions ouvertes (22/12)
 
-Réponse attendue sous la forme « Q-183 : A » (Q-183 à Q-212). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
-
-**Q-183 — Comment déclarer une pause voyage ou maladie (D-1350).** Aujourd'hui, le seul moyen est « Mettre le programme en pause » dans le cycle suivi : la semaine est gelée dans Succès et dans Progrès. Limites : il faut un programme suivi ; la pause commence le jour où tu appuies (ni avant, ni plus tard) ; seules les pauses du cycle en cours sont lues, donc celles d'un ancien cycle ne protègent plus la série après un changement de programme. Exemple : malade du lundi au dimanche, tu le déclares le lundi suivant.
-- **A** : garder ce bouton seul. Ce que ça change pour toi : rien de nouveau à apprendre ; dans l'exemple, la série casse.
-- **B** : ajouter « Déclarer une pause » avec motif (voyage ou maladie), date de début et date de fin, passées ou à venir, avec ou sans programme. Ce que ça change pour toi : dans l'exemple, la série est gelée ; la pause suit entre PC et iPhone (migration, donc mise à jour des deux appareils le même jour). Le cycle du programme n'est pas décalé par cette déclaration, le bouton actuel garde ce rôle.
-- **C** : garder le bouton, mais lui permettre de choisir une date de début passée, et relire les pauses des anciens cycles. Ce que ça change pour toi : dans l'exemple, la série est gelée et le cycle décalé d'autant ; sans programme suivi, toujours aucun moyen.
-- Recommandation : **B** (une maladie se déclare souvent après coup, et pas seulement avec un programme).
+Réponse attendue sous la forme « Q-184 : A » (Q-184 et suivantes). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 ### Relecture d’ergonomie (22/12, docs/ERGO-2212.md)
 
@@ -148,7 +144,7 @@ Q-184 à Q-212. Aucune ne bloque une publication (D-1363).
 **Q-201 — Cycle : protéger la fin et alléger le haut de Programme.** « Terminer sans suite » clôt le cycle au premier toucher ; « Durée du prochain cycle » est toujours ouverte.
 - **A (codé)** : inchangé. Ce que ça change pour toi : un toucher de trop termine ton cycle.
 - **B** : confirmation avant « Terminer sans suite », bouton nommé « Annuler ce cycle » s'il n'a pas commencé, durée du prochain cycle sur une ligne repliée. Ce que ça change pour toi : 1 tap de plus pour ces deux gestes rares ; semaine et séance plus haut dans l'écran.
-- Recommandation : **B**. « Mettre en pause » reste sans confirmation, car « Reprendre » l'annule (voir aussi Q-183).
+- Recommandation : **B**. « Mettre en pause » reste sans confirmation, car « Reprendre » l'annule (voir aussi D-1364).
 
 **Q-202 — Check-in en tête du Bilan le jour venu.** Aujourd'hui, il est toujours en dernier, après six blocs.
 - **A (codé)** : toujours en bas. Ce que ça change pour toi : tu défiles chaque semaine pour accepter ta cible.
@@ -191,7 +187,7 @@ Q-184 à Q-212. Aucune ne bloque une publication (D-1363).
 **Q-209 — Progrès : dire chaque chose une fois.** La série de semaines apparaît deux fois, le volume par muscle trois fois, et les objectifs de Récup restent ouverts.
 - **A (codé)** : inchangé. Ce que ça change pour toi : écran plus long, mêmes chiffres répétés.
 - **B** : série et record dans Constance seulement ; carte et liste par zone gardées, détail des muscles derrière un seul « › » ; objectifs repliés sur une ligne. Ce que ça change pour toi : les mêmes informations avec moins de défilement ; « tous les muscles » reste à 1 tap.
-- Recommandation : **B**. Elle touche D-1332 (série et record dans Succès) et D-1238 (liste sous la carte, gardée). À coder après Q-183, qui change la série.
+- Recommandation : **B**. Elle touche D-1332 (série et record dans Succès) et D-1238 (liste sous la carte, gardée). À coder avec la pause déclarée (D-1364), qui change la série.
 
 **Q-210 — Les rappels du coucher et du matin dans Réglages.** Aujourd'hui, ils sont en bas de Plus › Apple Santé.
 - **A (codé)** : inchangé. Ce que ça change pour toi : il faut savoir qu'ils sont là.
