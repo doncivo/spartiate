@@ -163,6 +163,8 @@ jobs:
     needs: windows
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: windows-latest
+    # AUDIT-CI (CI-4) : environnement à limiter aux tags v* et à doter des deux secrets (docs/AUDIT-CI-reglages.md).
+    environment: signing
     timeout-minutes: 15
     permissions:
       contents: read

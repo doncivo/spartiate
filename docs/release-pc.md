@@ -7,7 +7,7 @@ Workflow : `.github/workflows/build-windows.yml` (story D-03, critères 10 et 11
 ## Réglages à faire une fois (PREP-01)
 
 1. Dépôt public `doncivo/spartiate-releases` créé.
-2. Secrets du dépôt Spartiate (Settings > Secrets and variables > Actions) : `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée `tauri signer generate`) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+2. Environnement `signing` (Settings > Environments), limité aux tags `v*`, avec les secrets `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée `tauri signer generate`) et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` ; marche à suivre et passage depuis les secrets de dépôt : `docs/AUDIT-CI-reglages.md`.
 3. Environnement `releases` (Settings > Environments), sans approbation manuelle (décision d'Ali du 2026-10-07), et son secret `RELEASES_TOKEN` (jeton limité à spartiate-releases, droit « Contents : écriture »). Le même environnement sert à la publication iPhone.
    Secrets de dépôt Google (K-01, noms seulement) : `CT_GOOGLE_CLIENT_ID` et `CT_GOOGLE_CLIENT_SECRET` (client « Application de bureau »), transmis à la seule étape de compilation de `build-windows.yml`, builds de branche compris (Google déclare ce client non confidentiel ; la valeur figure en clair dans l'exécutable). `CT_GOOGLE_IOS_CLIENT_ID` va à `build-ios.yml`.
 4. La clé publique correspondante est déjà dans `plugins.updater.pubkey`.
@@ -15,9 +15,9 @@ Workflow : `.github/workflows/build-windows.yml` (story D-03, critères 10 et 11
 
 ### Réglages recommandés (à faire par Ali)
 
-- Environnement `releases` : « Deployment branches and tags » limité aux tags `v*` et `ios-v*` (facultatif).
+- Environnement `releases` : « Deployment branches and tags » limité aux tags `v*` et `ios-v*` (`docs/AUDIT-CI-reglages.md`, étape 4).
 - `RELEASES_TOKEN` uniquement en secret d'environnement `releases` (jamais en secret de dépôt).
-- Option : un environnement `signing`, limité aux tags `v*`, qui porte les deux secrets de signature à la place des secrets de dépôt (le job `windows` y ferait référence par `environment: signing`). Sans cela, les secrets de dépôt restent lisibles par tout workflow du dépôt.
+- Le job `sign` porte `environment: signing`. Tant que les deux secrets restent au niveau du dépôt, ils restent lisibles par tout workflow de toute branche.
 
 ## Publier X.Y.Z
 
