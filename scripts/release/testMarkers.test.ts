@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- module JavaScript sans déclaration de types (script de relevé)
-import { classifyLine, collectMarkers, compareBaseline } from './test-markers.mjs';
+import { classifyLine, collectMarkers, compareBaseline, countByFile } from './test-markers.mjs';
 // @ts-expect-error -- module JavaScript sans déclaration de types (script de relevé)
 import { coverageByModule, moduleOf } from './coverage-by-module.mjs';
 
@@ -12,6 +12,8 @@ import { coverageByModule, moduleOf } from './coverage-by-module.mjs';
  * couverture par module est tirée du rapport fusionné de la CI (coverage-summary.json) par coverage-by-module.mjs.
  */
 const root = resolve(import.meta.dirname, '..', '..');
+// Relevé fait une seule fois, au chargement, et partagé par les deux contrôles du dépôt (lecture de 1 600 fichiers).
+const markers = collectMarkers(root) as { kind: string }[];
 
 describe('BL-044 : classement des marqueurs', () => {
   it.each([
@@ -38,13 +40,13 @@ describe('BL-044 : classement des marqueurs', () => {
   });
 
   it('le relevé du dépôt ne contient aucun marqueur interdit (only, fixme, todo)', () => {
-    const found = collectMarkers(root).filter((m: { kind: string }) => m.kind === 'interdit');
+    const found = markers.filter((m) => m.kind === 'interdit');
     expect(found).toEqual([]);
   });
 
   it('tests/test-markers.json est à jour (node scripts/release/test-markers.mjs --check)', () => {
-    const out = execFileSync('node', ['scripts/release/test-markers.mjs', '--check'], { cwd: root, encoding: 'utf8' });
-    expect(out).toContain('relevé conforme');
+    const baseline = JSON.parse(readFileSync(resolve(root, 'tests', 'test-markers.json'), 'utf8')) as object;
+    expect(compareBaseline(countByFile(markers), baseline)).toEqual([]);
   });
 });
 
