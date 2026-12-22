@@ -250,6 +250,10 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: releases
+    # AUDIT-CI (CI-1) : une seule publication PC à la fois, tous tags confondus, pour que la comparaison des versions reste vraie.
+    concurrency:
+      group: publish-pc
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -275,7 +279,8 @@ jobs:
 
       # L'endpoint de l'updater (tauri.conf.json, plugins.updater.endpoints) est
       # https://github.com/doncivo/spartiate-releases/releases/latest/download/latest.json :
-      # latest.json est donc joint à chaque release, et la release la plus récente est marquée « latest ».
+      # latest.json est donc joint à chaque release, et la version la plus haute est marquée « latest » (AUDIT-CI, CI-1 :
+      # la relance d'une ancienne version ne la remet pas « latest »).
       - name: Publier sur spartiate-releases
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
@@ -298,8 +303,10 @@ jobs:
           ACTUAL=$(sha256sum "$EXE" | cut -d' ' -f1)
           [ -n "${EXPECTED_SHA256:-}" ] && [ "$ACTUAL" = "$EXPECTED_SHA256" ] || { echo "::error::SHA-256 de l'installeur différent de celui vérifié par le job sign"; exit 1; }
           NOTES=$(node -p "require('./dist-release/latest.json').notes")
+          gh release list --repo "$RELEASES_REPO" --exclude-drafts --exclude-pre-releases --limit 200 --json tagName > releases.json
+          LATEST=$(node scripts/release/latest-flag.mjs "$VERSION" releases.json)
           if gh release create "$TAG" "$EXE" "$EXE.sig" dist-release/latest.json \
-            --repo "$RELEASES_REPO" --title "Spartiate ${VERSION}" --notes "$NOTES" --latest; then
+            --repo "$RELEASES_REPO" --title "Spartiate ${VERSION}" --notes "$NOTES" --latest="$LATEST"; then
             echo "Release ${TAG} créée."
           else
             # CI-PUB (C-172) : republication. L'installeur déjà publié est comparé (SHA-256) avant que --clobber ne le remplace ;
@@ -316,5 +323,5 @@ jobs:
               echo "::warning::Installeur publié illisible : --clobber sans comparaison (sha256 nouveau ${ACTUAL})."
             fi
             gh release upload "$TAG" "$EXE" "$EXE.sig" dist-release/latest.json --repo "$RELEASES_REPO" --clobber
-            gh release edit "$TAG" --repo "$RELEASES_REPO" --latest
+            gh release edit "$TAG" --repo "$RELEASES_REPO" --latest="$LATEST"
           fi
