@@ -12,6 +12,7 @@ import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navig
 import { tImport } from '../../i18n/programImportText';
 import { tTraining } from '../../i18n/trainingText';
 import { TrainingScreen } from './TrainingScreen';
+import { warmTraining } from './warmTraining';
 
 /** AUDIT-0.34, UI-6 : changer d'onglet ou de section avec une routine ou un import en cours demande d'abord (règle C-073, D-356). Valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005a6' as DeviceId;
@@ -68,7 +69,9 @@ async function expectGuard(leave: () => void, left: () => boolean, kept: () => v
 const nav = () => useNavigationStore.getState();
 
 beforeAll(async () => {
-  await Promise.all([import('./TrainingScreen'), import('./cycle/CycleView'), import('./import/ProgramImportView'), import('./import/PdfReader')]);
+  const warm = await openBaseDb(DEVICE, '2026-12-22T17:00:00.000Z');
+  await warmTraining(warm);
+  await warm.close();
 }, 60_000);
 
 beforeEach(async () => {

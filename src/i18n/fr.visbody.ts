@@ -38,6 +38,7 @@ export const visbodyFr = {
   showReportStay: 'Continuer la saisie',
   saveFailed: 'Enregistrement impossible. Réessaie.',
   loadFailed: 'Lecture impossible des bilans.',
+  retry: 'Réessayer',
   empty: 'Saisis au moins une valeur.',
   format: 'Nombre attendu (entier pour ce champ).',
   formatDecimal: 'Nombre attendu.',

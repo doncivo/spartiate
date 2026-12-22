@@ -8,6 +8,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
 
 /** AUDIT-0.34, UI-2 : une saisie non validée est encore à l'écran après « Ajouter un exercice » ou « Remplacer », puis « Annuler ». Base réelle, valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005a2' as DeviceId;
@@ -23,7 +24,9 @@ const ROUTINE: RoutineInput = {
 let db: TestDb;
 // Importations à froid préchauffées, modèle de SessionPause.test.tsx : aucun délai de `findBy` allongé.
 beforeAll(async () => {
-  await Promise.all([import('../TrainingScreen'), import('./ActiveSession'), import('./ExerciseProgression'), import('./ReplaceExercise'), import('./StartSession'), import('./RecoverySession'), import('./WorkoutSummary')]);
+  const warm = await openBaseDb(DEVICE, '2026-12-22T17:00:00.000Z');
+  await warmTraining(warm);
+  await warm.close();
 }, 60_000);
 beforeEach(async () => {
   useNavigationStore.setState(INITIAL_NAVIGATION);
