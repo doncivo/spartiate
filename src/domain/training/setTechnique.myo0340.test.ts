@@ -71,10 +71,10 @@ describe('1RM, records, kg soulevés, volume (D-1218, D-1219)', () => {
     expect(tonnageKg([lead(0), mini(1), mini(2), mini(3, { reps: 3 })])).toBe(1380);
   });
 
-  it('volume (D-1342, amende D-1219) : activation 1 + ⅓ par mini-série (2 mini-séries → 1,7) ; le résumé compte 1 série de travail', () => {
+  it('volume (D-1353, amende D-1342) : activation 1 + ⅔ par mini-série (2 mini-séries → 2,3) ; le résumé compte 1 série de travail', () => {
     const progress = (sets: readonly WorkoutSet[]): ProgressWorkout => ({ day: '2026-11-18' as LocalDate, sets });
     const v = weeklyMuscleVolume({ workouts: [progress([lead(0, { exerciseId: 'bench' }), mini(1, { exerciseId: 'bench' }), mini(2, { exerciseId: 'bench' })])], musclesOf: () => [{ id: 'chest', weight: 1 }], today: '2026-11-18' as LocalDate });
-    expect(v.muscles.find((m) => m.muscleId === 'chest')?.total).toBe(1.7);
+    expect(v.muscles.find((m) => m.muscleId === 'chest')?.total).toBe(2.3);
     expect(summarizeWorkout(workout([lead(0), mini(1), mini(2)])).validatedWorkSets).toBe(1);
   });
 });
