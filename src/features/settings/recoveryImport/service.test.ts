@@ -817,7 +817,8 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
   const rules = { get: async () => stored, set: async (version: number) => void (stored = version) };
   const LATER = '2026-11-08T11:00:00.000Z';
   const dayAt = (k: number): string => new Date(Date.parse('2026-11-08T12:00:00Z') - k * 86_400_000).toISOString().slice(0, 10);
-  const OUTLIER_DAY = dayAt(6);
+  // D-1361 : la base du jour de contrôle (dayAt(3)) s'arrête avant sa fenêtre de 7 jours (dayAt(9)) ; la nuit aberrante est donc juste avant.
+  const OUTLIER_DAY = dayAt(10);
   const DAYS = Array.from({ length: 35 }, (_, k) => dayAt(k));
   const SLEEP = DAYS.map((day, k) => `${dayAt(k + 1)}T23:00:00+01:00;${day}T07:00:00+01:00;Endormi`).join('\n') + '\n';
   const HRV = 'date;valeur\n' + DAYS.map((day, k) => `${day}T04:00:00+01:00;${day === OUTLIER_DAY ? '150' : String(60 + (k % 3))};ms`).join('\n') + '\n';
@@ -860,7 +861,7 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
     expect(stored).toBe(SLEEP_RULES_VERSION);
   });
 
-  it('la règle des valeurs écartées s’applique : le jour qui suit la nuit à VFC aberrante garde sa baseline sans elle (clé d’explication)', async () => {
+  it('la règle des valeurs écartées s’applique : un jour dont la base contient la nuit à VFC aberrante garde sa baseline sans elle (clé d’explication)', async () => {
     await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
     const keys = await db.driver.select<{ explanation_keys: string }>(`SELECT explanation_keys FROM recovery_day WHERE date = '${dayAt(3)}'`);
     expect(keys[0]?.explanation_keys).toContain('baseline_outliers_excluded');

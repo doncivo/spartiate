@@ -93,8 +93,8 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     const raw = Math.min(2, Math.max(-2, 0.7 * z + 0.3 * 0));
     return Math.round(50 + 25 * raw);
   };
-  // Nuits 15 à 28 (14 avant le jour) : baseline ; nuits 23 à 29 : fenêtre de 7 jours.
-  const BASE = Array.from({ length: 14 }, (_, k) => ((15 + k) % 2 === 0 ? 45 : 55));
+  // D-1361 : nuits 9 à 22 (les 14 avant la fenêtre) : baseline ; nuits 23 à 29 : fenêtre de 7 jours.
+  const BASE = Array.from({ length: 14 }, (_, k) => ((9 + k) % 2 === 0 ? 45 : 55));
 
   it('une nuit isolée à 39 ms ne fait plus une journée rouge (exemple de Q-156) : 44, zone moyenne', () => {
     const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
@@ -103,37 +103,68 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(r.score as number).toBeGreaterThanOrEqual(RECOVERY_CONFIG.zones.mid.from);
   });
 
-  it('une baisse durable sur 7 nuits fait baisser le score plus qu’une nuit isolée (la baseline, qui contient 6 de ces nuits, amortit l’écart)', () => {
+  it('D-1361 (Q-182 B) : base 50 ms (σ 5) puis 7 nuits à 39 ms → score 9, zone basse (la base ne contient aucune nuit de la fenêtre)', () => {
     const low = recoveryScore({ today: TODAY, nights: q156((n, i) => (i >= 23 ? { ...n, hrvMs: 39 } : n)), sleepRatio: 1 });
-    const isolated = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
-    expect(low.score).toBe(34);
-    expect(low.score as number).toBeLessThan(isolated.score as number);
+    expect(low.score).toBe(expected([39, 39, 39, 39, 39, 39, 39], BASE));
+    expect(low.score).toBe(9);
+    expect(low.score as number).toBeLessThan(RECOVERY_CONFIG.zones.mid.from);
+    expect(low.baselineNights).toBe(14);
+  });
+
+  it('D-1361 : la FC de repos garde sa base jusqu’à la veille (14 dernières nuits), inchangée', () => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i >= 23 && i < 29 ? { ...n, restingHr: i % 2 === 0 ? 58 : 60 } : n)), sleepRatio: 1 });
+    // Nuits 15 à 22 (56 / 54), puis 23 à 28 (60 / 58).
+    const rhr = baselineStats([56, 54, 56, 54, 56, 54, 56, 54, 60, 58, 60, 58, 60, 58]);
+    expect(r.zRhr).toBeCloseTo(((rhr.mean as number) - 55) / (rhr.sd as number), 10);
+  });
+
+  it('D-1361 : la base reste dans les 30 jours calendaires avant le jour (D-479) : une nuit plus vieille n’y entre jamais', () => {
+    // 14 nuits avant la fenêtre, dont une vieille de 31 jours : 13 seulement dans les 30 jours, la base d'avant D-1361 reste en place.
+    const nights = q156().slice(10);
+    const old: NightRecord = { ...night(0), day: '2026-10-08', hrvMs: 45 };
+    expect(recoveryScore({ today: TODAY, nights: [old, ...nights], sleepRatio: 1 })).toEqual(recoveryScore({ today: TODAY, nights, sleepRatio: 1 }));
   });
 
   it('moins de 7 nuits mesurées dans la fenêtre : moyenne des nuits disponibles (nuits sans HRV ou trop courtes ignorées)', () => {
     const nights = q156((n, i) => (i >= 23 && i <= 25 ? { ...n, hrvMs: null } : i === 26 ? { ...n, asleepMinutes: 100 } : n));
     const r = recoveryScore({ today: TODAY, nights, sleepRatio: 1 });
-    // Fenêtre : nuits 27, 28 et 29 ; baseline : 14 nuits valides avant le jour (11 à 22 puis 27, 28).
-    const base = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28].map((i) => (i % 2 === 0 ? 45 : 55));
-    expect(r.score).toBe(expected([55, 45, 39], base));
+    // Fenêtre : nuits 27, 28 et 29 ; baseline : les 14 nuits avant la fenêtre.
+    expect(r.score).toBe(expected([55, 45, 39], BASE));
   });
 
   it('nuits hors fenêtre (8 jours avant ou plus) : jamais dans la moyenne sur 7 jours', () => {
     const a = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 22 ? { ...n, hrvMs: 90 } : n)), sleepRatio: 1 });
     // La nuit 22 n'entre que dans la baseline (exclue comme aberrante) : la moyenne sur 7 jours reste celle des nuits 23 à 29.
     expect(a.excludedOutliers).toBe(1);
-    expect(a.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE.filter((_, k) => k !== 7)));
+    expect(a.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], BASE.filter((_, k) => k !== 13)));
   });
 
-  it('aberrante haute dans la fenêtre : écartée de la baseline, mais comptée dans la moyenne sur 7 jours (aucune règle d’exclusion décidée, Q- en attente)', () => {
+  // D-1357 (Q-178 B) : test qui figeait « toutes les nuits comptent » réécrit.
+  it('D-1357 : une nuit passée à plus de 2,5 σ au-dessus de la base est écartée de la moyenne sur 7 jours', () => {
     const withArtefact = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: 200 } : n)), sleepRatio: 1 });
-    expect(withArtefact.excludedOutliers).toBe(1);
-    expect(withArtefact.score).toBe(expected([55, 45, 55, 45, 200, 45, 39], BASE.filter((_, k) => k !== 12)));
+    expect(withArtefact.score).toBe(expected([55, 45, 55, 45, 45, 39], BASE));
+    expect(withArtefact.score as number).toBeLessThanOrEqual(recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 }).score as number);
+  });
+
+  it('D-1357 : la nuit du jour aussi est écartée si elle dépasse 2,5 σ : la moyenne est celle des 6 autres', () => {
+    const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 29 ? { ...n, hrvMs: 200 } : n)), sleepRatio: 1 });
+    expect(r.score).toBe(expected([55, 45, 55, 45, 55, 45], BASE));
+    // Le détail reste la nuit seule (Q-179 A).
+    expect(r.zHrvNight as number).toBeGreaterThan(2.5);
+  });
+
+  it('D-1357 : seuil strict à 2,5 σ (échelle du score, logarithme) : juste au-dessous comptée, juste au-dessus écartée', () => {
+    const b = lnStats(BASE);
+    const at = (sigmas: number): number => Math.exp((b.mean as number) + sigmas * (b.sd as number));
+    const z = (v: number) => recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: v } : n)), sleepRatio: 1 }).zHrv as number;
+    const zOf = (window: number[]) => (window.map(Math.log).reduce((s, v) => s + v, 0) / window.length - (b.mean as number)) / (b.sd as number);
+    expect(z(at(2.49))).toBeCloseTo(zOf([55, 45, 55, 45, at(2.49), 45, 39]), 10);
+    expect(z(at(2.51))).toBeCloseTo(zOf([55, 45, 55, 45, 45, 39]), 10);
   });
 
   it('une nuit basse dans la fenêtre n’est jamais écartée (la fatigue n’est pas masquée)', () => {
     const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 27 ? { ...n, hrvMs: 15 } : n)), sleepRatio: 1 });
-    const ln = baselineStats(BASE.map((v, k) => (k === 12 ? 15 : v)).map(Math.log));
+    const ln = lnStats(BASE);
     const mean7 = [55, 45, 55, 45, 15, 45, 39].map(Math.log).reduce((s, v) => s + v, 0) / 7;
     expect(r.zHrv).toBeCloseTo((mean7 - (ln.mean as number)) / (ln.sd as number), 10);
   });
@@ -147,21 +178,21 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
 
   it.each([0, -5])('HRV %i une nuit de la fenêtre (nuit 25) : ignorée de la moyenne sur 7 jours et de la baseline du logarithme', (hrv) => {
     const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 25 ? { ...n, hrvMs: hrv } : n)), sleepRatio: 1 });
-    const base = [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28].map(hrvOf);
     expect(r.baselineNights).toBe(14);
-    expect(r.score).toBe(expected([55, 45, 45, 55, 45, 39], base));
+    expect(r.score).toBe(expected([55, 45, 45, 55, 45, 39], BASE));
   });
 
-  it.each([0, -5])('HRV %i une nuit de la baseline seule (nuit 20) : ignorée de la baseline du logarithme, la nuit 14 la remplace', (hrv) => {
+  it.each([0, -5])('HRV %i une nuit de la baseline seule (nuit 20) : ignorée de la baseline du logarithme, la nuit 8 la remplace', (hrv) => {
     const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 20 ? { ...n, hrvMs: hrv } : n)), sleepRatio: 1 });
-    const base = [14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28].map(hrvOf);
+    const base = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22].map(hrvOf);
     expect(r.baselineNights).toBe(14);
     expect(r.score).toBe(expected([55, 45, 55, 45, 55, 45, 39], base));
   });
 
   it('le contributeur HRV et les valeurs inhabituelles restent jugés nuit par nuit (§ 16.7, inchangé)', () => {
     const r = recoveryScore({ today: TODAY, nights: q156(), sleepRatio: 1 });
-    const linear = baselineStats(BASE);
+    // Base linéaire de la nuit seule : 14 nuits jusqu'à la veille (inchangée, Q-179 A).
+    const linear = baselineStats(Array.from({ length: 14 }, (_, k) => ((15 + k) % 2 === 0 ? 45 : 55)));
     expect(r.zHrvNight).toBeCloseTo((39 - (linear.mean as number)) / (linear.sd as number), 10);
     const { summary } = summarizeRecoveryDay({ today: TODAY, now: NOW, timeZone: TZ, workouts: [], nights: q156() });
     const hrv = summary.contributors.find((c) => c.key === 'hrv');
@@ -169,6 +200,37 @@ describe('D-1334 (Q-156 B, Plews 2012, Vesterinen 2016) : HRV en moyenne sur 7 j
     expect(hrv?.value).toBe(Math.round((r.zHrvNight as number) * 100) / 100);
   });
 
+  /**
+   * Moins de 14 nuits valides avant la fenêtre (apprentissage, base en reconstruction) : aucune décision d'Ali. Le comportement en place est gardé
+   * tel quel (base jusqu'à la veille, compteur et qualité compris), jamais une règle nouvelle ; question à poser (D-1110).
+   */
+  describe('moins de 14 nuits avant la fenêtre : comportement d’avant D-1361 gardé (question ouverte)', () => {
+    it('8 nuits en tout : le score arrive toujours dès 7 nuits, base jusqu’à la veille', () => {
+      const r = recoveryScore({ today: TODAY, nights: q156().slice(-8), sleepRatio: 1 });
+      expect(r.baselineNights).toBe(7);
+      const b = lnStats([45, 55, 45, 55, 45, 55, 45]);
+      const mean7 = [55, 45, 55, 45, 55, 45, 39].map(Math.log).reduce((sum, v) => sum + v, 0) / 7;
+      expect(r.score).not.toBeNull();
+      expect(r.zHrv).toBeCloseTo((mean7 - (b.mean as number)) / (b.sd as number), 10);
+    });
+
+    it('19 nuits avant le jour (13 avant la fenêtre) : base jusqu’à la veille ; 20 nuits (14) : base avant la fenêtre', () => {
+      const lowWeek = q156((n, i) => (i >= 23 ? { ...n, hrvMs: 39 } : n));
+      expect(recoveryScore({ today: TODAY, nights: lowWeek.slice(-20), sleepRatio: 1 }).score).toBe(34);
+      expect(recoveryScore({ today: TODAY, nights: lowWeek.slice(-21), sleepRatio: 1 }).score).toBe(9);
+    });
+
+    it('le compteur de nuits ne recule jamais quand les nuits s’ajoutent', () => {
+      const counts = Array.from({ length: 29 }, (_, k) => recoveryScore({ today: TODAY, nights: q156().slice(-(k + 2)), sleepRatio: 1 }).baselineNights);
+      expect(counts).toEqual(Array.from({ length: 29 }, (_, k) => Math.min(14, k + 1)));
+    });
+
+    it('nuit du jour aberrante et seule nuit valide de la fenêtre : comptée comme avant (rien d’autre à moyenner, question ouverte)', () => {
+      const r = recoveryScore({ today: TODAY, nights: q156((n, i) => (i === 29 ? { ...n, hrvMs: 200 } : i >= 23 ? { ...n, hrvMs: null } : n)), sleepRatio: 1 });
+      expect(r.reason).toBeNull();
+      expect(r.zHrv as number).toBeGreaterThan(2.5);
+    });
+  });
 });
 
 describe('revue de #378 : contributeur HRV sans z de la nuit (σ linéaire nul ou indéfini)', () => {
