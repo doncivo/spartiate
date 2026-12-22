@@ -44,10 +44,10 @@ describe('conservation du contenu v6.2 → v6.3', () => {
   it('les corrections listées sont motivées par une décision approuvée', () => {
     expect(changes.length).toBeGreaterThan(0);
     for (const change of changes) {
-      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952', 'D-1334', 'D-1336', 'D-1337']).toContain(change.decision);
+      expect(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952', 'D-1334', 'D-1336', 'D-1337', 'D-1338', 'D-1339', 'D-1340', 'D-1341']).toContain(change.decision);
       expect(change.why.length).toBeGreaterThan(10);
     }
-    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952', 'D-1334', 'D-1336', 'D-1337']));
+    expect(new Set(changes.map((c) => c.decision))).toEqual(new Set(['D-47', 'D-48', 'D-49', 'D-58', 'D-59', 'D-130', 'D-619', 'D-620', 'D-621', 'D-622', 'D-623', 'D-624', 'D-648', 'D-858', 'D-859', 'D-860', 'D-861', 'D-952', 'D-1334', 'D-1336', 'D-1337', 'D-1338', 'D-1339', 'D-1340', 'D-1341']));
   });
   it('un fichier par section, nommé d’après son titre et son numéro, dans l’ordre', () => {
     expect(files).toEqual(source.map((section, index) => chapterFileName(section.heading, sectionNumber(section.heading, index))));

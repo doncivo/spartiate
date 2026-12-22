@@ -33,7 +33,7 @@ export const CONSOLE_CODES = [
   'dedup-failures-unreadable', 'des', 'disable-failed', 'démarrage', 'effacée', 'elle', 'erreur', 'error', 'event', 'exclusions-legacy-kept',
   'forget-failed', 'garde', 'haptics', 'health-body-import', 'healthkit', 'healthkit-authorization-failed', 'impossible', 'inconnu', 'inconnus',
   'injuries', 'injuries-legacy-kept', 'invalidée', 'inventaire', 'io', 'join-failed', 'k', 'launch-version-unreadable', 'launch-version-unwritable',
-  'le', 'ligne', 'load-failed', 'logs', 'message', 'migration', 'name', 'non', 'notifications', 'nutrition', 'nutrition-reload-failed', 'ok',
+  'lean-mass-read-failed', 'le', 'ligne', 'load-failed', 'logs', 'message', 'migration', 'name', 'non', 'notifications', 'nutrition', 'nutrition-reload-failed', 'ok',
   'older-inventory-unbased', 'onboarding-complete', 'onboarding-content', 'onboarding-draft', 'onboarding-finish', 'onboarding-health',
   'onboarding-launch', 'onboarding-load', 'open-release', 'outlier-check-failed', 'ouverture', 'own-delete-failed', 'photo-shield-failed',
   'photo-shield-release-failed', 'pour', 'pre-migration-list-unreadable', 'profile-unreadable', 'progression-decision-unreadable', 'quitting',

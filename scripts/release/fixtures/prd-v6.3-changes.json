@@ -472,6 +472,38 @@
       "old": "**approximation** | `recoveryHours` |",
       "new": "**approximation** | `muscle.baseHours: 48`, `hardExtension: 0.5` |",
       "why": "Q-158 B (Ali, 18/12) : constantes de la récupération par muscle."
+    },
+    {
+      "id": "nutri1812-15-demi-vie",
+      "decision": "D-1338",
+      "section": "15",
+      "old": "EMA des pesées, demi-vie 14 jours",
+      "new": "EMA des pesées, demi-vie 6,6 jours (lissage 0,9 du Hacker's Diet ; D-1338, Q-160 B, 14 jours avant)",
+      "why": "Q-160 B (Ali, 18/12) : demi-vie de la tendance de poids 6,6 jours (NUTRI-1812)."
+    },
+    {
+      "id": "nutri1812-15-prise",
+      "decision": "D-1339",
+      "section": "15",
+      "old": "perte ≤ 1 %/semaine ;",
+      "new": "perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine avec le repère « rythme plafonné » comme pour la perte (D-1339, Q-161 B ; Iraki 2019) ;",
+      "why": "Q-161 B (Ali, 18/12) : prise de poids plafonnée à 0,5 % du poids par semaine (NUTRI-1812)."
+    },
+    {
+      "id": "nutri1812-15-proteines",
+      "decision": "D-1340",
+      "section": "15",
+      "old": "Protéines 1,6–2,2 g/kg (± 2 g par check-in) ;",
+      "new": "Protéines 1,6–2,2 g/kg (± 2 g par check-in) ; en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue (D-1340, Q-162 B ; Helms 2014) ;",
+      "why": "Q-162 B (Ali, 18/12) : plafond de protéines relevé en objectif de perte (NUTRI-1812)."
+    },
+    {
+      "id": "nutri1812-15-pas",
+      "decision": "D-1341",
+      "section": "15",
+      "old": "| Tendance de pas (iPhone) accélère les mises à jour | opt-in |",
+      "new": "| Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m pour tous, D-1356) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |",
+      "why": "Q-163 B (Ali, 18/12) : énergie par pas selon le poids de tendance, affichage seul (NUTRI-1812)."
     }
   ]
 }
