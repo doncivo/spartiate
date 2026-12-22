@@ -157,6 +157,9 @@ export function statusLineShort(status: SyncStatus, nowMs: number): string {
   return statusLine(status, nowMs);
 }
 
+/** SY-2 : un autre appareil n'est plus lu (fichiers illisibles, ou ancien état relivré par iCloud) : jamais « À jour ». */
+const unreadDevice = (status: SyncStatus): boolean => status.devices.some((d) => !d.self && (d.status === 'corrupt' || d.status === 'rollback'));
+
 /** Sous-ligne de la ligne « iCloud Drive / Spartiate » de Réglages. */
 export function statusLine(status: SyncStatus, nowMs: number): string {
   if (failureShown(status) && status.reintegrationFailure) return failureLine(status.reintegrationFailure.fields);
@@ -204,8 +207,8 @@ export function statusLine(status: SyncStatus, nowMs: number): string {
       return resetRequiredLine(status.reset, status.devices);
     case 'idle':
       // Jamais « À jour » tant que cet appareil n'a pas publié son état, que des modifications reçues restent inappliquées ou qu'un autre
-      // appareil a des fichiers illisibles (Y-FIX-03, ADR 0011 §31).
-      if (status.warnings?.some((code) => code === 'own-delete-failed' || code === 'publish-blocked' || code === 'publish-dropped' || code === 'received-unapplied' || code === 'awaiting-other-devices' || code === 'carry-held' || code === 'carry-report' || code === 'older-device') || status.devices.some((d) => !d.self && d.status === 'corrupt')) return t('sync.status.incomplete');
+      // appareil a des fichiers illisibles ou un état refusé (Y-FIX-03, SY-2, ADR 0011 §31).
+      if (status.warnings?.some((code) => code === 'own-delete-failed' || code === 'publish-blocked' || code === 'publish-dropped' || code === 'received-unapplied' || code === 'awaiting-other-devices' || code === 'carry-held' || code === 'carry-report' || code === 'older-device') || unreadDevice(status)) return t('sync.status.incomplete');
       if (!status.lastSyncAt) return t('sync.status.neverSynced');
       // SYNC-0302 (D-673) : l'heure avance, « lecture partielle » à côté (jamais « À jour »).
       return t(status.partialRead ? 'sync.status.upToDatePartial' : 'sync.status.upToDate', { age: formatSyncAge(status.lastSyncAt, nowMs) });
@@ -298,7 +301,7 @@ export function isTroublePhase(status: SyncStatus): boolean {
 /** Le vert et l'annonce de succès exigent un cycle complet, sans travail ou erreur restant visible. */
 export function syncStatusTone(status: SyncStatus): 'success' | 'neutral' | 'danger' {
   if (isTroublePhase(status)) return 'danger';
-  const incomplete = Boolean(status.partialRead || status.warnings?.length || status.pendingFiles.length || status.stateUnreadable || status.ownDelete?.length || status.forget?.failure || status.reset?.failure || status.devices.some((device) => !device.self && device.status === 'corrupt'));
+  const incomplete = Boolean(status.partialRead || status.warnings?.length || status.pendingFiles.length || status.stateUnreadable || status.ownDelete?.length || status.forget?.failure || status.reset?.failure || unreadDevice(status));
   return status.phase === 'idle' && status.lastSyncAt !== null && !incomplete ? 'success' : 'neutral';
 }
 

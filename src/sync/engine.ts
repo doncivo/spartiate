@@ -1302,11 +1302,15 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
     deps.deadline?.check('finish');
     const lastSyncAt = iso(deps.clock.nowMs());
     const advanced = publishError === null && !readFailed && pending.size === 0;
-    // SYNC-0302 (D-673, option C) : l'heure avance même si un appareil n'a pas été lu en entier (`allRead` faux) ; la mention « lecture
+    // SY-2 (ADR 0011 §31) : appareil dont l'état publié est refusé (ancien état relivré, état illisible) : absent de `accepted`, donc jamais lu.
+    // Dit « lecture partielle » ; `allRead`, qui règle l'entretien (instantané, purge), n'est pas touché.
+    const refused = (await repos.sync.getStates()).some((row) => row.deviceId !== self && scan.devices.some((d) => d.deviceId === row.deviceId) && !accepted.has(row.deviceId) && !forgetView.done.has(row.deviceId) && (row.status === 'rollback' || row.status === 'corrupt'));
+    const fullyRead = allRead && !refused;
+    // SYNC-0302 (D-673, option C) : l'heure avance même si un appareil n'a pas été lu en entier (`fullyRead` faux) ; la mention « lecture
     // partielle » suit cette heure (`sync_meta.partialRead`, local, jamais publié) et disparaît au premier cycle complet. Moteur de lecture inchangé.
     // Méta écrite seulement quand elle change (cycle complet sans mention : mêmes écritures qu'avant, une seule `saveState`).
     if (advanced) {
-      const partialValue = allRead ? null : JSON.stringify({ at: lastSyncAt });
+      const partialValue = fullyRead ? null : JSON.stringify({ at: lastSyncAt });
       if ((await repos.sync.getMeta(META.partialRead)) === partialValue) await repos.sync.saveState(self, { lastSyncAt });
       else {
         await data.transaction(async (tx) => {
@@ -1317,7 +1321,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
     }
     /** Heure rendue : celle de ce cycle s'il l'a posée, sinon l'heure gardée ; la mention suit la même heure. */
     const shownLastSyncAt = pending.size === 0 && !readFailed ? lastSyncAt : (selfRow?.lastSyncAt ?? null);
-    const partialRead = advanced ? !allRead : await partialReadAt(deps, selfRow?.lastSyncAt ?? null);
+    const partialRead = advanced ? !fullyRead : await partialReadAt(deps, selfRow?.lastSyncAt ?? null);
     const partialFlag = partialRead ? { partialRead: true } : {};
     // Y-11 (revue 13) : un appareil attendu par la réinitialisation est toujours dans APPAREILS (« jamais vu » s'il n'a jamais été lu).
     const resetWaiting = directive.kind === 'initiator' ? directive.view.waiting : [];
