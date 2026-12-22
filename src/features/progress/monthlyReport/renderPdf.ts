@@ -14,6 +14,7 @@ import {
 } from '../../../i18n/monthlyReportText';
 import { tStrength, type StrengthPlainKey } from '../../../i18n/strengthText';
 import type { FormattedNumber } from '../../../i18n/types';
+import { isSingular } from '../../../i18n/plural';
 import { formatLocaleNumber, formatMinutes } from '../../../i18n/units';
 import { writePdf, type PdfBlock } from '../../../platform/pdf/writer';
 
@@ -70,7 +71,8 @@ const text = (value: string, muted = false): PdfBlock => ({ kind: 'text', text: 
 const row = (label: string, value: string): PdfBlock => ({ kind: 'row', label, value });
 const empty = (): PdfBlock => text(tMonthlyReport('empty'), true);
 const kg = (n: number): string => tMonthlyReport('weightKg', { kg: formatReportNumber(n) });
-const sets = (n: number): string => tMonthlyReport(n <= 1 ? 'setOne' : 'setMany', { n: formatReportNumber(n) });
+// Relecture #375 (2) : volume au dixième (D-1342) ; accord par la règle unique d'isSingular (singulier sous 2), comme Progrès et la revue.
+const sets = (n: number): string => tMonthlyReport(isSingular(n) ? 'setOne' : 'setMany', { n: formatReportNumber(n) });
 
 function metric(label: string, m: MetricMean | null, value: (m: MetricMean) => string): PdfBlock {
   return row(label, m === null ? tMonthlyReport('notMeasured') : value(m));
