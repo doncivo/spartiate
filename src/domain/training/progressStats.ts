@@ -19,7 +19,7 @@ export interface ProgressSet {
   readonly exerciseId: string;
   readonly setKind: SetKind;
   readonly done: boolean;
-  /** MYO-0340 : mini-série d'une série myo-reps ou rest-pause (son activation) ; absent : non. Volume : `volumeUnits` (D-1219, D-1342). */
+  /** MYO-0340 : mini-série d'une série myo-reps ou rest-pause (son activation) ; absent : non. Volume : `volumeUnits` (D-1353, D-1354). */
   readonly techniqueParentId?: string | null;
   /** MYO-0340 : technique de l'activation et de ses mini-séries ; absent : série ordinaire. */
   readonly technique?: SetTechnique | null;
@@ -78,12 +78,12 @@ const tenth = (n: number): number => Math.round(n * 10) / 10;
 
 /**
  * Poids en séries de volume des séries validées d'une séance, en 1/`perSet` de série (entiers : les sommes restent exactes). Série des types
- * comptés (`volumeSetKinds`) : `perSet` ; mini-série de myo-reps (D-1342, amende D-1219) : 1, pour les `max` premières mini-séries validées
- * d'une même activation, elle-même validée et comptée (relecture #375 : jamais de ⅓ sans son activation) ; mini-série de rest-pause, au-delà du
- * plafond ou sous une activation non validée : 0 (la série entière compte pour 1, D-1219). Autres séries : absentes.
+ * comptés (`volumeSetKinds`) : `perSet` ; mini-série de myo-reps ou de rest-pause (D-1353, D-1354) : `miniUnits`, pour les `maxMinis`
+ * premières mini-séries validées d'une même activation, elle-même validée et comptée (relecture #375 : jamais de part sans son activation).
+ * Absentes : mini-séries au-delà du plafond ou sous une activation non validée, et toutes les autres séries.
  */
 export function volumeUnits<S extends ProgressSet>(sets: readonly S[], config: ProgressConfig = DEFAULT_PROGRESS_CONFIG): { readonly set: S; readonly units: number }[] {
-  const { perSet, max } = config.myoMiniVolume;
+  const { perSet, miniUnits, maxMinis } = config.techniqueVolume;
   const leads = new Set(sets.filter((s) => s.done && config.volumeSetKinds.includes(s.setKind) && (s.techniqueParentId ?? null) === null && s.id !== undefined).map((s) => s.id));
   const minis = new Map<string, number>();
   const out: { set: S; units: number }[] = [];
@@ -94,10 +94,10 @@ export function volumeUnits<S extends ProgressSet>(sets: readonly S[], config: P
       out.push({ set, units: perSet });
       continue;
     }
-    if ((set.technique ?? null) !== 'myo' || !leads.has(parent)) continue;
+    if ((set.technique ?? null) === null || !leads.has(parent)) continue;
     const seen = minis.get(parent) ?? 0;
     minis.set(parent, seen + 1);
-    if (seen < max) out.push({ set, units: 1 });
+    if (seen < maxMinis) out.push({ set, units: miniUnits });
   }
   return out;
 }
@@ -114,15 +114,15 @@ export function trailingWeeks(today: LocalDate, count: number, first: FirstWeekd
 }
 
 /**
- * Volume par muscle et par semaine (§ 17.1) : séries validées des types comptés (`volumeSetKinds`), mini-séries de myo-reps à 1/3 (D-1342,
- * `volumeUnits`) ; chaque série apporte à chaque muscle de l'exercice son poids du contenu (§ 14.1 : principal 1, secondaire selon sa part).
+ * Volume par muscle et par semaine (§ 17.1) : séries validées des types comptés (`volumeSetKinds`), mini-séries de myo-reps et de rest-pause à ⅔
+ * (D-1353, D-1354, `volumeUnits`) ; chaque série apporte à chaque muscle de l'exercice son poids du contenu (§ 14.1 : principal 1, secondaire selon sa part).
  * Sommes en entiers (centièmes de poids × 1/`perSet` de série) puis arrondies au dixième.
  */
 export function weeklyMuscleVolume(input: VolumeInput): WeeklyVolume {
   const config = input.config ?? DEFAULT_PROGRESS_CONFIG;
   const first = input.firstWeekday ?? DEFAULT_FIRST_WEEKDAY;
   const weekStarts = trailingWeeks(input.today, input.weeks ?? config.volumeWeeks, first);
-  const scale = 100 * config.myoMiniVolume.perSet;
+  const scale = 100 * config.techniqueVolume.perSet;
   const hundredths = new Map<string, number[]>();
   let unknownSets = 0;
   for (const workout of input.workouts) {

@@ -5,7 +5,7 @@ import { isSingular } from '../../../i18n/plural';
 import { monthlyReportBlocks } from './renderPdf';
 
 /**
- * MYO-1912 (relecture #375, 2) : volume au dixième depuis D-1342 (myo-reps à ⅓). Le bilan du mois accorde « série » par la règle unique de
+ * MYO-1912 (relecture #375, 2) : volume au dixième depuis D-1342 (part des mini-séries, ⅔ depuis D-1353). Le bilan du mois accorde « série » par la règle unique de
  * tPlural / isSingular (singulier sous 2, usage français), comme l'équilibre des mouvements et la revue de la semaine. Modèle inventé.
  */
 

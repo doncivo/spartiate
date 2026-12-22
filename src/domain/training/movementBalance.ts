@@ -5,7 +5,7 @@ import { trailingWeeks, volumeUnits, type ProgressWorkout } from './progressStat
 
 /**
  * CARTE-0340 (D-1052, BL-224) : « Équilibre des mouvements », poussée / tirage et haut / bas. Séries validées des types comptés par le
- * volume (`volumeSetKinds`, § 17.1), comptées comme lui (mini-séries de myo-reps à 1/3, au plus 3 : D-1342 ; comptes au dixième). Le classement d'un exercice (`categoryOf`) et la fenêtre (`from`, `to`) sont fournis par l'appelant ;
+ * volume (`volumeSetKinds`, § 17.1), comptées comme lui (mini-séries à ⅔, 3 séries au plus : D-1353, D-1354 ; comptes au dixième). Le classement d'un exercice (`categoryOf`) et la fenêtre (`from`, `to`) sont fournis par l'appelant ;
  * les règles d'Ali (D-1241, D-1242) sont en bas du module. Fonctions pures, entrées non modifiées.
  */
 
@@ -62,7 +62,7 @@ export function movementBalance(input: MovementBalanceInput): MovementBalance {
     }
   }
   // Sommes entières en 1/perSet de série, ramenées en séries au dixième.
-  const sets = (units: number): number => Math.round((units / config.myoMiniVolume.perSet) * 10) / 10;
+  const sets = (units: number): number => Math.round((units / config.techniqueVolume.perSet) * 10) / 10;
   return { push: sets(push), pull: sets(pull), upper: sets(upper), lower: sets(lower), unclassifiedSets: sets(unclassifiedSets), unknownSets };
 }
 
