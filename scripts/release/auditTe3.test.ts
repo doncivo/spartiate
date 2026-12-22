@@ -33,6 +33,13 @@ describe('TE-3 : valeur de chaque plafond figée', () => {
     ['constante en option', (ms: string) => `const BUDGET = ${ms};\nawait waitFor(check, { timeout: BUDGET });`],
     ['test.setTimeout', (ms: string) => `test.setTimeout(${ms});`],
     ['vi.waitFor', (ms: string) => `await vi.waitFor(() => check(), ${ms});`],
+    ['produit en dernier argument', (ms: string) => `it('x', async () => {\n  run();\n}, 2 * ${ms});`],
+    ['produit en option', (ms: string) => `await waitFor(check, { timeout: 2 * ${ms} });`],
+    ['produit dans test.setTimeout', (ms: string) => `test.setTimeout(2 * ${ms});`],
+    ['hookTimeout seul', (ms: string) => `vi.setConfig({ hookTimeout: ${ms} });`],
+    ['valeur à la ligne après timeout', (ms: string) => `await waitFor(check, {\n  timeout:\n    ${ms},\n});`],
+    ['constante en minuscules', (ms: string) => `const delai = ${ms};\nit('x', async () => {\n  run();\n}, delai);`],
+    ['constante en minuscules, fonction nommée', (ms: string) => `const delai = ${ms};\nit('x', scenario, delai);`],
   ])('%s : 3 000 → 60 000 est vu', (_label, source) => {
     expect(diff(source('3_000'), source('60_000'))).not.toEqual([]);
     expect(diff(source('3_000'), source('3_000'))).toEqual([]);
