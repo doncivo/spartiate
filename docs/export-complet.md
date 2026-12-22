@@ -246,7 +246,7 @@ Estimation de 1RM par exercice, `id` = `progression|<exercice>`.
 | `last_easy_recalibration_at` | datetime | — | oui |  |
 | `engine_version` | int | — | non |  |
 | `config_overrides` | text | — | oui | réglages propres à l’exercice (JSON borné) ; vide : réglages communs |
-| `max_effort_1rm_kg` | real | kg | oui | 1RM recalé par la séance effort maximal (repère de la semaine 1 suivante) ; vide : aucun |
+| `max_effort_1rm_kg` | real | kg | oui | 1RM recalé par la séance effort maximal, tel qu'à sa clôture (trace : la semaine 1 le recalcule depuis l'historique) ; vide : aucun |
 | `max_effort_workout_id` | text | — | oui | séance effort maximal qui a établi le repère ; vide : aucune |
 
 ### `csv/recommendation_decision.csv`
