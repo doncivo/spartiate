@@ -1,8 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import type { RoutineInput } from '../../domain/training';
-import type { DeviceId } from '../../domain/types';
+import { DEFAULT_GENERATION_CONFIG } from '../../domain/training/config';
+import { createMesocycleSpec } from '../../domain/training/mesocycle';
+import type { DeviceId, LocalDate } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
@@ -90,6 +92,37 @@ describe('AUDIT-0.34 UI-6 : Entraînement, travail en cours', () => {
       () => nav().route.tab === 'today',
       () => expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom'),
     );
+  });
+
+  it('« Lancer la séance » avec une routine modifiée : question AVANT toute écriture ; « Continuer » ne crée rien, « Quitter » lance', async () => {
+    const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-11-12' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
+    if (spec === null) throw new Error('spec');
+    await db.data.transaction(async (repos) => void (await (await repos.mesocycles()).start(spec, { today: spec.startDate })));
+    const openWorkout = async () => (await db.data.repos.workouts()).getOpen();
+    await openEditor();
+    fireEvent.change(screen.getByLabelText(tTraining('routineName')), { target: { value: 'Autre nom' } });
+    const launch = await screen.findByRole('button', { name: /^(Lancer la séance|Saisir la séance ici)$/ });
+    fireEvent.click(launch);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Continuer la saisie' }));
+    expect(await openWorkout()).toBeNull();
+    expect(launch).toBeEnabled();
+    expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom');
+    fireEvent.click(launch);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Quitter sans enregistrer' }));
+    await waitFor(() => expect(nav().route).toEqual({ tab: 'training', screen: 'session' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await openWorkout()).not.toBeNull();
+  });
+
+  it('même onglet affiché (Programme : routines, cycle, matériel ; palette) : aucune question, le brouillon reste', async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText(tTraining('routineName')), { target: { value: 'Autre nom' } });
+    for (const route of [{ tab: 'training' }, { tab: 'training', screen: 'cycle' }, { tab: 'training', screen: 'equipment' }, { tab: 'training', screen: 'routines' }] as const) {
+      act(() => nav().navigate(route));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(nav().route).toEqual(route);
+      expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom');
+    }
   });
 
   it('routine intacte : aucun message ; onglet déjà affiché : aucun message', async () => {

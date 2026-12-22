@@ -73,6 +73,9 @@ describe('AUDIT-0.34 UI-6 : Nutrition, travail en cours', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: tNutrition('quantityLabel') }), { target: { value: '150' } });
     fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
     await screen.findByRole('region', { name: tNutrition('plateTitle') });
+    // Journal déjà affiché (route sans écran, ou nommé) : aucune question.
+    for (const route of [{ tab: 'nutrition' }, { tab: 'nutrition', screen: 'journal' }] as const) act(() => nav().navigate(route));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     act(() => nav().navigate({ tab: 'nutrition', screen: 'strategy' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Continuer la saisie' }));
     await expectGuard(

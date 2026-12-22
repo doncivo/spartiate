@@ -39,6 +39,28 @@ describe('AUDIT-0.34 UI-1 : charge remise à sa valeur d’origine', () => {
     expect(onDraft).toHaveBeenLastCalledWith(expect.objectContaining({ loadKg: 45 }));
   });
 
+  it('45 déjà gardé quand arrive une relecture qui avait lu 47,5 : le champ reste à 45, puis suit la base', () => {
+    const onDraft = vi.fn();
+    const { rerender } = render(ui(45, onDraft));
+    type('47,5');
+    type('45');
+    rerender(ui(47.5, onDraft));
+    expect(load()).toHaveValue('45');
+    rerender(ui(45, onDraft));
+    expect(load()).toHaveValue('45');
+    rerender(ui(50, onDraft));
+    expect(load()).toHaveValue('50');
+  });
+
+  it('45 gardé, puis proposition acceptée à 50 : le champ suit', () => {
+    const onDraft = vi.fn();
+    const { rerender } = render(ui(45, onDraft));
+    type('47,5');
+    type('45');
+    rerender(ui(50, onDraft));
+    expect(load()).toHaveValue('50');
+  });
+
   it('47,5 gardé, puis 50 reçu de la base, puis 47,5 retapé : 47,5 est gardé de nouveau', () => {
     const onDraft = vi.fn();
     const { rerender } = render(ui(45, onDraft));

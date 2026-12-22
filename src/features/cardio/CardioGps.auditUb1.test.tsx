@@ -37,7 +37,11 @@ function fakeGps(): FakeGps {
       permission: async () => mode.permission,
       request: async () => 'granted',
       watch: async (cb) => {
-        if (mode.watchFails) throw new Error('indisponible');
+        if (mode.watchFails) {
+          // Échec après l'affichage du suivi, comme le plugin.
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          throw new Error('indisponible');
+        }
         calls.watching += 1;
         listener = cb;
         return async () => {
@@ -128,6 +132,21 @@ describe('AUDIT-0.34 UB-1 : suivi gardé après un refus de localisation', () =>
     await expectOffered();
   });
 
+  it('accès retiré, stockage local plein : le suivi en mémoire est quand même proposé', async () => {
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer le suivi GPS' }));
+    await screen.findByText('En attente du signal GPS…');
+    for (const i of [0, 1, 2]) gps.emit(fix(i));
+    gps.emit({ kind: 'error', code: 'denied' });
+    await expectOffered();
+    expect(screen.getByText('Suivi non gardé sur l’appareil : une fermeture de l’app le perdrait.')).toBeInTheDocument();
+  });
+
   it('GPS indisponible à la reprise : le suivi reste proposé', async () => {
     const gps = fakeGps();
     setGeolocation(gps.geo);
@@ -136,6 +155,9 @@ describe('AUDIT-0.34 UB-1 : suivi gardé après un refus de localisation', () =>
     fireEvent.click(within(gpsRegion).getByRole('button', { name: 'Reprendre le suivi' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('GPS indisponible');
     await expectOffered();
+    // L'attente avant la reprise ratée n'entre pas dans la durée.
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter et reporter' }));
+    expect(screen.getByLabelText('Durée (min ou h:mm:ss)')).toHaveValue('1:00');
   });
 
   it('aucun suivi gardé : refus dit, « Démarrer le suivi GPS » reste là', async () => {
