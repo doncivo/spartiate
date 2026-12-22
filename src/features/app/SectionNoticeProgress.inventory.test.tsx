@@ -210,6 +210,8 @@ async function warmBlocks(): Promise<void> {
     import('./SectionNoticeProgress'),
     import('../recovery/RecoveryProgress'),
     import('../progress/TrainingProgress'),
+    // SUCCES-0340 : bloc « Succès », à part, placé sous la constance.
+    import('../progress/AchievementsCard'),
     import('../progress/WeeklyReview'),
     import('../progress/MonthlyReportExport'),
     import('../progress/monthlyReport/generate'),

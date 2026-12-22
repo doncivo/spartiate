@@ -453,6 +453,13 @@ describe('bundle de départ (index.html)', () => {
     expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').toLowerCase().includes(marker.toLowerCase()))).toBe(true);
   });
 
+  // SUCCES-0340 (D-1255 à D-1257) : bloc « Succès » (catalogue fr.achievements), annonce du résumé et note de la fiche : hors du départ, présents dans le build.
+  it.each(['Calculés depuis ton historique de séances', 'Nouveau succès : {list}', 'Moitié stabilité'])('SUCCES-0340 : « %s » hors du départ et présent dans le build', (marker) => {
+    const start = startChunks().filter((chunk) => chunk.file.endsWith('.js'));
+    for (const chunk of start) expect(readFileSync(join(outDir, chunk.file), 'utf8').includes(marker), chunk.file).toBe(false);
+    expect(Object.values(manifest).some((chunk) => chunk.file.endsWith('.js') && readFileSync(join(outDir, chunk.file), 'utf8').includes(marker))).toBe(true);
+  });
+
   // I6-04 : import Renpho / Santé (section d'Apple Santé, catalogue fr.health, service, parseur, règle nutrition) et carte des mesures importées de Corps :
   // hors du départ, présents dans le build ; aucun module du parseur ni de la règle dans le graphe du départ.
   it.each(['Corps et nutrition depuis Raccourcis', 'Importé de Santé (Renpho)', 'Renpho — total du jour', 'body-import-file-absent'])('I6-04 : « %s » hors du départ et présent dans le build', (marker) => {

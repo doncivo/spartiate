@@ -12,7 +12,9 @@ import { BODY_TAB_IDS, PROGRESS_TAB_IDS, useNavigationStore, type BodyTabId, typ
  */
 const StrengthScore = lazyScreen<object>(() => import('../strength/StrengthScore').then((m) => ({ default: m.StrengthScore })), undefined, { onDemand: true });
 /** PROGRES (§ 17.1) : Progrès › Entraînement (volume, constance, adhérence), bloc à part chargé avec son catalogue de textes ; rien dans le départ. */
-const TrainingProgress = lazyScreen<{ readonly firstWeekday?: FirstWeekday }>(() => import('../progress/TrainingProgress').then((m) => ({ default: m.TrainingProgress })), undefined, { onDemand: true });
+const TrainingProgress = lazyScreen<{ readonly firstWeekday?: FirstWeekday; readonly afterConstancy?: ReactNode }>(() => import('../progress/TrainingProgress').then((m) => ({ default: m.TrainingProgress })), undefined, { onDemand: true });
+/** SUCCES-0340 (D-1257) : bloc « Succès », à part (le module de Progrès › Entraînement sert aussi la carte d'Aujourd'hui), placé sous la constance. */
+const AchievementsCard = lazyScreen<{ readonly firstWeekday?: FirstWeekday }>(() => import('../progress/AchievementsCard').then((m) => ({ default: m.AchievementsCard })), undefined, { onDemand: true });
 /** BILAN-029 (§ 17.3) : Progrès › Bilan de la semaine, bloc à part chargé avec son catalogue de textes et sa règle ; rien dans le départ. */
 const WeeklyReview = lazyScreen<{ readonly firstWeekday?: FirstWeekday }>(() => import('../progress/WeeklyReview').then((m) => ({ default: m.WeeklyReview })), undefined, { onDemand: true });
 /** SUIVIS-029 : Progrès › Suivis (objectifs, pas par semaine, zone 2, notes sur 10), bloc à part chargé avec son catalogue de textes ; rien dans le départ. */
@@ -55,7 +57,7 @@ export function SectionNoticeProgress() {
       {view.tab === 'sessions' ? (
         <>
           <WeeklyReview firstWeekday={getFirstWeekday()} />
-          <TrainingProgress firstWeekday={getFirstWeekday()} />
+          <TrainingProgress firstWeekday={getFirstWeekday()} afterConstancy={<AchievementsCard firstWeekday={getFirstWeekday()} />} />
           <MonthlyReportExport firstWeekday={getFirstWeekday()} />
         </>
       ) : null}
