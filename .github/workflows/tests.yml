@@ -347,7 +347,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Dépendances système de Chromium
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: |
+          # AUDIT-CI : miroir de paquets bloqué deux fois le 22/12 (20 min perdues) : 4 min par essai, deux essais.
+          if ! timeout -k 10 240 npx playwright install-deps chromium; then
+            echo "::warning::Dépendances de Chromium : premier essai en échec ou trop long, second essai."
+            sudo pkill -9 apt-get || true
+            sudo dpkg --configure -a
+            timeout -k 10 240 npx playwright install-deps chromium
+          fi
       - name: Playwright projet ${{ matrix.project }}, tranche ${{ matrix.shard }}/4
         run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4 --reporter=github,html,json
       - name: Comptage
@@ -544,7 +551,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Dépendances système de Chromium
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: |
+          # AUDIT-CI : miroir de paquets bloqué deux fois le 22/12 (20 min perdues) : 4 min par essai, deux essais.
+          if ! timeout -k 10 240 npx playwright install-deps chromium; then
+            echo "::warning::Dépendances de Chromium : premier essai en échec ou trop long, second essai."
+            sudo pkill -9 apt-get || true
+            sudo dpkg --configure -a
+            timeout -k 10 240 npx playwright install-deps chromium
+          fi
       - name: Perf Playwright (démarrage jusqu'à Aujourd'hui)
         if: ${{ !cancelled() }}
         run: npm run test:perf:e2e -- --reporter=github,json
