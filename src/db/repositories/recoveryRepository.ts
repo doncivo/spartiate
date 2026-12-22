@@ -20,7 +20,8 @@ import type { DeviceId, Hlc, IsoDateTime, LocalDate } from '../../domain/types';
 
 /** Version du moteur de récupération écrite avec chaque résumé (`config.ts`, § 16.3) ; à incrémenter quand une formule change. */
 /** 2 : lot 0.29.2 (jour de la mesure, nuit sous 180 min, baseline sur 30 jours, cardio, Exertion au poids du corps) ; les jours déjà stockés sont recalculés puis réécrits. */
-export const RECOVERY_ENGINE_VERSION = 2;
+/** 3 : RECUP-1812 (D-1334, D-1336, D-1337, D-1357, D-1361) ; un jour stocké ne passe à la 3 que s'il est recalculé (aujourd'hui, la veille, jour périmé), aucune réécriture en masse. */
+export const RECOVERY_ENGINE_VERSION = 3;
 
 export interface RecoveryDayRecord {
   /** `recovery|AAAA-MM-JJ`. */

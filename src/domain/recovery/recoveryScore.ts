@@ -82,7 +82,7 @@ export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
     if (v !== null) windowLogs.push(v);
   }
   // D-1357 (Q-178 B) : une nuit trop haute (nuit du jour comprise) est écartée, une nuit basse reste comptée (fatigue jamais masquée). Si rien ne
-  // reste (nuit du jour trop haute et seule de la fenêtre), aucune décision : elle est comptée, comme avant.
+  // reste (nuit du jour trop haute et seule de la fenêtre, ou semaine entière trop haute), aucune décision : tout est compté, comme avant (Q-214).
   const kept = windowLogs.filter((v) => v - muH <= cfg.outlierSigma * sdH);
   const zHrv = (meanOf(kept.length > 0 ? kept : windowLogs) - muH) / sdH;
   const { mean: muLin, sd: sdLin } = hrvLinear.stats;
