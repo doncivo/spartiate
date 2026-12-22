@@ -33,6 +33,8 @@ export function RecoveryNotificationsSection() {
   const [proposal, setProposal] = useState<Proposal>(null);
   const [message, setMessage] = useState<RecoveryNotificationsPlainKey | null>(null);
   const [busy, setBusy] = useState(false);
+  /** SF-2 : interrupteurs inactifs tant que les réglages ne sont pas lus (un choix fait sur une valeur inventée écraserait le réglage stocké). */
+  const [read, setRead] = useState<'loading' | 'ready' | 'failed'>('loading');
   const live = useRef(true);
 
   useEffect(() => {
@@ -45,9 +47,12 @@ export function RecoveryNotificationsSection() {
         if (!live.current) return;
         setPrefs(p);
         setProposal(q);
+        setRead('ready');
       } catch (error) {
         logFailure('recovery-notifications', error);
-        if (live.current) setMessage('loadError');
+        if (!live.current) return;
+        setRead('failed');
+        setMessage('loadError');
       }
     })();
     return () => {
@@ -96,20 +101,20 @@ export function RecoveryNotificationsSection() {
         <span className="ct-recnotif__label">{tRn('proposalTitle')}</span>
         {proposal?.time != null && <span className="ct-recnotif__time">{tRn('proposalValue', { time: proposal.time })}</span>}
       </div>
-      <p className="ct-body__hint">{proposal === null ? tRn('proposalUnknown') : proposal.time === null ? tRn('proposalNone') : tRn('proposalHelp')}</p>
+      {read === 'failed' ? null : <p className="ct-body__hint">{proposal === null ? tRn('proposalUnknown') : proposal.time === null ? tRn('proposalNone') : tRn('proposalHelp')}</p>}
       <div className="ct-recnotif__row">
         <span className="ct-recnotif__stack">
           {tRn('bedtimeLabel')}
           <span className="ct-body__hint">{tRn('bedtimeHint')}</span>
         </span>
-        <Switch checked={prefs.bedtime} label={tRn('bedtimeLabel')} disabled={busy} onChange={(value) => void change({ ...prefs, bedtime: value })} />
+        <Switch checked={prefs.bedtime} label={tRn('bedtimeLabel')} disabled={busy || read !== 'ready'} onChange={(value) => void change({ ...prefs, bedtime: value })} />
       </div>
       <div className="ct-recnotif__row">
         <span className="ct-recnotif__stack">
           {tRn('morningLabel')}
           <span className="ct-body__hint">{tRn('morningHint')}</span>
         </span>
-        <Switch checked={prefs.morning} label={tRn('morningLabel')} disabled={busy} onChange={(value) => void change({ ...prefs, morning: value })} />
+        <Switch checked={prefs.morning} label={tRn('morningLabel')} disabled={busy || read !== 'ready'} onChange={(value) => void change({ ...prefs, morning: value })} />
       </div>
       {message !== null && (
         <p className="ct-body__message ct-recnotif__message" role="alert">

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import type { DeviceId, LocalDate } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
+import { createFakeNotificationScheduler, createUnavailableNotificationScheduler } from '../../../platform/notifications';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { SupplementsView } from './SupplementsView';
@@ -23,9 +24,9 @@ afterEach(async () => {
   vi.clearAllMocks();
   await db.close();
 });
-const open = () =>
+const open = (notifications = createFakeNotificationScheduler() as ReturnType<typeof createUnavailableNotificationScheduler>) =>
   render(
-    <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data })}>
+    <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, notifications })}>
       <SupplementsView today={'2026-11-13' as LocalDate} />
     </AppContainerProvider>,
   );
@@ -33,7 +34,6 @@ const open = () =>
 describe('SF-2 : rappels de Compléments', () => {
   it('réglage illisible : phrase d’échec, aucun interrupteur « éteint » ; « Réessayer » relit', async () => {
     service.readPrefs.mockRejectedValueOnce(new Error('lecture')).mockResolvedValue({ v: 1, enabled: true });
-    service.replan.mockResolvedValue({ status: 'failed', planned: 0 });
     open();
     expect(await screen.findByText(UNREAD)).toHaveAttribute('role', 'alert');
     expect(screen.queryByRole('switch', { name: NAME })).toBeNull();
@@ -45,8 +45,7 @@ describe('SF-2 : rappels de Compléments', () => {
 
   it('PC : réglage illisible, la phrase « envoyés par l’iPhone » reste seule', async () => {
     service.readPrefs.mockRejectedValue(new Error('lecture'));
-    service.replan.mockResolvedValue({ status: 'unsupported', planned: 0 });
-    open();
+    open(createUnavailableNotificationScheduler());
     expect(await screen.findByText('Les rappels sont envoyés par l’iPhone.')).toBeInTheDocument();
     expect(screen.queryByText(UNREAD)).toBeNull();
   });

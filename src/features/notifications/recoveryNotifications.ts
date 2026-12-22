@@ -1,4 +1,4 @@
-import { bedtimeProposal, DEFAULT_RECOVERY_NOTIFICATION_PREFS, parseBedtimeProposalSetting, parseRecoveryNotificationPrefs, type NightRecord, type RecoveryNotificationPrefs } from '../../domain/recovery';
+import { bedtimeProposal, parseBedtimeProposalSetting, parseRecoveryNotificationPrefs, type NightRecord, type RecoveryNotificationPrefs } from '../../domain/recovery';
 import { localDateTimeAt } from '../../domain/notificationInstant';
 import { planRecoveryNotifications } from '../../domain/recoveryNotificationPlan';
 import type { LocalDate } from '../../domain/types';
@@ -20,7 +20,9 @@ import {
  * - `replace` remplace tout le plan : les notifications d'autres natures déjà en attente sont REPOSÉES telles quelles, et le plafond de 64
  *   (moins la fin de Focus et l'alerte de signature, `reservedCount`) est partagé : ce sont les nôtres qui se réduisent, jamais les autres.
  * - L'autorisation n'est jamais demandée ici, sauf `requestPermissionAndReplan` (geste de l'utilisateur) ; un refus ne relance rien.
- * - Les passages se suivent un à un ; aucune méthode ne rejette ; le journal ne reçoit que des codes et des nombres.
+ * - Les passages se suivent un à un ; aucun passage ne rejette ; le journal ne reçoit que des codes et des nombres.
+ * - AUDIT-0.34 (SF-2), même règle que les mesures (D-804) : réglages, heure proposée ou score illisibles ne valent jamais « désactivé » ni « pas de
+ *   score » ; `readPrefs` et `readProposal` rejettent (l'écran le dit), le passage rend `failed` et les rappels déjà posés restent posés.
  */
 
 export type RecoveryNotificationStatus = 'unsupported' | 'off' | 'permission' | 'no-zone' | 'planned' | 'failed';
@@ -71,8 +73,9 @@ export function createRecoveryNotificationService(deps: RecoveryNotificationDeps
   async function readPrefs(): Promise<RecoveryNotificationPrefs> {
     try {
       return parseRecoveryNotificationPrefs(await deps.settings.get('recovery.notificationPrefs'));
-    } catch {
-      return DEFAULT_RECOVERY_NOTIFICATION_PREFS;
+    } catch (error) {
+      deps.log('recovery-prefs-read-failed', {});
+      throw error;
     }
   }
 
@@ -80,8 +83,9 @@ export function createRecoveryNotificationService(deps: RecoveryNotificationDeps
     try {
       const value = parseBedtimeProposalSetting(await deps.settings.get('recovery.bedtimeProposal'));
       return value === null ? null : { day: value.day, time: value.time };
-    } catch {
-      return null;
+    } catch (error) {
+      deps.log('recovery-proposal-read-failed', {});
+      throw error;
     }
   }
 
@@ -120,7 +124,7 @@ export function createRecoveryNotificationService(deps: RecoveryNotificationDeps
       const now = localDateTimeAt(clock.nowMs(), zone);
       const today = now.slice(0, 10) as LocalDate;
       const proposal = prefs.bedtime ? await readProposal() : null;
-      const score = prefs.morning ? await deps.todayScore(today).catch(() => null) : null;
+      const score = prefs.morning ? await deps.todayScore(today) : null;
       const room = NOTIFICATION_LIMIT - (await scheduler.reservedCount()) - others.length;
       const plan = planRecoveryNotifications({ now, bedtime: prefs.bedtime, morning: prefs.morning, bedtimeTime: proposal?.time ?? null, morningReady: score !== null, zone, limit: room });
       const ours = await compose(plan.items);

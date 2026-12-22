@@ -90,5 +90,6 @@ export const supplementsFr = {
   remindersHint: 'Une notification à chaque heure de prise, sans le nom du complément. Désactivés tant que tu ne les actives pas.',
   remindersPc: 'Les rappels sont envoyés par l’iPhone.',
   remindersPermission: 'Les notifications sont refusées pour Spartiate : autorise-les dans Réglages iOS.',
+  remindersUnread: 'Le réglage des rappels n’a pas pu être lu. Tes rappels déjà prévus sont gardés.',
   remindersFailed: 'Les rappels n’ont pas pu être planifiés. Réessaie plus tard.',
 } as const;
