@@ -65,6 +65,7 @@ interface WorkoutRow extends SqlRow, SyncRow {
   /** SESS-0302 : absentes d'une base antérieure à la migration 0024 (jamais en production : le migrateur passe avant ; banc de synchro au schéma 23). */
   readonly paused_at?: string | null;
   readonly paused_ms?: number | null;
+  readonly max_effort?: number | null;
 }
 interface SetRow extends SqlRow, SyncRow {
   readonly workout_id: string;
@@ -125,6 +126,7 @@ const rowToWorkout = (row: WorkoutRow): Workout => ({
   restTimerSeconds: row.rest_timer_seconds,
   notes: row.notes,
   ...(row.paused_ms === undefined ? {} : { pausedAt: (row.paused_at ?? null) as IsoDateTime | null, pausedMs: row.paused_ms ?? 0 }),
+  ...(row.max_effort === 1 ? { maxEffort: true } : {}),
   ...readSyncMeta(row),
 });
 const rowToSet = (row: SetRow): WorkoutSet => ({
@@ -501,11 +503,16 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (await rawOpen()) throw new RepositoryError('conflict', 'workout', input.id ?? 'open');
       const id = input.id ?? ids.next();
       if ((await db.select('SELECT 1 FROM workout WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout', id);
-      const { plan, name, routineId, dayId, copyFromId } = await planFor(input);
+      const max = input.maxEffortPlan;
+      if (max !== undefined && (input.source !== 'routine' || max.length === 0)) invalid('workout', id);
+      const planned = await planFor(input);
+      const { name, routineId, dayId, copyFromId } = planned;
+      const plan = max ?? planned.plan;
       const stamp = stamper.next();
+      // MAX-0340 : la colonne de la 0031 n'est écrite que pour une séance effort maximal (nulle sinon).
       await db.execute(
-        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc${max === undefined ? '' : ', max_effort'})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${max === undefined ? '' : ', 1'})`,
         [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
       );
       // Rejeu (I6-03) : chaque groupe de la source reçoit un identifiant neuf, la source n'est jamais modifiée ni partagée.

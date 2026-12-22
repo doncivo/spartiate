@@ -27,6 +27,8 @@ import { Button, ConfirmDialog, SegmentedControl, Switch } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useLocalDay } from '../../app/useLocalDay';
+import { logFailure } from '../../../platform/desktop/log';
+import { useNavigationStore } from '../../app/navigation';
 import { loadCurrentCycle, localDayOf, type CurrentCycle } from './currentCycle';
 import './CycleView.css';
 
@@ -93,6 +95,9 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   // FIX-0320c (D-1016) : cycles actifs en double ; « Plus tard » replie la question sans rien écrire, le choix attend sa confirmation.
   const [duplicatesLater, setDuplicatesLater] = useState(false);
   const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
+  // MAX-0340 (D-1245) : séance effort maximal proposée dans le bilan (cycle fini), module chargé à la demande ; lecture impossible : aucun bouton, échec journalisé.
+  const navigate = useNavigationStore((st) => st.navigate);
+  const [maxEffort, setMaxEffort] = useState<{ readonly cycleId: string; readonly title: string; readonly start: () => Promise<void> } | null>(null);
 
   const fetchCycle = useCallback(async () => {
     // TRAIN-0323 : lectures lancées ensemble, sans `await` dans la liste ; Promise.all les suit toutes, aucun refus orphelin quand
@@ -163,6 +168,21 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
       alive = false;
     };
   }, [fetchCycle, apply, day]);
+
+  const finishedRecord = load.status === 'ready' && load.current !== null && load.current.state.phase === 'finished' ? load.current.record : null;
+  useEffect(() => {
+    let alive = true;
+    if (finishedRecord === null) return;
+    void Promise.all([import('../maxEffort/maxEffortData'), import('../../../i18n/maxEffortText')])
+      .then(async ([m, text]) => {
+        const proposal = await m.loadMaxEffortProposal(access, finishedRecord, today());
+        if (alive && proposal !== null && proposal.kind === 'offer') setMaxEffort({ cycleId: finishedRecord.id, title: text.tMaxEffort('title'), start: () => m.startMaxEffort(access, proposal) });
+      })
+      .catch((error: unknown) => logFailure('training', error));
+    return () => {
+      alive = false;
+    };
+  }, [access, finishedRecord, today]);
 
   /** Écriture puis relecture (la base fait foi) ; `null` : geste refusé par le domaine, dit comme une erreur (jamais un bouton sans effet). */
   async function write(work: ((repos: DataAccess['repos']) => Promise<void>) | null): Promise<void> {
@@ -330,6 +350,25 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               {tCycle('repeat')}
             </Button>
             <InfoTip subject={tCycle('repeat')} text={tCycle('repeatHint')} />
+            {maxEffort === null || maxEffort.cycleId !== finishedRecord?.id ? null : (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  maxEffort.start().then(
+                    () => navigate({ tab: 'training', screen: 'session' }),
+                    (error: unknown) => {
+                      logFailure('training', error);
+                      setError(true);
+                      setBusy(false);
+                    },
+                  );
+                }}
+              >
+                {maxEffort.title}
+              </Button>
+            )}
             <Button variant="secondary" disabled={busy} onClick={() => void write(chaining(record, 'regenerate', nextMesocycleSpec(record, 'regenerate', today(), CONFIG)))}>
               {tCycle('regenerate')}
             </Button>

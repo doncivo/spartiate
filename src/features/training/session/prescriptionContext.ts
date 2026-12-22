@@ -38,7 +38,8 @@ export async function bodyweightNow(access: DataAccess): Promise<number | null> 
   try {
     const recent = await (await access.repos.bodyWeights()).listRecent(400);
     return currentBodyweightKg(recent.map((w) => ({ date: w.date, kg: w.kg })));
-  } catch {
+  } catch (error) {
+    logFailure('training', error);
     return null;
   }
 }

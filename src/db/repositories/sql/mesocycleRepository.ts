@@ -24,6 +24,7 @@ interface MesocycleRow extends SqlRow, SyncRow {
   readonly ended_on: string | null;
   readonly next_weeks?: number | null;
   readonly ramp_up?: number | null;
+  readonly max_effort_ignored_block?: number | null;
 }
 
 /** Pauses relues strictement : `null` si le texte n'est pas un tableau de pauses bien formées (ligne d'une autre version). */
@@ -62,6 +63,7 @@ const toRecord = (row: MesocycleRow): MesocycleRecord => {
     endedOn: row.ended_on as LocalDate | null,
     nextWeeks: row.next_weeks ?? null,
     rampUp: row.ramp_up === 1,
+    maxEffortIgnoredBlock: row.max_effort_ignored_block ?? null,
     readable: pauses !== null,
     ...readSyncMeta(row),
   };
@@ -83,6 +85,7 @@ const values = (spec: MesocycleSpec): (string | number | null)[] => [
   spec.endedOn,
   spec.nextWeeks ?? null,
   spec.rampUp === true ? 1 : 0,
+  spec.maxEffortIgnoredBlock ?? null,
 ];
 
 const ACTIVE_ORDER = "WHERE status = 'active' AND deleted_at IS NULL ORDER BY start_date DESC, created_at DESC, id DESC";
@@ -194,8 +197,8 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       await closeActive(null, stoppedOnFor(spec.startDate, options.today));
       const stamp = stamper.next();
       await db.execute(
-        `INSERT INTO mesocycle (id, routine_id, start_date, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, next_weeks, ramp_up, created_at, updated_at, device_id, hlc)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO mesocycle (id, routine_id, start_date, weeks, unlimited, deload_week, block_origin_week, block_origin_index, rotation_index, pauses, status, outcome, ended_on, next_weeks, ramp_up, max_effort_ignored_block, created_at, updated_at, device_id, hlc)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [id, ...values(spec), stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
       );
       return reload(id);
@@ -235,7 +238,7 @@ export function createMesocycleRepository(db: SqlExecutor, stamper: WriteStamper
       const stamp = stamper.next();
       await db.execute(
         `UPDATE mesocycle SET routine_id = ?, start_date = ?, weeks = ?, unlimited = ?, deload_week = ?, block_origin_week = ?, block_origin_index = ?, rotation_index = ?,
-           pauses = ?, status = ?, outcome = ?, ended_on = ?, next_weeks = ?, ramp_up = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
+           pauses = ?, status = ?, outcome = ?, ended_on = ?, next_weeks = ?, ramp_up = ?, max_effort_ignored_block = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
         [...values(spec), stamp.at, stamp.deviceId, stamp.hlc, id],
       );
       return reload(id);

@@ -197,6 +197,7 @@ Séances, terminées ou ouvertes (`ended_at` vide = séance ouverte).
 | `notes` | text | — | non |  |
 | `paused_at` | datetime | — | oui | début de la pause en cours (vide hors pause) |
 | `paused_ms` | int | ms | oui | temps de pause cumulé, retiré de la durée (vide = 0) |
+| `max_effort` | int | — | oui | 1 : séance effort maximal (AMRAP de fin de cycle) ; 0 ou vide : séance ordinaire |
 
 ### `csv/workout_set.csv`
 
@@ -245,6 +246,8 @@ Estimation de 1RM par exercice, `id` = `progression|<exercice>`.
 | `last_easy_recalibration_at` | datetime | — | oui |  |
 | `engine_version` | int | — | non |  |
 | `config_overrides` | text | — | oui | réglages propres à l’exercice (JSON borné) ; vide : réglages communs |
+| `max_effort_1rm_kg` | real | kg | oui | 1RM recalé par la séance effort maximal, tel qu'à sa clôture (trace : la semaine 1 le recalcule depuis l'historique) ; vide : aucun |
+| `max_effort_workout_id` | text | — | oui | séance effort maximal qui a établi le repère ; vide : aucune |
 
 ### `csv/recommendation_decision.csv`
 
@@ -285,6 +288,7 @@ Cycles d’entraînement.
 | `ended_on` | date | — | oui |  |
 | `next_weeks` | int | — | oui |  |
 | `ramp_up` | bool | — | oui |  |
+| `max_effort_ignored_block` | int | — | oui | bloc dont la séance effort maximal a été ignorée ; vide : aucune refusée |
 
 ### `csv/food.csv`
 

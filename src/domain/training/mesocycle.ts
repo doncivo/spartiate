@@ -55,6 +55,8 @@ export interface MesocycleSpec {
   readonly nextWeeks?: number | null;
   /** PROG-01 (D-267 (4)) : semaine de reprise (semaine 1, −1 série sur les lignes à 4 séries ou plus). */
   readonly rampUp?: boolean;
+  /** MAX-0340 (D-1245, migration 0031) : bloc dont la séance effort maximal a été ignorée (cycle fini : 0) ; nul ou absent : aucun refus. */
+  readonly maxEffortIgnoredBlock?: number | null;
   /** Faux : ligne reçue illisible (repository) ; le cycle est alors invalide, jamais suivi en silence. */
   readonly readable?: boolean;
 }
@@ -176,6 +178,7 @@ export function validateMesocycleSpec(spec: MesocycleSpec, config: GenerationCon
   if (spec.endedOn !== null && (typeof spec.endedOn !== 'string' || !isLocalDate(spec.endedOn))) return false;
   if (spec.nextWeeks !== undefined && spec.nextWeeks !== null && !(isInt(spec.nextWeeks, min) && spec.nextWeeks <= max)) return false;
   if (spec.rampUp !== undefined && typeof spec.rampUp !== 'boolean') return false;
+  if (spec.maxEffortIgnoredBlock !== undefined && spec.maxEffortIgnoredBlock !== null && !isInt(spec.maxEffortIgnoredBlock, 0)) return false;
   if (!Array.isArray(spec.pauses)) return false;
   let previousEnd: LocalDate = spec.startDate;
   for (const [i, p] of spec.pauses.entries()) {
@@ -307,6 +310,13 @@ export function mesocycleState(spec: MesocycleSpec, today: LocalDate, config: Ge
     canAnticipate,
   };
 }
+
+/**
+ * MAX-0340 (D-1244) : état qui peut ouvrir la séance effort maximal (cycle fini ; illimité : première semaine d'un bloc qui suit une décharge).
+ * La règle entière est `maxEffortWindow` (maxEffort.ts) ; ce prédicat évite de charger le moteur hors de ces semaines.
+ */
+export const maxEffortWeek = (unlimited: boolean, state: Pick<MesocycleState, 'phase' | 'blockWeek' | 'blockIndex'>): boolean =>
+  unlimited ? state.phase === 'active' && state.blockWeek === 1 && state.blockIndex >= 1 : state.phase === 'finished';
 
 /** Semaine du générateur (interface I3-01) ; `null` hors d'un cycle actif : la routine s'applique telle quelle. */
 export function generationWeekOf(state: MesocycleState): GenerationWeek | null {

@@ -25,6 +25,8 @@ export interface ExplanationParams {
   toEnter: NoParams;
   unsupported: NoParams;
   decision: Readonly<{ load: number }>;
+  // MAX-0340 (D-1296) : charge recalée par la séance effort maximal.
+  maxEffort: Readonly<{ kg: number }>;
   increase: Delta;
   increaseUnknownStep: Delta;
   repLadder: SetIndex;
@@ -133,6 +135,8 @@ export function explainPrescription(p: Prescription): Explanation {
       if (p.loadKg === null) return { key: 'toEnter', params: {} };
       if (p.reasons.includes('revert-previous')) return { key: 'revert', params: {} };
       return unloaded ? { key: 'decisionNoLoad', params: {} } : { key: 'decision', params: { load: p.loadKg } };
+    case 'max-effort':
+      return { key: 'maxEffort', params: { kg: p.reference?.e1rmKg ?? 0 } };
     case 'increase': {
       const reps = p.reference?.reps ?? [];
       const delta = p.deltaKg ?? 0;
@@ -196,6 +200,8 @@ export function explainPrescription(p: Prescription): Explanation {
 }
 
 export interface NoteParams {
+  // MAX-0340 (D-1296) : repère de la séance effort maximal réduit par une contrainte (décharge, inactivité, récupération basse).
+  noteMaxEffortReference: Readonly<{ kg: number }>;
   notePartialIgnored: NoParams;
   noteOutlierHeld: Readonly<{ ratio: number }>;
   noteGridToVerify: NoParams;
@@ -219,6 +225,7 @@ export function explanationNotes(p: Prescription): ExplanationNote[] {
   const notes: ExplanationNote[] = [];
   // BL-171 (D-657) : décision d'Ali réduite par une contrainte : la référence est la décision, pas la dernière séance.
   if (p.reasons.includes('decision-reference')) notes.push({ key: 'noteDecisionReference', params: {} });
+  if (p.reasons.includes('max-effort-reference') && p.headline !== 'max-effort') notes.push({ key: 'noteMaxEffortReference', params: { kg: p.reference?.e1rmKg ?? 0 } });
   if (p.reasons.includes('partial-session-ignored')) notes.push({ key: 'notePartialIgnored', params: {} });
   // FIX-ABERR (C-005) : séance aberrante non confirmée, référence plafonnée à la séance d'avant.
   if (p.reasons.includes('outlier-excluded')) notes.push({ key: 'noteOutlierHeld', params: { ratio: percent(p.activeConfig.outlierRatio) } });

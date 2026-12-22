@@ -195,7 +195,7 @@ describe('MYO-0340 : export et import', () => {
     });
 
   it('schéma 30 : la version d’export suit la dernière migration ; technique, mini-série et côtés reviennent tels quels', async () => {
-    expect(EXPORT_SV).toBe(30);
+    expect(EXPORT_SV).toBe(31); // MAX-0340 : schéma 31 ; la 0030 reste lue.
     const b = await open(B);
     await importInto(b, current, 'replace');
     expect(await cols(b)).toEqual([

@@ -37,6 +37,7 @@ export const migrationManifest: readonly MigrationEntry[] = [
   { version: 28, name: 'water_intake', checksum: '12d7a875' },
   { version: 29, name: 'exercise_video_link', checksum: '359c5d87' },
   { version: 30, name: 'set_technique_sides', checksum: '32dda13f' },
+  { version: 31, name: 'max_effort', checksum: 'af1229be' },
 ];
 
 export const migrationPlan: MigrationPlan = {

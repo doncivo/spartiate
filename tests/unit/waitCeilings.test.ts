@@ -38,6 +38,7 @@ const CEILINGS: Readonly<Record<string, string>> = {
       'waitFor de la sonde d’un élément d’Entraînement (TRAIN-0323, eventually) et findByRole du titre, passés à l’outillage commun : bornent l’arrivée des blocs à la demande, 4 s et 3 s, jamais allongés',
     ]),
   ),
+  'src/features/training/maxEffort/MaxEffortCard.test.tsx': 'findBy* du titre, du bouton « Ignorer » et de la phrase « reportée » (MAX-0340) : bornent l’arrivée de la proposition (cycle, historiques et catalogue lus en base réelle), 10 s, jamais allongé',
   'src/features/training/session/SessionScreen.inventory.test.tsx': 'waitFor de la sonde d’un élément de la séance (SEANCE-0323, eventually) et de l’écran attendu au montage, passés au banc SessionScreen.inventoryHarness : bornent l’arrivée des blocs à la demande préchargés par warm, 4 s et 4 s, jamais allongés ; budget du préchargement et d’un scénario entier (60 s)',
   'src/features/training/session/SessionScreen.inventory2.test.tsx': 'mêmes plafonds que la partie 1, passés au banc (SEANCE-0323) : sonde 4 s, écran au montage 4 s, budget 60 s, jamais allongés',
   'src/platform/geolocation/geolocation.test.ts': 'option transmise à l’API de localisation, aucune attente',

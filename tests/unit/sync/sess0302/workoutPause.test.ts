@@ -79,7 +79,7 @@ describe('SESS-0302 : pause de séance à deux bases', () => {
     await closeOn(a, W);
     await roundTrip(3);
     expect(await b.driver.select('SELECT name FROM workout WHERE id = ?', [W])).toEqual([{ name: 'Séance' }]);
-    const unknown = (await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' ORDER BY field")).map((r) => r.field);
+    const unknown = (await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' AND field <> 'max_effort' ORDER BY field")).map((r) => r.field);
     expect(unknown).toEqual(['paused_at', 'paused_ms']);
     await b.upgradeSchema('i0');
     await roundTrip(3);
@@ -132,7 +132,7 @@ describe('SESS-0302 : pause de séance à deux bases', () => {
     const { b, batches } = await lateJoiner('v23');
     expect(batches()).toBeGreaterThan(0);
     expect(await b.driver.select('SELECT name FROM workout WHERE id = ?', [W])).toEqual([{ name: 'Séance' }]);
-    const unknown = (await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' ORDER BY field")).map((r) => r.field);
+    const unknown = (await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' AND field <> 'max_effort' ORDER BY field")).map((r) => r.field);
     expect(unknown).toEqual(['paused_at', 'paused_ms']);
     await b.upgradeSchema('i0');
     devices.forEach((d) => d.clock.advance(1_000));
