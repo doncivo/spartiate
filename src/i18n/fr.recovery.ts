@@ -71,6 +71,8 @@ export const recoveryFr = {
   explain_sleep_short: 'Nuit courte.',
   explain_sleep_debt: 'Dette de sommeil sur la semaine prise en compte.',
   explain_baseline_outliers_excluded: 'Quelques nuits atypiques sont écartées de ta base.',
+  /** D-1367 (Q-215 B) : ajoutée à l'ⓘ du score (« recoveryMethodInfo »), pas à la liste de l'ⓘ « Récupération ». */
+  explain_hrv_night_excluded: 'Une nuit à HRV très haute n’entre pas dans la moyenne sur 7 jours.',
   explain_level_b_absolute_thresholds: 'Base incomplète : seuils généraux utilisés pour le sommeil.',
   disclaimer: 'Estimation, pas un avis médical.',
   stepsTitle: 'Pas',

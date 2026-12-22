@@ -37,7 +37,8 @@ export const RECOVERY_CONFIG = {
    * logarithme de la HRV, comparée à la baseline du logarithme : Plews 2012 (https://link.springer.com/doi/10.1007/s00421-012-2354-4) et
    * Vesterinen 2016 (https://pubmed.ncbi.nlm.nih.gov/26909534/) jugent la moyenne glissante sur 7 jours plus fiable qu'une nuit isolée.
    * Moins de 7 nuits valides dans la fenêtre : moyenne des nuits disponibles (Q-180 A). D-1357 (Q-178 B) : une nuit à plus de `outlierSigma` σ
-   * AU-DESSUS de la base n'entre pas dans la moyenne, une nuit basse y reste. D-1361 (Q-182 B) : base sur les 14 nuits AVANT cette fenêtre.
+   * AU-DESSUS de la base n'entre pas dans la moyenne, une nuit basse y reste. D-1361, D-1365 : base sur les
+   * nuits AVANT cette fenêtre dès `minNights` (14 au plus), sinon jusqu'à la veille.
    */
   hrvRollingDays: 7,
   hrvWeight: 0.7,

@@ -65,6 +65,7 @@ export function summarizeRecoveryDay(input: RecoveryDayInput): RecoveryDayOutput
   if (sleepMinutes !== null && sleepMinutes < cfg.levelB.shortSleepHours * 60) keys.push('sleep_short');
   if (need.debtMinutes > 0) keys.push('sleep_debt');
   if (score.excludedOutliers > 0) keys.push('baseline_outliers_excluded');
+  if (score.excludedWindowNights > 0) keys.push('hrv_night_excluded');
   if (level === 'B') keys.push('level_b_absolute_thresholds');
 
   const summary: RecoveryDaySummary = {

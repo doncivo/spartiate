@@ -28,6 +28,8 @@ export type RecoveryExplanationKey =
   | 'sleep_short'
   | 'sleep_debt'
   | 'baseline_outliers_excluded'
+  /** D-1367 (Q-215 B) : une nuit à HRV très haute est écartée de la moyenne sur 7 jours ; dite dans l'ⓘ du score. */
+  | 'hrv_night_excluded'
   | 'level_b_absolute_thresholds';
 
 export interface TargetZone {

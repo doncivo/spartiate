@@ -25,6 +25,8 @@ export interface RecoveryScoreResult {
   /** Nuits valides de baseline (la plus courte des deux mesures). */
   readonly baselineNights: number;
   readonly excludedOutliers: number;
+  /** D-1357, D-1367 : nuits trop hautes écartées de la moyenne sur 7 jours de ce score (0 sans score). */
+  readonly excludedWindowNights: number;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -32,12 +34,14 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 const logHrv = (v: number): number | null => (Number.isFinite(v) && v > 0 ? Math.log(v) : null);
 
 /**
- * Base du logarithme de la HRV (D-1361, Q-182 B) : les 14 nuits valides AVANT la fenêtre de 7 jours, dans les 30 jours de D-479. Tant qu'il n'y en a
- * pas 14 (apprentissage, base en reconstruction), aucune décision : la base d'avant D-1361 reste (nuits jusqu'à la veille), donc un score dès 7 nuits.
+ * Base du logarithme de la HRV (D-1361, D-1365, Q-213 B) : les nuits valides AVANT la fenêtre de 7 jours (14 au plus, dans les 30 jours de D-479) dès
+ * qu'il y en a `minNights` ; en dessous, les nuits jusqu'à la veille, donc un score dès 7 nuits. `validNights` compte toujours les nuits jusqu'à la
+ * veille : le compteur « J+x/14 » et la qualité ne reculent pas quand la base change.
  */
 function hrvBaseline(nights: readonly NightRecord[], today: string, windowFrom: string): Baseline {
+  const toEve = buildBaseline(nights, today, 'hrvMs', logHrv);
   const beforeWindow = buildBaseline(nights, today, 'hrvMs', logHrv, windowFrom);
-  return beforeWindow.validNights >= RECOVERY_CONFIG.baselineDays ? beforeWindow : buildBaseline(nights, today, 'hrvMs', logHrv);
+  return beforeWindow.validNights >= RECOVERY_CONFIG.minNights ? { validNights: toEve.validNights, stats: beforeWindow.stats } : toEve;
 }
 
 /**
@@ -45,7 +49,7 @@ function hrvBaseline(nights: readonly NightRecord[], today: string, windowFrom: 
  * D-1334 (Q-156 B) : la HRV entre par la moyenne sur `hrvRollingDays` jours de son logarithme (nuit du jour comprise, nuits valides seulement,
  * moyenne des nuits disponibles s'il en manque), comparée à la baseline du logarithme ; la FC de repos reste la nuit du jour, contre ses 14 nuits
  * valides jusqu'à la veille. D-1357 : une nuit à plus de `outlierSigma` σ au-dessus de la base est écartée de la moyenne. D-1361 : base de la HRV
- * sur les 14 nuits valides avant la fenêtre de 7 jours (`hrvBaseline`).
+ * sur les nuits valides avant la fenêtre de 7 jours (`hrvBaseline`).
  */
 export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
   const cfg = RECOVERY_CONFIG;
@@ -59,7 +63,7 @@ export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
     baselineNights: Math.min(hrv.validNights, rhr.validNights),
     excludedOutliers: hrv.stats.excluded + rhr.stats.excluded,
   };
-  const abstain = (reason: AbstainReason): RecoveryScoreResult => ({ score: null, reason, raw: null, zHrv: null, zHrvNight: null, zRhr: null, ...common });
+  const abstain = (reason: AbstainReason): RecoveryScoreResult => ({ score: null, reason, raw: null, zHrv: null, zHrvNight: null, zRhr: null, excludedWindowNights: 0, ...common });
 
   const tonight = input.nights.find((n) => n.day === input.today);
   const tonightLog = tonight === undefined || tonight.hrvMs === null ? null : logHrv(tonight.hrvMs);
@@ -82,15 +86,17 @@ export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
     if (v !== null) windowLogs.push(v);
   }
   // D-1357 (Q-178 B) : une nuit trop haute (nuit du jour comprise) est écartée, une nuit basse reste comptée (fatigue jamais masquée). Si rien ne
-  // reste (nuit du jour trop haute et seule de la fenêtre, ou semaine entière trop haute), aucune décision : tout est compté, comme avant (Q-214).
-  const kept = windowLogs.filter((v) => v - muH <= cfg.outlierSigma * sdH);
-  const zHrv = (meanOf(kept.length > 0 ? kept : windowLogs) - muH) / sdH;
+  // reste (nuit du jour trop haute et seule de la fenêtre, ou semaine entière trop haute), aucune décision : tout est compté, comme avant (D-1366 : pas de score, avec une
+  // migration, dans une version suivante).
+  const notHigh = windowLogs.filter((v) => v - muH <= cfg.outlierSigma * sdH);
+  const kept = notHigh.length > 0 ? notHigh : windowLogs;
+  const zHrv = (meanOf(kept) - muH) / sdH;
   const { mean: muLin, sd: sdLin } = hrvLinear.stats;
   const zHrvNight = muLin === null || sdLin === null || sdLin === 0 ? null : (tonight.hrvMs - muLin) / sdLin;
   const zRhr = (muR - tonight.restingHr) / sdR;
   const raw = clamp(cfg.hrvWeight * zHrv + cfg.rhrWeight * zRhr, -cfg.zClamp, cfg.zClamp);
   const score = Math.round(clamp((cfg.scoreCenter + cfg.scoreScale * raw) * sleepFactor, 0, 100));
-  return { score, reason: null, raw, zHrv, zHrvNight, zRhr, ...common };
+  return { score, reason: null, raw, zHrv, zHrvNight, zRhr, excludedWindowNights: windowLogs.length - kept.length, ...common };
 }
 
 /**
