@@ -509,10 +509,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const { name, routineId, dayId, copyFromId } = planned;
       const plan = max ?? planned.plan;
       const stamp = stamper.next();
+      // MAX-0340 : la colonne de la 0031 n'est écrite que pour une séance effort maximal (nulle sinon).
       await db.execute(
-        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, max_effort, created_at, updated_at, device_id, hlc)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, max === undefined ? null : 1, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
+        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc${max === undefined ? '' : ', max_effort'})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${max === undefined ? '' : ', 1'})`,
+        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
       );
       // Rejeu (I6-03) : chaque groupe de la source reçoit un identifiant neuf, la source n'est jamais modifiée ni partagée.
       const circuitIds = new Map<string, string>();

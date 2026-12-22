@@ -4,7 +4,7 @@
     "skipProjet": 22,
     "skipCondition": 1,
     "pause": 16,
-    "plafond": 43,
+    "plafond": 46,
     "interdit": 0
   },
   "fichiers": {
@@ -103,6 +103,9 @@
     },
     "src/features/training/TrainingScreen.inventory.routines.test.tsx": {
       "plafond": 1
+    },
+    "src/features/training/maxEffort/MaxEffortCard.test.tsx": {
+      "plafond": 3
     },
     "src/features/training/session/ReplaceExercise.seance0292.test.tsx": {
       "pause": 1
