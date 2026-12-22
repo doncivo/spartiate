@@ -2,32 +2,89 @@
   "version": 1,
   "totaux": {
     "skipProjet": 22,
-    "skipCondition": 1,
+    "skipCondition": 2,
     "pause": 16,
     "plafond": 43,
+    "plafondArg": 161,
     "interdit": 0
   },
   "fichiers": {
+    "scripts/release/backupMigrationsFixture.test.ts": {
+      "plafondArg": [
+        120000
+      ]
+    },
     "scripts/release/ci0321.test.ts": {
-      "plafond": 2
+      "plafond": [
+        30000,
+        30000
+      ]
+    },
+    "scripts/release/h18TestBackup.test.ts": {
+      "plafondArg": [
+        120000
+      ]
+    },
+    "scripts/release/inventory.test.ts": {
+      "plafondArg": [
+        120000
+      ]
     },
     "src/App.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        10000
+      ]
     },
     "src/db/migrations/manifest.test.ts": {
       "skipCondition": 1
     },
+    "src/db/repositories/sql/taskRepository.done.test.ts": {
+      "plafondArg": [
+        30000
+      ]
+    },
+    "src/db/repositories/sql/taskRepository.perf.test.ts": {
+      "plafondArg": [
+        20000
+      ]
+    },
     "src/db/serializedDriver.test.ts": {
       "pause": 1
     },
+    "src/features/app/ErgoToday02.test.tsx": {
+      "plafondArg": [
+        30000
+      ]
+    },
+    "src/features/app/SectionNoticeProgress.refonte.test.tsx": {
+      "plafondArg": [
+        60000,
+        60000,
+        "timeout"
+      ]
+    },
     "src/features/app/TodayScreen.inventory.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        30000,
+        60000,
+        "timeout"
+      ]
+    },
+    "src/features/app/TodayScreen.test.tsx": {
+      "plafondArg": [
+        30000
+      ]
     },
     "src/features/app/coquille.test.tsx": {
       "pause": 1
     },
     "src/features/cardio/CardioGps.seance0307.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        3000
+      ]
     },
     "src/features/cardio/CardioGps.test.tsx": {
       "pause": 1
@@ -39,7 +96,13 @@
       "pause": 1
     },
     "src/features/nutrition/NutritionScreen.inventory.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        3000
+      ],
+      "plafondArg": [
+        60000,
+        "timeout"
+      ]
     },
     "src/features/nutrition/search/Plate.test.tsx": {
       "pause": 1
@@ -53,56 +116,337 @@
     "src/features/security/appLockScreenFailure.test.tsx": {
       "pause": 1
     },
+    "src/features/settings/ExportImportScreen.d.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/ExportImportScreen.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/ExportImportScreen.s2.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/ExportImportScreen.surv.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/ExportSetsCsv.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/InjuriesSection.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/settings/InjuriesSection.s1.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
     "src/features/settings/PlusAdvanced.sync.test.tsx": {
       "pause": 1
     },
     "src/features/settings/PlusScreen.inventory.test.tsx": {
-      "plafond": 2
+      "plafond": [
+        3000,
+        8000
+      ],
+      "plafondArg": [
+        60000,
+        60000,
+        60000
+      ]
+    },
+    "src/features/settings/ResetDataScreen.s1.plusProof.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
     },
     "src/features/settings/logs/logsUnavailable.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        10000
+      ]
+    },
+    "src/features/sync/syncedData.test.tsx": {
+      "plafondArg": [
+        30000
+      ]
+    },
+    "src/features/training/RoutineCircuit.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/RoutineReorder.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.accueil.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.bibliotheque.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.cardio.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.cycle-actif.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.cycle-suivi.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.cycle.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.editeur.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.fiche-chiffres.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.fiche.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.import.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.journal-detail.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.journal.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.materiel.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
     },
     "src/features/training/TrainingScreen.inventory.routines.test.tsx": {
-      "plafond": 1
+      "plafond": [
+        4000
+      ],
+      "plafondArg": [
+        3000
+      ]
+    },
+    "src/features/training/cycle/CycleView.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/history/ContextMenu.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/history/History.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/history/HistoryPaging.seance0292.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/history/HistoryReplay.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/history/HistoryTimeline.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/PdfReader.loadFailure.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/PdfReader.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/PhotoReader.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/ProgramImportView.metric.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/ProgramImportView.review.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/import/ProgramImportView.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/plates/PlatesAccess.plates0330.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/seance0307.errors.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/Circuit.test.tsx": {
+      "plafondArg": [
+        60000,
+        60000
+      ]
+    },
+    "src/features/training/session/CycleSessionLink.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgression.seance0292.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgression.seance0292b.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgression.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionConstraints.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionCycle.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionNotes.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionPair.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionPosition.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseProgressionUnloaded.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/ExerciseWarmup.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/FixAberrPlausible.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/RecoverySplitProposed.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/RedDay.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
     },
     "src/features/training/session/ReplaceExercise.seance0292.test.tsx": {
       "pause": 1
@@ -110,17 +454,101 @@
     "src/features/training/session/ReplaceRace.test.tsx": {
       "pause": 1
     },
+    "src/features/training/session/SessionBlockCount.auditSi6.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionClosure.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionCompact.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionExtras.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionGestures.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionOrder.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionPause.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionQa.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionReplace.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
     "src/features/training/session/SessionScreen.inventory.test.tsx": {
-      "plafond": 2
+      "plafond": [
+        4000,
+        60000
+      ],
+      "plafondArg": [
+        4000,
+        "BUDGET.timeout"
+      ]
     },
     "src/features/training/session/SessionScreen.inventory2.test.tsx": {
-      "plafond": 2
+      "plafond": [
+        4000,
+        60000
+      ],
+      "plafondArg": [
+        4000,
+        "BUDGET.timeout"
+      ]
+    },
+    "src/features/training/session/SessionScreen.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/TodaySessionCard.alleger.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
     },
     "src/platform/geolocation/geolocation.test.ts": {
-      "plafond": 1
+      "plafond": [
+        10000
+      ],
+      "plafondArg": [
+        0
+      ]
     },
     "src/platform/haptics/haptics.test.ts": {
       "pause": 1
+    },
+    "src/platform/sync/memory.bounds.test.ts": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/sync/sync.perf.test.ts": {
+      "plafondArg": [
+        120000
+      ]
     },
     "tests/e2e/BL-119-zoom-pc.spec.ts": {
       "skipProjet": 1
@@ -138,39 +566,138 @@
       "skipProjet": 2
     },
     "tests/e2e/I-06.spec.ts": {
-      "skipProjet": 1
+      "skipProjet": 1,
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000
+      ]
     },
     "tests/e2e/P-04.spec.ts": {
-      "plafond": 1
+      "plafond": [
+        5000
+      ]
+    },
+    "tests/e2e/RESET-01-repartir-de-zero.spec.ts": {
+      "plafondArg": [
+        30000
+      ]
     },
     "tests/e2e/SYNC-0314-synchro-en-retard.spec.ts": {
-      "skipProjet": 2
+      "skipProjet": 2,
+      "plafondArg": [
+        30000,
+        30000
+      ]
     },
     "tests/e2e/V0-7-1-mise-en-page.spec.ts": {
       "skipProjet": 1
     },
     "tests/e2e/Y-IOS-01.spec.ts": {
       "skipProjet": 1,
-      "plafond": 1
+      "plafond": [
+        30000
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000
+      ]
     },
     "tests/e2e/Y-IOS-02-parcours.spec.ts": {
       "skipProjet": 2,
-      "plafond": 3
+      "plafond": [
+        90000,
+        90000,
+        "slow"
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
+        30000
+      ]
     },
     "tests/e2e/Y-IOS-02.spec.ts": {
       "skipProjet": 2,
-      "plafond": 2
+      "plafond": [
+        40000,
+        40000
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000
+      ]
+    },
+    "tests/e2e/db-open-failure.spec.ts": {
+      "plafondArg": [
+        30000,
+        30000
+      ]
+    },
+    "tests/e2e/helpers/app.ts": {
+      "plafondArg": [
+        30000,
+        30000
+      ]
+    },
+    "tests/e2e/helpers/sync.ts": {
+      "plafondArg": [
+        30000,
+        30000
+      ]
     },
     "tests/e2e/layoutHelper.spec.ts": {
       "skipProjet": 1
     },
     "tests/e2e/parcours/Y10-oublier-appareil.spec.ts": {
       "skipProjet": 1,
-      "plafond": 2
+      "plafond": [
+        50000,
+        70000
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000
+      ]
     },
     "tests/e2e/parcours/Y11-reinitialiser.spec.ts": {
       "skipProjet": 2,
-      "plafond": 2
+      "plafond": [
+        50000,
+        50000
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000
+      ]
+    },
+    "tests/fixtures/training/inventoryHarness.tsx": {
+      "plafondArg": [
+        60000,
+        60000,
+        "ceilings.title",
+        "timeout"
+      ]
+    },
+    "tests/nsis/installerScript.test.ts": {
+      "skipCondition": 1
     },
     "tests/setup/settle.ts": {
       "pause": 1
@@ -179,10 +706,73 @@
       "pause": 1
     },
     "tests/smoke/pc-demarrage.spec.ts": {
-      "plafond": 3
+      "plafond": [
+        15000,
+        120000,
+        240000
+      ],
+      "plafondArg": [
+        90000,
+        90000,
+        90000
+      ]
     },
     "tests/smoke/pc-installeur.spec.ts": {
-      "plafond": 1
+      "plafond": [
+        1845000
+      ],
+      "plafondArg": [
+        15000,
+        30000,
+        30000,
+        90000,
+        90000,
+        90000,
+        120000,
+        120000,
+        "timeoutMs"
+      ]
+    },
+    "tests/unit/sync/conflicts/largeQueueResume.test.ts": {
+      "plafondArg": [
+        120000
+      ]
+    },
+    "tests/unit/sync/conflicts/publishFreesDatabase.test.ts": {
+      "plafondArg": [
+        120000
+      ]
+    },
+    "tests/unit/sync/conflicts/qaPublisherSlices.test.ts": {
+      "plafondArg": [
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000
+      ]
+    },
+    "tests/unit/sync/engine.property.test.ts": {
+      "plafondArg": [
+        300000
+      ]
+    },
+    "tests/unit/sync/pairing/joinInterrupt.test.ts": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "tests/unit/sync/publishRead.test.ts": {
+      "plafondArg": [
+        120000
+      ]
+    },
+    "tests/unit/sync/sim/simEntries.test.ts": {
+      "plafondArg": [
+        60000
+      ]
     }
   }
 }

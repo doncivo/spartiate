@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Planchers du nombre de tests par libellé, relevés au REL-0.34.6 sur le run tests.yml 51089639791 (main 10ede957a). Une baisse sans ligne dans `baisses` échoue (D-986). `baisses` : { ticket, label, plancher, raison } ; le plancher est le nombre le plus bas admis. Relever `minimums` à chaque REL (jamais l'abaisser : une baisse passe par `baisses`).",
+  "note": "Planchers du nombre de tests par libellé, relevés au REL-0.34.6 sur le run tests.yml 51089639791 (main 10ede957a). Une baisse sans ligne dans `baisses` échoue (D-986). `baisses` : { ticket, label, plancher, raison } ; le plancher est le nombre le plus bas admis. Relever `minimums` à chaque REL (jamais l'abaisser : une baisse passe par `baisses`). `ignoresMax` : plafond des tests ignorés par libellé (absent = 0), relevé au run tests.yml 51081622035 (main 29486a4b1) ; le relever se justifie dans le commit.",
   "minimums": {
     "Vitest node": 10317,
     "Vitest dom": 3492,
@@ -12,6 +12,12 @@
     "perf Vitest": 16,
     "smoke Windows": 2,
     "garde-fou NSIS": 1
+  },
+  "ignoresMax": {
+    "Vitest node": 1,
+    "cargo test": 2,
+    "e2e pc": 34,
+    "e2e iphone": 15
   },
   "baisses": []
 }
