@@ -72,6 +72,7 @@ export const cardioFr = {
   gpsCancelKeep: 'Continuer le suivi',
   /** SEANCE-0307 (C-067) : suivi retrouvé après une fermeture de l'app ; brouillon non gardé. */
   gpsRecovered: 'Suivi interrompu par la fermeture de l’app : reprends-le ou reporte ce qui a été suivi.',
+  gpsKept: 'Le suivi déjà fait est gardé : reprends-le ou reporte ce qui a été suivi.',
   gpsRecoveredStopped: 'Suivi arrêté, pas encore enregistré : reporte-le dans le formulaire.',
   gpsResume: 'Reprendre le suivi',
   gpsDraftFailed: 'Suivi non gardé sur l’appareil : une fermeture de l’app le perdrait.',
