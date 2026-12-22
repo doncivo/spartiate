@@ -11,7 +11,7 @@ Branche RECUP-1812 depuis `origin/main` `b19da869`, PR #378. Relecture : relecte
 - D-1334 : HRV du score = moyenne sur 7 jours du logarithme, contre la baseline du logarithme ; ⓘ « Recovery » qui dit la méthode.
   Rouge `7e93670e9`, vert `7b6425ee3`.
 - D-561 : `RECOVERY_ENGINE_VERSION` 2 → 3. Rouge `2531acfde`, vert `2e26368ff`. Un PC resté en version 2 reçoit et lit une ligne 3 (la version n'est
-  jamais comparée à la lecture ; essai iPhone → PC avec une version plus récente) ; un jour stocké n'est réécrit que s'il est recalculé.
+  jamais comparée à la lecture ; essai iPhone → PC avec une version plus récente) ; un jour stocké n'est réécrit que s'il est recalculé (30 jours au plus, D-1368).
 
 ## Non codé
 
@@ -34,15 +34,18 @@ Branche RECUP-1812 depuis `origin/main` `b19da869`, PR #378. Relecture : relecte
 de D-1336. Le code recalcule bien les jours suivants. Test réécrit en `b0a997a2c` (séance en « Dur », 60 h, 85 %) ; il échoue si le recalcul
 des jours suivants est retiré.
 
-## Questions posées à Ali (rien de codé)
+## Réponses d'Ali du 22/12 (Q-213 à Q-216)
 
-- Q-213 : moins de 14 nuits valides avant la fenêtre (apprentissage, ou montre peu portée) : comportement d'avant D-1361 gardé, base jusqu'à la
-  veille, score dès 7 nuits, compteur J+x/14 inchangé. D-1361 ne joue donc qu'à partir d'environ 20 nuits.
-- Q-214 : toutes les nuits valides de la fenêtre trop hautes (la nuit du jour seule, ou une semaine entière) : comptées comme avant, le score peut monter.
-- Q-215 : nuit écartée de la moyenne sur 7 jours : aucune mention à l'écran tant qu'elle n'est pas dans la base.
-- Q-216 : scores passés : pas de recalcul unique des 30 derniers jours à la mise à jour (`SLEEP_RULES_VERSION` reste à 4) ; anciens et nouveaux
-  scores se mêlent dans les tendances.
-- Q-217 : « Nuit courte » sous 7 h s'affiche aussi hors niveau B (`daySummary.ts:65`), alors que D-1337 parle du niveau B.
+Rouge `934d660d9`, vert `84834d201` pour les trois premières.
+
+- D-1365 (Q-213 B) : base sur les nuits avant la fenêtre dès 7 (14 au plus), sinon jusqu'à la veille ; 13 nuits autour de 50 ms puis 7 à 39 ms → 10.
+  Le compteur J+x/14 et la qualité comptent toujours les nuits jusqu'à la veille : ils ne reculent pas.
+- D-1367 (Q-215 B) : clé `hrv_night_excluded` dans `explanation_keys` (colonne JSON déjà publiée, sans migration) ; la phrase s'ajoute à l'ⓘ du score,
+  sur l'iPhone et sur le PC (essai de synchro). Un PC plus ancien ignore la clé, sans erreur.
+- D-1368 (Q-216 B) : `SLEEP_RULES_VERSION` 4 → 5, recalcul unique des 30 derniers jours sur l'iPhone, repris après une coupure ; chaque jour part au plus
+  une fois en synchro (30 au plus), les jours déjà réécrits ne repartent pas. À relire par sync-icloud.
+- D-1366 (Q-214 B) : pas de score si toutes les nuits sont trop hautes ; NON codé ici, migration dans une version suivante. En attendant, elles sont comptées.
+- Q-217 ouverte : « Nuit courte » sous 7 h s'affiche aussi hors niveau B (`daySummary.ts:65`), alors que D-1337 parle du niveau B.
 
 ## Relecture à froid (avant les réponses du 22/12 ; à refaire sur D-1357 et D-1361)
 
