@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { todayLocal } from '../../../domain/clock';
 import { CHECKIN_ANSWERS, dueCheckins, recordCheckin, type CheckinAnswer, type InjuriesValue } from '../../../domain/training/injuries';
 import { tInjuries, type InjuriesTextKey } from '../../../i18n/injuriesText';
+import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
@@ -18,7 +19,7 @@ const ANSWER_KEY = { better: 'answerBetter', same: 'answerSame', worse: 'answerW
 /**
  * Carte « Où en est ta gêne ? » d'Aujourd'hui (BLESSURES-b) : visible seulement quand une gêne active a 14 jours ou plus depuis son début ou sa
  * dernière réponse. Mieux / Pareil / Pire / Guérie : la réponse est tracée ; « Guérie » clôt la gêne ; aucune réponse = rien ne change. « Pire »
- * ne propose rien d'augmenter : une phrase prudente. Bloc chargé à la demande avec ses textes ; lecture impossible : rien d'affiché.
+ * ne propose rien d'augmenter : une phrase prudente. Bloc chargé à la demande avec ses textes ; lecture impossible : la carte le dit avec « Réessayer » (SF-6).
  */
 export function InjuryCheckinCard({ onChanged }: { readonly onChanged?: () => void } = {}) {
   const container = useAppContainer();
@@ -27,20 +28,28 @@ export function InjuryCheckinCard({ onChanged }: { readonly onChanged?: () => vo
   const [value, setValue] = useState<InjuriesValue | null>(null);
   const [worse, setWorse] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const synced = useSyncedData(SYNCED_TABLES);
 
   useEffect(() => {
     let live = true;
     void loadInjuries(repos).then(
       (read) => {
-        if (live) setValue(read);
+        if (!live) return;
+        setValue(read);
+        setUnread(false);
       },
-      () => undefined,
+      () => {
+        if (!live) return;
+        logFailure('injuries', 'checkin-read-failed');
+        setUnread(true);
+      },
     );
     return () => {
       live = false;
     };
-  }, [repos, synced]);
+  }, [repos, synced, attempt]);
 
   const answer = useCallback(
     async (id: string, choice: CheckinAnswer): Promise<void> => {
@@ -62,7 +71,7 @@ export function InjuryCheckinCard({ onChanged }: { readonly onChanged?: () => vo
 
   const due = value === null ? [] : dueCheckins(value, today);
   const first = due[0];
-  if (first === undefined && !worse) return null;
+  if (first === undefined && !worse && !unread) return null;
   return (
     <section className="ct-today__card ct-injuries" aria-label={tInjuries('checkinTitle')}>
       {first !== undefined && (
@@ -79,6 +88,17 @@ export function InjuryCheckinCard({ onChanged }: { readonly onChanged?: () => vo
               </Button>
             ))}
           </div>
+        </>
+      )}
+      {unread && (
+        <>
+          {first === undefined && <h2 className="ct-today__eyebrow ct-section-title">{tInjuries('checkinTitle')}</h2>}
+          <p className="ct-today__muted" role="alert">
+            {tInjuries('loadError')}
+          </p>
+          <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            {tInjuries('retry')}
+          </Button>
         </>
       )}
       {worse && <p className="ct-today__text" role="status">{tInjuries('worseAdvice')}</p>}

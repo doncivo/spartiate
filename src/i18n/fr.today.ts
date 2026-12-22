@@ -56,6 +56,9 @@ export const todayFr = {
   checkinFactors: 'Hier',
   checkinInjury: 'Gêne',
   checkinInjuryDue: 'à préciser',
+  /** AUDIT-0.34 (SF-6) : lecture en échec, dite dans le résumé replié. */
+  checkinInjuryUnread: 'illisible',
+  checkinUnread: 'Résumé illisible : ouvre le check-in.',
   weightCurveTitle: 'Courbe et profil',
   weightInfoSubject: 'Poids',
   trendValue: 'tendance : {value}',

@@ -6,6 +6,9 @@ export const injuriesFr = {
   title: 'BLESSURES',
   notice: 'Spartiate évite ces mouvements dans ses propositions ; il ne remplace pas un avis médical. Ces informations sont synchronisées entre tes appareils, chiffrées, et présentes dans l’export, qui, lui, n’est pas chiffré.',
   empty: 'Aucune gêne déclarée.',
+  /** AUDIT-0.34 (SF-6) : lecture en échec, jamais « Aucune gêne ». */
+  loadError: 'Tes gênes n’ont pas pu être lues. Rien n’a été effacé.',
+  retry: 'Réessayer',
   muscle: 'Muscle ou zone gênée',
   muscleNone: 'Aucun',
   painLabel: 'Mouvements douloureux (facultatif)',

@@ -5,6 +5,7 @@ import { declareInjury, markHealed, type InjuriesValue, type Injury } from '../.
 import { formatDayLabel } from '../../../i18n/format';
 import { tInjuries } from '../../../i18n/injuriesText';
 import { tTraining } from '../../../i18n/trainingText';
+import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { PATTERN_KEY } from '../../training/labels';
@@ -36,6 +37,9 @@ export function InjuriesSection() {
   const today = todayLocal(container.clock);
   const synced = useSyncedData(SYNCED_TABLES);
   const [value, setValue] = useState<InjuriesValue>(EMPTY);
+  /** SF-6 : « Aucune gêne déclarée » n'est dit qu'après une lecture réussie ; en échec, une phrase et « Réessayer ». */
+  const [read, setRead] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [muscles, setMuscles] = useState<readonly MuscleOption[]>([]);
   const [muscleId, setMuscleId] = useState('');
   const [patterns, setPatterns] = useState<readonly ExercisePattern[]>([]);
@@ -47,9 +51,15 @@ export function InjuriesSection() {
     let live = true;
     void loadInjuries(repos).then(
       (read) => {
-        if (live) setValue(read);
+        if (!live) return;
+        setValue(read);
+        setRead('ready');
       },
-      () => undefined,
+      () => {
+        if (!live) return;
+        logFailure('injuries', 'read-failed');
+        setRead('failed');
+      },
     );
     void import('../../../../content/exercises/muscles.json').then(
       (m) => {
@@ -63,13 +73,14 @@ export function InjuriesSection() {
     return () => {
       live = false;
     };
-  }, [repos, synced]);
+  }, [repos, synced, attempt]);
 
   const persist = useCallback(
     async (next: InjuriesValue): Promise<boolean> => {
       try {
         await saveInjuries(repos, value, next);
         setValue(next);
+        if (read === 'failed') setAttempt((n) => n + 1);
         replanInjuryReminders(container);
         return true;
       } catch {
@@ -77,7 +88,7 @@ export function InjuriesSection() {
         return false;
       }
     },
-    [repos, value, container],
+    [repos, value, container, read],
   );
 
   async function save(): Promise<void> {
@@ -156,7 +167,17 @@ export function InjuriesSection() {
           {message.text}
         </p>
       )}
-      {value.items.length === 0 ? <p className="ct-body__hint">{tInjuries('empty')}</p> : null}
+      {read === 'failed' && (
+        <>
+          <p className="ct-body__message" role="alert">
+            {tInjuries('loadError')}
+          </p>
+          <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            {tInjuries('retry')}
+          </Button>
+        </>
+      )}
+      {read === 'ready' && value.items.length === 0 ? <p className="ct-body__hint">{tInjuries('empty')}</p> : null}
       {active.length > 0 && (
         <>
           <h3 className="ct-body__label">{tInjuries('activeTitle')}</h3>
