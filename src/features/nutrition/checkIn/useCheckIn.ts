@@ -31,8 +31,9 @@ export function useCheckIn(snapshot: NutritionSnapshot) {
         currentTarget: current,
         lowFloorConfirmed: confirmedInForce,
         restPlan,
+        leanMassKg: snapshot.leanMassKg ?? null,
       }),
-    [prefs, goal, period.weekEnd, snapshot.days, snapshot.weighIns, tdee, current, restPlan, confirmedInForce],
+    [prefs, goal, period.weekEnd, snapshot.days, snapshot.weighIns, snapshot.leanMassKg, tdee, current, restPlan, confirmedInForce],
   );
   return { period, first, tdee, current, restPlan, result };
 }

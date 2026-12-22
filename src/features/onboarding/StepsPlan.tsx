@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { cycleMuscle, startingExpenditure } from '../../domain/onboarding';
+import { cycleMuscle, nutritionGoalOf, startingExpenditure } from '../../domain/onboarding';
+import { leanMassCeilingKg, proteinRange } from '../../domain/nutrition/checkIn';
 import { NUTRITION_CONFIG } from '../../domain/nutrition/config';
 import { EXERCISE_PATTERNS, type ExercisePattern, type SplitKind, type VarietyLevel } from '../../domain/training';
 import { tGeneration, type TrainingGenerationTextKey } from '../../i18n/trainingGenerationText';
 import { tTraining } from '../../i18n/trainingText';
-import { formatInt, tOnboarding, type OnboardingTextKey } from '../../i18n/onboardingText';
+import { formatDecimal, formatInt, tOnboarding, type OnboardingTextKey } from '../../i18n/onboardingText';
 import { Button, SegmentedControl, Switch } from '../../ui';
 import { groupLabel, PATTERN_KEY } from '../training/labels';
 import { BodyMap } from './BodyMap';
@@ -164,12 +165,27 @@ export function StepSplit({ draft, patch, content }: StepProps) {
   );
 }
 
-export function StepResult({ draft, issues, today, texts, setText, content, layout }: StepProps) {
+export interface StepResultProps extends StepProps {
+  /** D-1340 : dernière masse maigre importée de Santé (kg) ; `null` ou absente : plafond sur le poids. */
+  readonly leanMassKg?: number | null | undefined;
+  readonly leanMassUnreadable?: boolean | undefined;
+}
+
+export function StepResult({ draft, issues, today, texts, setText, content, layout, leanMassKg, leanMassUnreadable }: StepResultProps) {
   const estimate = startingExpenditure({ sex: draft.sex, birthYear: draft.birthYear, heightCm: draft.heightCm, weightKg: draft.weightKg, activity: draft.activity, onDate: today });
   const edited = draft.expenditureKcal !== null || texts.expenditureKcal !== '';
   const shown = edited ? texts.expenditureKcal : estimate.kcal === null ? '' : String(estimate.kcal);
   const first = content !== null && content !== 'error' ? buildFirstSession(draft, content) : null;
-  const protein = draft.weightKg === null ? null : { min: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMinPerKg), max: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMaxPerKg) };
+  // D-1340 : en perte, même plafond que le check-in ; les autres objectifs gardent le repère d'avant.
+  const goalKind = nutritionGoalOf(draft)?.kind;
+  const lean = leanMassCeilingKg(goalKind, leanMassKg);
+  const protein =
+    draft.weightKg === null
+      ? null
+      : {
+          min: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMinPerKg),
+          max: goalKind === 'loss' ? proteinRange(draft.weightKg, goalKind, leanMassKg).max : Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMaxPerKg),
+        };
   return (
     <>
       <section className="ct-onb__card" aria-label={tOnboarding('firstSession')}>
@@ -217,7 +233,8 @@ export function StepResult({ draft, issues, today, texts, setText, content, layo
         {protein !== null ? (
           <>
             <p>{tOnboarding('proteinRange', { min: formatInt(protein.min), max: formatInt(protein.max) })}</p>
-            <p className="ct-onb__muted">{tOnboarding('proteinNote')}</p>
+            <p className="ct-onb__muted">{lean !== null ? tOnboarding('proteinNoteLean', { n: formatDecimal(Math.round(lean * 10) / 10) }) : tOnboarding(goalKind === 'loss' ? 'proteinNoteLoss' : 'proteinNote')}</p>
+            {goalKind === 'loss' && leanMassUnreadable === true ? <p className="ct-onb__muted">{tOnboarding('proteinLeanUnreadable')}</p> : null}
           </>
         ) : (
           <p className="ct-onb__muted">{tOnboarding('targetsMissing')}</p>

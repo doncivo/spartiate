@@ -820,7 +820,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         // Repos affiché : celui de la première série de travail (une rampe d'échauffement n'a pas de repos programmé).
         const first = block.sets.find((s) => s.setKind !== 'warmup') ?? block.sets[0];
         const restSec = first ? restSecondsFor({ setKind: 'work', targetRestSec: first.targetRestSec }, restSetting, exercise?.defaultRestSec ?? null) : null;
-        const work = block.sets.filter((s) => s.setKind !== 'warmup').length;
+        // AUDIT-0.34 SI-6 : comptées comme la liste les numérote (échauffement et mini-séries à part).
+        const work = block.sets.filter((s) => s.setKind !== 'warmup' && !isMiniSet(s)).length;
         // ERGO-01b P3 : cran du « − / + » = charges disponibles avec le profil de matériel actif.
         const loads = loadGrid(exercise?.equipment ?? [], data.active)?.loads ?? null;
         // ERGO-02 (D-261) : charge de deux haltères affichée « 2 × 26 kg » (cible, dernière fois, série faite, libellé du « − / + »).
@@ -835,7 +836,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         const open = isOpen(block.exerciseId);
         const bodyId = `ct-session-body-${block.exerciseId}`;
         const todo = block.sets.some((s) => !s.done);
-        const doneWork = block.sets.filter((s) => s.done && s.setKind !== 'warmup');
+        const doneWork = block.sets.filter((s) => s.done && s.setKind !== 'warmup' && !isMiniSet(s));
         const doneSets = tPlural(tSession, doneWork.length, 'blockSetsOne', 'blockSets');
         const topLoad = doneWork.reduce<number | null>((max, s) => (s.loadKg === null ? max : max === null ? s.loadKg : Math.max(max, s.loadKg)), null);
         // 0.2.3 : un repos nul ou absent n'affiche plus « repos 0 s ».

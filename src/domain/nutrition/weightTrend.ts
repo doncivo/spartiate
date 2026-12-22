@@ -1,5 +1,5 @@
 /**
- * Tendance de poids : EMA de demi-vie 14 jours (PRD § 15.1). Une pesée à plus de 2 % de la tendance précédente pèse 0,25 dans la mise à
+ * Tendance de poids : EMA de demi-vie 6,6 jours (D-1338 : Hacker's Diet, lissage 0,9 ; 14 jours avant) (PRD § 15.1). Une pesée à plus de 2 % de la tendance précédente pèse 0,25 dans la mise à
  * jour (D-74 point 3) ; elle n'est pas exclue. Les jours sans pesée ne produisent aucun point (aucune imputation).
  */
 
