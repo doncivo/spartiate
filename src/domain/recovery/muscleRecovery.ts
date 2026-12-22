@@ -7,7 +7,8 @@ const HOUR_MS = 3_600_000;
  * Récupération par muscle (§ 16.3), APPROXIMATION dite telle quelle : 0 % à la fin de la séance, linéaire jusqu'à 100 % sur une durée de
  * 48 h hors échec, quel que soit le groupe, allongée surtout par « Dur » (D-1336, Morán-Navarro 2017, voir `config.muscle`) :
  * `baseHours × volume × (1 + hardExtension × part « Dur »)`, le volume (séries × poids du muscle) ne faisant que raccourcir (24 à 48 h).
- * Le cardio importé n'entre pas (D-88). Séries comptées : terminées, hors échauffement.
+ * Le cardio importé n'entre pas (D-88). Séries comptées : terminées, hors échauffement ;
+ * une mini-série de myo-reps ou de rest-pause à sa part de volume (`volumeSets`, SI-1).
  * Plusieurs séances : la moins récupérée l'emporte. Un muscle sans séance dans la fenêtre n'a pas de ligne (inconnu ≠ 100 %) ;
  * un identifiant absent du catalogue est ignoré, jamais deviné.
  */
@@ -25,7 +26,8 @@ export function muscleRecovery(input: { readonly workouts: readonly RecoveryWork
       for (const m of s.muscles) {
         if (!Object.prototype.hasOwnProperty.call(cfg.muscleGroups, m.id)) continue;
         const acc = load.get(m.id) ?? { sets: 0, hard: 0 };
-        load.set(m.id, { sets: acc.sets + m.weight, hard: acc.hard + (s.difficulty === 'hard' ? m.weight : 0) });
+        const sets = m.weight * (s.volumeSets ?? 1);
+        load.set(m.id, { sets: acc.sets + sets, hard: acc.hard + (s.difficulty === 'hard' ? sets : 0) });
       }
     }
     for (const [muscleId, { sets, hard }] of load) {
