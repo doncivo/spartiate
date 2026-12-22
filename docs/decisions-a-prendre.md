@@ -216,65 +216,6 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
-### Relectures des versions 0.34.6 et suivantes (22/12)
-
-Aucune ne bloque une publication. Q-213 à Q-216 sont tranchées ; Q-218 à Q-221 sont réservées à la nutrition (#377).
-
-**Q-217 — « Nuit courte. » hors du niveau B (D-1337, #378).** D-1337 fixe le seuil à 7 h pour le niveau B (sommeil sans HRV) ; le code affiche la phrase à tous les niveaux, donc aussi à côté d'un score.
-- **A (codé)** : sous 7 h, la phrase s'affiche à tous les niveaux. Ce que ça change pour toi : tu vois toujours qu'une nuit a été courte, même avec un bon score.
-- **B** : seulement au niveau B. Ce que ça change pour toi : avec un score, plus de phrase ; la durée reste visible dans le détail.
-- Recommandation : **A** (information vraie et utile, sans effet sur le score).
-
-**Q-222 — 1RM d'un exercice lesté dans la fiche et la courbe (D-1355, #358).** Q-175 disait que la fiche et la courbe utilisaient déjà la charge totale : c'était inexact, elles n'affichent aucun 1RM. Exemple : corps 80 kg, lest 20 kg × 10.
-- **A (codé)** : aucun 1RM ni courbe. Ce que ça change pour toi : rien ; le 1RM n'apparaît que dans la phrase de la semaine 1 et le Strength Score.
-- **B** : afficher le 1RM en charge totale, avec le lest équivalent. Ce que ça change pour toi : « 133,3 kg au total, soit 53,3 kg de lest » et une courbe ; sans pesée, aucun 1RM et la raison. Le chiffre bouge aussi avec ton poids.
-- Recommandation : **B** (un seul 1RM, visible partout, D-1343).
-
-**Q-223 — Dips et tractions sans lest dans la séance effort maximal (D-1246, D-1355, #358).** Q-175 citait dips et tractions, mais D-1246 exclut le poids du corps : seule « Tractions lestées » est testée. Dans tes programmes de départ, les dips viennent après le développé militaire (même mouvement) : même avec B, ils ne seraient testés que placés avant lui.
-- **A (codé)** : dips et tractions simples restent hors de la séance. Ce que ça change pour toi : pour tester ta traction, remplace-la par « Tractions lestées » ; les dips progressent comme aujourd'hui.
-- **B** : les inclure si tu as noté un lest à la dernière séance, toujours un seul exercice par mouvement. Ce que ça change pour toi : traction 80 + 20 kg × 10 → test à 33 kg de lest, puis semaine 1 recalée ; sans lest, rien ne change. D-1246 est modifiée.
-- Recommandation : **A** (sans lest, le test finit souvent en longue série, où le 1RM estimé est moins sûr).
-
-**Q-224 — ⓘ des séries spéciales pendant la séance (#375).** L'aide enchaîne deux textes en un long bloc.
-- **A (codé)** : garder. Ce que ça change pour toi : tout est dit, mais peu lisible entre deux séries.
-- **B** : une ligne par type de série. Ce que ça change pour toi : tu trouves la règle d'un coup d'œil ; mêmes informations.
-- Recommandation : **B**.
-
-**Q-225 — D'où viennent 1,7 ou 2,3 séries dans Progrès (D-1353, D-1354, #375).** L'aide de la plage 10–20 séries n'explique pas les nombres à virgule.
-- **A (codé)** : garder. Ce que ça change pour toi : l'explication n'est que dans l'ⓘ de la séance.
-- **B** : ajouter « Myo-reps et rest-pause : 1 série, plus ⅔ par mini-série, 3 au plus. » Ce que ça change pour toi : une phrase de plus dans l'aide.
-- Recommandation : **B**.
-
-**Q-226 — Deux ⓘ dans la carte de récupération (#378).** Un dans l'en-tête, un à côté de « Recovery ».
-- **A (codé)** : garder les deux. Ce que ça change pour toi : l'explication cherchée peut être derrière l'autre bouton.
-- **B** : un seul ⓘ dans l'en-tête, avec la méthode à la suite. Ce que ça change pour toi : une seule aide, un peu plus longue.
-- Recommandation : **B**.
-
-**Q-227 — Phrase de méthode du score (D-1361, #378).** Elle dit qu'une fatigue « apparaît en un à deux jours » ; sur un exemple calculé (base 45/55 ms, nuits à 39 ms), la zone basse arrive au 3e jour. Elle contient aussi le mot « logarithme ».
-- **A (codé)** : garder la phrase de D-1361. Ce que ça change pour toi : délai un peu optimiste.
-- **B** : « en deux à trois jours », sans « logarithme ». Ce que ça change pour toi : délai plus juste, phrase plus simple ; le calcul ne change pas.
-- Recommandation : **B**.
-
-**Q-228 — Quand reporter la séance effort maximal (D-1249, #358).** D-1249 dit « récupération basse » ; l'option décrite dans la fiche citait aussi un sommeil sous 6 h et une FC repos à plus de 8 % au-dessus de ta base.
-- **A (codé)** : seul le score de récupération bas reporte la séance. Ce que ça change pour toi : après une nuit de 5 h, elle est proposée si le score n'est pas bas.
-- **B** : sommeil sous 6 h ou FC repos à plus de 8 % la reportent aussi, avec la raison. Ce que ça change pour toi : test plus souvent repoussé au lendemain, mais jamais après une très mauvaise nuit.
-- Recommandation : **B** (un 1RM testé fatigué recale tes charges trop bas).
-
-**Q-229 — Carte de la séance effort maximal (#358).** Elle n'affiche aucune charge et a trois boutons pleine largeur.
-- **A (codé)** : garder. Ce que ça change pour toi : tu découvres les charges après avoir commencé.
-- **B** : la charge du test par mouvement, et les choix secondaires dans le même menu ⋯ que la carte habituelle. Ce que ça change pour toi : tu sais ce qui t'attend avant de commencer ; « Commencer une séance » demande un tap de plus.
-- Recommandation : **B**.
-
-**Q-230 — Consigne de la série au maximum (#358).** Elle s'affiche en tête d'écran dès l'échauffement.
-- **A (codé)** : garder. Ce que ça change pour toi : elle est loin de la série quand tu en as besoin.
-- **B** : sur la ligne de la série au maximum. Ce que ça change pour toi : tu la lis au bon moment.
-- Recommandation : **B**.
-
-**Q-231 — Lancer la séance effort maximal depuis le bilan du cycle (#358).** Le bouton « Séance effort maximal » la démarre en un tap, sans le dire.
-- **A (codé)** : garder. Ce que ça change pour toi : un tap pour voir démarre une séance.
-- **B** : « Lancer la séance effort maximal ». Ce que ça change pour toi : même tap, mais l'effet est annoncé.
-- Recommandation : **B**.
-
 ## Revue par thème des choix prudents (D-490, BL-149)
 
 577 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
