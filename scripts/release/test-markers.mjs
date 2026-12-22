@@ -59,9 +59,15 @@ const NEEDS_TREE = new RegExp(
   [
     // Dernier argument : nombre d'au moins quatre caractères, ou constante dont le nom dit un délai.
     String.raw`(?:,|^)\s*(?:\d[\d_]{3,}|\w*(?:_MS|BUDGET|TIMEOUT|[Tt]imeout)\w*)\s*,?\s*\)`,
+    // Produit ou somme en dernier argument (`2 * 60_000`).
+    String.raw`(?:,|^)\s*\d[\d_]*\s*[*+]\s*\w+\s*,?\s*\)`,
+    // Dernier argument nommé librement : après un bloc, ou sur la ligne d'un test ou d'un crochet.
+    String.raw`\}\s*,\s*[A-Za-z_][\w.]*\s*,?\s*\)\s*;?\s*$`,
+    String.raw`^\s*(?:it|test|before(?:All|Each)|after(?:All|Each))\b.*,\s*[A-Za-z_]\w*\s*\)\s*;?\s*$`,
+    // Valeur non lisible sur sa ligne (expression, ligne suivante, hookTimeout).
+    String.raw`[tT]imeout\s*:\s*(?:\d[\d_]*\s*[*+/-]|$)|hookTimeout\s*:|\b(?:test|it|testInfo|info)\.setTimeout\((?!\s*\d[\d_]*\s*\))`,
     // Valeur non littérale, raccourci `{ timeout }`, objet de plusieurs plafonds.
     String.raw`[tT]imeout\s*:\s*[A-Za-z_]|[{,]\s*timeout\s*[,}]|[tT]imeout\s*:\s*\d[\d_]*\s*,\s*\w|\d\s*,\s*timeout\s*:`,
-    String.raw`setTimeout\(\s*[A-Z]`,
   ].join('|'),
   'm',
 );
@@ -98,6 +104,7 @@ function ceilings(file, text, exported) {
       if (op === ts.SyntaxKind.AsteriskToken) return a * b;
       if (op === ts.SyntaxKind.PlusToken) return a + b;
       if (op === ts.SyntaxKind.MinusToken) return a - b;
+      if (op === ts.SyntaxKind.SlashToken) return a / b;
     }
     return undefined;
   };
