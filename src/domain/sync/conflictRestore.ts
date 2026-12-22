@@ -50,14 +50,17 @@ export interface RestoreInput {
   /** État de la ligne visée et valeur actuelle du champ. */
   readonly row: ConflictRowState;
   readonly current: SyncValue;
-  /** État du parent désigné par la valeur écartée (colonne de clé étrangère), null s'il n'y en a pas. */
+  /**
+   * État du parent désigné par la valeur écartée (colonne de clé étrangère), null s'il n'y en a pas. Conflit de suppression (SY-1) : état du
+   * premier parent disparu que ce geste n'a pas supprimé (il manque, est purgé, ou a été supprimé autrement), null si rien ne s'y oppose.
+   */
   readonly parent: ConflictRowState | null;
 }
 
 /**
  * Ce que fait « Restaurer » : refus si la ligne n'existe plus (purgée ou absente), si la valeur écartée ne respecte pas le catalogue
  * ou si le parent qu'elle désigne n'est pas vivant (corbeille comprise) ; rien si la valeur est déjà en place ; sinon écriture, ou
- * suppression / restauration de l'élément pour un conflit de suppression.
+ * suppression / restauration de l'élément pour un conflit de suppression (avec le parent et les lignes du même geste, SY-1).
  */
 export function decideRestore(input: RestoreInput): RestoreDecision {
   if (input.row === 'purged' || input.row === 'missing') return { kind: 'refused', reason: 'row-gone' };
@@ -65,6 +68,8 @@ export function decideRestore(input: RestoreInput): RestoreDecision {
     const wanted = wantsDeleted(input.column, input.discarded);
     if (wanted === null) return { kind: 'refused', reason: 'invalid' };
     if ((input.current !== null) === wanted) return { kind: 'already' };
+    // SY-1 : jamais « rétabli » sous un parent absent, l'élément resterait invisible.
+    if (!wanted && input.parent !== null && input.parent !== 'live') return { kind: 'refused', reason: 'parent-gone' };
     return { kind: 'element', deleted: wanted };
   }
   if (!isValidValue(input.column, input.discarded)) return { kind: 'refused', reason: 'invalid' };

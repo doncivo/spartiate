@@ -3,6 +3,7 @@ import { createManualClock } from '../../../../src/domain/clock';
 import { uuidGenerator } from '../../../../src/domain/id';
 import { SYNC_CATALOGUE } from '../../../../src/domain/sync/syncTables';
 import { createUndoStack, type UndoStack } from '../../../../src/features/app/undo';
+import { onSyncedDataApplied } from '../../../../src/features/sync/remoteChanges';
 import { createSyncConflictUseCases, type SyncConflictUseCases } from '../../../../src/features/sync/syncConflictUseCases';
 import { createSimDevice, pair, setupFirst, syncFolders, type SimDevice } from '../../../sim/syncDevice';
 
@@ -101,11 +102,15 @@ describe('SY-1 : suppression d’une séance contre correction d’une série', 
     await crossedDeletion(pc, iphone, [sets[0] as string]);
     const [conflict] = await deletionConflicts(pc);
     const undo = createUndoStack();
+    const announced: string[][] = [];
+    const stop = onSyncedDataApplied((tables) => void announced.push([...tables].sort()));
     advance(1_000);
     expect(await conflictsOf(pc, undo).restore(conflict?.id ?? 0)).toEqual({ status: 'restored' });
     expect(await live(pc, 'workout_set')).toEqual(sets);
     advance(1_000);
     expect((await undo.undoLast()).status).toBe('undone');
+    stop();
+    expect(announced).toEqual([['workout', 'workout_set'], ['workout', 'workout_set']]);
     expect(await live(pc, 'workout')).toEqual([]);
     expect(await live(pc, 'workout_set')).toEqual([]);
     advance(1_000);
