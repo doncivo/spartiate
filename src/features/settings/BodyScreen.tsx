@@ -19,7 +19,7 @@ import {
 import type { LocalDate } from '../../domain/types';
 import { formatDayLabel } from '../../i18n/format';
 import { formatKg, tBody, type BodyTextKey } from '../../i18n/bodyText';
-import { Button, Icon, SegmentedControl, useLayout } from '../../ui';
+import { Button, ConfirmDialog, Icon, SegmentedControl, useLayout } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useAppStore } from '../app/appStore';
 import { useNavigationStore } from '../app/navigation';
@@ -32,6 +32,9 @@ const InjuriesSection = lazy(() => import('./injuries/InjuriesSection').then((m)
 const SEX_KEY = { male: 'sexMale', female: 'sexFemale' } as const satisfies Record<Sex, BodyTextKey>;
 const GOAL_KEY = { gain: 'goalGain', loss: 'goalLoss', maintain: 'goalMaintain' } as const satisfies Record<BodyGoal, BodyTextKey>;
 const EXPERIENCE_KEY = { beginner: 'experienceBeginner', intermediate: 'experienceIntermediate', advanced: 'experienceAdvanced' } as const satisfies Record<Experience, BodyTextKey>;
+
+/** Profil jamais lu ou absent : champs vides. */
+const EMPTY_PROFILE = { sex: '', goal: '', experience: '', birthYear: '', height: '' };
 
 /** Jour local de l'appareil (pas le jour UTC) : une pesée du soir reste à la date du jour de l'utilisateur. */
 /** Option vide des groupes facultatifs : enregistrée en NULL (jamais un faux zéro). */
@@ -82,7 +85,11 @@ export function BodyScreen() {
   // 0.1.4 (2) : un lot reçu de l'autre appareil relit le profil et les pesées sans changer d'onglet. Un champ que tu as modifié n'est jamais
   // écrasé : seuls les champs encore égaux à la dernière valeur lue suivent.
   const synced = useSyncedData(['profile', 'body_weight']);
-  const loadedProfile = useRef({ sex: '', goal: '', experience: '', birthYear: '', height: '' });
+  const loadedProfile = useRef(EMPTY_PROFILE);
+  // AUDIT-0.34 (UI-7) : profil jamais lu et lecture en échec : enregistrement bloqué, « Réessayer » relit.
+  const [read, setRead] = useState<{ readonly done: boolean; readonly failed: boolean }>({ done: false, failed: false });
+  const [attempt, setAttempt] = useState(0);
+  const [toDelete, setToDelete] = useState<BodyWeight | null>(null);
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -91,7 +98,9 @@ export function BodyScreen() {
         const [profile, recent] = await Promise.all([profiles.get(), bodyWeights.listRecent(30)]);
         if (!live) return;
         setWeights(recent);
-        if (profile) {
+        setRead({ done: true, failed: false });
+        if (!profile) loadedProfile.current = EMPTY_PROFILE;
+        else {
           setHasProfile(true);
           const next = { sex: profile.sex ?? '', goal: profile.goal ?? '', experience: profile.experience ?? '', birthYear: profile.birthYear === null ? '' : String(profile.birthYear), height: profile.heightCm === null ? '' : formatKg(profile.heightCm) };
           const base = loadedProfile.current;
@@ -104,13 +113,13 @@ export function BodyScreen() {
         }
       } catch {
         // Base fermée avant la fin de la lecture (écran quitté) : rien à afficher ; sinon le message d'échec reste visible.
-        if (live) setProfileMessage({ kind: 'error', text: tBody('errorSave') });
+        if (live) setRead((now) => ({ ...now, failed: true }));
       }
     })();
     return () => {
       live = false;
     };
-  }, [repos, synced]);
+  }, [repos, synced, attempt]);
 
   useEffect(() => {
     const sync = container.sync;
@@ -138,7 +147,18 @@ export function BodyScreen() {
       return;
     }
     try {
-      await (await repos.profile()).save(input, year);
+      // UI-7 : seuls les champs modifiés depuis la lecture partent (omis : gardé) ; un champ non lu n'est jamais effacé.
+      const base = loadedProfile.current;
+      await (await repos.profile()).save(
+        {
+          ...(sex === base.sex ? {} : { sex: input.sex }),
+          ...(goal === base.goal ? {} : { goal: input.goal }),
+          ...(experience === base.experience ? {} : { experience: input.experience }),
+          ...(birthYear === base.birthYear ? {} : { birthYear: input.birthYear }),
+          ...(height === base.height ? {} : { heightCm: input.heightCm }),
+        },
+        year,
+      );
       // Ce qui vient d'être enregistré est la nouvelle valeur de référence : une réception ultérieure peut le remplacer.
       loadedProfile.current = { sex, goal, experience, birthYear, height };
       setHasProfile(true);
@@ -248,7 +268,7 @@ export function BodyScreen() {
                     <span className="ct-body__itemDate">{formatDayLabel(weight.date)}</span>
                     <span className="ct-body__itemKg">{tBody('weightLine', { kg: formatKg(weight.kg) })}</span>
                     <span className="ct-body__badge">{tBody(weight.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual')}</span>
-                    <button type="button" className="ct-body__delete" aria-label={tBody('weightDelete', { date: weight.date })} onClick={() => void removeWeight(weight)}>
+                    <button type="button" className="ct-body__delete" aria-label={tBody('weightDelete', { date: weight.date })} onClick={() => setToDelete(weight)}>
                       ×
                     </button>
                   </li>
@@ -287,16 +307,38 @@ export function BodyScreen() {
               <SegmentedControl label={tBody('experience')} value={experience} disabled={waiting} onChange={setExperience} columns={2} options={[...EXPERIENCES.map((value) => ({ value, label: tBody(EXPERIENCE_KEY[value]) })), UNSET]} />
             </div>
             <p className="ct-body__hint">{tBody('profileHint')}</p>
+            {read.failed && (
+              <div className="ct-body__field">
+                <p className="ct-body__message" role="alert">
+                  {tBody('errorRead')}
+                </p>
+                <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                  {tBody('retry')}
+                </Button>
+              </div>
+            )}
             {profileMessage && (
               <p className="ct-body__message" role={profileMessage.kind === 'error' ? 'alert' : 'status'}>
                 {profileMessage.text}
               </p>
             )}
-            <Button variant="secondary" className="ct-body__save" disabled={waiting} onClick={() => void saveProfile()}>
+            <Button variant="secondary" className="ct-body__save" disabled={waiting || (read.failed && !read.done)} onClick={() => void saveProfile()}>
               {tBody('saveProfile')}
             </Button>
           </section>
         </div>
+        {toDelete && (
+          <ConfirmDialog
+            title={tBody('weightDeleteTitle', { date: formatDayLabel(toDelete.date) })}
+            description={tBody('weightDeleteHint')}
+            confirmLabel={tBody('weightDeleteConfirm')}
+            onCancel={() => setToDelete(null)}
+            onConfirm={() => {
+              setToDelete(null);
+              void removeWeight(toDelete);
+            }}
+          />
+        )}
         <Suspense fallback={null}>
           <InjuriesSection />
         </Suspense>

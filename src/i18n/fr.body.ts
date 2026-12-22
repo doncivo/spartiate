@@ -42,6 +42,9 @@ export const bodyFr = {
   weightEmpty: 'Aucune pesée enregistrée',
   weightLine: '{kg} kg',
   weightDelete: 'Supprimer la pesée du {date}',
+  weightDeleteTitle: 'Supprimer la pesée du {date} ?',
+  weightDeleteHint: 'Elle disparaît aussi des autres appareils à la prochaine synchro.',
+  weightDeleteConfirm: 'Supprimer',
   waitingFirstSync: 'En attente de la première synchronisation',
   waitingHint: 'Ce profil peut déjà exister sur un autre appareil : il s’affichera ici dès que la synchronisation aura eu lieu.',
   errorBirthYear: 'L’année de naissance doit être comprise entre {min} et {max}',
@@ -51,4 +54,6 @@ export const bodyFr = {
   errorDateFuture: 'La date ne peut pas être dans le futur',
   errorDateFormat: 'La date n’est pas valide',
   errorSave: 'L’enregistrement a échoué',
+  errorRead: 'Impossible de lire le profil et les pesées : rien n’est modifié.',
+  retry: 'Réessayer',
 } as const;

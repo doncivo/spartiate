@@ -25,7 +25,8 @@ type State =
   | { readonly kind: 'starting' }
   | { readonly kind: 'blocked'; readonly reason: 'gpsDenied' | 'gpsUnavailable' }
   | { readonly kind: 'running'; readonly startMs: number; readonly track: TrackState; readonly lost: boolean; readonly paused: boolean }
-  | { readonly kind: 'recovered'; readonly draft: GpsDraft };
+  /** AUDIT-0.34 (UB-1) : `refused` : revenu ici après un refus ou un GPS indisponible, dit avec le suivi gardé. */
+  | { readonly kind: 'recovered'; readonly draft: GpsDraft; readonly refused?: 'gpsDenied' | 'gpsUnavailable' };
 
 const TICK_MS = 1_000;
 /**
@@ -43,6 +44,11 @@ const DRAFT_EVERY_MS = 5_000;
 function restoreTrack(draft: GpsDraft): TrackState {
   const replayed = draft.points.reduce(addTrackPoint, emptyTrack());
   return { ...replayed, distanceM: Math.max(replayed.distanceM, draft.distanceM), truncated: replayed.truncated || draft.truncated };
+}
+/** AUDIT-0.34 (UB-1) : suivi bloqué ; un brouillon qui porte un tracé est reproposé, jamais laissé à un nouveau suivi qui l'écraserait. */
+function blockedState(reason: 'gpsDenied' | 'gpsUnavailable', known: GpsDraft | null): State {
+  const draft = known ?? readGpsDraft();
+  return draft !== null && (draft.points.length > 0 || draft.distanceM > 0) ? { kind: 'recovered', draft, refused: reason } : { kind: 'blocked', reason };
 }
 /** Durée d'un brouillon : jusqu'à l'arrêt, sinon jusqu'au dernier instant gardé (jamais jusqu'à la réouverture). */
 const draftEndMs = (draft: GpsDraft): number => draft.stoppedMs ?? Math.max(draft.savedMs, draft.points.at(-1)?.at ?? draft.startMs);
@@ -94,6 +100,19 @@ export function CardioGps({
       stopWatch().catch(ignoreStopFailure);
     };
   }, []);
+
+  /**
+   * AUDIT-0.34 (UB-1) : suivi à reproposer après un blocage : celui en mémoire s'il a reçu des points depuis la reprise, sinon le brouillon repris tel
+   * quel (l'attente avant une reprise ratée n'entre pas dans la durée). Réécrit dans le stockage local ; un échec est dit, le suivi reste proposé.
+   */
+  const settle = (resume: GpsDraft | null): GpsDraft | null => {
+    const s = latest.current;
+    const now = clock.nowMs();
+    const moved = s.kind === 'running' && s.track.points.length > (resume?.points.length ?? 0);
+    const draft = moved ? { startMs: s.startMs, savedMs: now, stoppedMs: null, distanceM: s.track.distanceM, truncated: s.track.truncated, points: s.track.points } : resume;
+    if (draft !== null) setDraftFailed(!writeGpsDraft(draft));
+    return draft;
+  };
 
   /** Brouillon du suivi en cours (C-067) ; un échec d'écriture est dit à l'écran (aucun journal : D-222). */
   const persist = useCallback((s: State, stoppedMs: number | null = null): void => {
@@ -160,7 +179,7 @@ export function CardioGps({
           run.current += 1;
           starting.current = false;
           stopWatch().catch(ignoreStopFailure);
-          setState({ kind: 'blocked', reason: 'gpsDenied' });
+          setState(blockedState('gpsDenied', settle(resume)));
         } else setState((s) => (s.kind === 'running' ? { ...s, lost: true } : s));
         return;
       }
@@ -175,7 +194,7 @@ export function CardioGps({
       if (permission === 'prompt') permission = await geo.request();
       if (!current()) return;
       if (permission !== 'granted') {
-        setState({ kind: 'blocked', reason: geo.available ? 'gpsDenied' : 'gpsUnavailable' });
+        setState(blockedState(geo.available ? 'gpsDenied' : 'gpsUnavailable', resume));
         return;
       }
       lastDraftMs.current = null;
@@ -190,7 +209,7 @@ export function CardioGps({
     } catch {
       if (!current()) return;
       await stopWatch();
-      if (mounted.current) setState({ kind: 'blocked', reason: 'gpsUnavailable' });
+      if (mounted.current) setState(blockedState('gpsUnavailable', settle(resume)));
     } finally {
       if (run.current === token) starting.current = false;
     }
@@ -299,7 +318,12 @@ export function CardioGps({
       ) : state.kind === 'recovered' ? (
         <>
           <HeroFigure className="ct-cardio__gps-hero" value={kmValue(state.draft.distanceM)} unit={tCardio('kmUnit')} />
-          <p className="ct-cardio__message">{line(state.draft.stoppedMs === null ? 'gpsRecovered' : 'gpsRecoveredStopped')}</p>
+          {state.refused === undefined ? null : (
+            <p className="ct-cardio__message" role="alert">
+              {line(state.refused)}
+            </p>
+          )}
+          <p className="ct-cardio__message">{line(state.draft.stoppedMs !== null ? 'gpsRecoveredStopped' : state.refused === undefined ? 'gpsRecovered' : 'gpsKept')}</p>
           <div className="ct-cardio__gps-actions">
             <Button variant="secondary" onClick={() => setConfirmCancel(true)}>
               {tCardio('gpsCancel')}
@@ -311,6 +335,7 @@ export function CardioGps({
             ) : null}
             <Button onClick={() => reportDraft(state.draft)}>{tCardio('gpsStop')}</Button>
           </div>
+          {draftFailed ? <p className="ct-cardio__message">{line('gpsDraftFailed')}</p> : null}
           {cancelDialog}
         </>
       ) : (

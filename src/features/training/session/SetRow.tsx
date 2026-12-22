@@ -34,6 +34,8 @@ interface Draft {
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
 const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir && x.distance === y.distance && x.left === y.left && x.right === y.right;
+/** Mêmes valeurs, quelle que soit l'écriture (« 47,5 », « 47.50 »). */
+const sameValues = (x: Draft, y: Draft): boolean => (Object.keys(x) as (keyof Draft)[]).every((k) => x[k] === y[k] || (parseNumber(x[k]) !== null && parseNumber(x[k]) === parseNumber(y[k])));
 
 function initialDraft(set: WorkoutSet, timed: boolean, distance = false): Draft {
   const entry = defaultEntry(set);
@@ -180,17 +182,26 @@ export function SetRow({ set, number, current = false, loads = null, held = null
   // n'est pas remontée : le focus reste où il est), SAUF si Ali a déjà tapé quelque chose dans cette ligne : sa saisie l'emporte toujours.
   const stored = [set.loadKg, set.reps, set.durationSec, set.rir, set.distanceM ?? null, set.sides?.left ?? null, set.sides?.right ?? null].map(String).join('|');
   const [synced, setSynced] = useState<{ readonly key: string; readonly draft: Draft }>(() => ({ key: stored, draft: draft }));
+  // AUDIT-0.34 (UI-1) : saisies gardées en base depuis cette lecture, dans l'ordre ; vide : la base contient encore les valeurs lues.
+  const [keptAll, setKeptAll] = useState<readonly Draft[]>([]);
+  const kept = keptAll.at(-1) ?? null;
   if (synced.key !== stored) {
     const next = initialDraft(set, timed, distance);
     setSynced({ key: stored, draft: next });
-    if (!set.done && sameDraft(draft, synced.draft)) setDraft(next);
+    setKeptAll([]);
+    // Relecture partie avant la dernière écriture : elle rapporte une saisie déjà remplacée, jamais remise à l'écran.
+    const outdated = keptAll.slice(0, -1).some((d) => sameValues(d, next));
+    // Une charge remise à sa valeur d'origine après une écriture est une saisie : elle l'emporte sur la valeur annulée relue en base.
+    if (!set.done && sameDraft(draft, synced.draft) && !outdated && (kept === null || sameDraft(kept, draft))) setDraft(next);
   }
   // SEANCE-0292 (C-078) : la saisie d'une série à faire est gardée en base (sortie d'un champ, ou une seconde après la dernière frappe).
-  const savedDraft = useRef<Draft>(draft);
+  // Le rang de lecture (`key`) évite de prendre une saisie gardée avant une relecture pour l'état actuel de la base (UI-1).
+  const savedDraft = useRef<{ readonly key: string; readonly draft: Draft }>({ key: stored, draft });
   /** Saisie pas encore gardée en base (champs lisibles seulement), marquée gardée ; null : rien à garder. */
   const takeDraft = (): Partial<SetEntry> | null => {
-    if (set.done || sameDraft(draft, savedDraft.current) || sameDraft(draft, synced.draft)) return null;
-    savedDraft.current = draft;
+    if (set.done || (savedDraft.current.key === stored && sameDraft(draft, savedDraft.current.draft)) || sameDraft(draft, kept ?? synced.draft)) return null;
+    savedDraft.current = { key: stored, draft };
+    setKeptAll((all) => [...all, draft]);
     const read = (t: string): number | null | undefined => (t.trim() === '' ? null : (parseNumber(t) ?? undefined));
     // MYO-0340 (D-1221) : côtés gardés ensemble, avec le plus faible en répétitions (ou en durée), seulement quand les deux sont lisibles.
     const left = read(draft.left);

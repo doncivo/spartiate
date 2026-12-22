@@ -7,6 +7,7 @@ import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { tPlural } from '../../../i18n/plural';
 import { tImport } from '../../../i18n/programImportText';
 import { Button } from '../../../ui';
+import { LeaveGuard } from '../../app/LeaveGuard';
 import { ExerciseList } from '../LibraryView';
 import type { TrainingData } from '../trainingState';
 import type { ExtractPdfText } from '../../../platform/pdf/types';
@@ -159,9 +160,12 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
     });
   };
 
+  // AUDIT-0.34 (UI-6) : texte collé ou aperçu en cours : quitter l'écran demande d'abord.
+  const guard = <LeaveGuard dirty={!written && text.trim() !== ''} work="programImport" />;
   if (picking) {
     return (
       <section className="ct-training__picker" role="region" aria-label={tImport('pickerTitle', { name: picking.name })}>
+        {guard}
         <Button variant="secondary" onClick={() => setPicking(null)}>
           {tImport('pickerCancel')}
         </Button>
@@ -226,6 +230,7 @@ export function ProgramImportView({ data, access, ids, onClose, onCreated, ocr, 
 
   return (
     <div className="ct-training__routines ct-import">
+      {guard}
       <div className="ct-training__actions">
         <Button variant="secondary" onClick={onClose}>
           {tImport('back')}

@@ -85,7 +85,8 @@ export interface NavigationState {
    */
   goToTab(tab: TabId): void;
   setProgressView(view: Partial<ProgressView>): void;
-  navigate(route: Route): void;
+  /** `confirmed` : départ déjà accepté par `confirmLeave` (écran qui écrit avant de naviguer), jamais redemandé. */
+  navigate(route: Route, confirmed?: boolean): void;
   closeDetail(): void;
   openOverlay(overlay: Overlay): void;
   closeOverlay(): void;
@@ -103,12 +104,45 @@ export const INITIAL_NAVIGATION: NavigationData = {
   progressView: DEFAULT_PROGRESS_VIEW,
 };
 
+/**
+ * AUDIT-0.34 (UI-6) : garde posée par un écran qui porte un travail non enregistré (`LeaveGuard`, à la demande) : elle reçoit la navigation demandée
+ * et ne la lance qu'après l'accord d'Ali. Une seule à la fois ; renvoie le retrait.
+ */
+type LeaveGuardFn = (leave: () => void) => void;
+let leaveGuard: LeaveGuardFn | null = null;
+export function setLeaveGuard(guard: LeaveGuardFn): () => void {
+  leaveGuard = guard;
+  return () => {
+    if (leaveGuard === guard) leaveGuard = null;
+  };
+}
+/** Demande avant de quitter l'écran, s'il porte un travail en cours. Une action qui écrit puis navigue passe par là AVANT d'écrire. */
+export const confirmLeave = (leave: () => void): void => (leaveGuard === null ? leave() : leaveGuard(leave));
+/** `stays` : l'écran en cours reste affiché, rien à demander. */
+const guarded = (stays: boolean, leave: () => void): void => (stays ? leave() : confirmLeave(leave));
+/** Écrans qui s'affichent dans le même onglet (TrainingScreen `tabOf`, NutritionScreen `current`) : en changer ne démonte rien. */
+const SHOWN: Readonly<Record<string, string>> = { cycle: 'routines', equipment: 'routines', checkin: 'dashboard', recipes: 'strategy', supplements: 'strategy' };
+const shownOf = (route: Route): string => {
+  const screen = ('screen' in route ? route.screen : undefined) ?? (route.tab === 'training' ? 'routines' : route.tab === 'nutrition' ? 'journal' : '');
+  return `${route.tab}/${SHOWN[screen] ?? screen}`;
+};
+
 /** État d'interface pur, sans dépendance : store de module (réinitialiser avec INITIAL_NAVIGATION en test). */
 export const useNavigationStore = create<NavigationState>()((set, get) => ({
   ...INITIAL_NAVIGATION,
-  goToTab: (tab) => set((s) => ({ route: s.lastRoutes[tab], detail: null, ...(tab === 'progress' && s.route.tab === 'progress' ? { progressView: DEFAULT_PROGRESS_VIEW } : {}) })),
-  setProgressView: (view) => set((s) => ({ progressView: { ...s.progressView, ...view } })),
-  navigate: (route) => set((s) => ({ route, lastRoutes: { ...s.lastRoutes, [route.tab]: route }, detail: route.tab === s.route.tab ? s.detail : null })),
+  goToTab: (tab) =>
+    guarded(tab !== 'progress' && tab === get().route.tab, () =>
+      set((s) => ({ route: s.lastRoutes[tab], detail: null, ...(tab === 'progress' && s.route.tab === 'progress' ? { progressView: DEFAULT_PROGRESS_VIEW } : {}) })),
+    ),
+  setProgressView: (view) => {
+    const now = get().progressView;
+    const next = { ...now, ...view };
+    guarded(get().route.tab !== 'progress' || (next.tab === now.tab && next.body === now.body), () => set((s) => ({ progressView: { ...s.progressView, ...view } })));
+  },
+  navigate: (route, confirmed = false) =>
+    guarded(confirmed || shownOf(route) === shownOf(get().route), () =>
+      set((s) => ({ route, lastRoutes: { ...s.lastRoutes, [route.tab]: route }, detail: route.tab === s.route.tab ? s.detail : null })),
+    ),
   closeDetail: () => set({ detail: null }),
   openOverlay: (overlay) => set((s) => ({ overlays: [...s.overlays, overlay] })),
   closeOverlay: () => set((s) => ({ overlays: s.overlays.slice(0, -1) })),

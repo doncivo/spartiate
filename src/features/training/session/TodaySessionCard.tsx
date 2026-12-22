@@ -15,7 +15,7 @@ import { canLighten } from '../../../domain/training/lighten';
 import { SEP } from '../../../i18n/units';
 import { getFirstWeekday } from '../../../i18n/formatPrefs';
 import { useAppContainer } from '../../app/AppContainerContext';
-import { useNavigationStore } from '../../app/navigation';
+import { confirmLeave, useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
 import { closeWorkout } from './closeWorkout';
 import { useLocalDay } from '../../app/useLocalDay';
@@ -281,6 +281,7 @@ export function TodaySessionCard() {
     );
   }
 
+  // AUDIT-0.34 (UI-6) : appelé par `confirmLeave` : un travail en cours sous la carte est demandé avant toute écriture.
   async function launch(target: ProgramDay, lighten = false): Promise<void> {
     setBusy(true);
     setFailed(false);
@@ -290,7 +291,7 @@ export function TodaySessionCard() {
         // ALLEGER-0330 : choix local de cette séance, jamais publié (D-93) ; un échec annule aussi le démarrage.
         if (lighten && target.lightenRecovery !== null) await repos.settings.set('training.redDay', lightenedChoice(started.id, target.lightenRecovery));
       });
-      navigate({ tab: 'training', screen: 'session' });
+      navigate({ tab: 'training', screen: 'session' }, true);
     } catch {
       setFailed(true);
       setBusy(false);
@@ -366,12 +367,12 @@ export function TodaySessionCard() {
             {tTraining('sessionStartError')}
           </p>
         ) : null}
-        <Button fullWidth disabled={busy} onClick={() => void launch(program)}>
+        <Button fullWidth disabled={busy} onClick={() => confirmLeave(() => void launch(program))}>
           {pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch')}
         </Button>
         {program.lightenRecovery === null ? null : (
           <div className="ct-session-card__lighten">
-            <Button fullWidth variant="secondary" disabled={busy} onClick={() => void launch(program, true)}>
+            <Button fullWidth variant="secondary" disabled={busy} onClick={() => confirmLeave(() => void launch(program, true))}>
               {tTraining('sessionLighten')}
             </Button>
             <InfoTip

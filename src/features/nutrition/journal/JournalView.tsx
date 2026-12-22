@@ -8,6 +8,7 @@ import type { MealEntryRecord } from '../../../db/repositories/mealEntryReposito
 import { formatTime } from '../../../i18n/format';
 import { formatDayLong, formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { Button, ConfirmDialog, SegmentedControl } from '../../../ui';
+import { LeaveGuard } from '../../app/LeaveGuard';
 import { ContextMenuZone } from '../../../ui/ContextMenu';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
@@ -329,6 +330,8 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         </ul>
       ) : null}
 
+      {/* AUDIT-0.34 (UI-6) : l'assiette n'est nulle part ailleurs qu'ici tant qu'elle n'est pas ajoutée au journal. */}
+      <LeaveGuard dirty={plate.length > 0} work="plate" />
       {toDelete ? (
         <ConfirmDialog
           title={tNutrition('deleteTitle', { name: toDelete.foodName })}
