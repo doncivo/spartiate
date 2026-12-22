@@ -29,8 +29,8 @@ describe('C-049 baseline : une aberrante est jugée contre la moyenne et le σ d
     expect(r.zHrv as number).toBeLessThan(-2);
     expect([r.raw, r.score, r.excludedOutliers, r.baselineNights]).toEqual([-2, 0, 1, 7]);
   });
-  // D-1334 : fenêtre 45, 55, 45, 55, 45, 55, 55 → moyenne des ln 3,92133 ; baseline ln μ 3,90699, σ 0,10413 → z 0,138 ; FC (60 − 58) / 2,0755 → z 0,964 ;
-  // raw 0,386 → 59,6 (recalculé à la main).
+  // D-1334 : fenêtre 45, 55, 45, 55, 45, 55, 55 → moyenne des ln 3,92133 ; base ln des 8 nuits avant la fenêtre (D-1365) μ 3,90699, σ 0,10726 → z 0,134 ;
+  // FC (60 − 58) / 2,0755 → z 0,964 ; raw 0,383 → 59,6 (recalculé à la main).
   it('vecteur : 14 nuits HRV 45 / 55, rien d’exclu, moyenne 50, σ √(350/13) ; Recovery 54 (ratio 0,9) et 60 (ratio 1)', () => {
     const base14 = Array.from({ length: 14 }, (_, i) => night(dd(3, i + 1), i % 2 ? 55 : 45, i % 2 ? 62 : 58));
     const b = buildBaseline(base14, '2026-03-15', 'hrvMs');

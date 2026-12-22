@@ -182,6 +182,24 @@ describe('cadrans', () => {
     expect(screen.getByText(/moyenne sur 7 jours du logarithme de la HRV à ta base/)).toBeInTheDocument();
   });
 
+  it('D-1367 (Q-215 B) : nuit écartée, l’ⓘ du score l’ajoute après la méthode, une seule fois ; sinon rien', async () => {
+    const sentence = /Une nuit à HRV très haute n’entre pas dans la moyenne sur 7 jours\./;
+    await save(summary({ explanationKeys: ['hrv_night_excluded'] }));
+    const view = mount('other');
+    await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
+    await open('ⓘ Récupération');
+    expect(screen.queryByText(sentence)).toBeNull();
+    await open('ⓘ Recovery');
+    expect(screen.getByText(sentence)).toHaveTextContent(/moyenne sur 7 jours du logarithme de la HRV à ta base/);
+    view.unmount();
+    await save(summary());
+    mount('other');
+    await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
+    await open('ⓘ Recovery');
+    expect(screen.getByText(/moyenne sur 7 jours du logarithme/)).toBeInTheDocument();
+    expect(screen.queryByText(sentence)).toBeNull();
+  });
+
   it('baseline non prête : « En apprentissage J+5/14 », aucun score, aucun 0', async () => {
     await save(summary({ recovery: null, abstainReason: 'baseline_incomplete', quality: 'insufficient', learningNights: 5 }));
     mount('other');

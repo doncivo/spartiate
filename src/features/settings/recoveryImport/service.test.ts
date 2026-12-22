@@ -800,8 +800,9 @@ describe('FIX-0172 : relecture « reread » après l’ouverture (D-135)', () =>
 
 describe('FIX-0172 : version de la règle du sommeil', () => {
   // RECUP-0311 (CP-16 B, D-960) : test qui figeait la version à 3 (D-345 le prévoyait) réécrit ; la 4 recalcule une fois les 30 derniers jours.
-  it('passe à 4 (valeurs de baseline écartées contre les autres nuits, D-345) : un seul recalcul de l’historique après la mise à jour', () => {
-    expect(SLEEP_RULES_VERSION).toBe(4);
+  // RECUP-1812 (Q-216 B, D-1368) : test qui figeait la 4 réécrit ; la 5 recalcule une fois les 30 derniers jours avec les nouvelles règles.
+  it('passe à 5 (HRV sur 7 jours, base avant la fenêtre, D-1368) : un seul recalcul de l’historique après la mise à jour', () => {
+    expect(SLEEP_RULES_VERSION).toBe(5);
   });
 });
 
@@ -880,6 +881,40 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
     const again = await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:30:00.000Z')).run('manual');
     expect(again.recomputedDays).toBe(0);
     expect(await rows()).toBe(after);
+  });
+
+  it('D-1368 : depuis la version 4, un seul lot en file (chaque jour réécrit une fois, 30 au plus) ; après une coupure, les jours déjà réécrits ne repartent pas', async () => {
+    // Jours stockés par le moteur précédent, règle 4 : tout ce qui est recalculé change de version.
+    stored = 4;
+    await db.driver.execute('UPDATE recovery_day SET engine_version = 2');
+    await db.driver.execute('DELETE FROM sync_outbox');
+    const queued = async (): Promise<string[]> => (await db.driver.select<{ row_id: string }>("SELECT DISTINCT row_id FROM sync_outbox WHERE table_name = 'recovery_day' ORDER BY row_id")).map((r) => r.row_id);
+    const recovery = await db.data.repos.recovery();
+    let calls = 0;
+    const cut = {
+      ...recovery,
+      saveDay: async (output: Parameters<typeof recovery.saveDay>[0]) => {
+        calls += 1;
+        if (calls > 12) throw new Error('arrêt');
+        return recovery.saveDay(output);
+      },
+    };
+    const first = await createShortcutImportService({ reader: reader(async () => ABSENT()), samples: () => db.data.repos.recoverySamples(), recovery: async () => cut, workouts: async () => [], clock: createManualClock(LATER), timeZone: TZ, log: () => undefined, rules }).run('manual');
+    expect(first.recomputeFailed).toBe(true);
+    expect(stored).toBe(4);
+    const beforeCut = await queued();
+    expect(beforeCut).toHaveLength(12);
+    await db.driver.execute('DELETE FROM sync_outbox');
+    await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:10:00.000Z')).run('manual');
+    expect(stored).toBe(SLEEP_RULES_VERSION);
+    const afterCut = await queued();
+    expect(afterCut.filter((id) => beforeCut.includes(id))).toEqual([]);
+    expect(beforeCut.length + afterCut.length).toBeLessThanOrEqual(30);
+    expect(afterCut.length).toBeGreaterThan(10);
+    // Lancement suivant : plus rien en file.
+    await db.driver.execute('DELETE FROM sync_outbox');
+    expect((await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:40:00.000Z')).run('manual')).recomputedDays).toBe(0);
+    expect(await queued()).toEqual([]);
   });
 
   it('coupure en cours de recalcul : marqueur NON posé, rejoué proprement au lancement suivant, même résultat', async () => {

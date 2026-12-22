@@ -190,6 +190,13 @@ describe('(b) iPhone → PC', () => {
     expect(await pc.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
   });
 
+  it('D-1367 : la clé « nuit écartée de la moyenne » publiée par l’iPhone se lit sur le PC, sans migration', async () => {
+    const [iphone, pc] = await iphoneAndPc();
+    await (await iphone.data.repos.recovery()).saveDay(output(DAY, { explanationKeys: ['hrv_night_excluded'] }));
+    await roundTrip();
+    expect((await (await pc.data.repos.recovery()).getDay(DAY))?.summary.explanationKeys).toEqual(['hrv_night_excluded']);
+  });
+
   it('jour recalculé (muscle disparu), puis supprimé, puis rétabli sur l’iPhone : suivi sur le PC', async () => {
     const [iphone, pc] = await iphoneAndPc();
     const repo = await iphone.data.repos.recovery();
