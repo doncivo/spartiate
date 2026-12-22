@@ -26,6 +26,15 @@ export interface BodyLoad {
   readonly sign: 1 | -1;
 }
 
+/**
+ * `BodyLoad` d'un exercice pour ce poids de corps ; null : exercice ordinaire, ou poids de corps inconnu (REV-01 : la charge saisie seule).
+ */
+export function bodyLoadOf(exercise: { readonly bodyweightFraction?: number | null; readonly assisted?: boolean }, bodyweightKg: number | null): BodyLoad | null {
+  const fraction = exercise.bodyweightFraction ?? null;
+  if (fraction === null || !(fraction > 0) || bodyweightKg === null || !(bodyweightKg > 0)) return null;
+  return { baseKg: bodyweightKg * fraction, sign: exercise.assisted === true ? -1 : 1 };
+}
+
 /** Charge totale d'une série ; la charge saisie elle-même sans `body`. */
 export const totalLoad = (loadKg: number, body: BodyLoad | null | undefined): number => (body == null ? loadKg : body.baseKg + body.sign * loadKg);
 

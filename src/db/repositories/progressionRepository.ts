@@ -1,3 +1,4 @@
+import type { BodyLoad } from '../../domain/training/estimate1rm';
 import type { DecisionReference, ExerciseSession, Prescription, ProgressionProfileState } from '../../domain/training/types';
 import type { ConfigOverrides } from '../parse/configOverridesJson';
 import type { DeviceId, Hlc, IsoDateTime } from '../../domain/types';
@@ -104,6 +105,7 @@ export interface ProgressionRepository {
   /**
    * Après la clôture (même transaction) : recalibrage « Facile » consigné dans le profil si la charge retenue est au moins la charge recalée
    * (`recalibrationKept`). Séance absente ou supprimée : `'not-found'` ; ouverte : `'invalid'`. Dernière décision illisible : exercice sauté.
+   * `bodyLoads` (MAX-0340, Q-175 A, D-1355) : poids de corps des exercices lestés, par exercice ; leur repère est alors sur la charge totale.
    */
-  applyClosedWorkout(workoutId: string, report?: DecisionReadReporter): Promise<void>;
+  applyClosedWorkout(workoutId: string, report?: DecisionReadReporter, bodyLoads?: ReadonlyMap<string, BodyLoad>): Promise<void>;
 }

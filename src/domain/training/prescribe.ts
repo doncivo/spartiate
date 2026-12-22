@@ -1,10 +1,10 @@
 import { ENGINE_VERSION, REASON_ORDER, withExerciseOverrides, type ProgressionConfig } from './config';
 import { confidenceOf } from './confidence';
-import { analyzeHistory, compareInstants, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, bodyLoadOf, compareInstants, epley, totalLoad, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
-import { boundedCurrent1rm, maxEffortAnchorValid, weekOneLoad } from './maxEffort';
+import { anchor1rmFor, boundedCurrent1rm, maxEffortAnchorValid, weekOneLoad } from './maxEffort';
 import { engineSession } from './setTechnique';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
@@ -126,7 +126,7 @@ export function prescribe(raw: PrescribeInput): Prescription {
   const bodyKg = input.bodyweightKg ?? null;
   // FIX-ASSIST (audit C-001) : exercice assisté, la charge saisie est l'assistance, une charge NÉGATIVE (moins d'assistance = plus dur).
   const assisted = input.exercise.assisted === true;
-  const body: BodyLoad | null = fraction !== null && fraction > 0 && bodyKg !== null && bodyKg > 0 ? { baseKg: bodyKg * fraction, sign: assisted ? -1 : 1 } : null;
+  const body: BodyLoad | null = bodyLoadOf(input.exercise, bodyKg);
   if (fraction !== null && fraction > 0 && body === null && input.history.length > 0) reasons.add('bodyweight-unknown');
   // FIX-ABERR : assisté au poids de corps inconnu, aucune aberrante (une assistance n'est pas une charge, une valeur haute allège l'exercice).
   const analysis = analyzeHistory(input.history, config, body, { outliers: !(input.exercise.assisted === true && body === null) });
@@ -225,9 +225,12 @@ export function prescribe(raw: PrescribeInput): Prescription {
   // MAX-0340 (D-1248, D-1296) : semaine 1 après une séance effort maximal : toutes les séries à `1RM recalé / (1 + (haut de plage + RIR) / 30)`,
   // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire n'a suivi. Décharge, inactivité et récupération basse
   // la réduisent comme une décision (même chemin que BL-171) ; fatigue et stagnation ne s'appliquent pas. Assisté ou grille inconnue : rien.
-  const anchor = input.maxEffortAnchor ?? null;
+  // Lesté (Q-175 A, D-1355) : repère sur la charge totale, lest = total moins le corps.
+  const stored = input.maxEffortAnchor ?? null;
+  const anchorKg = stored === null ? null : anchor1rmFor(stored, estimates, fraction);
+  const anchor = stored === null || anchorKg === null ? null : { workoutId: stored.workoutId, e1rmKg: anchorKg };
   const anchorLoads = anchor === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);
-  const anchorLoad = anchor === null || anchorLoads === null || !maxEffortAnchorValid(anchor.workoutId, input.history) ? null : weekOneLoad(anchor.e1rmKg, target.repMax, target.rir, anchorLoads);
+  const anchorLoad = anchor === null || anchorLoads === null || !maxEffortAnchorValid(anchor.workoutId, input.history) ? null : weekOneLoad(anchor.e1rmKg, target.repMax, target.rir, anchorLoads, body);
   if (anchor !== null && anchorLoads !== null && anchorLoad !== null) {
     reasons.delete('partial-session-ignored');
     reasons.delete('outlier-excluded');

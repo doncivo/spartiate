@@ -1,4 +1,5 @@
 import { DEFAULT_GENERATION_CONFIG, DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
+import { bodyLoadOf, type BodyLoad } from '../../../domain/training/estimate1rm';
 import { isLowRecovery } from '../../../domain/training/constraints';
 import { injuryAvoidance, type InjuriesValue } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
@@ -10,6 +11,7 @@ import type { LocalDate } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
 import { loadInjuries } from '../../settings/injuries/injuriesStore';
+import { bodyweightNow } from '../session/prescriptionContext';
 import { readTrainingData } from '../trainingState';
 import { localDayOf } from '../cycle/currentCycle';
 
@@ -36,7 +38,7 @@ export interface MaxEffortProposal {
 /** Proposition du jour pour le cycle `record` ; null : rien à proposer (hors fenêtre, refusée, faite, aucun mouvement testable). */
 export async function loadMaxEffortProposal(access: DataAccess, record: MesocycleRecord, today: LocalDate): Promise<MaxEffortProposal | null> {
   if (maxEffortWindow(record, today, DEFAULT_GENERATION_CONFIG) === null) return null;
-  const [routine, closed, data, injuries, recoveryDay] = await Promise.all([
+  const [routine, closed, data, injuries, recoveryDay, bodyweightKg] = await Promise.all([
     (await access.repos.trainingRoutines()).get(record.routineId),
     (await access.repos.workouts()).listClosed(50),
     readTrainingData(access),
@@ -45,6 +47,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
       .recovery()
       .then((repo) => repo.getDay(today))
       .catch(() => null),
+    bodyweightNow(access),
   ]);
   if (routine === null) return null;
   const exerciseOf = (id: string): Exercise | undefined => data.content.catalog.get(id) ?? data.allCustoms.find((c) => c.id === id);
@@ -68,8 +71,8 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
       const e = exerciseOf(id);
       const line = day.exercises.find((l) => l.exerciseId === id);
       if (e === undefined || line === undefined) continue;
-      // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout.
-      const p = maxEffortPlanFor(await progression.history(id), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG);
+      // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout ; lesté : charge totale moins le corps (Q-175 A, D-1355).
+      const p = maxEffortPlanFor(await progression.history(id), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, e, bodyweightKg);
       if (p === null) continue;
       plan.push(...maxEffortPlannedSets(id, line.exerciseName, p));
       names.push(line.exerciseName);
@@ -92,6 +95,18 @@ function windowStartOf(record: MesocycleRecord, today: LocalDate): LocalDate {
   const t = Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000;
   const from = new Date(t).toISOString().slice(0, 10) as LocalDate;
   return from > record.startDate ? from : record.startDate;
+}
+
+/** Poids de corps des exercices lestés ou assistés d'une séance, pour leur repère de clôture (Q-175 A, D-1355) ; poids inconnu : vide. */
+export async function maxEffortBodyLoads(access: DataAccess, exerciseIds: readonly string[]): Promise<ReadonlyMap<string, BodyLoad>> {
+  const [data, bodyweightKg] = await Promise.all([readTrainingData(access), bodyweightNow(access)]);
+  const loads = new Map<string, BodyLoad>();
+  for (const id of new Set(exerciseIds)) {
+    const e = data.content.catalog.get(id) ?? data.allCustoms.find((c) => c.id === id);
+    const body = e === undefined ? null : bodyLoadOf({ bodyweightFraction: e.bodyweightFraction, assisted: isAssistedEquipment(e.equipment) }, bodyweightKg);
+    if (body !== null) loads.set(id, body);
+  }
+  return loads;
 }
 
 /** Lance la séance effort maximal du jour proposé (séries de la proposition, séance marquée). */

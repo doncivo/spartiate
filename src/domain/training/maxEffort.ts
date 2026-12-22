@@ -1,13 +1,13 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, current1rmFromSessions, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
-import { roundKg, snapDown } from './loadGrid';
+import { analyzeHistory, bodyLoadOf, current1rmFromSessions, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { roundKg, snapDown, snapDownBallast } from './loadGrid';
 import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
 import type { PlannedSet } from './session';
 import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
-import { warmupRamp, type WarmupSet } from './warmup';
+import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
 
 /**
  * Séance effort maximal en fin de cycle (MAX-0340 ; BL-225, D-1053 ; règles d'Ali D-1244 à D-1250, Q-109 à Q-115 tranchées A le 15/12).
@@ -23,6 +23,8 @@ import { warmupRamp, type WarmupSet } from './warmup';
  *   ou sans grille de charges connue : exercice retiré (jamais une charge que le matériel ne permet pas, règle de warmup.ts).
  * - Recalage (D-1248) : Epley de l'AMRAP borné à ± `maxGainPerSession` du 1RM courant ; raté (0 répétition), non validé : aucun ; la
  *   semaine 1 suivante part de `1RM recalé / (1 + (haut de plage + RIR) / 30)`, arrondi vers le bas, tant qu'aucune séance ordinaire n'a suivi.
+ * - Mouvement lesté (Q-175 A, D-1355) : 1RM, repère, semaine 1 et AMRAP suivant sur la charge totale (corps + lest) ; lest = total moins le
+ *   corps (`snapDownBallast`, C-030 : jamais négatif). Poids de corps inconnu : lest seul (REV-01), sans rampe (C-030).
  */
 
 export const MAX_EFFORT_AMRAP_RATIO = 0.85;
@@ -96,21 +98,24 @@ export interface MaxEffortPlan {
   readonly amrap: { readonly loadKg: number; readonly restSec: number };
 }
 
+/** Charge à saisir pour une charge totale : la charge arrondie vers le bas ; lesté (`body`), le lest. Jamais appelé pour un assisté (exclu, D-1246). */
+const snapTotal = (totalKg: number, loads: readonly number[], body: BodyLoad | null): number => (body === null ? snapDown(totalKg, loads) : snapDownBallast(totalKg, body.baseKg, loads));
+
 /** Rampe et AMRAP d'un mouvement ; null : exercice retiré (1RM inconnu, grille inconnue). */
-export function maxEffortPlan(current1rmKg: number | null, loads: readonly number[] | null): MaxEffortPlan | null {
+export function maxEffortPlan(current1rmKg: number | null, loads: readonly number[] | null, body: BodyLoad | null = null): MaxEffortPlan | null {
   if (!isFinitePositive(current1rmKg) || loads === null || loads.length === 0) return null;
-  const loadKg = snapDown(roundKg(MAX_EFFORT_AMRAP_RATIO * current1rmKg), loads);
-  return { warmup: warmupRamp(loadKg, loads), amrap: { loadKg, restSec: MAX_EFFORT_REST_SEC } };
+  const loadKg = snapTotal(roundKg(MAX_EFFORT_AMRAP_RATIO * current1rmKg), loads, body);
+  return { warmup: body === null ? warmupRamp(loadKg, loads) : ballastRamp(loadKg, body.baseKg, loads), amrap: { loadKg, restSec: MAX_EFFORT_REST_SEC } };
 }
 
 /** Recalage d'un AMRAP : la borne est `boundedAmrap` (estimate1rm.ts), seule et partagée. */
 export type Recalibration = AmrapRecalibration;
 
-/** Charge de la semaine 1 suivante depuis le repère ; RIR absent : 0 ; null si entrée illisible ou grille inconnue. */
-export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | null, loads: readonly number[] | null): number | null {
+/** Charge (lest si `body`) de la semaine 1 suivante depuis le repère ; RIR absent : 0 ; null si entrée illisible ou grille inconnue. */
+export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | null, loads: readonly number[] | null, body: BodyLoad | null = null): number | null {
   if (!isFinitePositive(anchor1rmKg) || !Number.isInteger(repMax) || repMax < 1 || loads === null || loads.length === 0) return null;
   const r = rir !== null && Number.isFinite(rir) && rir > 0 ? rir : 0;
-  return snapDown(anchor1rmKg / (1 + (repMax + r) / 30), loads);
+  return snapTotal(anchor1rmKg / (1 + (repMax + r) / 30), loads, body);
 }
 
 /** Le repère vaut tant que la séance effort maximal est dans l'historique et qu'aucune séance ordinaire plus récente ne l'a suivie. */
@@ -172,7 +177,28 @@ export function boundedMaxEffortEstimates(
   return { estimates, current1rmKg: boundedCurrent1rm(estimates, history, config) };
 }
 
-/** Rampe et AMRAP de la prochaine séance effort maximal depuis l'historique : 85 % du 1RM borné (`boundedMaxEffortEstimates`). */
-export function maxEffortPlanFor(history: readonly ExerciseSession[], loads: readonly number[] | null, config: ProgressionConfig): MaxEffortPlan | null {
-  return maxEffortPlan(boundedMaxEffortEstimates(history, config).current1rmKg, loads);
+/**
+ * Rampe et AMRAP de la prochaine séance effort maximal depuis l'historique : 85 % du 1RM borné (`boundedMaxEffortEstimates`), sur la charge
+ * totale d'un lesté (Q-175 A, D-1355) ; poids de corps inconnu : lest seul, sans rampe (C-030).
+ */
+export function maxEffortPlanFor(
+  history: readonly ExerciseSession[],
+  loads: readonly number[] | null,
+  config: ProgressionConfig,
+  exercise: { readonly bodyweightFraction?: number | null; readonly assisted?: boolean } = {},
+  bodyweightKg: number | null = null,
+): MaxEffortPlan | null {
+  const body = bodyLoadOf(exercise, bodyweightKg);
+  const plan = maxEffortPlan(boundedMaxEffortEstimates(history, config, body).current1rmKg, loads, body);
+  return plan !== null && body === null && (exercise.bodyweightFraction ?? 0) > 0 ? { ...plan, warmup: [] } : plan;
+}
+
+/**
+ * 1RM du repère pour la semaine 1. Exercice à fraction de poids de corps : relu dans l'analyse (même base, totale ou lest seul, que le reste
+ * de la prescription), jamais la valeur enregistrée, dont la base dépend du poids de corps connu à la clôture. Null : séance sans recalage.
+ */
+export function anchor1rmFor(anchor: { readonly e1rmKg: number; readonly workoutId: string }, estimates: readonly SessionEstimate[], bodyweightFraction: number | null): number | null {
+  if (!((bodyweightFraction ?? 0) > 0)) return anchor.e1rmKg;
+  const estimate = estimates.find((e) => e.workoutId === anchor.workoutId);
+  return estimate?.recalibrated === undefined ? null : estimate.e1rmKg;
 }

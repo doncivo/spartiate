@@ -412,7 +412,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
       return firstReadable(rows.filter((row) => !isRevertRow(row.prescription)), report);
     },
 
-    async applyClosedWorkout(workoutId, report) {
+    async applyClosedWorkout(workoutId, report, bodyLoads) {
       const workout = (await db.select<{ ended_at: string | null; deleted_at: string | null; max_effort?: number | null } & SqlRow>('SELECT ended_at, deleted_at, max_effort FROM workout WHERE id = ?', [workoutId]))[0];
       if (!workout || workout.deleted_at !== null) throw new RepositoryError('not-found', 'workout', workoutId);
       if (workout.ended_at === null) invalid('workout', workoutId);
@@ -447,7 +447,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
       );
       for (const { exercise_id: exerciseId } of tested) {
         if (!isProgressionExerciseId(exerciseId)) continue;
-        const anchor = anchorOf(await repository.history(exerciseId), workoutId, DEFAULT_PROGRESSION_CONFIG);
+        const anchor = anchorOf(await repository.history(exerciseId), workoutId, DEFAULT_PROGRESSION_CONFIG, bodyLoads?.get(exerciseId) ?? null);
         if (anchor === null) continue;
         try {
           await repository.saveMaxEffortAnchor(exerciseId, { e1rmKg: anchor.e1rmKg, workoutId });
