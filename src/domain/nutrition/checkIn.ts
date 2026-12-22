@@ -1,8 +1,9 @@
 /**
  * Check-in hebdomadaire (PRD § 15.2 ; D-74). Le moteur PROPOSE : une proposition n'est jamais appliquée (`applied: false`) ; Ali accepte,
  * personnalise ou refuse (relançable), et sa modification est conservée avec sa source. Aucun ajustement sans couverture de 2 semaines ;
- * ± 150 kcal / semaine ; protéines 1,6–2,2 g/kg (± 2 g par check-in) ; lipides ≥ 0,6 g/kg ; l'énergie passe par les glucides ;
- * plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; cible hors de ± 25 % de la dépense : alerte et révision manuelle.
+ * ± 150 kcal / semaine ; protéines 1,6–2,2 g/kg (± 2 g par check-in ; en perte, plafond de 2,6 g/kg, ou 3,1 g/kg de masse maigre si
+ * elle est connue, D-1340) ; lipides ≥ 0,6 g/kg ; l'énergie passe par les glucides ;
+ * plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine (D-1339) ; cible hors de ± 25 % de la dépense : alerte et révision manuelle.
  */
 
 import type { LocalDate } from '../types';
@@ -34,10 +35,12 @@ export interface CheckInInput {
   readonly lowFloorConfirmed: boolean;
   /** PROG-01 (D-272) : cible des jours de repos ; `currentTarget` est alors celle des jours d'entraînement. Absente : comportement d'avant. */
   readonly restPlan?: RestPlan | null;
+  /** D-1340 : masse maigre connue (kg) ; plafond protéines en perte à 3,1 g/kg de masse maigre. Absente : 2,6 g/kg du poids. */
+  readonly leanMassKg?: number | null | undefined;
 }
 
 export type CheckInReason = 'manual-style' | 'insufficient-coverage' | 'no-tdee' | 'no-weight' | 'no-goal-rate';
-export type Clamp = 'max-weekly-delta' | 'max-loss-rate' | 'floor';
+export type Clamp = 'max-weekly-delta' | 'max-loss-rate' | 'max-gain-rate' | 'floor';
 
 export interface Proposal {
   readonly target: Target;
@@ -82,10 +85,22 @@ const ceilEps = (x: number): number => Math.ceil(x - EPS);
 const floorEps = (x: number): number => Math.floor(x + EPS);
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-const proteinRange = (kg: number): { min: number; max: number } => ({
-  min: ceilEps(NUTRITION_CONFIG.proteinMinPerKg * kg),
-  max: floorEps(NUTRITION_CONFIG.proteinMaxPerKg * kg),
-});
+/** D-1340 : masse maigre dont dépend le plafond protéines (kg) ; `null` quand le plafond se calcule sur le poids (hors perte, ou inconnue). */
+export const leanMassCeilingKg = (goalKind?: Goal['kind'], leanMassKg?: number | null): number | null =>
+  goalKind === 'loss' && leanMassKg != null && Number.isFinite(leanMassKg) && leanMassKg > 0 ? leanMassKg : null;
+
+/** D-1340 : en perte, plafond 3,1 g/kg de masse maigre si elle est connue, sinon 2,6 g/kg du poids ; autres objectifs 2,2 g/kg. */
+export const proteinRange = (kg: number, goalKind?: Goal['kind'], leanMassKg?: number | null): { min: number; max: number } => {
+  const cfg = NUTRITION_CONFIG;
+  const lean = leanMassCeilingKg(goalKind, leanMassKg);
+  const max = lean !== null ? cfg.proteinMaxPerKgLeanMass * lean : (goalKind === 'loss' ? cfg.proteinMaxPerKgLoss : cfg.proteinMaxPerKg) * kg;
+  return { min: ceilEps(cfg.proteinMinPerKg * kg), max: floorEps(max) };
+};
+/**
+ * D-1339 : le repère « rythme plafonné » n'est dit que si la demande dépasse le plafond arrondi au centième de kg, comme l'accueil enregistre
+ * le rythme (81,3 kg à 0,5 % : 0,41 pour 0,4065). Affichage seul : le calcul garde le plafond exact.
+ */
+const beyondShownCap = (rate: number, kg: number, fraction: number): boolean => rate > Math.round(kg * (fraction * 100)) / 100 + EPS;
 const fatMin = (kg: number): number => ceilEps(NUTRITION_CONFIG.fatMinPerKg * kg);
 
 function result(
@@ -170,8 +185,12 @@ function proposeSingle(input: CheckInInput): CheckInResult {
   const clampedBy: Clamp[] = [];
   let rate = input.goal.kind === 'maintain' || !Number.isFinite(input.goal.weeklyRateKg) ? 0 : Math.max(0, input.goal.weeklyRateKg);
   if (input.goal.kind === 'loss' && rate > cfg.maxLossPerWeekFraction * weightKg) {
+    if (beyondShownCap(rate, weightKg, cfg.maxLossPerWeekFraction)) clampedBy.push('max-loss-rate');
     rate = cfg.maxLossPerWeekFraction * weightKg;
-    clampedBy.push('max-loss-rate');
+  }
+  if (input.goal.kind === 'gain' && rate > cfg.maxGainPerWeekFraction * weightKg) {
+    if (beyondShownCap(rate, weightKg, cfg.maxGainPerWeekFraction)) clampedBy.push('max-gain-rate');
+    rate = cfg.maxGainPerWeekFraction * weightKg;
   }
   const sign = input.goal.kind === 'loss' ? -1 : 1;
   const desiredKcal = Math.round(tdee + (sign * rate * cfg.kcalPerKg) / 7);
@@ -194,7 +213,7 @@ function proposeSingle(input: CheckInInput): CheckInResult {
     return result(input, 'alert', { coverage, alert: { kind: 'target-vs-tdee', ratio } });
   }
 
-  const { min: pMin, max: pMax } = proteinRange(weightKg);
+  const { min: pMin, max: pMax } = proteinRange(weightKg, input.goal.kind, input.leanMassKg);
   const fMin = fatMin(weightKg);
   let proteinG: number;
   let fatG: number;
@@ -263,6 +282,9 @@ export function resolveCheckIn(input: {
   /** Ali a confirmé explicitement une cible sous 1 200 kcal (§ 15.2). */
   readonly lowFloorConfirmed: boolean;
   readonly decision: CheckInDecision;
+  /** D-1340 : objectif et masse maigre pour le plafond protéines ; absents : plafond 2,2 g/kg. */
+  readonly goalKind?: Goal['kind'] | undefined;
+  readonly leanMassKg?: number | null | undefined;
 }): CheckInOutcome {
   const { proposal, currentTarget, decision } = input;
   const proposedTarget = proposal.target;
@@ -279,7 +301,7 @@ export function resolveCheckIn(input: {
   if (t.kcal < NUTRITION_CONFIG.floorKcal && !input.lowFloorConfirmed) {
     return { action: 'confirmation-required', target: null, source: null, retryable: true, proposedTarget, warnings: ['below-floor'] };
   }
-  const { min, max } = proteinRange(input.weightKg);
+  const { min, max } = proteinRange(input.weightKg, input.goalKind, input.leanMassKg);
   const warnings: CheckInWarning[] = [];
   if (t.kcal < NUTRITION_CONFIG.floorKcal) warnings.push('below-floor');
   if (t.proteinG < min || t.proteinG > max) warnings.push('protein-out-of-range');

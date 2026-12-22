@@ -10,6 +10,7 @@ import {
   ACTIVITY_FACTOR_SEDENTARY,
   ACTIVITY_FACTORS,
   NUTRITION_CONFIG,
+  NUTRITION_ENGINE_VERSION,
 } from './config';
 import { aggregateDays } from './dayTotals';
 import { tdeeConfidence } from './journal';
@@ -233,7 +234,7 @@ describe('I4-01 : estimateTdee : assemblage traçable', () => {
     expect(r.formula).toBeCloseTo(2759, 6);
     expect(r.sufficientDays).toBeGreaterThanOrEqual(28);
     expect(r.coverage.sufficient).toBe(true);
-    expect(r.engineVersion).toBe(1);
+    expect(r.engineVersion).toBe(NUTRITION_ENGINE_VERSION);
   });
 
   it('lisse avec la valeur précédente selon le pas écoulé', () => {
