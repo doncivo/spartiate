@@ -87,3 +87,24 @@ describe('NUTRI-1812 : version du moteur (traçabilité des règles D-1338 à D-
     expect(proposeCheckIn(input()).proposal?.trace.engineVersion).toBe(2);
   });
 });
+
+describe('NUTRI-1812 : rythme de l’accueil arrondi au centième, repère de plafond (D-1339)', () => {
+  const at = (kg: number, kind: 'loss' | 'gain', weeklyRateKg: number) =>
+    proposeCheckIn(input({ weightKg: kg, goal: { kind, weeklyRateKg }, currentTarget: target(2800, 140, 70) })).proposal;
+
+  it('81,3 kg à +0,5 % : l’accueil enregistre 0,41 pour un plafond de 0,4065, aucun repère et aucune kcal changée', () => {
+    const p = at(81.3, 'gain', 0.41);
+    expect(p?.clampedBy).not.toContain('max-gain-rate');
+    expect(p?.trace.weeklyRateKg).toBeCloseTo(0.4065, 10);
+    expect(p?.trace.desiredKcal).toBe(3047);
+  });
+  it('81,3 kg à 0,42 kg : au-delà du plafond arrondi, repère dit', () => {
+    expect(at(81.3, 'gain', 0.42)?.clampedBy).toContain('max-gain-rate');
+  });
+  it('perte, même arrondi : 81,5 kg à −1 % (0,82 pour 0,815), aucun repère ; 0,83 : repère', () => {
+    const p = at(81.5, 'loss', 0.82);
+    expect(p?.clampedBy).not.toContain('max-loss-rate');
+    expect(p?.trace.weeklyRateKg).toBeCloseTo(0.815, 10);
+    expect(at(81.5, 'loss', 0.83)?.clampedBy).toContain('max-loss-rate');
+  });
+});

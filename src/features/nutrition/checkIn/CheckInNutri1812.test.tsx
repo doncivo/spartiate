@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import { addDays } from '../../../domain/localDate';
@@ -143,5 +143,33 @@ describe('NUTRI-1812 : textes du check-in (D-1339, D-1340)', () => {
     await within(r).findByRole('button', { name: /^Accepter/ });
     await openInfo('Pourquoi');
     expect(tipText(tNutrition('whyMacrosLoss'))).toBeTruthy();
+  });
+});
+
+describe('NUTRI-1812 : avec une masse maigre, les textes disent le plafond utilisé (D-1340)', () => {
+  const LEAN_CEILING = /jusqu’à 3,1 g\/kg de masse maigre \(60 kg\)/;
+  const proposalShown = async (): Promise<HTMLElement> => {
+    await seed({ kind: 'loss', weeklyRateKg: 0.3 }, 200, 60);
+    open();
+    const r = await region();
+    await within(r).findByRole('button', { name: /^Accepter/ });
+    return r;
+  };
+
+  it('Pourquoi : « jusqu’à 3,1 g/kg de masse maigre (60 kg) », jamais 2,6 g/kg', async () => {
+    await proposalShown();
+    await openInfo('Pourquoi');
+    const tip = tipText(LEAN_CEILING).textContent ?? '';
+    expect(tip).toContain('1,6 g/kg');
+    expect(tip).not.toContain('2,6');
+  });
+
+  it('personnaliser à 200 g : l’avertissement cite le plafond de masse maigre, jamais 2,6 g/kg', async () => {
+    const r = await proposalShown();
+    fireEvent.click(within(r).getByRole('button', { name: 'Personnaliser' }));
+    fireEvent.change(within(r).getByLabelText(tNutrition('proteinLabel')), { target: { value: '200' } });
+    const warning = (await within(r).findByText(/conservées telles quelles/)).textContent ?? '';
+    expect(warning).toMatch(LEAN_CEILING);
+    expect(warning).not.toContain('2,6');
   });
 });
