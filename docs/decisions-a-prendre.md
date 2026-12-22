@@ -280,6 +280,7 @@ Aucune ne bloque une publication. Q-213 à Q-216 sont tranchées.
 - **A (codé)** : seul le score de récupération bas reporte la séance. Ce que ça change pour toi : après une nuit de 5 h, elle est proposée si le score n'est pas bas.
 - **B** : sommeil sous 6 h ou FC repos à plus de 8 % la reportent aussi, avec la raison. Ce que ça change pour toi : test plus souvent repoussé au lendemain, mais jamais après une très mauvaise nuit.
 - Recommandation : **B** (un 1RM testé fatigué recale tes charges trop bas).
+- Point lié, à répondre à part (« Q-228 bis ») : si l'app n'arrive pas à lire ta récupération, **A (codé)** la séance est proposée quand même, sans le dire ; **B** elle n'est pas proposée, et l'app dit pourquoi. Recommandation : **B** (la protection de D-1249 n'a pas pu être vérifiée).
 
 **Q-229 — Carte de la séance effort maximal (#358).** Elle n'affiche aucune charge et a trois boutons pleine largeur.
 - **A (codé)** : garder. Ce que ça change pour toi : tu découvres les charges après avoir commencé.
