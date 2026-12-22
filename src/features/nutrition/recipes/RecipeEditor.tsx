@@ -4,6 +4,7 @@ import { validateRecipeDraft, type DraftIngredient, type Recipe, type RecipeDraf
 import { tRecipes } from '../../../i18n/recipesText';
 import { Button } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
+import { LeaveGuard } from '../../app/LeaveGuard';
 import { NumberField, parseNumber, ProvenanceBadge } from '../shared';
 import { IngredientPicker } from './IngredientPicker';
 import { problemMessage, totalsRows } from './recipeModel';
@@ -59,16 +60,24 @@ export function RecipeEditor({ recipe, onSaved, onCancel }: RecipeEditorProps) {
   const names = rows.map((r) => r.ingredient.name);
   const stats = totalsRows({ servings: draft.servings, ingredients: draft.ingredients.map((ingredient, position) => ({ ...ingredient, id: String(position), position })) });
 
+  // AUDIT-0.34 (UI-6) : recette modifiée depuis l'ouverture : quitter l'écran demande d'abord.
+  const current = JSON.stringify([name, servings, cooked, rows]);
+  const [initial] = useState(current);
+  const guard = <LeaveGuard dirty={current !== initial} work="recipe" />;
+
   if (picking) {
     return (
-      <IngredientPicker
-        onBack={() => setPicking(false)}
-        onAdd={(ingredient) => {
-          counter.current += 1;
-          setRows((current) => [...current, { key: counter.current, ingredient, grams: String(ingredient.grams) }]);
-          setPicking(false);
-        }}
-      />
+      <>
+        {guard}
+        <IngredientPicker
+          onBack={() => setPicking(false)}
+          onAdd={(ingredient) => {
+            counter.current += 1;
+            setRows((list) => [...list, { key: counter.current, ingredient, grams: String(ingredient.grams) }]);
+            setPicking(false);
+          }}
+        />
+      </>
     );
   }
 
@@ -98,6 +107,7 @@ export function RecipeEditor({ recipe, onSaved, onCancel }: RecipeEditorProps) {
         void save();
       }}
     >
+      {guard}
       <h2 className="ct-nutrition__subtitle ct-section-title">{tRecipes(recipe === null ? 'formNew' : 'formEdit')}</h2>
       <label className="ct-nutrition__field">
         <span className="ct-nutrition__field-label">{tRecipes('nameLabel')}</span>

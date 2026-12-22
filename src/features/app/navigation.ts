@@ -103,12 +103,34 @@ export const INITIAL_NAVIGATION: NavigationData = {
   progressView: DEFAULT_PROGRESS_VIEW,
 };
 
+/**
+ * AUDIT-0.34 (UI-6) : garde posée par un écran qui porte un travail non enregistré (`LeaveGuard`, à la demande) : elle reçoit la navigation demandée
+ * et ne la lance qu'après l'accord d'Ali. Une seule à la fois ; renvoie le retrait.
+ */
+type LeaveGuardFn = (leave: () => void) => void;
+let leaveGuard: LeaveGuardFn | null = null;
+export function setLeaveGuard(guard: LeaveGuardFn): () => void {
+  leaveGuard = guard;
+  return () => {
+    if (leaveGuard === guard) leaveGuard = null;
+  };
+}
+/** `stays` : l'écran en cours reste affiché, rien à demander. */
+const guarded = (stays: boolean, leave: () => void): void => (leaveGuard === null || stays ? leave() : leaveGuard(leave));
+const screenOf = (route: Route): string | undefined => ('screen' in route ? route.screen : undefined);
+
 /** État d'interface pur, sans dépendance : store de module (réinitialiser avec INITIAL_NAVIGATION en test). */
 export const useNavigationStore = create<NavigationState>()((set, get) => ({
   ...INITIAL_NAVIGATION,
-  goToTab: (tab) => set((s) => ({ route: s.lastRoutes[tab], detail: null, ...(tab === 'progress' && s.route.tab === 'progress' ? { progressView: DEFAULT_PROGRESS_VIEW } : {}) })),
-  setProgressView: (view) => set((s) => ({ progressView: { ...s.progressView, ...view } })),
-  navigate: (route) => set((s) => ({ route, lastRoutes: { ...s.lastRoutes, [route.tab]: route }, detail: route.tab === s.route.tab ? s.detail : null })),
+  goToTab: (tab) =>
+    guarded(tab !== 'progress' && tab === get().route.tab, () =>
+      set((s) => ({ route: s.lastRoutes[tab], detail: null, ...(tab === 'progress' && s.route.tab === 'progress' ? { progressView: DEFAULT_PROGRESS_VIEW } : {}) })),
+    ),
+  setProgressView: (view) => guarded(get().route.tab !== 'progress', () => set((s) => ({ progressView: { ...s.progressView, ...view } }))),
+  navigate: (route) =>
+    guarded(route.tab === get().route.tab && screenOf(route) === screenOf(get().route), () =>
+      set((s) => ({ route, lastRoutes: { ...s.lastRoutes, [route.tab]: route }, detail: route.tab === s.route.tab ? s.detail : null })),
+    ),
   closeDetail: () => set({ detail: null }),
   openOverlay: (overlay) => set((s) => ({ overlays: [...s.overlays, overlay] })),
   closeOverlay: () => set((s) => ({ overlays: s.overlays.slice(0, -1) })),

@@ -3,8 +3,9 @@ import { todayLocal } from '../../domain/clock';
 import { parseVisbodyForm, VISBODY_FIELDS, VISBODY_KINDS, visbodyChange, visbodyDisplayValue, visbodyReports, type VisbodyField, type VisbodyFieldIssue, type VisbodyKind, type VisbodyReport } from '../../domain/bodyProgress/visbody';
 import type { LocalDate } from '../../domain/types';
 import { tVisbody, type VisbodyPlainKey } from '../../i18n/visbodyText';
-import { Button } from '../../ui';
+import { Button, ConfirmDialog } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
+import { LeaveGuard } from '../app/LeaveGuard';
 import { useSyncedData } from '../sync/remoteChanges';
 import './Visbody.css';
 import { formatLocaleNumber } from '../../i18n/units';
@@ -108,10 +109,28 @@ export function VisbodySection() {
   const reportOf = (d: string): VisbodyReport | undefined => reports.find((r) => r.date === d);
   // Préremplissage au chargement et à chaque changement de date : le bilan existant de cette date, sinon des champs vides ; jamais par-dessus une saisie.
   const [filledFor, setFilledFor] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
+  // AUDIT-0.34 (UI-6) : `dirty` = saisie pas encore enregistrée ; changer la date ne la jette jamais sans question.
+  const [baseline, setBaseline] = useState<Texts>({});
+  const dirty = VISBODY_KINDS.some((k) => (texts[k] ?? '') !== (baseline[k] ?? ''));
+  const [askDate, setAskDate] = useState<string | null>(null);
+  const show = (d: string): void => {
+    const next = textsOf(reportOf(d));
+    setFilledFor(d);
+    setTexts(next);
+    setBaseline(next);
+  };
+  const changeDate = (next: string): void => {
+    // Un bilan existe à la date voulue, ou la saisie corrige un bilan existant (ses valeurs ne passent jamais à une autre date) : question.
+    if (dirty && next !== date && (reportOf(next) !== undefined || Object.keys(baseline).length > 0)) {
+      setAskDate(next);
+      return;
+    }
+    setDate(next);
+    // Saisie gardée sous la nouvelle date (aucun bilan ce jour-là).
+    if (dirty && load.status === 'ready') setFilledFor(next);
+  };
   if (load.status === 'ready' && filledFor !== date && !dirty) {
-    setFilledFor(date);
-    setTexts(textsOf(reportOf(date)));
+    show(date);
   }
 
   const submit = (): void => {
@@ -137,6 +156,8 @@ export function VisbodySection() {
       .then(
         () => {
           setStatus('saved');
+          setBaseline(texts);
+          setFilledFor(day);
           setEpoch((n) => n + 1);
         },
         () => setStatus('failed'),
@@ -146,7 +167,6 @@ export function VisbodySection() {
   const fields = (segment: boolean) =>
     VISBODY_FIELDS.filter((f) => f.segment === segment).map((f) => (
       <Field key={f.kind} field={f} idBase={id} value={texts[f.kind] ?? ''} issue={issues[f.kind]} onChange={(v) => {
-        setDirty(true);
         setTexts((t) => ({ ...t, [f.kind]: v }));
       }} />
     ));
@@ -157,6 +177,21 @@ export function VisbodySection() {
         {tVisbody('title')}
       </h2>
       <p className="ct-today__muted">{tVisbody('hint')}</p>
+      <LeaveGuard dirty={dirty} work="visbody" />
+      {askDate === null ? null : (
+        <ConfirmDialog
+          title={reportOf(askDate) === undefined ? tVisbody('changeDateTitle') : tVisbody('showReportTitle', { date: dmy(askDate) })}
+          description={tVisbody(reportOf(askDate) === undefined ? 'changeDateHint' : 'showReportHint')}
+          confirmLabel={tVisbody(reportOf(askDate) === undefined ? 'changeDateConfirm' : 'showReportConfirm')}
+          cancelLabel={tVisbody('showReportStay')}
+          onCancel={() => setAskDate(null)}
+          onConfirm={() => {
+            setAskDate(null);
+            setDate(askDate);
+            show(askDate);
+          }}
+        />
+      )}
       <form
         className="ct-visbody__form"
         noValidate
@@ -167,10 +202,7 @@ export function VisbodySection() {
       >
         <div className="ct-visbody__field">
           <label htmlFor={`${id}-date`}>{tVisbody('date')}</label>
-          <input id={`${id}-date`} className="ct-visbody__input" type="date" max={today} value={date} onChange={(e) => {
-              setDate(e.target.value);
-              setDirty(false);
-            }} />
+          <input id={`${id}-date`} className="ct-visbody__input" type="date" max={today} value={date} onChange={(e) => changeDate(e.target.value)} />
         </div>
         {fields(false)}
         <details className="ct-visbody__block">
