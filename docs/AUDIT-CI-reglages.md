@@ -1,5 +1,7 @@
 # Réglages GitHub à faire par Ali (CI-4)
 
+**Ne fais rien avant que l’agent t’annonce la version 0.34.6 publiée** (PC et iPhone).
+
 But : la clé qui signe les mises à jour PC et le jeton qui publie ne doivent être lisibles que par une publication (un tag), plus par n'importe quelle branche.
 
 Toi seul manipules les valeurs. Ne les colle jamais dans une session d'agent ni dans une capture d'écran ; si un assistant t'accompagne, il te dit où cliquer, tu saisis les valeurs toi-même, écran non partagé.
@@ -10,13 +12,13 @@ GitHub ne réaffiche jamais un secret : tu vas le ressaisir depuis ta sauvegarde
 
 | Quand | Étapes | Effet sur les publications |
 | --- | --- | --- |
-| Avant la fusion de la branche AUDIT-CI | 1 à 4 | Aucun : les secrets actuels du dépôt restent en place et servent tant que ceux de `signing` manquent. |
+| Après l’annonce de la 0.34.6, de préférence avant la fusion de la branche AUDIT-CI | 1 à 4 | Aucun : les secrets actuels du dépôt restent en place et servent tant que ceux de `signing` manquent. |
 | Fusion dans `main` (par l'agent) | | Aucun. |
 | Après une première publication PC réussie avec le nouveau workflow | 5 et 6 | La clé n'est plus lisible hors d'un tag `v*`. |
 
 Ne fais aucune de ces étapes pendant qu'une publication est en cours.
 
-## Avant la fusion
+## Préparer les environnements
 
 1. **Retrouver la clé.** D'après `docs/SPA-002.md` (étapes 1 à 3), tu dois avoir :
    - le fichier `spartiate-updater.key`, sur ton PC dans le dossier `.spartiate-signing` de ton profil Windows (`%USERPROFILE%\.spartiate-signing`) ;
@@ -35,7 +37,7 @@ Ne fais aucune de ces étapes pendant qu'une publication est en cours.
    - nom `TAURI_SIGNING_PRIVATE_KEY`, valeur : tout le contenu du fichier `spartiate-updater.key` (ouvre-le avec le Bloc-notes, « Tout sélectionner », copier, coller dans GitHub, ferme sans enregistrer). Pas le fichier `.pub` ;
    - nom `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, valeur : le mot de passe de la clé.
 
-   Les noms doivent être exacts. Vide ensuite le presse-papiers.
+   Les noms doivent être exacts. Efface ensuite le presse-papiers **et son historique** : touches Windows + V, puis « Effacer tout » (si une entrée est épinglée, supprime-la aussi).
 
 4. **Limiter l'environnement `releases`.** Même page des environnements, clique sur `releases`.
    1. « Deployment branches and tags » : « Selected branches and tags ».
@@ -45,9 +47,9 @@ Ne fais aucune de ces étapes pendant qu'une publication est en cours.
 
 ## Après une première publication réussie
 
-La première version publiée par un tag posé **après** la fusion doit montrer, dans <https://github.com/doncivo/spartiate/actions/workflows/build-windows.yml>, les jobs « Signer l'installeur » et « publish » en vert.
+La preuve est une version publiée par un tag posé **après** la fusion **et après la saisie des deux secrets** (étape 3). Elle doit montrer, dans <https://github.com/doncivo/spartiate/actions/workflows/build-windows.yml>, les jobs « Signer l'installeur » et « publish » en vert.
 
-5. **Vérifier avant de supprimer.** Page des environnements, `signing` : les deux noms de l'étape 3 y figurent. S'il en manque un, la publication a utilisé le secret du dépôt et ne prouve rien : reviens à l'étape 3.
+5. **Vérifier avant de supprimer.** Page des environnements, `signing` : les deux noms de l'étape 3 y figurent, et les deux ont été saisis **avant** cette publication (compare la date affichée à côté de chaque secret à celle du run). S'il en manque un, ou s'il a été saisi ou modifié après, la publication ne prouve rien pour lui : ne supprime rien et attends la publication suivante.
 
 6. **Supprimer les anciens secrets du dépôt.** Page <https://github.com/doncivo/spartiate/settings/secrets/actions>, rubrique « Repository secrets » (pas « Environment secrets ») : icône corbeille en face de `TAURI_SIGNING_PRIVATE_KEY`, confirme ; puis de même pour `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 

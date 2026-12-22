@@ -2,7 +2,7 @@
 // CI-PUB (C-172) : le check « suite verte » du SHA d'un tag doit être vert avant toute compilation de publication.
 // AUDIT-CI (CI-2) : ce SHA doit aussi être dans main (une tête de PR verte porte le même check).
 // Usage : node check-suite-verte.mjs <check-runs.json> <sha> <compare.json> ; le premier fichier est la liste `check_runs` de
-// `gh api repos/<dépôt>/commits/<sha>/check-runs`, le second la réponse de `gh api repos/<dépôt>/compare/<sha>...main`.
+// `gh api repos/<dépôt>/commits/<sha>/check-runs`, le troisième argument (`<compare.json>`) la réponse de `gh api repos/<dépôt>/compare/<sha>...main`.
 // Code de sortie 1 et message clair sinon.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
