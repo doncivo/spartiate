@@ -58,6 +58,6 @@ describe('PLUS-0324 survivants : BodyScreen', () => {
 
   it('plus.blessures.section.section : l’écran affiche la section « BLESSURES » avec sa mise en garde', async () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'BLESSURES' })).toBeInTheDocument();
-    expect(await screen.findByText('Spartiate évite ces mouvements dans ses propositions ; il ne remplace pas un avis médical. Ces informations restent sur cet appareil.')).toBeInTheDocument();
+    expect(await screen.findByText('Spartiate évite ces mouvements dans ses propositions ; il ne remplace pas un avis médical. Ces informations sont synchronisées entre tes appareils, chiffrées, et présentes dans l’export, qui, lui, n’est pas chiffré.')).toBeInTheDocument();
   });
 });
