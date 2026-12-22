@@ -29,3 +29,7 @@ Documentation de `docs/release-pc.md` pour CI-1 et CI-2 : f82ef7bf8.
 
 Relecture à froid de dc53c5494 : **approuvée**, à compléter avant fusion (produits et constantes en minuscules pour TE-3, concurrence de
 `publish` et relance d'anciens tags, en-tête de `check-suite-verte.mjs`, trois précisions des réglages). Compléments faits dans les commits qui suivent.
+
+## Dépendances de Chromium (22/12)
+
+Étape bloquée deux fois le même jour (20 et 18 min). Limite de 4 min par essai, second essai après avoir libéré apt, échec rouge ensuite. Test : `scripts/release/chromiumDeps.test.ts`, rouge avec le workflow de 4603487a5 (rejoué en local), vert avec 6caa4252f ; le premier emplacement du test (scripts/ci) n’était pas lu par Vitest.
