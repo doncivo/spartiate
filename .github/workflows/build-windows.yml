@@ -45,7 +45,9 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=suite%20verte&per_page=100" --jq '.check_runs' > check-runs.json
-          node scripts/release/check-suite-verte.mjs check-runs.json "${GITHUB_SHA}"
+          # AUDIT-CI (CI-2) : le SHA du tag doit être dans main. Comparaison faite par GitHub, sans historique local.
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq '{status: .status}' > compare.json
+          node scripts/release/check-suite-verte.mjs check-runs.json "${GITHUB_SHA}" compare.json
 
       - name: Lancement manuel hors tag
         if: github.ref_type != 'tag'

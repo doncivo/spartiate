@@ -1,7 +1,9 @@
 /* global process, console */
 // CI-PUB (C-172) : le check « suite verte » du SHA d'un tag doit être vert avant toute compilation de publication.
-// Usage : node check-suite-verte.mjs <check-runs.json> <sha> ; le fichier est la liste `check_runs` de
-// `gh api repos/<dépôt>/commits/<sha>/check-runs`. Code de sortie 1 et message clair sinon.
+// AUDIT-CI (CI-2) : ce SHA doit aussi être dans main (une tête de PR verte porte le même check).
+// Usage : node check-suite-verte.mjs <check-runs.json> <sha> <compare.json> ; le premier fichier est la liste `check_runs` de
+// `gh api repos/<dépôt>/commits/<sha>/check-runs`, le second la réponse de `gh api repos/<dépôt>/compare/<sha>...main`.
+// Code de sortie 1 et message clair sinon.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -24,13 +26,23 @@ export function evaluateSuiteVerte(runs, sha = '') {
   return { ok: true, message: `Check « ${CHECK_NAME} » vert${label}.` };
 }
 
+/** `compare` : réponse de compare/<sha>...main ; son `status` décrit main par rapport au SHA. @returns {{ ok: boolean, message: string }} */
+export function evaluateDansMain(compare, sha = '') {
+  const label = sha ? sha.slice(0, 12) : 'du tag';
+  const status = compare?.status;
+  if (status === 'identical' || status === 'ahead') return { ok: true, message: `Commit ${label} présent dans main.` };
+  return { ok: false, message: `Commit ${label} hors de main (${String(status ?? 'comparaison illisible')}) : publication refusée, le tag doit viser un commit fusionné dans main.` };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const [file, sha] = process.argv.slice(2);
-  if (!file) {
-    console.error('Usage : node check-suite-verte.mjs <check-runs.json> <sha>');
+  const [file, sha, compareFile] = process.argv.slice(2);
+  if (!file || !compareFile) {
+    console.error('Usage : node check-suite-verte.mjs <check-runs.json> <sha> <compare.json>');
     process.exit(2);
   }
-  const result = evaluateSuiteVerte(JSON.parse(readFileSync(file, 'utf8')), sha);
+  const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+  const main = evaluateDansMain(readJson(compareFile), sha);
+  const result = main.ok ? evaluateSuiteVerte(readJson(file), sha) : main;
   if (result.ok) console.log(result.message);
   else {
     console.error(`::error::${result.message}`);
