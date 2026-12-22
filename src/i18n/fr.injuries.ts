@@ -4,7 +4,7 @@
  */
 export const injuriesFr = {
   title: 'BLESSURES',
-  notice: 'Spartiate évite ces mouvements dans ses propositions ; il ne remplace pas un avis médical. Ces informations restent sur cet appareil.',
+  notice: 'Spartiate évite ces mouvements dans ses propositions ; il ne remplace pas un avis médical. Ces informations sont synchronisées entre tes appareils, chiffrées, et présentes dans l’export, qui, lui, n’est pas chiffré.',
   empty: 'Aucune gêne déclarée.',
   muscle: 'Muscle ou zone gênée',
   muscleNone: 'Aucun',
