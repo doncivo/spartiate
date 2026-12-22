@@ -12,6 +12,7 @@ import { snapshotPages } from '../../../../src/sync/snapshot';
 import { migrate } from '../../../../src/db/migrator';
 import { migrations } from '../../../../src/db/migrations';
 import { CAPTURE_TABLES_V10 } from '../../../../src/db/migrations/0010_recovery';
+import { RECOVERY_ENGINE_VERSION } from '../../../../src/db/repositories/recoveryRepository';
 import { reintegrateUnknownFields } from '../../../../src/db/repositories';
 import { carryKindText } from '../../../../src/features/sync/carryReportText';
 import vectors from '../../../fixtures/sync/vectors.json';
@@ -170,6 +171,20 @@ describe('(b) iPhone → PC', () => {
       ['muscle|2026-11-09|quads', 40, 96],
     ]);
     for (const table of ['recovery_day', 'muscle_recovery']) expect([table, await count(pc, table)]).toEqual([table, await count(iphone, table)]);
+    expect(await recoveryOutbox(pc)).toEqual([]);
+    expect(await pc.driver.select('SELECT 1 FROM sync_unknown')).toEqual([]);
+    expect(await pc.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+  });
+
+  it('RECUP-1812 : iPhone au moteur suivant (mis à jour avant le PC) : la ligne arrive et se lit sur le PC, version comprise, rien de rangé inconnu', async () => {
+    const [iphone, pc] = await iphoneAndPc();
+    const newer = RECOVERY_ENGINE_VERSION + 1;
+    await (await iphone.data.repos.recovery()).saveDay(output());
+    await iphone.driver.execute(`UPDATE recovery_day SET engine_version = ${String(newer)}`);
+    await roundTrip();
+    const onPc = await (await pc.data.repos.recovery()).getDay(DAY);
+    expect(onPc?.engineVersion).toBe(newer);
+    expect(onPc?.summary).toEqual(output().summary);
     expect(await recoveryOutbox(pc)).toEqual([]);
     expect(await pc.driver.select('SELECT 1 FROM sync_unknown')).toEqual([]);
     expect(await pc.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
