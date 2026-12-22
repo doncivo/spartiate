@@ -126,10 +126,13 @@ describe('SY-1 : suppression d’une séance contre correction d’une série', 
     advance(1_000);
     await conflictsOf(pc, undo).restore(conflict?.id ?? 0);
     advance(1_000);
-    await pc.data.transaction(async (repos) => (await repos.workouts()).deleteClosed(W1));
-    advance(1_000);
-    await pc.driver.execute('UPDATE workout_set SET deleted_at = NULL WHERE id = ?', [sets[0] as string]);
+    const table = SYNC_CATALOGUE.table('workout_set');
+    const column = SYNC_CATALOGUE.column('workout_set', 'deleted_at');
+    if (!table || !column) throw new Error('catalogue');
+    await pc.data.transaction(async (repos) => repos.syncConflicts.writeField(table, column, sets[1] as string, '2026-10-06T08:00:00.000Z'));
     expect((await undo.undoLast()).status).toBe('stale');
+    expect(await live(pc, 'workout')).toEqual([W1]);
+    expect(await live(pc, 'workout_set')).toEqual([sets[0], sets[2]]);
   });
 
   it('deux séries en conflit : la première remet tout, la seconde est déjà en place', async () => {
@@ -144,7 +147,7 @@ describe('SY-1 : suppression d’une séance contre correction d’une série', 
     expect(await conflictsOf(iphone).restore(found[1]?.id ?? 0)).toEqual({ status: 'already' });
   });
 
-  it('séance purgée ou supprimée par un autre geste : refus nommé, affiché d’avance, rien n’est écrit', async () => {
+  it('séance supprimée par un autre geste : refus nommé, affiché d’avance, rien n’est écrit', async () => {
     const [pc, iphone] = await twoDevices();
     const sets = await sharedWorkout(iphone);
     await crossedDeletion(pc, iphone, [sets[1] as string]);
