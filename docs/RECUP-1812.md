@@ -47,6 +47,13 @@ Rouge `934d660d9`, vert `84834d201` pour les trois premières.
 - D-1366 (Q-214 B) : pas de score si toutes les nuits sont trop hautes ; NON codé ici, migration dans une version suivante. En attendant, elles sont comptées.
 - Q-217 ouverte : « Nuit courte » sous 7 h s'affiche aussi hors niveau B (`daySummary.ts:65`), alors que D-1337 parle du niveau B.
 
+## SI-1 (audit 0.34, tranché par Ali le 22/12)
+
+- Défaut reproduit : chaque mini-série de myo-reps ou de rest-pause comptait pour une série entière dans la récupération par muscle. Elle prend
+  maintenant sa part de `volumeUnits` (1 + ⅔ par mini-série validée, 3 au plus, D-1353, D-1354), calculée par la règle de Progrès, sans copie.
+  Exemple : 2 séries et une activation à 5 mini-séries : 48 h → 40 h ; en « Dur » 72 h → 60 h (D-1360). Rouge `9c82009f5`, vert `c3a3bcbdf`.
+- Séries ordinaires inchangées (5 séries → 40 h avant et après). Exertion non touchée : elle additionne kg × répétitions de chaque ligne.
+
 ## Relecture à froid (avant les réponses du 22/12 ; à refaire sur D-1357 et D-1361)
 
 - Tests ajoutés : HRV nulle ou négative (nuit du jour : `measure_missing_hrv` ; nuit de la fenêtre ou de la baseline : ignorée du logarithme).
