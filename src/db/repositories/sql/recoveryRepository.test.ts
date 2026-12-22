@@ -50,7 +50,7 @@ describe('RecoveryRepository', () => {
   it('saveDay : une ligne par jour et par muscle, relues telles quelles, mises en file en ligne entière', async () => {
     db = await openBaseDb(DEVICE);
     const saved = must(await (await repo()).saveDay(output()));
-    expect(saved.day).toMatchObject({ id: 'recovery|2026-11-09', summary: output().summary, engineVersion: 2, deletedAt: null, deviceId: DEVICE });
+    expect(saved.day).toMatchObject({ id: 'recovery|2026-11-09', summary: output().summary, engineVersion: 3, deletedAt: null, deviceId: DEVICE });
     expect(saved.muscles.map((m) => [m.id, m.muscleId, m.percent])).toEqual([['muscle|2026-11-09|lats', 'lats', 30], ['muscle|2026-11-09|quads', 'quads', 40]]);
     expect(await (await repo()).getDay(D(9))).toEqual(saved.day);
     expect(await (await repo()).listMuscles(D(9))).toEqual(saved.muscles);
@@ -59,6 +59,20 @@ describe('RecoveryRepository', () => {
       { row_id: 'muscle|2026-11-09|lats', field: '*' },
       { row_id: 'muscle|2026-11-09|quads', field: '*' },
     ]);
+  });
+
+  it('RECUP-1812 : jours stockés en version 2, seul le jour réenregistré passe à la 3 et repart en synchro ; les autres ne sont pas réécrits', async () => {
+    db = await openBaseDb(DEVICE);
+    const r = await repo();
+    await r.saveDay(output(D(8)));
+    await r.saveDay(output(D(9)));
+    await db.driver.execute('UPDATE recovery_day SET engine_version = 2');
+    const other = await r.getDay(D(8));
+    await db.driver.execute('DELETE FROM sync_outbox');
+    expect(must(await r.saveDay(output(D(9)))).day.engineVersion).toBe(3);
+    expect(await r.getDay(D(8))).toEqual(other);
+    expect(other?.engineVersion).toBe(2);
+    expect(new Set((await outbox()).map((o) => o.row_id))).toEqual(new Set(['recovery|2026-11-09']));
   });
 
   it('saveDay accepte la sortie réelle du moteur (summarizeRecoveryDay), nuits inconnues comprises', async () => {

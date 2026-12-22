@@ -15,6 +15,7 @@ export const EXPLANATION_KEYS = [
   'sleep_short',
   'sleep_debt',
   'baseline_outliers_excluded',
+  'hrv_night_excluded',
   'level_b_absolute_thresholds',
 ] as const satisfies readonly RecoveryExplanationKey[];
 

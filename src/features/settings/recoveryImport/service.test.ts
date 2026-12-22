@@ -800,8 +800,9 @@ describe('FIX-0172 : relecture « reread » après l’ouverture (D-135)', () =>
 
 describe('FIX-0172 : version de la règle du sommeil', () => {
   // RECUP-0311 (CP-16 B, D-960) : test qui figeait la version à 3 (D-345 le prévoyait) réécrit ; la 4 recalcule une fois les 30 derniers jours.
-  it('passe à 4 (valeurs de baseline écartées contre les autres nuits, D-345) : un seul recalcul de l’historique après la mise à jour', () => {
-    expect(SLEEP_RULES_VERSION).toBe(4);
+  // RECUP-1812 (Q-216 B, D-1368) : test qui figeait la 4 réécrit ; la 5 recalcule une fois les 30 derniers jours avec les nouvelles règles.
+  it('passe à 5 (HRV sur 7 jours, base avant la fenêtre, D-1368) : un seul recalcul de l’historique après la mise à jour', () => {
+    expect(SLEEP_RULES_VERSION).toBe(5);
   });
 });
 
@@ -817,7 +818,8 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
   const rules = { get: async () => stored, set: async (version: number) => void (stored = version) };
   const LATER = '2026-11-08T11:00:00.000Z';
   const dayAt = (k: number): string => new Date(Date.parse('2026-11-08T12:00:00Z') - k * 86_400_000).toISOString().slice(0, 10);
-  const OUTLIER_DAY = dayAt(6);
+  // D-1361 : la base du jour de contrôle (dayAt(3)) s'arrête avant sa fenêtre de 7 jours (dayAt(9)) ; la nuit aberrante est donc juste avant.
+  const OUTLIER_DAY = dayAt(10);
   const DAYS = Array.from({ length: 35 }, (_, k) => dayAt(k));
   const SLEEP = DAYS.map((day, k) => `${dayAt(k + 1)}T23:00:00+01:00;${day}T07:00:00+01:00;Endormi`).join('\n') + '\n';
   const HRV = 'date;valeur\n' + DAYS.map((day, k) => `${day}T04:00:00+01:00;${day === OUTLIER_DAY ? '150' : String(60 + (k % 3))};ms`).join('\n') + '\n';
@@ -860,7 +862,7 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
     expect(stored).toBe(SLEEP_RULES_VERSION);
   });
 
-  it('la règle des valeurs écartées s’applique : le jour qui suit la nuit à VFC aberrante garde sa baseline sans elle (clé d’explication)', async () => {
+  it('la règle des valeurs écartées s’applique : un jour dont la base contient la nuit à VFC aberrante garde sa baseline sans elle (clé d’explication)', async () => {
     await make(reader(async () => ABSENT()), createManualClock(LATER)).run('manual');
     const keys = await db.driver.select<{ explanation_keys: string }>(`SELECT explanation_keys FROM recovery_day WHERE date = '${dayAt(3)}'`);
     expect(keys[0]?.explanation_keys).toContain('baseline_outliers_excluded');
@@ -879,6 +881,40 @@ describe('RECUP-0311 : recalcul unique des 30 derniers jours (CP-16 B)', () => {
     const again = await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:30:00.000Z')).run('manual');
     expect(again.recomputedDays).toBe(0);
     expect(await rows()).toBe(after);
+  });
+
+  it('D-1368 : depuis la version 4, un seul lot en file (chaque jour réécrit une fois, 30 au plus) ; après une coupure, les jours déjà réécrits ne repartent pas', async () => {
+    // Jours stockés par le moteur précédent, règle 4 : tout ce qui est recalculé change de version.
+    stored = 4;
+    await db.driver.execute('UPDATE recovery_day SET engine_version = 2');
+    await db.driver.execute('DELETE FROM sync_outbox');
+    const queued = async (): Promise<string[]> => (await db.driver.select<{ row_id: string }>("SELECT DISTINCT row_id FROM sync_outbox WHERE table_name = 'recovery_day' ORDER BY row_id")).map((r) => r.row_id);
+    const recovery = await db.data.repos.recovery();
+    let calls = 0;
+    const cut = {
+      ...recovery,
+      saveDay: async (output: Parameters<typeof recovery.saveDay>[0]) => {
+        calls += 1;
+        if (calls > 12) throw new Error('arrêt');
+        return recovery.saveDay(output);
+      },
+    };
+    const first = await createShortcutImportService({ reader: reader(async () => ABSENT()), samples: () => db.data.repos.recoverySamples(), recovery: async () => cut, workouts: async () => [], clock: createManualClock(LATER), timeZone: TZ, log: () => undefined, rules }).run('manual');
+    expect(first.recomputeFailed).toBe(true);
+    expect(stored).toBe(4);
+    const beforeCut = await queued();
+    expect(beforeCut).toHaveLength(12);
+    await db.driver.execute('DELETE FROM sync_outbox');
+    await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:10:00.000Z')).run('manual');
+    expect(stored).toBe(SLEEP_RULES_VERSION);
+    const afterCut = await queued();
+    expect(afterCut.filter((id) => beforeCut.includes(id))).toEqual([]);
+    expect(beforeCut.length + afterCut.length).toBeLessThanOrEqual(30);
+    expect(afterCut.length).toBeGreaterThan(10);
+    // Lancement suivant : plus rien en file.
+    await db.driver.execute('DELETE FROM sync_outbox');
+    expect((await make(reader(async () => ABSENT()), createManualClock('2026-11-08T11:40:00.000Z')).run('manual')).recomputedDays).toBe(0);
+    expect(await queued()).toEqual([]);
   });
 
   it('coupure en cours de recalcul : marqueur NON posé, rejoué proprement au lancement suivant, même résultat', async () => {
