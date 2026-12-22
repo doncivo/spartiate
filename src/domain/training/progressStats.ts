@@ -4,7 +4,7 @@ import type { FirstWeekday } from '../week';
 import { DEFAULT_PROGRESS_CONFIG, type ProgressConfig } from './config';
 import type { MesocyclePause } from './mesocycle';
 import { routineTrainingDays, type ProgramDayLike } from './programDay';
-import type { SetKind } from './session';
+import type { SetKind, SetTechnique } from './session';
 import type { MuscleWeight } from './types';
 
 /**
@@ -14,11 +14,15 @@ import type { MuscleWeight } from './types';
  */
 
 export interface ProgressSet {
+  /** Identifiant de la ligne : une mini-série ne compte que si son activation (`techniqueParentId`) est validée (relecture #375). */
+  readonly id?: string;
   readonly exerciseId: string;
   readonly setKind: SetKind;
   readonly done: boolean;
-  /** MYO-0340 (D-1219) : mini-série d'une série myo-reps ou rest-pause (hors volume : la série entière compte pour 1) ; absent : non. */
+  /** MYO-0340 : mini-série d'une série myo-reps ou rest-pause (son activation) ; absent : non. Volume : `volumeUnits` (D-1353, D-1354). */
   readonly techniqueParentId?: string | null;
+  /** MYO-0340 : technique de l'activation et de ses mini-séries ; absent : série ordinaire. */
+  readonly technique?: SetTechnique | null;
 }
 
 export interface ProgressWorkout {
@@ -72,6 +76,32 @@ export const pausedOn = (pauses: readonly MesocyclePause[], date: LocalDate): bo
 
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 
+/**
+ * Poids en séries de volume des séries validées d'une séance, en 1/`perSet` de série (entiers : les sommes restent exactes). Série des types
+ * comptés (`volumeSetKinds`) : `perSet` ; mini-série de myo-reps ou de rest-pause (D-1353, D-1354) : `miniUnits`, pour les `maxMinis`
+ * premières mini-séries validées d'une même activation, elle-même validée et comptée (relecture #375 : jamais de part sans son activation).
+ * Absentes : mini-séries au-delà du plafond ou sous une activation non validée, et toutes les autres séries.
+ */
+export function volumeUnits<S extends ProgressSet>(sets: readonly S[], config: ProgressConfig = DEFAULT_PROGRESS_CONFIG): { readonly set: S; readonly units: number }[] {
+  const { perSet, miniUnits, maxMinis } = config.techniqueVolume;
+  const leads = new Set(sets.filter((s) => s.done && config.volumeSetKinds.includes(s.setKind) && (s.techniqueParentId ?? null) === null && s.id !== undefined).map((s) => s.id));
+  const minis = new Map<string, number>();
+  const out: { set: S; units: number }[] = [];
+  for (const set of sets) {
+    if (!set.done || !config.volumeSetKinds.includes(set.setKind)) continue;
+    const parent = set.techniqueParentId ?? null;
+    if (parent === null) {
+      out.push({ set, units: perSet });
+      continue;
+    }
+    if ((set.technique ?? null) === null || !leads.has(parent)) continue;
+    const seen = minis.get(parent) ?? 0;
+    minis.set(parent, seen + 1);
+    if (seen < maxMinis) out.push({ set, units: miniUnits });
+  }
+  return out;
+}
+
 /** Index de la semaine (0 = la plus ancienne) de `day`, ou -1 hors fenêtre. Dates ISO comparées comme chaînes. */
 function weekIndex(weekStarts: readonly LocalDate[], day: LocalDate, first: FirstWeekday): number {
   return weekStarts.indexOf(weekStartOf(day, first));
@@ -84,34 +114,35 @@ export function trailingWeeks(today: LocalDate, count: number, first: FirstWeekd
 }
 
 /**
- * Volume par muscle et par semaine (§ 17.1) : séries validées des types comptés (`volumeSetKinds`) ; chaque série apporte à chaque muscle
- * de l'exercice son poids du contenu (§ 14.1 : principal 1, secondaire selon sa part). Sommes en centièmes entiers puis arrondies au dixième.
+ * Volume par muscle et par semaine (§ 17.1) : séries validées des types comptés (`volumeSetKinds`), mini-séries de myo-reps et de rest-pause à ⅔
+ * (D-1353, D-1354, `volumeUnits`) ; chaque série apporte à chaque muscle de l'exercice son poids du contenu (§ 14.1 : principal 1, secondaire selon sa part).
+ * Sommes en entiers (centièmes de poids × 1/`perSet` de série) puis arrondies au dixième.
  */
 export function weeklyMuscleVolume(input: VolumeInput): WeeklyVolume {
   const config = input.config ?? DEFAULT_PROGRESS_CONFIG;
   const first = input.firstWeekday ?? DEFAULT_FIRST_WEEKDAY;
   const weekStarts = trailingWeeks(input.today, input.weeks ?? config.volumeWeeks, first);
+  const scale = 100 * config.techniqueVolume.perSet;
   const hundredths = new Map<string, number[]>();
   let unknownSets = 0;
   for (const workout of input.workouts) {
     const index = weekIndex(weekStarts, workout.day, first);
     if (index < 0) continue;
-    for (const set of workout.sets) {
-      if (!set.done || !config.volumeSetKinds.includes(set.setKind) || (set.techniqueParentId ?? null) !== null) continue;
+    for (const { set, units } of volumeUnits(workout.sets, config)) {
       const muscles = input.musclesOf(set.exerciseId);
       if (muscles === null) {
-        unknownSets += 1;
+        if ((set.techniqueParentId ?? null) === null) unknownSets += 1;
         continue;
       }
       for (const m of muscles) {
         const row = hundredths.get(m.id) ?? weekStarts.map(() => 0);
-        row[index] = (row[index] ?? 0) + Math.round(m.weight * 100);
+        row[index] = (row[index] ?? 0) + Math.round(m.weight * 100) * units;
         hundredths.set(m.id, row);
       }
     }
   }
   const muscles = [...hundredths.entries()]
-    .map(([muscleId, row]): MuscleVolume => ({ muscleId, perWeek: row.map((h) => tenth(h / 100)), total: tenth(row.reduce((a, b) => a + b, 0) / 100) }))
+    .map(([muscleId, row]): MuscleVolume => ({ muscleId, perWeek: row.map((h) => tenth(h / scale)), total: tenth(row.reduce((a, b) => a + b, 0) / scale) }))
     .filter((m) => m.total > 0)
     .sort((a, b) => b.total - a.total || (a.muscleId < b.muscleId ? -1 : a.muscleId > b.muscleId ? 1 : 0));
   return { weekStarts, muscles, unknownSets };

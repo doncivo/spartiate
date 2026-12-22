@@ -214,6 +214,9 @@ jobs:
       # zippé en Payload/ dans gen/apple/build/arm64/Spartiate.ipa. beforeBuildCommand (npm run build)
       # compile le front, embarqué dans le binaire Rust. Pourquoi ce choix : ADR 0007, avenant POC-01.
       - name: Compiler l'IPA sans signature
+        # CI-2212 : tsc a dépassé la limite par défaut (2 Go environ sur la machine macOS, run 51072143432).
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npx tauri ios build --ci --no-sign --target aarch64
 
       - name: Copier l'IPA non signée
