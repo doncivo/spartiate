@@ -43,7 +43,9 @@ Rouge `934d660d9`, vert `84834d201` pour les trois premières.
 - D-1367 (Q-215 B) : clé `hrv_night_excluded` dans `explanation_keys` (colonne JSON déjà publiée, sans migration) ; la phrase s'ajoute à l'ⓘ du score,
   sur l'iPhone et sur le PC (essai de synchro). Un PC plus ancien ignore la clé, sans erreur.
 - D-1368 (Q-216 B) : `SLEEP_RULES_VERSION` 4 → 5, recalcul unique des 30 derniers jours sur l'iPhone, repris après une coupure ; chaque jour part au plus
-  une fois en synchro (30 au plus), les jours déjà réécrits ne repartent pas. À relire par sync-icloud.
+  une fois en synchro (30 au plus), les jours déjà réécrits ne repartent pas.
+- BL-355 (relecture sync-icloud, défaut antérieur, lu dans le code) : sur un iPhone réinstallé puis réassocié, sans mesures locales, ce recalcul réécrit
+  sans score les jours reçus par la synchro, et le PC les reçoit. Non traité ici (0.36.x).
 - D-1366 (Q-214 B) : pas de score si toutes les nuits sont trop hautes ; NON codé ici, migration dans une version suivante. En attendant, elles sont comptées.
 - Q-217 ouverte : « Nuit courte » sous 7 h s'affiche aussi hors niveau B (`daySummary.ts:65`), alors que D-1337 parle du niveau B.
 
@@ -54,13 +56,17 @@ Rouge `934d660d9`, vert `84834d201` pour les trois premières.
   Exemple : 2 séries et une activation à 5 mini-séries : 48 h → 40 h ; en « Dur » 72 h → 60 h (D-1360). Rouge `9c82009f5`, vert `c3a3bcbdf`.
 - Séries ordinaires inchangées (5 séries → 40 h avant et après). Exertion non touchée : elle additionne kg × répétitions de chaque ligne.
 
-## Relecture à froid (avant les réponses du 22/12 ; à refaire sur D-1357 et D-1361)
+## Première relecture à froid (avant les réponses du 22/12)
 
 - Tests ajoutés : HRV nulle ou négative (nuit du jour : `measure_missing_hrv` ; nuit de la fenêtre ou de la baseline : ignorée du logarithme).
 - Corrigé (test rouge puis vert) : sans z de la nuit (σ linéaire nul ou indéfini), plus de contributeur HRV ; l'ancien `zHrvNight ?? zHrv`
   basculait sans le dire sur le z à 7 jours (`recoveryContributors`, daySummary.ts).
 
-## Relectures du 22/12 (sur `098d9a778`)
+## Relectures du 22/12
+
+Sur `098d9a778` :
 
 - relecteur-recuperation : écarts non bloquants, aucune erreur de calcul.
-- Relecture à froid : refusée (version du moteur restée à 2, fiche incomplète) ; corrigé ci-dessus, nouvelle relecture à faire.
+- Relecture à froid : refusée (version du moteur restée à 2, fiche incomplète) ; corrigé ci-dessus.
+
+Sur `1c4f09d4f` (CI verte) : approuvée par relecteur-recuperation, par sync-icloud et par la relecture à froid.
