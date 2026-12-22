@@ -77,9 +77,21 @@ describe('Plus : sections (lot D)', () => {
     useAppStore.setState({ timeZone: 'Europe/Paris' });
     await container.data.repos.settings.set('healthkit.entitlementMissing', true);
     const samples = await container.data.repos.recoverySamples();
-    await samples.recordImport({ type: 'sommeil', importedAt: '2026-11-11T07:15:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
+    await samples.recordImport({ type: 'sommeil', importedAt: '2026-11-13T07:15:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
     show(container, 'sources');
     expect(await screen.findByText('via Raccourcis · dernier import 08:15')).toHaveClass('ct-settings__value');
+  });
+
+  it('SF-5 : dernier import d’un jour passé, la valeur donne le jour et l’heure ; aujourd’hui, l’heure seule', async () => {
+    const container = await iphone();
+    useAppStore.setState({ timeZone: 'Europe/Paris' });
+    await container.data.repos.settings.set('healthkit.entitlementMissing', true);
+    const samples = await container.data.repos.recoverySamples();
+    await samples.recordImport({ type: 'sommeil', importedAt: '2026-11-08T07:15:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
+    show(container, 'sources');
+    expect(await screen.findByText(/^via Raccourcis · dernier import dim\. 8 nov\. à 08:15$/)).toHaveClass('ct-settings__value');
+    await samples.recordImport({ type: 'sommeil', importedAt: '2026-11-13T07:15:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
+    expect(await screen.findByText('via Raccourcis · dernier import 08:15')).toBeInTheDocument();
   });
 
   it('plus.accueil-iphone.groupe-sources.appareils-et-synchro : quand la plateforme synchronise, la ligne « Appareils et synchro » est présente', async () => {
