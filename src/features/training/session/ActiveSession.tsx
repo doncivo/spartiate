@@ -219,6 +219,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   const live = useRef(true);
   // Garde du double appui : un second « Terminer » arrivé avant le nouveau rendu ne relance pas la clôture.
   const closing = useRef(false);
+  /** AUDIT-0.34 (UI-2) : écritures de brouillons en cours (chacune dit son échec, aucune ne rejette). */
+  const draftWrites = useRef<Promise<unknown>>(Promise.resolve());
   const pickerHeading = useRef<HTMLHeadingElement>(null);
   /**
    * I5-02 point 2.2 : journée rouge de cette séance, lue au lancement (et à la reprise) ; null pendant la lecture : la proposition attend,
@@ -334,12 +336,36 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
    * SEANCE-0292 (C-078, D-521) : saisie d'une série à faire gardée en base sans redessiner la séance (la série reste à faire ; la séance
    * ouverte n'est pas publiée). Échec : message visible, la saisie reste à l'écran.
    */
-  async function saveDraft(setId: string, patch: Partial<SetEntry>): Promise<void> {
+  function saveDraft(setId: string, patch: Partial<SetEntry>): void {
+    const save = async (): Promise<void> => {
+      try {
+        await (await access.repos.workouts()).updateSet(setId, patch);
+      } catch {
+        if (live.current) setError(tTraining('sessionDraftError'));
+      }
+    };
+    draftWrites.current = Promise.all([draftWrites.current, save()]);
+  }
+
+  /**
+   * AUDIT-0.34 (UI-2) : le choix d'un exercice démonte les séries, qui gardent leur saisie en base ; la séance est relue, ces écritures finies,
+   * séries bloquées (`busy`) le temps de la lecture : l'ancienne valeur ne peut pas être validée. Relecture impossible : dit à l'écran.
+   */
+  async function reloadDrafts(): Promise<void> {
+    setBusy(true);
     try {
-      await (await access.repos.workouts()).updateSet(setId, patch);
+      await draftWrites.current;
+      await reload();
     } catch {
-      if (live.current) setError(tTraining('sessionDraftError'));
+      if (live.current) setError(tTraining('sessionReloadError'));
+    } finally {
+      if (live.current) setBusy(false);
     }
+  }
+  function closePicker(): void {
+    setPicking(false);
+    setReplacing(null);
+    void reloadDrafts();
   }
 
   async function startRest(seconds: number, label?: string): Promise<void> {
@@ -419,7 +445,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   async function addExercise(exercise: Exercise): Promise<void> {
     setPicking(false);
     const [min, max] = exercise.defaultRepRange;
-    await write(async (repo) => {
+    const added = await write(async (repo) => {
       const next = await repo.addExercise(workout.id, {
         exerciseId: exercise.id,
         exerciseName: exercise.nameFr,
@@ -430,6 +456,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       });
       if (exercise.metric === 'time') for (const s of next.sets.filter((x) => x.exerciseId === exercise.id)) await repo.updateSet(s.id, { setKind: 'timed' });
     }, tTraining(workout.sets.some((s) => s.exerciseId === exercise.id) ? 'sessionExerciseExists' : 'sessionWriteError'));
+    if (!added) await reloadDrafts();
   }
 
   async function abandon(): Promise<void> {
@@ -701,7 +728,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
             await writeExcluded(access.repos, id, false);
             if (live.current) setExcludedIds(next.ids);
           }}
-          onCancel={() => setReplacing(null)}
+          onCancel={closePicker}
           onDone={() => {
             setReplacing(null);
             void reload().catch(() => {
@@ -717,12 +744,12 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
     const onKey = (event: KeyboardEvent<HTMLElement>): void => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        setPicking(false);
+        closePicker();
       }
     };
     return (
       <section className="ct-training__picker" role="region" aria-label={tTraining('sessionPickerTitle')} onKeyDown={onKey}>
-        <button type="button" className="ct-training__back" onClick={() => setPicking(false)}>
+        <button type="button" className="ct-training__back" onClick={closePicker}>
           <span>{tTraining('cancel')}</span>
         </button>
         <h2 ref={pickerHeading} tabIndex={-1} className="ct-training__heading">
@@ -962,7 +989,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                       busy={locked}
                       checkEntry={(entry, kind) => import('./outlierCheck').then((m) => m.checkOutlier(access, exercise, set, entry, kind, workout.sets, held !== null))}
                       onValidate={(entry) => void validate(set, entry)}
-                      onDraft={(patch) => void saveDraft(set.id, patch)}
+                      onDraft={(patch) => saveDraft(set.id, patch)}
                       onUnvalidate={() => void write((repo) => repo.unvalidateSet(set.id))}
                       onKind={(kind: SetKindChoice) => void write((repo) => repo.updateSet(set.id, setKindPatch(kind, set)))}
                       onRemove={() => void write((repo) => repo.removeSet(set.id))}
