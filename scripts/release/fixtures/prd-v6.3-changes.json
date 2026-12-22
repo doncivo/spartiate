@@ -446,8 +446,8 @@
       "decision": "D-1334",
       "section": "16",
       "old": "`z_hrv = (HRV − μ) / σ`, `z_fc",
-      "new": "`z_hrv = (moy_7j(ln HRV) − μ_ln) / σ_ln` : moyenne sur 7 jours (nuit du jour et nuits valides des 6 jours d'avant ; moins de 7 : moyenne des nuits disponibles) du logarithme de la HRV, contre la baseline du logarithme, ⓘ près du score (D-1334, Plews 2012, Vesterinen 2016) ; le contributeur HRV et les valeurs inhabituelles restent jugés sur la nuit seule ; `z_fc",
-      "why": "Q-156 B (Ali, 18/12) : moyenne sur 7 jours du logarithme de la HRV contre la baseline (Plews 2012, Vesterinen 2016), ⓘ près du score."
+      "new": "`z_hrv = (moy_7j(ln HRV) − μ_ln) / σ_ln` : moyenne sur 7 jours (nuit du jour et nuits valides des 6 jours d'avant ; moins de 7 : moyenne des nuits disponibles ; une nuit à plus de 2,5 σ au-dessus de la base est écartée, une nuit basse reste comptée, D-1357) du logarithme de la HRV, contre la baseline du logarithme sur les 14 nuits valides avant ces 7 jours (D-1361 ; moins de 14 : nuits jusqu'à la veille, règle à décider), ⓘ près du score (D-1334, Plews 2012, Vesterinen 2016) ; le contributeur HRV et les valeurs inhabituelles restent jugés sur la nuit seule ; `z_fc",
+      "why": "Q-156 B (Ali, 18/12) : moyenne sur 7 jours du logarithme de la HRV contre la baseline (Plews 2012, Vesterinen 2016), ⓘ près du score ; Q-178 B et Q-182 B (Ali, 22/12, D-1357, D-1361) : nuit trop haute écartée, base avant la fenêtre."
     },
     {
       "id": "recup1812-16-hrv-7j-constante",
