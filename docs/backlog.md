@@ -633,6 +633,8 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 
 ## 12. Audit complet du 22/12 (D-1362, D-1370, docs/AUDIT-0.34.md)
 
+BL-355 ne vient pas de l’audit mais de la relecture de #378.
+
 Une ligne par constat, avec son ID d'audit ; preuve, fichier et correction proposée dans le rapport. Chaque correction commence par un test qui
 doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran au-delà du rapport passe par une Q- (D-1110). Tailles estimées.
 
@@ -742,3 +744,4 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
 | BL-353 | audit SI-10 (D-1370), mineur | Jour d'entraînement : seules les 60 dernières séances sont connues, les jours plus anciens passent en « repos » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-354 | audit UI-14 (D-1370), mineur | Séance : une relecture ratée est annoncée comme un enregistrement raté | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-355 | RECUP-1812, relecture sync-icloud (#378), antérieur | Récupération : sur un iPhone réinstallé puis réassocié, sans mesures locales, le recalcul forcé réécrit sans score les jours reçus par la synchro, et le PC les reçoit (`recoveryImport/service.ts`) ; lu dans le code, non exécuté | à faire (0.36.x, récupération, S) ; lot fiabilité ; ne pas recalculer un jour stocké sans mesure locale |

@@ -296,6 +296,37 @@ Aucune ne bloque une publication. Q-213 à Q-216 sont tranchées.
 - **B** : « Lancer la séance effort maximal ». Ce que ça change pour toi : même tap, mais l'effet est annoncé.
 - Recommandation : **B**.
 
+### Moteur d'entraînement (audit DT-5 et DT-8, rédigées par coach-sportif, 22/12)
+
+Q-232 et Q-233 se répondent ensemble et seront codées dans la même version : répondre B à une seule laisse 2 hausses sur 4 bloquées.
+
+Exemple commun : développé couché 3 × 8–10 une fois par semaine, pas de 2,5 kg, 80 kg en semaine 1, tout réussi à 10, RIR noté comme demandé. Calcul à la main depuis le code, moteur non exécuté.
+
+| Réponses | Semaine 2 | Semaine 3 | Semaine 4 | Semaine 1 du cycle suivant |
+|---|---|---|---|---|
+| Q-232 A, Q-233 A (codé) | 80 | 82,5 | 82,5 | 82,5 |
+| Q-232 B seule | 80 | 82,5 | 82,5 | 85 |
+| Q-233 B seule | 82,5 | 85 | 85 | 85 |
+| Q-232 B et Q-233 B | 82,5 | 85 | 87,5 | 90 |
+
+**Q-232 — RIR 1 demandé par le cycle, puis RIR 1 qui bloque la hausse (audit DT-5, PRD § 11.2 (5) contre § 12.5).** Le cycle de 5 semaines demande RIR 3, 2, 1, 1, puis la décharge ; mais un RIR noté à 1 ou moins bloque la hausse.
+- **A (codé)** : RIR 1 ou moins bloque toujours. Ce que ça change pour toi : si tu notes le RIR 1 demandé, la charge reste la même à la séance suivante (hors décharge) ; si tu ne notes rien, elle peut monter.
+- **B** : RIR 1 ou moins ne bloque que s'il est sous le RIR demandé à cette séance (borne basse si c'est une plage). Ce que ça change pour toi : RIR 1 demandé et noté, la charge monte ; RIR 0 pour 1 demandé, ou ressenti « Dur », elle reste ; sans RIR demandé connu, comme aujourd'hui.
+- **C** : seuls « Dur » et RIR 0 bloquent, quelle que soit la semaine. Ce que ça change pour toi : règle plus simple, mais RIR 1 noté en semaine 1, où 3 est demandé, ne freine plus la hausse.
+- Recommandation : **B** (respecter le programme ne doit pas te freiner ; même logique que D-1220 pour les myo-reps). Source : [ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/), + 2 à 10 % quand on dépasse de 1 à 2 répétitions le nombre visé sur deux séances de suite : un critère de répétitions, sans RIR. Aucune source trouvée pour le seuil RIR 1.
+- Dans tous les cas (audit CO-3) : « Même charge : ressenti Dur la dernière fois. » s'affiche aussi quand seul le RIR bloque ; la phrase dira la vraie cause, par exemple « Même charge : 1 répétition en réserve ou moins la dernière fois. »
+
+**Q-233 — Une série de plus que la fois précédente retarde la hausse (audit DT-8).** Le moteur compare tes séries faites au nombre prévu aujourd'hui, et le cycle par défaut ajoute une série en semaines 2 et 4. Exemple : 10-10-10 à 82,5 kg en semaine 3 ; la semaine 4 prévoit 4 séries.
+- **A (codé)** : la série qui manque compte comme non réussie. Ce que ça change pour toi : semaine 4 à 82,5 kg en 10-10-10-9, hausse retardée. En plage fixe 5–5, avec 3 séries faites sur 5, l'app propose même 6-5-5-5-5, au-dessus de ta plage.
+- **B** : juger sur les séries prévues à la séance de référence, et ne jamais dépasser la plage parce que des séries manquent. Ce que ça change pour toi : semaine 4 à 85 kg, 4 × 8 ; une séance incomplète (3 séries sur 5) ne donne toujours pas de hausse.
+- **C** : ajouter la série d'abord, la charge à la séance suivante. Ce que ça change pour toi : semaine 4 à 82,5 kg en 10-10-10-10 ; jamais une série et un cran le même jour, mais une hausse plus tardive.
+- Recommandation : **B**, avec Q-232 B. Contrepartie : charge et volume montent la même semaine ; fatigue, récupération basse et ressenti « Dur » freinent toujours. Aucune source publiée trouvée sur ce cas.
+
+**Q-234 — Masse maigre importée illisible (#377).** Le message dit « Masse maigre importée illisible », sans dire quoi faire.
+- **A (codé)** : garder. Ce que ça change pour toi : tu sais que le plafond suit ton poids, pas comment y remédier.
+- **B** : ajouter ce que l'app utilise à la place et le geste à faire (réimporter depuis Santé). Ce que ça change pour toi : une phrase de plus, seulement dans ce cas rare.
+- Recommandation : **B**.
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
