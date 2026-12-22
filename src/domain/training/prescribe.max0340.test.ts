@@ -20,6 +20,12 @@ describe('séance effort maximal dans le moteur (D-1250)', () => {
     expect(p.headline).toBe('rep-ladder');
   });
 
+  it('seule séance, sans 1RM d\'avant (aucun recalage) : jamais la référence, « à saisir »', () => {
+    const p = prescribe(input({ history: [max], target: target(8, 10) }));
+    expect(p.headline).toBe('to-enter');
+    expect(p.loadKg).toBeNull();
+  });
+
   it('sans le marqueur, la même séance serait la référence (preuve du marqueur)', () => {
     const plain = session(3, 85, [6]);
     const p = prescribe(input({ history: [plain, work], target: target(8, 10) }));
