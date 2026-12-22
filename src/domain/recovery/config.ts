@@ -36,7 +36,8 @@ export const RECOVERY_CONFIG = {
    * D-1334 (Q-156 B, décision d'Ali du 18/12/2026) : la HRV du score est la moyenne sur `hrvRollingDays` jours (nuit du jour comprise) du
    * logarithme de la HRV, comparée à la baseline du logarithme : Plews 2012 (https://link.springer.com/doi/10.1007/s00421-012-2354-4) et
    * Vesterinen 2016 (https://pubmed.ncbi.nlm.nih.gov/26909534/) jugent la moyenne glissante sur 7 jours plus fiable qu'une nuit isolée.
-   * Moins de 7 nuits valides dans la fenêtre : moyenne des nuits disponibles (choix neutre de l'agent, à confirmer par Ali).
+   * Moins de 7 nuits valides dans la fenêtre : moyenne des nuits disponibles (Q-180 A). D-1357 (Q-178 B) : une nuit à plus de `outlierSigma` σ
+   * AU-DESSUS de la base n'entre pas dans la moyenne, une nuit basse y reste. D-1361 (Q-182 B) : base sur les 14 nuits AVANT cette fenêtre.
    */
   hrvRollingDays: 7,
   hrvWeight: 0.7,
@@ -156,7 +157,7 @@ export const RECOVERY_CONFIG = {
     baseHours: 48,
     /**
      * Allongement quand toutes les séries du muscle sont « Dur » (proche de l'échec) : + 50 %, soit 72 h. L'étude ne donne pas de facteur
-     * unique (performance de l'échec encore abaissée à 48 h, retrouvée vers 72 h) ; choix de l'agent dans ce cadre, révisable par Ali.
+     * unique (performance de l'échec encore abaissée à 48 h, retrouvée vers 72 h) ; valeur confirmée par Ali (Q-181 A).
      */
     hardExtension: 0.5,
     /** Le volume ne fait que raccourcir hors échec : 6 séries effectives (poids du muscle) ou plus = `baseHours`, moins = au plus 50 % de moins (24 h). */

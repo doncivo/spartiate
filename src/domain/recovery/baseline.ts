@@ -58,12 +58,13 @@ export function dayShifted(day: string, delta: number): string {
  * `baselineWindowDays` derniers jours calendaires (C-061, D-479 : une ancienne baseline n'est jamais gardée telle quelle). Sous `baselineDays` nuits
  * valides dans la fenêtre, la baseline est « en reconstruction » (la qualité du jour n'est alors jamais « good »).
  * `transform` (D-1334 : logarithme de la HRV) s'applique à chaque valeur avant la moyenne, le σ et l'exclusion des aberrantes ; une valeur
- * qu'il rejette (`null`) ne compte pas comme nuit valide.
+ * qu'il rejette (`null`) ne compte pas comme nuit valide. `before` (D-1361) : nuits strictement avant ce jour au lieu de `today` ; la fenêtre de
+ * calendrier reste comptée depuis `today` (D-479).
  */
-export function buildBaseline(nights: readonly NightRecord[], today: string, metric: 'hrvMs' | 'restingHr', transform?: (v: number) => number | null): Baseline {
+export function buildBaseline(nights: readonly NightRecord[], today: string, metric: 'hrvMs' | 'restingHr', transform?: (v: number) => number | null, before: string = today): Baseline {
   const windowStart = dayShifted(today, -RECOVERY_CONFIG.baselineWindowDays);
   const values = nights
-    .filter((n) => n.day < today && n.day >= windowStart && n[metric] !== null && n.asleepMinutes !== null && n.asleepMinutes >= RECOVERY_CONFIG.validNightMinAsleepMinutes)
+    .filter((n) => n.day < before && n.day >= windowStart && n[metric] !== null && n.asleepMinutes !== null && n.asleepMinutes >= RECOVERY_CONFIG.validNightMinAsleepMinutes)
     .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
     .map((n) => (transform === undefined ? (n[metric] as number) : transform(n[metric] as number)))
     .filter((v): v is number => v !== null)

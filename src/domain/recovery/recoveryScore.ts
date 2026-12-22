@@ -1,4 +1,4 @@
-import { buildBaseline, dayShifted, meanOf } from './baseline';
+import { buildBaseline, dayShifted, meanOf, type Baseline } from './baseline';
 import { RECOVERY_CONFIG } from './config';
 import type { AbstainReason, NightRecord, TargetZone } from './types';
 
@@ -32,14 +32,25 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 const logHrv = (v: number): number | null => (Number.isFinite(v) && v > 0 ? Math.log(v) : null);
 
 /**
+ * Base du logarithme de la HRV (D-1361, Q-182 B) : les 14 nuits valides AVANT la fenêtre de 7 jours, dans les 30 jours de D-479. Tant qu'il n'y en a
+ * pas 14 (apprentissage, base en reconstruction), aucune décision : la base d'avant D-1361 reste (nuits jusqu'à la veille), donc un score dès 7 nuits.
+ */
+function hrvBaseline(nights: readonly NightRecord[], today: string, windowFrom: string): Baseline {
+  const beforeWindow = buildBaseline(nights, today, 'hrvMs', logHrv, windowFrom);
+  return beforeWindow.validNights >= RECOVERY_CONFIG.baselineDays ? beforeWindow : buildBaseline(nights, today, 'hrvMs', logHrv);
+}
+
+/**
  * Recovery 0–100 (§ 16.3), ou null avec une raison : mesure ou durée de sommeil absente, < `minNights` nuits, σ = 0.
  * D-1334 (Q-156 B) : la HRV entre par la moyenne sur `hrvRollingDays` jours de son logarithme (nuit du jour comprise, nuits valides seulement,
- * moyenne des nuits disponibles s'il en manque), comparée à la baseline du logarithme (14 nuits valides avant le jour) ; la FC de repos reste
- * la nuit du jour.
+ * moyenne des nuits disponibles s'il en manque), comparée à la baseline du logarithme ; la FC de repos reste la nuit du jour, contre ses 14 nuits
+ * valides jusqu'à la veille. D-1357 : une nuit à plus de `outlierSigma` σ au-dessus de la base est écartée de la moyenne. D-1361 : base de la HRV
+ * sur les 14 nuits valides avant la fenêtre de 7 jours (`hrvBaseline`).
  */
 export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
   const cfg = RECOVERY_CONFIG;
-  const hrv = buildBaseline(input.nights, input.today, 'hrvMs', logHrv);
+  const windowFrom = dayShifted(input.today, -(cfg.hrvRollingDays - 1));
+  const hrv = hrvBaseline(input.nights, input.today, windowFrom);
   const hrvLinear = buildBaseline(input.nights, input.today, 'hrvMs');
   const rhr = buildBaseline(input.nights, input.today, 'restingHr');
   const sleepFactor = input.sleepRatio === null ? cfg.sleepFactorMax : clamp(input.sleepRatio, cfg.sleepFactorMin, cfg.sleepFactorMax);
@@ -63,16 +74,17 @@ export function recoveryScore(input: RecoveryScoreInput): RecoveryScoreResult {
   const { mean: muR, sd: sdR } = rhr.stats;
   if (muH === null || muR === null || sdH === null || sdR === null || sdH === 0 || sdR === 0) return abstain('zero_variance');
 
-  // D-1334 : nuit du jour (déjà jugée valide ci-dessus) et toutes les nuits valides des 6 jours d'avant, aberrantes de la baseline comprises
-  // (aucune règle d'exclusion dans la fenêtre n'est décidée : Q- posée à Ali).
-  const windowFrom = dayShifted(input.today, -(cfg.hrvRollingDays - 1));
+  // D-1334 : nuit du jour (déjà jugée valide ci-dessus) et nuits valides des 6 jours d'avant.
   const windowLogs = [tonightLog];
   for (const n of input.nights) {
     if (n.day < windowFrom || n.day >= input.today || n.hrvMs === null || n.asleepMinutes === null || n.asleepMinutes < cfg.validNightMinAsleepMinutes) continue;
     const v = logHrv(n.hrvMs);
     if (v !== null) windowLogs.push(v);
   }
-  const zHrv = (meanOf(windowLogs) - muH) / sdH;
+  // D-1357 (Q-178 B) : une nuit trop haute (nuit du jour comprise) est écartée, une nuit basse reste comptée (fatigue jamais masquée). Si rien ne
+  // reste (nuit du jour trop haute et seule de la fenêtre), aucune décision : elle est comptée, comme avant.
+  const kept = windowLogs.filter((v) => v - muH <= cfg.outlierSigma * sdH);
+  const zHrv = (meanOf(kept.length > 0 ? kept : windowLogs) - muH) / sdH;
   const { mean: muLin, sd: sdLin } = hrvLinear.stats;
   const zHrvNight = muLin === null || sdLin === null || sdLin === 0 ? null : (tonight.hrvMs - muLin) / sdLin;
   const zRhr = (muR - tonight.restingHr) / sdR;

@@ -305,7 +305,8 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
     // Aujourd'hui et la veille : toujours. Un autre jour passé (29 au plus) : absent avec des données, ou périmé (séance close / mesure plus récente que son résumé).
     const days = [today, shiftDay(today, -1)];
     // Parcours du plus ancien au plus récent : un jour périmé par une clôture tardive entraîne les jours suivants déjà calculés (FIX-1812 :
-    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent).
+    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent). RECUP-1812 : une
+    // mesure de nuit arrivée après coup aussi (moyenne sur 7 jours et base de la HRV, D-1334 et D-1361 ; base de la FC, dette de sommeil).
     let cascade = false;
     for (let k = RECOMPUTE_DAYS - 1; k >= 2; k -= 1) {
       const day = shiftDay(today, -k);
@@ -316,9 +317,9 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
         wanted = at !== undefined || dataDays.has(day);
       } else if (at === undefined) {
         wanted = dataDays.has(day);
-        if (wanted && closedLate(day)) cascade = true;
+        if (wanted && (closedLate(day) || touched.has(day))) cascade = true;
       } else {
-        if (closedLate(day)) cascade = true;
+        if (closedLate(day) || (touched.has(day) && Date.parse(now) > Date.parse(at))) cascade = true;
         wanted = cascade || stale(day, at);
       }
       if (wanted) days.push(day);
