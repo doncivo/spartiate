@@ -150,10 +150,11 @@ const LIST_ERR_CODE: Readonly<Record<ShortcutSanteListError, number>> = { '': 0,
  * Version de la règle du sommeil. 2 (I5-06) : nuit = plus long épisode, siestes et blocs « Au lit » ignorés. 3 (FIX-0172) : dette à compensation
  * partielle (D-130), épisodes et réveil par les seuls segments endormis (D-131), stades Apple Watch (D-132). 4 (RECUP-0311, CP-16 B, D-960,
  * D-969) : valeurs de baseline écartées contre la moyenne et le σ des autres nuits (D-345), appliquées aux 30 derniers jours une fois après la mise à
- * jour (des scores passés peuvent changer). Un changement recalcule une fois les 30 derniers jours, même sans fichier importé (D-133) ; jamais sur le
+ * jour (des scores passés peuvent changer). 5 (RECUP-1812, Q-216 B, D-1368) : HRV en moyenne sur 7 jours, base avant la fenêtre, récupération par
+ * muscle à 48 h, appliquées aux 30 derniers jours une fois, comme la 4. Un changement recalcule une fois les 30 derniers jours, même sans fichier importé (D-133) ; jamais sur le
  * PC, dont l'import n'est pas pris en charge (il reçoit les résumés de l'iPhone, § 16.4).
  */
-export const SLEEP_RULES_VERSION = 4;
+export const SLEEP_RULES_VERSION = 5;
 const RECOMPUTE_DAYS = 30;
 const SAMPLE_WINDOW_DAYS = 60;
 const WORKOUT_WINDOW_DAYS = 45;
@@ -305,7 +306,8 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
     // Aujourd'hui et la veille : toujours. Un autre jour passé (29 au plus) : absent avec des données, ou périmé (séance close / mesure plus récente que son résumé).
     const days = [today, shiftDay(today, -1)];
     // Parcours du plus ancien au plus récent : un jour périmé par une clôture tardive entraîne les jours suivants déjà calculés (FIX-1812 :
-    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent).
+    // Exertion de la veille, besoin et score de sommeil, facteur sommeil de la Recovery, récupération par muscle en dépendent). RECUP-1812 : une
+    // mesure de nuit arrivée après coup aussi (moyenne sur 7 jours et base de la HRV, D-1334 et D-1361 ; base de la FC, dette de sommeil).
     let cascade = false;
     for (let k = RECOMPUTE_DAYS - 1; k >= 2; k -= 1) {
       const day = shiftDay(today, -k);
@@ -316,9 +318,9 @@ export function createShortcutImportService(deps: ShortcutImportDeps): ShortcutI
         wanted = at !== undefined || dataDays.has(day);
       } else if (at === undefined) {
         wanted = dataDays.has(day);
-        if (wanted && closedLate(day)) cascade = true;
+        if (wanted && (closedLate(day) || touched.has(day))) cascade = true;
       } else {
-        if (closedLate(day)) cascade = true;
+        if (closedLate(day) || (touched.has(day) && Date.parse(now) > Date.parse(at))) cascade = true;
         wanted = cascade || stale(day, at);
       }
       if (wanted) days.push(day);

@@ -66,11 +66,15 @@ describe('buildBaseline : 14 dernières nuits VALIDES avant le jour', () => {
 });
 
 describe('recoveryScore (§ 16.3)', () => {
-  it('nominal : HRV 54 (z 1,93) et FC 53 (z 1,93) → raw 1,93 → 98', () => {
+  // D-1334 (Q-156 B) : la HRV du score est la moyenne sur 7 jours de son logarithme (nuits 52, 48, 52, 48, 52, 48 et 54), contre la baseline du
+  // logarithme (7 × ln 48, 7 × ln 52 : μ 3,91122, σ 0,04153) : z HRV ≈ 0,268 ; z FC = (55 − 53) / 1,0377 ≈ 1,927 (recalculé à la main).
+  it('nominal : HRV 54 (moyenne 7 j : z 0,27) et FC 53 (z 1,93) → raw 0,765 → 69', () => {
     const r = recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 54, restingHr: 53 }), sleepRatio: 1 });
-    expect(r.score).toBe(98);
+    expect(r.score).toBe(69);
     expect(r.reason).toBeNull();
-    expect(r.raw).toBeCloseTo(1.927, 2);
+    expect(r.zHrv).toBeCloseTo(0.2675, 3);
+    expect(r.zHrvNight).toBeCloseTo(1.927, 2);
+    expect(r.raw).toBeCloseTo(0.765, 2);
     expect(r.sleepFactor).toBe(1);
     expect(r.baselineNights).toBe(14);
   });
@@ -84,10 +88,10 @@ describe('recoveryScore (§ 16.3)', () => {
     expect(recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 10, restingHr: 120 }), sleepRatio: 1 }).score).toBe(0);
   });
 
-  it('nuit courte : facteur sommeil 0,8 (ratio 0,667) → 79', () => {
+  it('nuit courte : facteur sommeil 0,8 (ratio 0,667) → 55 (69,14 × 0,8, D-1334)', () => {
     const r = recoveryScore({ today: TODAY, nights: thirty({ hrvMs: 54, restingHr: 53 }), sleepRatio: 300 / 450 });
     expect(r.sleepFactor).toBe(0.8);
-    expect(r.score).toBe(79);
+    expect(r.score).toBe(55);
   });
 
   it('facteur sommeil = ratio borné à [0,8 ; 1]', () => {
@@ -146,7 +150,8 @@ describe('recoveryScore (§ 16.3)', () => {
     const nights = thirty({ hrvMs: 54, restingHr: 53 }, (n, i) => (i === 20 ? { ...n, hrvMs: 90 } : n));
     const r = recoveryScore({ today: TODAY, nights, sleepRatio: 1 });
     expect(r.excludedOutliers).toBe(1);
-    expect(r.score).toBe(97);
+    // D-1334 : la nuit 90 (nuit 20) est hors de la fenêtre de 7 jours ; la baseline propre (13 nuits) donne 68.
+    expect(r.score).toBe(68);
   });
 
   it('déterminisme : même entrée, même sortie', () => {
@@ -290,24 +295,25 @@ describe('muscleRecovery (§ 16.3, approximation)', () => {
   const w = (sets: RecoverySet[], endedAt: string): RecoveryWorkout => ({ endedAt, sets });
   const six = (over: Partial<RecoverySet> = {}): RecoverySet[] => Array.from({ length: 6 }, () => set(over));
 
-  it('0 % à la fin de séance, linéaire jusqu’à 100 % sur 72 h (torse) : 24 h → 33 %', () => {
+  // D-1336 (Q-158 B) : 48 h hors échec pour tous les groupes (remplace 48 / 72 / 96 h par classe).
+  it('0 % à la fin de séance, linéaire jusqu’à 100 % sur 48 h (torse, D-1336) : 24 h → 50 %', () => {
     const rows = muscleRecovery({ workouts: [w(six(), '2026-11-07T10:00:00.000Z')], now });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ muscleId: 'chest', group: 'chest', percent: 33, hours: 72, lastWorkedAt: '2026-11-07T10:00:00.000Z', readyAt: '2026-11-10T10:00:00.000Z' });
+    expect(rows[0]).toMatchObject({ muscleId: 'chest', group: 'chest', percent: 50, hours: 48, lastWorkedAt: '2026-11-07T10:00:00.000Z', readyAt: '2026-11-09T10:00:00.000Z' });
     expect(muscleRecovery({ workouts: [w(six(), now)], now })[0]?.percent).toBe(0);
     expect(muscleRecovery({ workouts: [w(six(), '2026-11-03T10:00:00.000Z')], now })[0]?.percent).toBe(100);
   });
 
-  it('séries × difficulté × poids du muscle règlent la durée (jambes 96 h, poids 0,5, 6 séries → 48 h)', () => {
+  it('séries × poids du muscle et part « Dur » règlent la durée (D-1336 : jambes, poids 0,5, 6 séries → 3 séries effectives → 24 h ; tout « Dur » → 72 h)', () => {
     const legs = six({ muscles: [{ id: 'quads', weight: 0.5 }] });
-    expect(muscleRecovery({ workouts: [w(legs, '2026-11-07T10:00:00.000Z')], now })[0]).toMatchObject({ group: 'legs', hours: 48, percent: 50 });
+    expect(muscleRecovery({ workouts: [w(legs, '2026-11-07T10:00:00.000Z')], now })[0]).toMatchObject({ group: 'legs', hours: 24, percent: 100 });
     const hard = six({ difficulty: 'hard' });
-    expect(muscleRecovery({ workouts: [w(hard, '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBeCloseTo(72 * 1.2, 5);
+    expect(muscleRecovery({ workouts: [w(hard, '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBeCloseTo(72, 5);
   });
 
-  it('la durée est bornée à [0,5 ; 1,5] × nominal', () => {
-    expect(muscleRecovery({ workouts: [w([set()], '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBe(36);
-    expect(muscleRecovery({ workouts: [w(Array.from({ length: 30 }, () => set()), '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBe(108);
+  it('hors échec, la durée est bornée à [0,5 ; 1] × 48 h (D-1336)', () => {
+    expect(muscleRecovery({ workouts: [w([set()], '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBe(24);
+    expect(muscleRecovery({ workouts: [w(Array.from({ length: 30 }, () => set()), '2026-11-07T10:00:00.000Z')], now })[0]?.hours).toBe(48);
   });
 
   it('deux séances : la moins récupérée l’emporte ; échauffement, série non terminée et muscle inconnu ignorés', () => {
@@ -319,7 +325,7 @@ describe('muscleRecovery (§ 16.3, approximation)', () => {
       now,
     });
     expect(rows.map((r) => r.muscleId)).toEqual(['chest']);
-    expect(rows[0]?.percent).toBe(Math.round((6 / 72) * 100));
+    expect(rows[0]?.percent).toBe(Math.round((6 / 48) * 100));
   });
 
   it('muscle sans séance dans la fenêtre : aucune ligne (inconnu ≠ 100 %) ; historique vide : tableau vide', () => {
@@ -333,7 +339,7 @@ describe('muscleRecovery (§ 16.3, approximation)', () => {
   it('chaque muscle du catalogue a un groupe connu de la config', () => {
     const catalogue = JSON.parse(readFileSync(new URL('../../../content/exercises/muscles.json', import.meta.url), 'utf8')) as { muscles: { id: string; group: string }[] };
     for (const m of catalogue.muscles) {
-      expect(Object.keys(RECOVERY_CONFIG.groupRecoveryClass)).toContain(RECOVERY_CONFIG.muscleGroups[m.id]);
+      expect(RECOVERY_CONFIG.groupIds).toContain(RECOVERY_CONFIG.muscleGroups[m.id]);
       expect(RECOVERY_CONFIG.muscleGroups[m.id]).toBe(NEUTRAL_OF_CATALOGUE_GROUP[m.group]);
     }
     expect(Object.keys(RECOVERY_CONFIG.muscleGroups)).toHaveLength(catalogue.muscles.length);
@@ -346,7 +352,7 @@ describe('summarizeRecoveryDay : résumé du jour (§ 16.4)', () => {
   it('niveau C nominal : score, qualité good, zone cible, sommeil, contributeurs, explication cardio', () => {
     const { summary, muscles } = summarizeRecoveryDay({ ...base, nights: thirty({ hrvMs: 54, restingHr: 53 }) });
     expect(summary).toMatchObject({
-      day: TODAY, level: 'C', recovery: 98, abstainReason: null, quality: 'good', targetZone: { from: 6, to: 8 },
+      day: TODAY, level: 'C', recovery: 69, abstainReason: null, quality: 'good', targetZone: { from: 6, to: 8 },
       learningNights: 14, sleepMinutes: 450, sleepNeedMinutes: 450, sleepScore: 100, bedtimeSigmaMinutes: 0,
     });
     expect(summary.explanationKeys).toContain('exertion_cardio_srpe');
@@ -363,7 +369,7 @@ describe('summarizeRecoveryDay : résumé du jour (§ 16.4)', () => {
 
   it('nuit courte de 4 h avec baseline : sommeil sous le seuil absolu signalé, facteur appliqué', () => {
     const { summary } = summarizeRecoveryDay({ ...base, nights: thirty({ hrvMs: 54, restingHr: 53, asleepMinutes: 240 }) });
-    expect(summary.recovery).toBe(Math.round(98.18 * 0.8));
+    expect(summary.recovery).toBe(Math.round(69.14 * 0.8));
     expect(summary.explanationKeys).toContain('sleep_short');
   });
 
