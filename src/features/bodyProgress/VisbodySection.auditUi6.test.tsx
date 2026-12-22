@@ -66,6 +66,17 @@ describe('AUDIT-0.34 UI-6 : bilan VISBODY en cours de saisie', () => {
     expect(field('visbody_weight_kg')).toHaveValue('79');
   });
 
+  it('bilan existant corrigé puis autre date sans bilan : question, jamais ses valeurs reportées sur une autre date', async () => {
+    fireEvent.change(date(), { target: { value: '2026-11-02' } });
+    fireEvent.change(field('visbody_weight_kg'), { target: { value: '79,5' } });
+    fireEvent.change(date(), { target: { value: '2026-11-20' } });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Changer de date ?' });
+    expect(date()).toHaveValue('2026-11-02');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Changer de date' }));
+    expect(date()).toHaveValue('2026-11-20');
+    expect(field('visbody_weight_kg')).toHaveValue('');
+  });
+
   it('rien de saisi : la date change sans question', () => {
     fireEvent.change(date(), { target: { value: '2026-11-02' } });
     expect(screen.queryByRole('alertdialog')).toBeNull();
