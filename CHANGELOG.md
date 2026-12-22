@@ -2,6 +2,20 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.6
+
+Pas de migration : schéma 30 inchangé. À installer sur le PC et l'iPhone le même jour (D-1369). Septième publication du lot 0.34. Elle apporte aussi le contenu de la 0.34.5 (succès, note par exercice), publiée sur le PC seulement.
+
+- **Myo-reps et rest-pause (MYO-1912)** : une série vaut 1, plus ⅔ par mini-série validée, 3 au plus (D-1353, D-1354), dans le volume par muscle, la plage 10–20, la carte du corps, l'équilibre, la revue de la semaine et le bilan du mois. Les semaines passées sont recalculées avec cette règle. Repos du rest-pause : 20 s, comme les myo-reps (D-1347). Charges, 1RM et kg soulevés inchangés.
+- **Séance (audit SI-6)** : l'en-tête d'un exercice compte les séries comme la liste les numérote ; les mini-séries n'y sont plus comptées à part.
+- **Nutrition selon les sources (NUTRI-1812)** : tendance de poids plus réactive (demi-vie de 6,6 jours, D-1338) ; prise de poids limitée à 0,5 % du poids par semaine (D-1339) ; en perte, protéines jusqu'à 2,6 g/kg, ou 3,1 g/kg de masse maigre si elle est connue (D-1340) ; énergie des pas calculée selon ton poids (D-1341, D-1356).
+- **Build iPhone (CI-2212)** : plus de mémoire pour la compilation, dont le manque avait fait échouer la 0.34.5 sur l'iPhone.
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Progrès › Entraînement : le bloc « Succès », et le volume d'un muscle travaillé en myo-reps (une activation et 3 mini-séries validées comptent 3 séries).
+- Nutrition : la tendance de poids et, au prochain check-in, les cibles proposées. Faire le check-in une fois les deux appareils en 0.34.6.
+
 ## 0.34.5
 
 Pas de migration : schéma 30 inchangé, le PC et l'iPhone peuvent être mis à jour à des jours différents. Sixième publication du lot 0.34, une fonction (D-1072).
