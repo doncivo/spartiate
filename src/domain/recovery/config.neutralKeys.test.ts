@@ -8,11 +8,11 @@ const NEUTRAL = /^[a-z][a-z0-9_]*$/;
 
 describe('BL-142 : clés neutres', () => {
   it('classes de récupération par groupe : clés neutres', () => {
-    expect(Object.keys(RECOVERY_CONFIG.groupRecoveryClass).sort()).toEqual(['arms', 'back', 'chest', 'core', 'legs', 'shoulders']);
-    for (const key of Object.keys(RECOVERY_CONFIG.groupRecoveryClass)) expect(key).toMatch(NEUTRAL);
+    expect([...RECOVERY_CONFIG.groupIds].sort()).toEqual(['arms', 'back', 'chest', 'core', 'legs', 'shoulders']);
+    for (const key of RECOVERY_CONFIG.groupIds) expect(key).toMatch(NEUTRAL);
   });
   it('groupe de chaque muscle : identifiant neutre connu', () => {
-    for (const group of Object.values(RECOVERY_CONFIG.muscleGroups)) expect(group in RECOVERY_CONFIG.groupRecoveryClass).toBe(true);
+    for (const group of Object.values(RECOVERY_CONFIG.muscleGroups)) expect(RECOVERY_CONFIG.groupIds.includes(group)).toBe(true);
   });
   it('la ligne de récupération porte l\'identifiant neutre du groupe', () => {
     const w: RecoveryWorkout = { endedAt: '2026-11-07T10:00:00.000Z', sets: [{ kg: 100, reps: 5, difficulty: 'ok', isWarmup: false, completed: true, muscles: [{ id: 'quads', weight: 1 }] }] };

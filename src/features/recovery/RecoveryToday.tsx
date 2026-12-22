@@ -137,11 +137,14 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     recovery.kind === 'value' && s.learningNights < 14 ? tRecovery('learningCaption', { x: s.learningNights }) : null,
     quality,
     zoneTier === null ? null : tRecovery(ZONE_TEXT[zoneTier]),
-    ...s.explanationKeys.map((k: RecoveryExplanationKey) => tRecovery(`explain_${k}`)),
+    ...s.explanationKeys.filter((k) => k !== 'hrv_night_excluded').map((k: RecoveryExplanationKey) => tRecovery(`explain_${k}`)),
     tRecovery('disclaimer'),
   ]
     .filter((x): x is string => x !== null)
     .join(' ');
+
+  // D-1367 (Q-215 B) : l'ⓘ du score dit la nuit écartée de la moyenne sur 7 jours, seulement dans ce cas (clé publiée avec le résumé, lue aussi sur PC).
+  const methodInfo = s.explanationKeys.includes('hrv_night_excluded') ? `${tRecovery('recoveryMethodInfo')} ${tRecovery('explain_hrv_night_excluded')}` : tRecovery('recoveryMethodInfo');
 
   const tone = (key: 'hrv' | 'resting_hr' | 'sleep'): ReactElement | null => {
     const c = s.contributors.find((x) => x.key === key);
@@ -179,6 +182,8 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
             <p className="ct-recovery__name">
               {tRecovery('recoveryLabel')}
               {recovery.kind === 'value' ? <span className="ct-today__muted"> {tRecovery('outOf100')}</span> : null}
+              {/* D-1334 (Q-156 B) : la méthode du score derrière ⓘ. */}
+              <InfoTip subject={tRecovery('recoveryLabel')} text={methodInfo} />
             </p>
             <p className="ct-today__text">
               {recovery.kind === 'value' ? (zoneTier === null ? '' : tRecovery(PHRASE[zoneTier])) : recovery.kind === 'learning' ? tRecovery('learning') : tRecovery(`abstain_${recovery.reason}`)}
