@@ -388,8 +388,8 @@ mod persisted {
             // SY-3 (audit 0.34) : ce test figeait « non configurée », état sans bandeau : la synchro s'arrêtait en silence.
             let core = core_on(base.path());
             let shown = String::from_utf8_lossy(content);
-            assert_eq!(code(core.folder_info()), "unsafe-folder", "{shown:?}");
-            assert_eq!(code(core.scan(&[])), "unsafe-folder", "scan : {shown:?}");
+            assert_eq!(code(core.folder_info()), SyncCode::UnsafeFolder, "{shown:?}");
+            assert_eq!(code(core.scan(&[])), SyncCode::UnsafeFolder, "scan : {shown:?}");
             // Rien n'est effacé ni réécrit ; choisir le dossier répare, dans la même session.
             assert_eq!(std::fs::read(dir.join("folder.json")).unwrap(), content);
             assert!(core.choose_folder(&folder).unwrap().configured, "{shown:?}");
@@ -419,10 +419,10 @@ mod persisted {
         let own = base.path().join("sync").join("own.json");
         std::fs::write(&own, b"{}").unwrap();
         let core = core_on(base.path());
-        assert_eq!(code(core.folder_info()), "io");
-        assert_eq!(code(core.scan(&[])), "io");
+        assert_eq!(code(core.folder_info()), SyncCode::Io);
+        assert_eq!(code(core.scan(&[])), SyncCode::Io);
         // Choisir un dossier pendant l'échec n'abandonne pas l'état gardé d'un dossier peut-être identique.
-        assert_eq!(code(core.choose_folder(&folder)), "io");
+        assert_eq!(code(core.choose_folder(&folder)), SyncCode::Io);
         assert!(own.is_file());
         std::fs::remove_dir(&file).unwrap();
         write_record(base.path(), &folder.to_string_lossy(), Some(DEV_B));
