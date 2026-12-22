@@ -367,7 +367,7 @@ mod persisted {
     }
 
     #[test]
-    fn y01_4_unreadable_or_foreign_folder_json_is_treated_as_not_configured_without_panic() {
+    fn sy_3_an_invalid_folder_json_is_a_visible_error_never_not_configured() {
         let (_dir, root) = temp_root();
         let base = tempfile::tempdir().unwrap();
         let folder = root.join("Spartiate");
@@ -385,12 +385,48 @@ mod persisted {
             b"{\"v\":1,\"path\":\"C:\\x\",\"deviceId\":null,\"extra\":1}",
         ] {
             std::fs::write(dir.join("folder.json"), content).unwrap();
-            let info = core_on(base.path()).folder_info().unwrap();
-            assert!(!info.configured, "{:?}", String::from_utf8_lossy(content));
+            // SY-3 (audit 0.34) : ce test figeait « non configurée », état sans bandeau : la synchro s'arrêtait en silence.
+            let core = core_on(base.path());
+            let shown = String::from_utf8_lossy(content);
+            assert_eq!(code(core.folder_info()), "unsafe-folder", "{shown:?}");
+            assert_eq!(code(core.scan(&[])), "unsafe-folder", "scan : {shown:?}");
+            // Rien n'est effacé ni réécrit ; choisir le dossier répare, dans la même session.
+            assert_eq!(std::fs::read(dir.join("folder.json")).unwrap(), content);
+            assert!(core.choose_folder(&folder).unwrap().configured, "{shown:?}");
+            assert!(core.folder_info().unwrap().configured, "{shown:?}");
         }
+        // Fichier absent : « non configurée », comme avant.
+        std::fs::remove_file(dir.join("folder.json")).unwrap();
+        assert!(!core_on(base.path()).folder_info().unwrap().configured);
         // Un dossier valide persisté puis relu par une nouvelle instance : même libellé, sans nouvelle boîte (critère 4).
         write_record(base.path(), &folder.to_string_lossy(), Some(DEV_B));
         let info = core_on(base.path()).folder_info().unwrap();
+        assert_eq!(
+            (info.configured, info.name.as_deref()),
+            (true, Some("Spartiate"))
+        );
+    }
+
+    /// SY-3 : lecture refusée un instant (ici un répertoire à la place du fichier) : erreur passagère, fichier relu au cycle suivant.
+    #[test]
+    fn sy_3_a_folder_json_read_failure_is_reported_and_read_again_at_the_next_cycle() {
+        let (_dir, root) = temp_root();
+        let base = tempfile::tempdir().unwrap();
+        let folder = root.join("Spartiate");
+        std::fs::create_dir(&folder).unwrap();
+        let file = base.path().join("sync").join("folder.json");
+        std::fs::create_dir_all(&file).unwrap();
+        let own = base.path().join("sync").join("own.json");
+        std::fs::write(&own, b"{}").unwrap();
+        let core = core_on(base.path());
+        assert_eq!(code(core.folder_info()), "io");
+        assert_eq!(code(core.scan(&[])), "io");
+        // Choisir un dossier pendant l'échec n'abandonne pas l'état gardé d'un dossier peut-être identique.
+        assert_eq!(code(core.choose_folder(&folder)), "io");
+        assert!(own.is_file());
+        std::fs::remove_dir(&file).unwrap();
+        write_record(base.path(), &folder.to_string_lossy(), Some(DEV_B));
+        let info = core.folder_info().unwrap();
         assert_eq!(
             (info.configured, info.name.as_deref()),
             (true, Some("Spartiate"))
