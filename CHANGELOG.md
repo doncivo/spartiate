@@ -2,6 +2,28 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.5
+
+Pas de migration : schéma 30 inchangé, le PC et l'iPhone peuvent être mis à jour à des jours différents. Sixième publication du lot 0.34, une fonction (D-1072).
+
+- **Succès et note par exercice (SUCCES-0340, BL-228)** : un bloc « Succès » dans Progrès › Entraînement réunit la constance (« 3 semaines · record 8 » : la série en cours et ton record, D-1332), les cycles terminés, les paliers de 1RM et les montées de niveau du Strength Score (D-1251 à D-1255, D-1331). Une ligne du résumé de fin de séance annonce les succès nouveaux, sans notification. La fiche d'exercice affiche « Note 8,7 / 10 · stabilité 4,2 / 5 · progression 4,5 / 5 », la note étant la somme des deux parties affichées (D-1256, D-1333), avec un ⓘ qui l'explique (D-1257).
+- **Récupération (FIX-1812, BL-216)** : une séance de musculation close après la fin de son jour fait recalculer ce jour et les jours suivants déjà calculés (Exertion de la veille, besoin de sommeil, récupération par muscle).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Progrès › Entraînement : le bloc « Succès » et sa ligne de constance (série en cours et record).
+- Une fiche d'exercice avec plusieurs séances : la note, dont les deux parties s'additionnent.
+## 0.34.4
+
+**Schéma 30 : mettre à jour le PC et l'iPhone le même jour, avant toute saisie.** Migration 0030 : les séries gardent leur type (myo-reps, rest-pause) et leurs côtés gauche/droite ; rien n'est modifié ni effacé, et une sauvegarde est faite avant la migration. Les séries saisies sur un appareil resté en 0.34.3 sont republiées après sa mise à jour. Cinquième publication du lot 0.34, une fonction (D-1072).
+
+- **Myo-reps, rest-pause et gauche/droite (MYO-0340, BL-223)** : en séance, une série peut devenir « Myo-reps » ou « Rest-pause » : une ligne d'activation, puis une ligne cochable par mini-série, charge préremplie (D-1216), repos fixe de 20 s en myo-reps et 15 s en rest-pause (D-1217). Seule l'activation compte pour le 1RM, les records et la progression (D-1218, D-1220) ; une série entière vaut 1 série dans le volume (D-1219). Les exercices unilatéraux ont deux champs G et D sur une ligne, préremplis avec la cible (D-1221, D-1326) ; le côté le plus faible sert au 1RM, aux records et à la progression, les kilos soulevés comptent les deux côtés (D-1222). La fiche d'exercice affiche « + n mini-séries (r reps) » après l'activation (D-1327).
+
+À constater, sur le PC puis sur l'iPhone :
+
+- En séance, une série › type « Myo-reps » : l'activation, puis les mini-séries avec un repos de 20 s ; après la séance, la fiche de l'exercice affiche « + n mini-séries (r reps) ».
+- Un exercice unilatéral (par exemple une fente) : les champs G et D sont préremplis ; corriger un côté, puis vérifier sur l'autre appareil après la synchro.
+
 ## 0.34.3
 
 **Schéma 29 : mettre à jour le PC et l'iPhone le même jour, avant toute saisie.** Migration 0029 : une table synchronisée porte les liens vidéo que tu choisis ; rien n'est modifié ni effacé, et une sauvegarde est faite avant la migration. Un appareil resté en 0.34.2 garde les liens reçus de côté sans les afficher et les retrouve après sa mise à jour. Quatrième publication du lot 0.34 (une par fonction, D-1072).

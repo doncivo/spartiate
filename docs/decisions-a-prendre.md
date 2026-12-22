@@ -30,13 +30,80 @@ Q-136 à Q-149 (succès, myo-reps, vidéos, productivité des tests, programmes 
 
 Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranchées par Ali le 18/12 : A, A, A (D-1325 à D-1327).
 
+Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées par Ali le 18/12 : A, B, A, B, B, B, B, B, B, B, B, B, C, A, B, A, B (D-1331 à D-1347).
+
+## Questions ouvertes (19/12)
+
+Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-182). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+
+**Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
+- **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
+- **B** : seule une semaine sans aucune séance casse la série. Ce que ça change pour toi : une semaine à 2 séances sur 3 garde la série, mais Succès et Progrès peuvent afficher deux séries différentes.
+- Recommandation : **A**.
+
+**Q-171 — Séries qui bloquent la hausse de TM au 5/3/1 (D-1345).** Source : [Wendler, 5/3/1 for a beginner](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner) : « If any of your reps fail to adhere to these standards during your training cycle, you do not increase your training max ». Exemple : TM 100, semaine 1, 65 % × 5 puis 75 % × 4 au lieu de 5, puis 85 % × 7 (5+ atteint).
+- **A (codé)** : seules les séries « + » comptent. Ce que ça change pour toi : dans l'exemple, la TM monte à 105.
+- **B** : toute série de travail du 5/3/1 sous ses répétitions prévues bloque la hausse. Ce que ça change pour toi : dans l'exemple, la TM reste à 100 ; plus strict, plus de cycles tenus.
+- Recommandation : **A** (plus lisible ; la lettre de Wendler va vers B).
+
+**Q-172 — TM tenue plusieurs cycles de suite au 5/3/1.** Aujourd'hui une TM tenue l'est sans limite. Sources : [Lift Vault](https://liftvault.com/resources/531-training-max-definition-examples/) (source secondaire : baisse de 10 %), [Liftosaur](https://liftosaur.com/programs/the5314b) (− 3 incréments après un cycle complet en échec) ; la règle d'origine de Wendler est introuvable en ligne. Exemple : TM 100 tenue deux cycles de suite.
+- **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
+- **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
+- Recommandation : **B**.
+
+**Q-173 — Poids maximal d'une série myo-reps dans le volume (D-1342, #375).** La source citée ([StrengthLog](https://www.strengthlog.com/myo-reps/)) dit « une série myo-reps vaut 3 à 4 séries classiques » (encadré : « ~3 »), sans étude qui la mesure ; elle ne contient pas la règle « 1 + ⅓ par mini-série ». Avec D-1342, une série myo-reps classique (activation + 3 mini-séries) vaut 2 séries. Exemple : activation 12, puis 3 × 4.
+- **A (codé)** : 1 + ⅓ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 2 ; volume prudent, plus bas que la source.
+- **B** : 1 + ⅔ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 3, comme l'encadré de la source ; les myo-reps pèsent plus dans la plage 10–20, la carte du corps, les bilans et l'équilibre.
+- Recommandation : **B**.
+
+**Q-174 — Volume d'une série rest-pause (#375).** D-1342 ne parle que des myo-reps : le rest-pause compte 1 série. Les études ([Prestes 2019](https://pubmed.ncbi.nlm.nih.gov/28617715/), [Marshall 2012](https://pubmed.ncbi.nlm.nih.gov/21940213/)) comparent une série rest-pause à plusieurs séries classiques aux mêmes répétitions (chiffres à vérifier dans le texte intégral).
+- **A (codé)** : 1 série. Ce que ça change pour toi : le rest-pause compte moins que l'effort fait.
+- **B** : la même règle que les myo-reps (celle choisie en Q-173), par reprise validée. Ce que ça change pour toi : le volume de la semaine monte quand tu fais du rest-pause.
+- Recommandation : **B**.
+
+**Q-175 — 1RM d'un mouvement au poids du corps lesté après l'effort maximal (dips, tractions, #358).** Epley porte sur la charge totale déplacée ([LeSuer 1997](https://pubmed.ncbi.nlm.nih.gov/9437711/)). Aujourd'hui, le repère de clôture et la semaine 1 calculent sur le lest seul, alors que la fiche, la courbe et le Strength Score utilisent la charge totale : deux 1RM différents sur la même prescription. Exemple synthétique : poids de corps 80 kg, lest 20 kg × 10, cible 8 répétitions.
+- **A** : charge totale partout (lest proposé = charge totale moins le corps). Ce que ça change pour toi : un seul 1RM ; dans l'exemple, la semaine 1 propose 25 kg de lest au lieu de 21.
+- **B (codé)** : lest seul pour le repère et la semaine 1. Ce que ça change pour toi : deux chiffres, et un lest sous-estimé.
+- Recommandation : **A**.
+
+
+**Q-177 — Longueur de pas pour l'énergie par pas (D-1341, #377).** Aucune longueur de pas n'existait dans l'app. La règle 0,415 × taille vient des fabricants de podomètres (pas de source primaire sûre) ; la vitesse pèse plus que la taille. Exemple : à 1,70 m, 0,71 m au lieu de 0,75 m, soit ≈ 7 kcal d'écart pour 4 000 pas.
+- **A (codé)** : 0,75 m pour tous. Ce que ça change pour toi : rien de plus à renseigner.
+- **B** : 0,415 × la taille du profil, 0,75 m si elle manque. Ce que ça change pour toi : quelques kcal par jour d'écart.
+- Recommandation : **A**.
+
+**Q-178 — Nuit à HRV très haute dans la moyenne sur 7 jours (D-1334, #378).** Un artefact de mesure (HRV anormalement haute) ferait monter le score pendant 7 jours. Aucune source ne fixe de seuil.
+- **A (codé)** : toutes les nuits comptent. Ce que ça change pour toi : une mesure aberrante haute relève le score toute la semaine.
+- **B** : une nuit à plus de 2,5 σ au-dessus de ta base est écartée de la moyenne (une nuit basse reste comptée). Ce que ça change pour toi : le score ignore un pic isolé.
+- Recommandation : **B**.
+
+**Q-179 — Contributeur HRV affiché sous le score (D-1334, #378).** Le score utilise la moyenne sur 7 jours ; le détail « HRV » et le message « valeur inhabituelle » regardent encore la nuit seule.
+- **A (codé)** : nuit seule pour le détail. Ce que ça change pour toi : le détail peut être rouge alors que le score reste moyen ; tu vois la nuit d'hier.
+- **B** : moyenne sur 7 jours partout. Ce que ça change pour toi : détail et score concordent ; la nuit isolée ne se voit plus.
+- Recommandation : **A** (le score est lissé, le détail montre la nuit).
+
+**Q-180 — Moins de 7 nuits disponibles (D-1334, #378).** Exemple : montre oubliée 4 nuits sur 7.
+- **A (codé)** : moyenne des nuits disponibles. Ce que ça change pour toi : le score reste calculé, sur moins de nuits.
+- **B** : sous 3 nuits, la nuit seule. Ce que ça change pour toi : pas de moyenne sur une ou deux nuits.
+- Recommandation : **A**.
+
+**Q-181 — Allongement de la récupération par muscle en « Dur » (D-1336, #378).** [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/) : à l'échec, la récupération dépasse 48 h, sans facteur unique. Exemple : 6 séries de jambes toutes en « Dur ».
+- **A (codé)** : + 50 % (72 h). Ce que ça change pour toi : jambes « à ménager » jusqu'à 72 h après une séance à l'échec.
+- **B** : + 100 % (96 h). Ce que ça change pour toi : plus prudent, la carte du corps reste orange un jour de plus.
+- Recommandation : **A** (l'étude mesure surtout 24 à 48 h hors échec et un retour sous 72 h à l'échec).
+
+**Q-182 — Base de comparaison de la HRV et fenêtre de 7 jours (D-1334, #378).** La base prend les 14 nuits avant le jour : elle contient 6 des 7 nuits de la moyenne, ce qui amortit une baisse qui dure ([Vesterinen 2016](https://europepmc.org/article/MED/26909534) compare la moyenne glissante à une période de référence individuelle). Exemple synthétique : base 50 ms (σ 5), puis 7 nuits de suite à 39 ms. Le ⓘ du score dit aujourd'hui « une fatigue qui dure apparaît en un à deux jours ».
+- **A (codé)** : base sur les 14 nuits jusqu'à la veille. Ce que ça change pour toi : dans l'exemple, le score reste à 34 (limite basse de la zone moyenne) ; le ⓘ dira « une baisse sur plusieurs jours pèse plus qu'une nuit isolée ».
+- **B** : base sur les 14 nuits avant la fenêtre de 7 jours. Ce que ça change pour toi : dans l'exemple, le score descend vers 9 (zone basse) ; le ⓘ garde sa phrase.
+- Recommandation : **B**.
+
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
 
-574 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
+577 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
 Thème, poids et nature sont calculés par mots-clés (scripts/release/prudent-review.mjs) : un tri mécanique, à corriger par Ali s'il se trompe (D-618).
 Poids : synchro 3, schéma 3, moteur 2, données effacées 2, chiffre 1, écran 1, longueur jusqu'à 3, « à trancher » 4. Les plus lourdes en tête de chaque thème.
 Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec ce qui change). Aucun comportement ne change tant qu'Ali n'a pas répondu ; une réponse devient une D- nouvelle.
@@ -61,7 +128,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 9 | D-85 | REV-01 (0.9.3) : séances ouvertes dans l'archive d'export (constat 1 de la relecture Codex du 9 novembre). | A garder · B réviser ; effet : synchro, schéma, données |
 | 9 | D-120 | FIX-0171 (0.17.1) : colonne absente d'une archive ancienne ≠ valeur nulle explicite (relecture Codex du 12/11, constat 1). | A garder · B réviser ; effet : synchro, schéma, données |
 
-### séance et moteur (150 : 97 à trancher, 53 à confirmer seulement)
+### séance et moteur (152 : 99 à trancher, 53 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -111,6 +178,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 3 | D-742 | STR-0300 (BL-174, D-675 point 5). | A garder · B réviser ; effet : moteur |
 | 3 | D-797 | GEST-0303 (D-653, BL-169). | A garder · B réviser ; effet : données, chiffre |
 | 3 | D-883 | SEANCE-0307 (§ 14.2 a, D-394). | A garder · B réviser ; effet : moteur, chiffre |
+| 3 | D-1201 | Note par exercice (SUCCES-0340) : affichage. | A garder · B réviser ; effet : moteur, écran |
 | 2 | D-211 | I6-05 : constance, révisable par Ali. | A garder · B réviser ; effet : chiffre, écran |
 | 2 | D-273 | PROG-01 (0.24.0) : exercice assisté jamais plus lourd en décharge (constat 6 de Codex, PR #127 ). | A garder · B réviser ; effet : moteur |
 | 2 | D-284 | FIX-0243 (0.25.0) : exercice assisté en décharge (complète D-273 ). | A garder · B réviser ; effet : moteur |
@@ -149,6 +217,7 @@ Réponse attendue : « D-n : A » (garder) ou « D-n : B, … » (réviser, avec
 | 2 | D-998 | MOTEUR-0311 : valeur d'avant de la distance dans corrected_from. | A garder · B réviser ; effet : moteur |
 | 2 | D-1150 | RESUME-0340 : le modèle du résumé de la semaine recopie chaque valeur champ par champ, jamais un objet (D-1054). | A garder · B réviser ; effet : moteur |
 | 2 | D-1171 | MYO-0340 : moteur et myo-reps (technique). | A garder · B réviser ; effet : moteur |
+| 2 | D-1200 | Succès (SUCCES-0340) : palier de 1RM jugé sur le 1RM affiché. | A garder · B réviser ; effet : chiffre, écran |
 | 1 | D-271 | PROG-01 (0.24.0) : cible des jours de repos. | A garder · B réviser ; effet : chiffre |
 | 1 | D-351 | FIX-PROGRAMME (0.28.0) : « Revoir mes réglages » part de la durée réelle du cycle et ne l'écrase plus (C-117, C-064; complète D-315 ). | A garder · B réviser ; effet : écran |
 | 1 | D-455 | PROGRES-0291 (BL-114) : plage de séries jugée sur la dernière semaine complète. | A garder · B réviser ; effet : écran |
@@ -481,7 +550,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-871 | WIN-0306 (C-143). | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-890 | NUTRI-0307 (C-068, § 18.6 c). | à confirmer seulement (aucun effet visible repéré) |
 
-### écrans (88 : 45 à trancher, 43 à confirmer seulement)
+### écrans (89 : 45 à trancher, 44 à confirmer seulement)
 
 | Poids | D- | Résumé | Ce qu'Ali tranche |
 |---|---|---|---|
@@ -578,6 +647,7 @@ Gardées sans question (à confirmer seulement) :
 | 0 | D-1019 | Maquettes validées par Ali. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1151 | RESUME-0340 : texte du résumé rendu dans src/i18n/weekSummaryText.ts, modèle pur dans src/domain. | à confirmer seulement (aucun effet visible repéré) |
 | 0 | D-1152 | RESUME-0340 : copie par navigator.clipboard.writeText, repli par execCommand('copy') sur une zone de texte hors écran … | à confirmer seulement (aucun effet visible repéré) |
+| 0 | D-1202 | Succès (SUCCES-0340) : annonce du résumé et bloc de Progrès. | à confirmer seulement (aucun effet visible repéré) |
 
 ### CI et outillage (106 : 48 à trancher, 58 à confirmer seulement)
 

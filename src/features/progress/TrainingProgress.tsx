@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { todayLocal } from '../../domain/clock';
 import { DEFAULT_PROGRESS_CONFIG } from '../../domain/training/config';
 import {
@@ -361,8 +361,11 @@ function BalanceCard({ balance }: Pick<Loaded, 'balance'>) {
 /** PROGRES-b : la carte d'Aujourd'hui est servie par ce bloc (un seul bloc à la demande : en ajouter un scindait des blocs du départ). */
 export { TodayStreak } from './TodayStreak';
 
-/** `firstWeekday` : réglage « Début de semaine », lu par l'hôte (SectionNotice) : le lire ici scinderait un bloc du départ (mesure du bundle). */
-export function TrainingProgress({ firstWeekday = 'monday' }: { readonly firstWeekday?: FirstWeekday }) {
+/**
+ * `firstWeekday` : réglage « Début de semaine », lu par l'hôte (SectionNotice) : le lire ici scinderait un bloc du départ (mesure du bundle).
+ * `afterConstancy` (SUCCES-0340) : bloc placé sous la constance par l'hôte (« Succès », bloc à part : ce module sert aussi la carte d'Aujourd'hui).
+ */
+export function TrainingProgress({ firstWeekday = 'monday', afterConstancy = null }: { readonly firstWeekday?: FirstWeekday; readonly afterConstancy?: ReactNode }) {
   const container = useAppContainer();
   const synced = useSyncedData(READ_TABLES);
   const today = todayLocal(container.clock);
@@ -410,6 +413,7 @@ export function TrainingProgress({ firstWeekday = 'monday' }: { readonly firstWe
   return (
     <>
       <ConstancyCard {...state} />
+      {afterConstancy}
       <AdherenceCard adherence={state.adherence} constancy={state.constancy} prescription={state.prescription} />
       <Volume volume={state.volume} muscleName={state.muscleName} />
       <BalanceCard balance={state.balance} />
