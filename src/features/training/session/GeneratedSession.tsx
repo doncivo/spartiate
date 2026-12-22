@@ -97,29 +97,35 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
       alive = false;
     };
   }, [access, now]);
-  /** SESS-01b : exercices écartés (table publiée, SYNC-0291) ; illisible : aucun. */
+  /** SESS-01b : exercices écartés (table publiée, SYNC-0291) ; illisible : aucun, et une phrase le dit (SF-1). */
   const [excluded, setExcluded] = useState<readonly string[]>([]);
+  const [excludedUnread, setExcludedUnread] = useState(false);
   useEffect(() => {
     let alive = true;
     loadExcludedExercises(access.repos).then(
       (ids) => {
         if (alive) setExcluded(ids);
       },
-      () => undefined,
+      () => {
+        if (alive) setExcludedUnread(true);
+      },
     );
     return () => {
       alive = false;
     };
   }, [access]);
-  /** BLESSURES-a : gênes déclarées (table publiée, SYNC-0291) ; leurs patterns et muscles sont évités en plus des choix de l'écran. Illisible : aucune. */
+  /** BLESSURES-a : gênes déclarées (table publiée, SYNC-0291) ; leurs patterns et muscles sont évités en plus des choix de l'écran. Illisible : aucune, et une phrase le dit (SF-1). */
   const [injuries, setInjuries] = useState<InjuriesValue>({ v: 1, items: [] });
+  const [injuriesUnread, setInjuriesUnread] = useState(false);
   useEffect(() => {
     let alive = true;
     loadInjuries(access.repos).then(
       (read) => {
         if (alive) setInjuries(read);
       },
-      () => undefined,
+      () => {
+        if (alive) setInjuriesUnread(true);
+      },
     );
     return () => {
       alive = false;
@@ -292,6 +298,16 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
             selected={settings.painfulPatterns}
             onToggle={(p) => set({ painfulPatterns: toggle(settings.painfulPatterns, p) })}
           />
+          {injuriesUnread && (
+            <p className="ct-generated__note" role="alert">
+              {tGeneration('injuriesUnread')}
+            </p>
+          )}
+          {excludedUnread && (
+            <p className="ct-generated__note" role="alert">
+              {tGeneration('exclusionsUnread')}
+            </p>
+          )}
           <Proposal session={session} entryDays={entry.days.length} sourceName={sourceName} nameOf={nameOf} />
           {session.status === 'ready' && session.exercises.length > 0 && (
             <Suspense fallback={null}>
