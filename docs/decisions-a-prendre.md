@@ -255,6 +255,26 @@ Aucune ne bloque une publication. Q-213 à Q-216 sont tranchées ; Q-218 à Q-22
 - **B** : « en deux à trois jours », sans « logarithme ». Ce que ça change pour toi : délai plus juste, phrase plus simple ; le calcul ne change pas.
 - Recommandation : **B**.
 
+**Q-228 — Quand reporter la séance effort maximal (D-1249, #358).** D-1249 dit « récupération basse » ; l'option décrite dans la fiche citait aussi un sommeil sous 6 h et une FC repos à plus de 8 % au-dessus de ta base.
+- **A (codé)** : seul le score de récupération bas reporte la séance. Ce que ça change pour toi : après une nuit de 5 h, elle est proposée si le score n'est pas bas.
+- **B** : sommeil sous 6 h ou FC repos à plus de 8 % la reportent aussi, avec la raison. Ce que ça change pour toi : test plus souvent repoussé au lendemain, mais jamais après une très mauvaise nuit.
+- Recommandation : **B** (un 1RM testé fatigué recale tes charges trop bas).
+
+**Q-229 — Carte de la séance effort maximal (#358).** Elle n'affiche aucune charge et a trois boutons pleine largeur.
+- **A (codé)** : garder. Ce que ça change pour toi : tu découvres les charges après avoir commencé.
+- **B** : la charge du test par mouvement, et les choix secondaires dans le même menu ⋯ que la carte habituelle. Ce que ça change pour toi : tu sais ce qui t'attend avant de commencer ; « Commencer une séance » demande un tap de plus.
+- Recommandation : **B**.
+
+**Q-230 — Consigne de la série au maximum (#358).** Elle s'affiche en tête d'écran dès l'échauffement.
+- **A (codé)** : garder. Ce que ça change pour toi : elle est loin de la série quand tu en as besoin.
+- **B** : sur la ligne de la série au maximum. Ce que ça change pour toi : tu la lis au bon moment.
+- Recommandation : **B**.
+
+**Q-231 — Lancer la séance effort maximal depuis le bilan du cycle (#358).** Le bouton « Séance effort maximal » la démarre en un tap, sans le dire.
+- **A (codé)** : garder. Ce que ça change pour toi : un tap pour voir démarre une séance.
+- **B** : « Lancer la séance effort maximal ». Ce que ça change pour toi : même tap, mais l'effet est annoncé.
+- Recommandation : **B**.
+
 ## Revue par thème des choix prudents (D-490, BL-149)
 
 577 décisions retenues : colonne source « Claude » ou « choix prudent », ou texte « révisable par Ali », hors décisions validées par Ali dans leur colonne source.
