@@ -385,6 +385,12 @@ export interface ProgressConfig {
   readonly defaultWeeklyTarget: number;
   /** BL-114 (D-448, décision d'Ali du 21/11) : plage cible de séries difficiles par muscle et par semaine, bornes comprises. */
   readonly volumeRange: { readonly min: number; readonly max: number };
+  /**
+   * D-1353 et D-1354 (Q-173 B, Q-174 B ; amendent D-1342 et D-1219) : une série myo-reps ou rest-pause vaut 1 série de volume pour
+   * l'activation, plus `miniUnits`/`perSet` (⅔) par mini-série validée, `maxMinis` mini-séries au plus (donc 3 séries au plus). Entiers :
+   * les sommes se font en 1/`perSet` de série, jamais en flottants.
+   */
+  readonly techniqueVolume: { readonly perSet: number; readonly miniUnits: number; readonly maxMinis: number };
 }
 
 export const DEFAULT_PROGRESS_CONFIG: ProgressConfig = Object.freeze({
@@ -393,6 +399,7 @@ export const DEFAULT_PROGRESS_CONFIG: ProgressConfig = Object.freeze({
   adherenceWeeks: 4,
   defaultWeeklyTarget: 1,
   volumeRange: Object.freeze({ min: 10, max: 20 }),
+  techniqueVolume: Object.freeze({ perSet: 3, miniUnits: 2, maxMinis: 3 }),
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------

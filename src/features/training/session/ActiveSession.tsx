@@ -391,7 +391,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
     void announceRecords(set);
     // I6-03 : dans un groupe, repos entre exercices (nul = aucun) puis repos de fin de tour (cible des séries) ; hors groupe, repos de l'exercice.
     const inCircuit = restAfterCircuitSet(workout.sets, set.id);
-    // MYO-0340 (D-1217) : après l'activation et entre deux mini-séries, repos court (20 s myo-reps, 15 s rest-pause) ; après la dernière, repos normal.
+    // MYO-0340 (D-1217) : après l'activation et entre deux mini-séries, repos court (20 s, myo-reps comme rest-pause, D-1347) ; après la dernière, repos normal.
     const seconds = inCircuit?.phase === 'between' ? inCircuit.seconds : (techniqueRestSeconds(workout.sets, set.id) ?? restSecondsFor(set, restSetting, exercise?.defaultRestSec ?? null));
     if (seconds === null) return;
     // SESS-01f : la Live Activity annonce la série suivante (exercice et charge saisie ou cible), relue en base après la validation.
