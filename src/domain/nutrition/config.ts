@@ -88,7 +88,7 @@ export const STEPS_ADJUSTMENT = {
    * sur l'écart à la base personnelle. H-25 (format de pas.csv) reste UNVERIFIED : ce coefficient n'en dépend pas.
    */
   kcalPerKgPerKm: 0.5,
-  /** Longueur de pas en mètres : aucune longueur de pas ni taille n'est branchée au calcul ; 0,75 m par défaut, à confirmer par Ali. */
+  /** Longueur de pas en mètres : aucune longueur de pas ni taille n'est branchée au calcul ; 0,75 m pour tous (D-1356, Q-177 A). */
   stepLengthM: 0.75,
   baselineWindowDays: 28,
   minBaselineDays: 14,

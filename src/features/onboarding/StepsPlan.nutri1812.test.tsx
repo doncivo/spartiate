@@ -20,7 +20,7 @@ const show = (over: Partial<OnboardingDraft>, lean: { leanMassKg?: number | null
       texts={{} as never}
       setText={() => undefined}
       content={null}
-      layout="iphone"
+      layout="mobile"
       {...lean}
     />,
   );

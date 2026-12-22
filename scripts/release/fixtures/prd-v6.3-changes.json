@@ -462,7 +462,7 @@
       "decision": "D-1341",
       "section": "15",
       "old": "| Tendance de pas (iPhone) accélère les mises à jour | opt-in |",
-      "new": "| Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m, constante à confirmer) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |",
+      "new": "| Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m pour tous, D-1356) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |",
       "why": "Q-163 B (Ali, 18/12) : énergie par pas selon le poids de tendance, affichage seul (NUTRI-1812)."
     }
   ]

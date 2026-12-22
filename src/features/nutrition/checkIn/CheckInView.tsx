@@ -1,6 +1,7 @@
 import { tPlural } from '../../../i18n/plural';
 import { useMemo, useState } from 'react';
 import {
+  leanMassCeilingKg,
   resolveCheckIn,
   type CheckInAlert,
   type CheckInWarning,
@@ -242,12 +243,14 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
   }
 
   if (proposal === null) return null;
+  // D-1340 : quand le plafond vient de la masse maigre, les textes le disent.
+  const lean = leanMassCeilingKg(goal.kind, snapshot.leanMassKg);
   const whyItems = [
     tNutrition('whyTdee', { n: formatInt(proposal.trace.tdee) }),
     tNutrition('whyGoal', { goal: goalText(goal) }),
     tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) }),
     ...proposal.clampedBy.map((clamp) => tNutrition(CLAMP_KEY[clamp])),
-    tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
+    lean !== null ? tNutrition('whyMacrosLossLean', { n: formatTenth(lean) }) : tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
     ...(goal.kind === 'loss' && snapshot.leanMassUnreadable === true ? [tNutrition('whyLeanMassUnreadable')] : []),
   ];
   return (
@@ -317,7 +320,9 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
           {customWarnings.length > 0 ? (
             <ul className="ct-nutrition__list ct-nutrition__warning" role="status">
               {customWarnings.map((warning) => (
-                <li key={warning}>{tNutrition(warning === 'protein-out-of-range' && goal.kind === 'loss' ? 'warnProteinLoss' : WARNING_KEY[warning])}</li>
+                <li key={warning}>
+                  {warning === 'protein-out-of-range' && lean !== null ? tNutrition('warnProteinLossLean', { n: formatTenth(lean) }) : tNutrition(warning === 'protein-out-of-range' && goal.kind === 'loss' ? 'warnProteinLoss' : WARNING_KEY[warning])}
+                </li>
               ))}
             </ul>
           ) : null}

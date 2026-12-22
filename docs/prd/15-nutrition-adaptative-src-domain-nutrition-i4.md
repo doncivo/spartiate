@@ -21,7 +21,7 @@ La dépense est **mesurée** depuis les apports loggés et la tendance de poids 
 | Check-in | Jour configurable ; accepter / refuser / personnaliser ; relançable ; sur PC ou iPhone | `checkInWeekday` |
 | Bornes | Plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine avec le repère « rythme plafonné » comme pour la perte (D-1339, Q-161 B ; Iraki 2019) ; > ±25 % du TDEE → alerte et révision manuelle | — |
 | Styles | Guidé / Collaboratif / Manuel | — |
-| Modificateurs (I6) | Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m, constante à confirmer) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |
+| Modificateurs (I6) | Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m pour tous, D-1356) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |
 
 ### 15.3 Saisie
 

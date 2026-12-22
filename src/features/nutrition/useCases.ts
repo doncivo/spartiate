@@ -35,6 +35,7 @@ import type { StepsDay } from '../../domain/nutrition/stepsAdjustment';
 import { STEPS_ADJUSTMENT } from '../../domain/nutrition/config';
 import { tNutrition } from '../../i18n/nutritionText';
 import { logFailure } from '../../platform/desktop/log';
+import { readLeanMassKg } from './leanMass';
 import type { SearchableFood } from '../../domain/nutrition/foodSearch';
 import type { LocalDate, LocalTime, Weekday } from '../../domain/types';
 import { routineTrainingDays } from '../../domain/training/programDay';
@@ -124,18 +125,6 @@ export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate
   const strength = decisions.some((d) => d.restPlan !== null && d.restPlan !== undefined) ? await strengthDays(access) : new Set<LocalDate>();
   const todayEntries: TodayEntry[] = records.filter((r) => r.date === today).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)).map((r) => ({ time: r.time, name: r.foodName, kcal: r.kcal, source: r.source }));
   return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference), ...(await readLeanMassKg(access)) };
-}
-
-/** D-1340 : dernière masse maigre importée de Santé ; `null` si aucune (jamais 0) ; lecture impossible : `null` et `leanMassUnreadable`, journalisé sans la valeur. */
-async function readLeanMassKg(access: DataAccess): Promise<{ readonly leanMassKg: number | null; readonly leanMassUnreadable?: true }> {
-  try {
-    const rows = await (await access.repos.measurements()).list('health_lean_mass_kg');
-    const last = rows.length === 0 ? null : rows[rows.length - 1];
-    return { leanMassKg: last !== null && last !== undefined && last.value > 0 ? last.value : null };
-  } catch {
-    logFailure('nutrition', 'lean-mass-read-failed');
-    return { leanMassKg: null, leanMassUnreadable: true };
-  }
 }
 
 /** REPAS-029b : pas importés de `reference − 28` à `reference` (un total par jour, `startAt` = midi UTC) ; `null` si la lecture échoue (dit, jamais 0). */
