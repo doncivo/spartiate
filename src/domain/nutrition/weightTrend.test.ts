@@ -7,7 +7,7 @@ import { computeTrend, trendAt } from './weightTrend';
 const d0 = '2026-09-07' as LocalDate;
 const w = (offset: number, kg: number) => ({ date: addDays(d0, offset), kg });
 
-describe('I4-01 : computeTrend : EMA demi-vie 14 j (§ 15.1)', () => {
+describe('I4-01 : computeTrend : EMA demi-vie 6,6 j (§ 15.1, D-1338)', () => {
   it('aucune pesée : aucune tendance, jamais zéro', () => {
     expect(computeTrend([])).toEqual([]);
     expect(trendAt([], d0)).toBeNull();
@@ -19,20 +19,21 @@ describe('I4-01 : computeTrend : EMA demi-vie 14 j (§ 15.1)', () => {
     expect(p?.outlier).toBe(false);
   });
 
-  it('après 14 jours, alpha = 0,5 : 80 puis 79,2 donne 79,6', () => {
-    const pts = computeTrend([w(0, 80), w(14, 79.2)]);
-    expect(pts[1]?.trend).toBeCloseTo(79.6, 10);
+  it('après 1 jour, alpha vaut environ 0,1 (lissage 0,9) : 80 puis 79 donne 79,9', () => {
+    const pts = computeTrend([w(0, 80), w(1, 79)]);
+    expect(pts[1]?.trend).toBeCloseTo(80 - (1 - 2 ** (-1 / 6.6)), 10);
+    expect(pts[1]?.trend).toBeCloseTo(79.9, 2);
     expect(pts[1]?.outlier).toBe(false);
   });
 
-  it('alpha dépend du pas : 7 jours donnent 1 - 2^(-1/2)', () => {
-    const alpha = 1 - 2 ** -0.5;
+  it('alpha dépend du pas : 7 jours donnent 1 - 2^(-7/6,6)', () => {
+    const alpha = 1 - 2 ** (-7 / 6.6);
     const pts = computeTrend([w(0, 80), w(7, 79.5)]);
     expect(pts[1]?.trend).toBeCloseTo(80 + alpha * -0.5, 10);
   });
 
   it('pesée à 2,25 % : pondérée 0,25 dans la mise à jour (D-74 point 3)', () => {
-    const alpha = 1 - 2 ** -0.5;
+    const alpha = 1 - 2 ** (-7 / 6.6);
     const pts = computeTrend([w(0, 80), w(7, 81.8)]);
     expect(pts[1]?.outlier).toBe(true);
     expect(pts[1]?.trend).toBeCloseTo(80 + alpha * 0.25 * 1.8, 10);
@@ -41,7 +42,7 @@ describe('I4-01 : computeTrend : EMA demi-vie 14 j (§ 15.1)', () => {
   it('pas exclue : l\'effet est non nul mais inférieur à celui d\'une pesée normale', () => {
     const outlier = computeTrend([w(0, 80), w(7, 81.8)])[1]?.trend ?? 0;
     expect(outlier).toBeGreaterThan(80);
-    expect(outlier - 80).toBeLessThan(0.25 * (1 - 2 ** -0.5) * 1.8 + 1e-9);
+    expect(outlier - 80).toBeLessThan(0.25 * (1 - 2 ** (-7 / 6.6)) * 1.8 + 1e-9);
   });
 
   it('exactement 2 % : pas aberrante (seuil strict)', () => {
@@ -73,12 +74,13 @@ describe('I4-01 : computeTrend : EMA demi-vie 14 j (§ 15.1)', () => {
 
 describe('I4-01 : trendAt', () => {
   const pts = computeTrend([w(0, 80), w(14, 79.2)]);
+  const last = 80 + (1 - 2 ** (-14 / 6.6)) * -0.8;
   it('avant la première pesée : null', () => {
     expect(trendAt(pts, addDays(d0, -1))).toBeNull();
   });
   it('report de la dernière tendance connue', () => {
     expect(trendAt(pts, addDays(d0, 5))).toBe(80);
-    expect(trendAt(pts, addDays(d0, 14))).toBeCloseTo(79.6, 10);
-    expect(trendAt(pts, addDays(d0, 40))).toBeCloseTo(79.6, 10);
+    expect(trendAt(pts, addDays(d0, 14))).toBeCloseTo(last, 10);
+    expect(trendAt(pts, addDays(d0, 40))).toBeCloseTo(last, 10);
   });
 });

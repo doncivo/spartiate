@@ -24,6 +24,7 @@ import { formatDecimal, tOnboarding, type OnboardingTextKey, type OnboardingPlai
 import { Button, Icon, useFocusTrap, useLayout } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useAppStore } from '../app/appStore';
+import { readLeanMassKg } from '../nutrition/leanMass';
 import { useNavigationStore } from '../app/navigation';
 import { RATES as RATE_OPTIONS } from './StepsBasics';
 import { loadTrainingContent, type TrainingContent } from '../training/content';
@@ -99,6 +100,11 @@ export function OnboardingFlow({ onClose, healthKit = platformHealthKit }: Onboa
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [healthSource, setHealthSource] = useState<string | null>(null);
+  // D-1340 : dernière masse maigre importée, pour le repère de protéines en perte (échec journalisé et dit à l'écran « Prêt »).
+  const [lean, setLean] = useState<Awaited<ReturnType<typeof readLeanMassKg>>>({ leanMassKg: null });
+  useEffect(() => {
+    void readLeanMassKg(container.data).then(setLean);
+  }, [container]);
   const [startMeta, setStartMeta] = useState<{ readonly baseline: OnboardingDraft | null; readonly persist: boolean } | null>(null);
   /** Remplacements à confirmer avant l'écriture finale, et ceux que l'utilisateur refuse (décochés). */
   const [confirming, setConfirming] = useState<{ readonly changes: readonly OnboardingChange[]; readonly refused: ReadonlySet<ChangeField> } | null>(null);
@@ -358,7 +364,7 @@ export function OnboardingFlow({ onClose, healthKit = platformHealthKit }: Onboa
     }
   };
   const body =
-    step === 'you' ? <StepYou {...props} /> : step === 'goal' ? <StepGoal {...props} /> : step === 'experience' ? <StepExperience {...props} /> : step === 'availability' ? <StepAvailability {...props} /> : step === 'equipment' ? <StepEquipment {...props} /> : step === 'priorities' ? <StepPriorities {...props} /> : step === 'split' ? <StepSplit {...props} /> : <StepResult {...props} />;
+    step === 'you' ? <StepYou {...props} /> : step === 'goal' ? <StepGoal {...props} /> : step === 'experience' ? <StepExperience {...props} /> : step === 'availability' ? <StepAvailability {...props} /> : step === 'equipment' ? <StepEquipment {...props} /> : step === 'priorities' ? <StepPriorities {...props} /> : step === 'split' ? <StepSplit {...props} /> : <StepResult {...props} {...lean} />;
 
   const closeButton = (
     <button type="button" className="ct-onb__close" aria-label={tOnboarding('close')} onClick={close}>
