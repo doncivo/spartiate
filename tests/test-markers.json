@@ -2,7 +2,7 @@
   "version": 1,
   "totaux": {
     "skipProjet": 22,
-    "skipCondition": 1,
+    "skipCondition": 2,
     "pause": 16,
     "plafond": 43,
     "interdit": 0
@@ -171,6 +171,9 @@
     "tests/e2e/parcours/Y11-reinitialiser.spec.ts": {
       "skipProjet": 2,
       "plafond": 2
+    },
+    "tests/nsis/installerScript.test.ts": {
+      "skipCondition": 1
     },
     "tests/setup/settle.ts": {
       "pause": 1

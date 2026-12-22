@@ -11,18 +11,35 @@ import { fileURLToPath } from 'node:url';
 export const BASELINE = 'tests/test-markers.json';
 const KINDS = ['skipProjet', 'skipCondition', 'pause', 'plafond', 'interdit'];
 
+// AUDIT-CI (CI-3) : appel de test précédé d'aucun point ni guillemet, avec ses modificateurs intermédiaires et de fin.
+const CALL = String.raw`(?<![\w'"\`/.])(?:test|it|describe)`;
+const CHAIN = String.raw`(?:\.(?:describe|concurrent|sequential|serial|parallel|shuffle))*`;
+const TAIL = String.raw`(?:\.(?:each|for|concurrent|sequential))*\s*[(\`]`;
+/** Option passée juste après le titre : `it('x', { skip: true }, …)`. */
+const OPTION = (names) => new RegExp(String.raw`${CALL}${CHAIN}\(\s*(?:'[^']*'|"[^"]*"|\`[^\`]*\`)\s*,\s*\{[^{}]*\b(?:${names})\s*:\s*true`);
+const FORBIDDEN = [
+  new RegExp(String.raw`${CALL}${CHAIN}\.(?:only|fixme|todo|fails)${TAIL}`),
+  /(?<![\w'"`/.])xit\(/,
+  OPTION('only|todo|fails'),
+  /(?<![\w'"`/.])test\.describe\.configure\(.*\bretries\s*:\s*[1-9]/,
+];
+const SKIPPED = [new RegExp(String.raw`${CALL}${CHAIN}\.(?:skip|skipIf|runIf)${TAIL}`), /(?<![\w'"`/.])(?:context|ctx)\.skip\(/, OPTION('skip')];
+
 /** Genre d'une ligne : skip filtré par projet Playwright, skip sur une autre condition, pause fixe, plafond de délai, marqueur interdit. */
 export function classifyLine(line) {
   // Motif cité entre guillemets (garde qui le cherche comme donnée) : pas un appel.
-  if (/(?<![\w'"`/.])(?:(?:test|it|describe)\.(?:only|fixme|todo)|xit)\(/.test(line)) return 'interdit';
-  if (/(?<![\w'"`/.])(?:test|it|describe)\.(?:skip|skipIf|runIf)\(/.test(line)) return /isPhone|isPc|isMobile|projectName|project\.name|browserName/.test(line) ? 'skipProjet' : 'skipCondition';
+  // Tri rapide : les motifs ci-dessus ne sont essayés que sur une ligne qui porte l'un de leurs mots.
+  if (/skip|runIf|only|fixme|todo|fails|retries|xit/.test(line)) {
+    if (FORBIDDEN.some((re) => re.test(line))) return 'interdit';
+    if (SKIPPED.some((re) => re.test(line))) return /isPhone|isPc|isMobile|projectName|project\.name|browserName/.test(line) ? 'skipProjet' : 'skipCondition';
+  }
   if (/\bwaitForTimeout\(|setTimeout\(\s*(?:r|res|resolve|done)\s*,|=>\s*setTimeout\(\s*(?:r|res|resolve|done)\b/.test(line)) return 'pause';
   if (/\btestTimeout\s*:|\btimeout\s*:\s*[\d_]+|\b(?:test|it)\.setTimeout\(|\btest\.slow\(/.test(line)) return 'plafond';
   return null;
 }
 
 /** Fichiers de test suivis par git (et aides de tests/), hors ce relevé et ses gardes, qui citent les motifs comme données. */
-const SELF = new Set(['scripts/release/test-markers.mjs', 'scripts/release/testMarkers.test.ts', 'tests/unit/testIsolation.test.ts']);
+const SELF = new Set(['scripts/release/test-markers.mjs', 'scripts/release/testMarkers.test.ts', 'scripts/release/auditCi3.test.ts', 'tests/unit/testIsolation.test.ts']);
 function testFiles(root) {
   return execFileSync('git', ['ls-files', 'src', 'tests', 'scripts'], { cwd: root, encoding: 'utf8' })
     .split('\n')
