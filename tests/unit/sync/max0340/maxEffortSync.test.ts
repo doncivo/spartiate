@@ -1,8 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createManualClock } from '../../../../src/domain/clock';
 import { DEFAULT_GENERATION_CONFIG } from '../../../../src/domain/training/config';
+import { prescribe } from '../../../../src/domain/training/prescribe';
+import { prescriptionInputOf } from '../../../../src/domain/training/prescriptionInput';
+import { setSnapshotTestHooks } from '../../../../src/sync/snapshot';
+import { BENCH, SALLE_COMPLETE, target } from '../../../fixtures/training/progression';
 import { createMesocycleSpec } from '../../../../src/domain/training/mesocycle';
-import type { LocalDate } from '../../../../src/domain/types';
+import type { Exercise } from '../../../../src/domain/training/types';
+import type { IsoDateTime, LocalDate } from '../../../../src/domain/types';
 import { createSimDevice, pair, setupFirst, syncFolders, selectSimSchema, warmSimDevices, type SimDevice, type SimSchema } from '../../../sim/syncDevice';
 
 /**
@@ -195,5 +200,71 @@ describe('MAX-0340 (relecture sync-icloud, D-26) : appareil au schéma 30 (0.34.
     expect(await a.driver.select('SELECT routine_id, max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ routine_id: ROUTINE, max_effort_ignored_block: null }]);
     expect(await workoutRow(a, W_OLD)).toEqual([{ closed: 1, max_effort: null }]);
     expect(await a.driver.select('SELECT COUNT(*) AS n FROM workout_set WHERE workout_id = ?', [W_OLD])).toEqual([{ n: 1 }]);
+  });
+});
+
+/** Semaine 1 proposée sur `d` : historique et profil lus dans SA base, comme la séance. */
+async function weekOneOn(d: SimDevice) {
+  const repo = await d.data.repos.progression();
+  const [history, profile] = await Promise.all([repo.history(BENCH.id), repo.getProfile(BENCH.id)]);
+  return prescribe(
+    prescriptionInputOf({
+      exerciseId: BENCH.id,
+      exercise: { ...BENCH, kind: 'compound', bodyweightFraction: null } as unknown as Exercise,
+      context: { history, reference: null, profile, lastPositionRank: null, bodyweightKg: null },
+      equipment: SALLE_COMPLETE,
+      target: target(6, 10),
+      now: new Date(d.clock.nowMs()).toISOString() as IsoDateTime,
+      recovery: null,
+      deload: false,
+      positionRank: 1,
+    }),
+  );
+}
+/** Séance ordinaire (85 × 10), puis séance effort maximal (85 × 10), repère écrit à la clôture. */
+async function maxOn(d: SimDevice): Promise<void> {
+  await cycleOn(d);
+  await closedOn(d, W_OLD, false);
+  d.clock.advance(86_400_000);
+  await closedOn(d, W_MAX, true);
+  await d.data.transaction(async (r) => (await r.progression()).applyClosedWorkout(W_MAX));
+}
+
+describe('MAX-0340 (D-1343) : la semaine 1 lit le recalage dans l’historique, sur les deux appareils', () => {
+  it('repère nul plus récent (profil créé hors ligne par l’autre appareil) : même proposition sur les deux', async () => {
+    const { a, b } = await two();
+    await maxOn(a);
+    // Même jour que A, une minute plus tard : B, hors ligne, crée son profil de l’exercice sans repère.
+    b.clock.advance(86_400_000 + 60_000);
+    await b.data.transaction(async (r) => (await r.progression()).saveProfile({ exerciseId: BENCH.id, estimated1rmKg: 100, confidence: 0.5, lastEasyRecalibrationAt: null, engineVersion: 7 }));
+    a.clock.advance(120_000);
+    await roundTrip(3);
+    expect(await anchorRow(a)).toEqual(await anchorRow(b));
+    const [onA, onB] = [await weekOneOn(a), await weekOneOn(b)];
+    expect(onA.headline).toBe('max-effort');
+    expect(onB.headline).toBe('max-effort');
+    expect(onB.sets).toEqual(onA.sets);
+  });
+
+  it('instantané : appareil arrivé après la clôture, même séance marquée, même repère, même proposition', async () => {
+    const a = await createSimDevice(A_ID, { name: 'PC', schema: 'i0' });
+    devices = [a];
+    await setupFirst(a);
+    await maxOn(a);
+    expect((await a.cycle()).phase).toBe('idle');
+    const b = await createSimDevice(B_ID, { name: 'iPhone', schema: 'i0', clock: createManualClock(a.clock.nowMs()) });
+    devices = [a, b];
+    let batches = 0;
+    setSnapshotTestHooks({ beforeBatch: () => void (batches += 1) });
+    await pair(a, b);
+    await b.cycle();
+    setSnapshotTestHooks({});
+    expect(batches).toBeGreaterThan(0);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await anchorRow(b)).toEqual(await anchorRow(a));
+    expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+    const proposed = await weekOneOn(b);
+    expect(proposed.headline).toBe('max-effort');
+    expect(proposed.sets).toEqual((await weekOneOn(a)).sets);
   });
 });

@@ -565,13 +565,9 @@ fn triggers_of(path: &Path) -> Vec<(String, String, String)> {
 fn i5_01_the_migrations_fixture_covers_every_schema_version_up_to_the_app_one() {
     let fixture = migrations_fixture();
     // Une version de schéma sans entrée (migration 0010 ajoutée sans régénérer la fixture, ou APP_SCHEMA_VERSION oubliée) échoue ici.
-    // MAX-0340 : 0029 et 0030 (VIDEO-0340, MYO-0340) réservées ; elles sont exigées dès qu'elles sont dans la fixture.
-    let versions = fixture_versions(&fixture);
     assert_eq!(
-        versions.clone(),
-        (1..=APP_SCHEMA_VERSION)
-            .filter(|v| ![29, 30].contains(v) || versions.contains(v))
-            .collect::<Vec<_>>(),
+        fixture_versions(&fixture),
+        (1..=APP_SCHEMA_VERSION).collect::<Vec<_>>(),
         "fixture périmée ou APP_SCHEMA_VERSION non alignée : node scripts/backup/export-migrations-fixture.mjs"
     );
 }
@@ -630,20 +626,10 @@ fn i5_01_for_every_schema_version_reset_triggers_recreates_exactly_the_triggers_
 fn i5_01_every_schema_version_declares_exactly_the_triggers_it_introduces_and_every_table() {
     let fixture = migrations_fixture();
     let versions = fixture_versions(&fixture);
-    // MAX-0340 : 0029 et 0030 (VIDEO-0340, MYO-0340) réservées : leur entrée reste vide tant qu'elles ne sont pas dans la fixture.
-    for (v, names) in SPARTIATE_TRIGGERS_BY_VERSION.iter() {
-        if [29, 30].contains(v) && !versions.contains(v) {
-            assert!(
-                names.is_empty(),
-                "version réservée {v} : aucun déclencheur avant sa migration"
-            );
-        }
-    }
     assert_eq!(
         SPARTIATE_TRIGGERS_BY_VERSION
             .iter()
             .map(|(v, _)| *v)
-            .filter(|v| ![29, 30].contains(v) || versions.contains(v))
             .collect::<Vec<_>>(),
         versions,
         "une version de schéma sans entrée dans SPARTIATE_TRIGGERS_BY_VERSION (backup_triggers.rs)"

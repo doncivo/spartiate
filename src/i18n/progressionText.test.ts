@@ -91,3 +91,10 @@ describe('C-084 relecture : champ de correction prérempli au format de saisie',
     expect(progressionNoteText({ key: 'notePosition', params: { rank: 2, cut: 7.5 } }, 1)).toContain('7,5 %');
   });
 });
+
+describe('MAX-0340 : 1RM recalé à la française', () => {
+  it('virgule décimale dans la phrase et dans la note', () => {
+    expect(explanationText({ key: 'maxEffort', params: { kg: 97.53 } }, null)).toBe('Charge recalée par la séance effort maximal (1RM 97,53 kg)');
+    expect(progressionNoteText({ key: 'noteMaxEffortReference', params: { kg: 97.53 } }, null)).toBe('Charge recalée par la séance effort maximal (1RM 97,53 kg)');
+  });
+});

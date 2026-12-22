@@ -1,0 +1,163 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHlcClock } from '../../../domain/hlc';
+import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { createMesocycleSpec } from '../../../domain/training/mesocycle';
+import type { RoutineInput } from '../../../domain/training';
+import type { DeviceId, LocalDate } from '../../../domain/types';
+import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
+import { logFailure } from '../../../platform/desktop/log';
+import { AppContainerProvider } from '../../app/AppContainerContext';
+import { createAppContainer } from '../../app/container';
+import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
+import { closeWorkout } from '../session/closeWorkout';
+import { WorkoutSummary } from '../session/WorkoutSummary';
+import { TrainingScreen } from '../TrainingScreen';
+import { warmTraining } from '../warmTraining';
+
+vi.mock('../../../platform/desktop/log', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), logFailure: vi.fn() }));
+
+/**
+ * MAX-0340 : la séance effort maximal hors de la carte d'Aujourd'hui : bouton du bilan (D-1245), consigne en séance et marque du journal (D-1250),
+ * 1RM recalé au résumé (Q-115 A, D-1250) ; lecture en échec journalisée, jamais silencieuse. Base SQLite réelle, valeurs inventées.
+ */
+const DEVICE = '60000000-0000-4000-8000-000000000344' as DeviceId;
+const u = (n: number): string => `3b100000-0000-4000-8000-${String(n + 380).padStart(12, '0')}`;
+const BENCH = 'Développé couché à la barre';
+const ROUTINE: RoutineInput = {
+  id: u(1),
+  name: 'Haut / Bas',
+  mode: 'programme',
+  days: [{ id: u(2), name: 'Haut A', dayOrder: 1, exercises: [{ id: u(3), exerciseId: 'bench-press-barbell', exerciseName: BENCH, sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }],
+};
+let db: TestDb;
+const open = (target: 'cycle' | 'history' | 'session') => {
+  act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: target } as Route));
+  const container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data });
+  return render(
+    <AppContainerProvider container={container}>
+      <TrainingScreen session={{ os: 'other' }} />
+    </AppContainerProvider>,
+  );
+};
+/** Séance effort maximal ouverte : une AMRAP à 85 kg. */
+const startMax = async () =>
+  (await db.data.repos.workouts()).start({ source: 'routine', routineId: u(1), dayId: u(2), maxEffortPlan: [{ exerciseId: 'bench-press-barbell', exerciseName: BENCH, setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] });
+async function closeMax(reps: number, loadKg = 85) {
+  const w = await startMax();
+  for (const s of w.sets) await (await db.data.repos.workouts()).validateSet(s.id, { reps, loadKg });
+  return closeWorkout(db.data, w.id);
+}
+
+beforeAll(async () => {
+  const warm = await openBaseDb(DEVICE);
+  try {
+    await warmTraining(warm);
+  } finally {
+    await warm.close();
+  }
+}, 60_000);
+beforeEach(async () => {
+  vi.mocked(logFailure).mockClear();
+  useNavigationStore.setState(INITIAL_NAVIGATION);
+  db = await openBaseDb(DEVICE, new Date(2026, 10, 12, 9, 0, 0).getTime());
+  await db.data.transaction(async (r) => (await r.trainingRoutines()).create(ROUTINE));
+  // 1RM d'avant : 75 × 10, Epley 100 kg.
+  const repo = await db.data.repos.workouts();
+  const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+  for (const s of w.sets) await repo.validateSet(s.id, { reps: 10, loadKg: 75 });
+  await closeWorkout(db.data, w.id);
+  db.clock.advance(3_600_000);
+});
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  await db.close();
+});
+
+/** Cycle de 4 semaines fini le 9/11 : fenêtre ouverte le 12/11. */
+async function finishedCycle(): Promise<void> {
+  const spec = createMesocycleSpec({ routineId: u(1), startDate: '2026-10-12' as LocalDate, weeks: 4 }, DEFAULT_GENERATION_CONFIG);
+  if (spec === null) throw new Error('spec');
+  await db.data.transaction(async (r) => (await r.mesocycles()).start(spec, { today: '2026-11-12' as LocalDate }));
+}
+
+describe('bilan de l’écran Cycle', () => {
+  it('« Séance effort maximal » à côté de « Répéter » : un geste lance la séance marquée et ouvre l’écran de séance', async () => {
+    await finishedCycle();
+    open('cycle');
+    const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
+    fireEvent.click(await within(region).findByRole('button', { name: 'Séance effort maximal' }));
+    await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true));
+    await waitFor(() => expect(useNavigationStore.getState().route).toMatchObject({ tab: 'training', screen: 'session' }));
+  });
+
+  it('proposition illisible : aucun bouton, le bilan reste, l’échec est journalisé', async () => {
+    await finishedCycle();
+    const failure = new Error('gênes illisibles');
+    vi.spyOn(db.data.repos, 'injuries').mockRejectedValue(failure);
+    open('cycle');
+    const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
+    await waitFor(() => expect(logFailure).toHaveBeenCalledWith('training', failure));
+    expect(within(region).queryByRole('button', { name: 'Séance effort maximal' })).toBeNull();
+    expect(within(region).getByRole('heading', { name: /Bilan/ })).toBeInTheDocument();
+  });
+});
+
+describe('en séance et au journal', () => {
+  it('séance ouverte : marque et consigne de l’AMRAP sous le titre', async () => {
+    await startMax();
+    open('session');
+    expect(await screen.findByText(/Effort maximal.*Max de répétitions : arrête-toi à la dernière répétition propre/)).toBeInTheDocument();
+  });
+
+  it('journal : « Effort maximal » sur la ligne et dans le détail, jamais sur la séance ordinaire', async () => {
+    await closeMax(6);
+    open('history');
+    const items = within(await screen.findByRole('list', { name: 'Séances terminées' })).getAllByRole('listitem');
+    expect(items.map((i) => /Effort maximal/.test(i.textContent ?? ''))).toEqual([true, false]);
+    fireEvent.click(within(items[0] as HTMLElement).getByRole('button', { name: /Haut A/ }));
+    expect(await within(await screen.findByRole('region', { name: 'Détail de la séance' })).findByText('Effort maximal')).toBeInTheDocument();
+  });
+});
+
+describe('résumé de séance : 1RM recalé (Q-115 A, D-1250)', () => {
+  const summary = (closed: Awaited<ReturnType<typeof closeMax>>) => render(<WorkoutSummary access={db.data} closed={closed} onClose={vi.fn()} onJournal={vi.fn()} />);
+
+  it('85 × 6 : « 1RM recalé : 100 → 102 kg », sans mention de borne', async () => {
+    summary(await closeMax(6));
+    expect(await screen.findByText('1RM recalé : 100 → 102 kg')).toBeInTheDocument();
+    expect(screen.queryByText(/hausse limitée à 10 %/)).toBeNull();
+  });
+
+  it('85 × 12 (Epley 119) : borné à 110, « hausse limitée à 10 % »', async () => {
+    summary(await closeMax(12));
+    expect(await screen.findByText('1RM recalé : 100 → 110 kg')).toBeInTheDocument();
+    expect(screen.getByText('hausse limitée à 10 %')).toBeInTheDocument();
+  });
+
+  it('nombres à la française : 86 × 6 → 103,2 kg', async () => {
+    summary(await closeMax(6, 86));
+    expect(await screen.findByText('1RM recalé : 100 → 103,2 kg')).toBeInTheDocument();
+  });
+
+  it('séance ordinaire : aucune ligne, aucune lecture de recalage', async () => {
+    const repo = await db.data.repos.workouts();
+    const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+    for (const s of w.sets) await repo.validateSet(s.id, { reps: 10, loadKg: 75 });
+    summary(await closeWorkout(db.data, w.id));
+    await screen.findByRole('region', { name: /./ });
+    expect(screen.queryByText(/1RM recalé/)).toBeNull();
+  });
+
+  it('lecture impossible : résumé intact, échec journalisé', async () => {
+    const closed = await closeMax(6);
+    const failure = new Error('historique illisible');
+    const repo = await db.data.repos.progression();
+    vi.spyOn(db.data.repos, 'progression').mockResolvedValue({ ...repo, history: () => Promise.reject(failure) });
+    summary(closed);
+    await waitFor(() => expect(logFailure).toHaveBeenCalledWith('training', failure));
+    expect(screen.queryByText(/1RM recalé/)).toBeNull();
+  });
+});
+

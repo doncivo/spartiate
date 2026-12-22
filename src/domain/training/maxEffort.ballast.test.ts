@@ -19,43 +19,37 @@ const TOTAL = Math.round(epley(100, 10) * 100) / 100;
 
 const ordinary = (ballast: number, reps: number): ExerciseSession[] => [20, 15, 10].map((d) => session(d, ballast, [reps, reps, reps]));
 const top = (ballast: number, reps: number): ExerciseSession => session(5, ballast, [reps], { maxEffort: true });
-const weekOne = (history: readonly ExerciseSession[], anchor: { e1rmKg: number; workoutId: string }, over: Partial<PrescribeInput> = {}) =>
-  prescribe(input({ exercise: PULL_UP, equipment: GYM, history, target: target(6, 8), bodyweightKg: 80, maxEffortAnchor: anchor, ...over }));
+const weekOne = (history: readonly ExerciseSession[], over: Partial<PrescribeInput> = {}) =>
+  prescribe(input({ exercise: PULL_UP, equipment: GYM, history, target: target(6, 8), bodyweightKg: 80, ...over }));
 
 describe('lesté : semaine 1 sur la charge totale (Q-175 A, D-1355)', () => {
   const max = top(20, 10);
   const history = [...ordinary(20, 10), max];
 
   it('corps 80 kg, lest 20 kg × 10, cible 8 : 25 kg de lest (et non 21), 1RM total dans la phrase et la prescription', () => {
-    const p = weekOne(history, { e1rmKg: TOTAL, workoutId: max.workoutId });
+    const p = weekOne(history);
     expect(p.headline).toBe('max-effort');
     expect(p.sets).toEqual(Array.from({ length: 3 }, () => ({ reps: 8, loadKg: 25 })));
     expect(p.reference?.e1rmKg).toBeCloseTo(TOTAL, 6);
     expect(p.estimated1rmKg).toBeCloseTo(TOTAL, 6);
   });
 
-  it('repère enregistré sur le lest seul (corps inconnu à la clôture), corps connu depuis : relu sur le total, 25 kg', () => {
-    const p = weekOne(history, { e1rmKg: 26.67, workoutId: max.workoutId });
-    expect(p.loadKg).toBe(25);
-    expect(p.reference?.e1rmKg).toBeCloseTo(TOTAL, 6);
-  });
-
-  it('corps inconnu : lest seul (21 kg) et dit, jamais le repère total lu comme un lest', () => {
-    const p = weekOne(history, { e1rmKg: TOTAL, workoutId: max.workoutId }, { bodyweightKg: null });
+  it('corps inconnu : lest seul (21 kg) et dit, jamais un 1RM total lu comme un lest', () => {
+    const p = weekOne(history, { bodyweightKg: null });
     expect(p.loadKg).toBe(21);
     expect(p.reasons).toContain('bodyweight-unknown');
   });
 
   it('lest calculé négatif, ou sous le premier lest disponible : corps seul (lest 0), jamais négatif', () => {
     const light = top(0, 5);
-    const p = weekOne([...ordinary(0, 5), light], { e1rmKg: 93.33, workoutId: light.workoutId });
+    const p = weekOne([...ordinary(0, 5), light]);
     expect(p.headline).toBe('max-effort');
     expect(p.sets.map((s) => s.loadKg)).toEqual([0, 0, 0]);
     // 102 / (1 + 8 / 30) = 80,53 : 0,53 kg de lest, sous le premier disponible (1 kg).
     expect(weekOneLoad(102, 8, null, LOADS, BODY)).toBe(0);
   });
 
-  it('exercice ordinaire : le repère enregistré est lu tel quel', () => {
+  it('exercice ordinaire : charge totale = charge saisie', () => {
     expect(weekOneLoad(110, 8, 2, Array.from({ length: 73 }, (_, i) => 20 + i * 2.5))).toBe(82.5);
   });
 });

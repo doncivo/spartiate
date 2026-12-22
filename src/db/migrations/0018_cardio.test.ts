@@ -37,10 +37,7 @@ describe('migration 0018 : cardio (I6-06, schéma 18)', () => {
     expect(INDEX).toBeGreaterThanOrEqual(17);
     expect(migration0018Cardio.version).toBe(INDEX + 1);
     expect(migration0018Cardio.name).toBe('cardio');
-    // MAX-0340 : 0029 et 0030 (VIDEO-0340, MYO-0340) réservées ; elles se suivent dès qu'elles sont au registre.
-    const versions = migrations.map((m) => m.version);
-    const reserved = [29, 30];
-    expect(versions).toEqual(Array.from({ length: versions.at(-1) ?? 0 }, (_, i) => i + 1).filter((v) => !reserved.includes(v) || versions.includes(v)));
+    expect(migrations.map((m) => m.version)).toEqual(migrations.map((_, i) => i + 1));
   });
 
   it('base précédente → 0018 : deux tables vides, un index, deux déclencheurs, rien mis en file, AUCUN objet existant modifié', async () => {
