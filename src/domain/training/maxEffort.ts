@@ -1,7 +1,7 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, current1rmFromSessions, epley, totalLoad, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, current1rmFromSessions, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown } from './loadGrid';
 import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
@@ -103,27 +103,8 @@ export function maxEffortPlan(current1rmKg: number | null, loads: readonly numbe
   return { warmup: warmupRamp(loadKg, loads), amrap: { loadKg, restSec: MAX_EFFORT_REST_SEC } };
 }
 
-export interface Recalibration {
-  readonly e1rmKg: number;
-  /** Borné par le plafond de ± `maxGainPerSession` (dit à l'écran). */
-  readonly bounded: 'up' | 'down' | null;
-}
-
-/** 1RM recalé par l'AMRAP ; null : aucun recalage (raté, non validé, 1RM courant inconnu). */
-export function recalibrated1rm(
-  amrap: { readonly loadKg: number | null; readonly reps: number | null; readonly done: boolean },
-  current1rmKg: number | null,
-  config: ProgressionConfig,
-): Recalibration | null {
-  if (!amrap.done || !isFinitePositive(amrap.loadKg) || amrap.reps === null || !Number.isInteger(amrap.reps) || amrap.reps < 1) return null;
-  if (!isFinitePositive(current1rmKg)) return null;
-  const raw = epley(amrap.loadKg, amrap.reps);
-  const hi = current1rmKg * (1 + config.maxGainPerSession);
-  const lo = current1rmKg * (1 - config.maxGainPerSession);
-  if (raw > hi) return { e1rmKg: roundKg(hi), bounded: 'up' };
-  if (raw < lo) return { e1rmKg: roundKg(lo), bounded: 'down' };
-  return { e1rmKg: roundKg(raw), bounded: null };
-}
+/** Recalage d'un AMRAP : la borne est `boundedAmrap` (estimate1rm.ts), seule et partagée. */
+export type Recalibration = AmrapRecalibration;
 
 /** Charge de la semaine 1 suivante depuis le repère ; RIR absent : 0 ; null si entrée illisible ou grille inconnue. */
 export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | null, loads: readonly number[] | null): number | null {
@@ -161,24 +142,17 @@ export function maxEffortPlannedSets(exerciseId: string, exerciseName: string, p
 export function anchorOf(history: readonly ExerciseSession[], workoutId: string, config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): Recalibration | null {
   const session = history.find((s) => s.workoutId === workoutId);
   if (session === undefined || session.maxEffort !== true) return null;
-  const amrap = [...session.sets].filter((s) => s.setKind === 'work').sort((a, b) => a.position - b.position)[0];
-  if (amrap === undefined || amrap.reps === null) return null;
   const end = Date.parse(session.endedAt);
   const upTo = history.filter((s) => s.workoutId === workoutId || Date.parse(s.endedAt) < end);
   const estimate = analyzeHistory(upTo, config, body, options).estimates.find((e) => e.workoutId === workoutId);
-  if (estimate?.recalibrated !== true) return null;
-  const raw = epley(body === null ? (amrap.loadKg ?? 0) : totalLoad(amrap.loadKg ?? 0, body), amrap.reps);
-  const bounded = raw > estimate.e1rmKg + ROUNDING_KG ? 'up' : raw < estimate.e1rmKg - ROUNDING_KG ? 'down' : null;
-  return { e1rmKg: estimate.e1rmKg, bounded };
+  if (estimate?.recalibrated === undefined) return null;
+  return { e1rmKg: estimate.e1rmKg, bounded: estimate.recalibrated.bounded };
 }
-
-/** Écart d'arrondi du recalage (`roundKg`, au centième). */
-const ROUNDING_KG = 0.01;
 
 /** 1RM courant d'estimations déjà bornées : le recalage tant que le repère vaut (`maxEffortAnchorValid`), sinon la moyenne du moteur. */
 export function boundedCurrent1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig): number | null {
   const latest = estimates[0];
-  if (latest?.recalibrated === true && maxEffortAnchorValid(latest.workoutId, history)) return latest.e1rmKg;
+  if (latest?.recalibrated !== undefined && maxEffortAnchorValid(latest.workoutId, history)) return latest.e1rmKg;
   return current1rmFromSessions(estimates, config);
 }
 

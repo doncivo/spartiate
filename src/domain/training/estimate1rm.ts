@@ -78,8 +78,36 @@ export interface SessionEstimate {
   readonly fatigueChoice?: boolean;
   /** MAX-0340 (D-1250) : séance effort maximal (`ExerciseSession.maxEffort`) : dans le 1RM, jamais référence ni comparaison ; absent : non. */
   readonly maxEffort?: boolean;
-  /** Q-165 C (D-1343) : estimation = AMRAP recalé (Epley borné à ± `maxGainPerSession` du 1RM d'avant) ; absent : non. */
-  readonly recalibrated?: true;
+  /** Q-165 C (D-1343) : estimation = AMRAP recalé (`boundedAmrap`), avec le sens de la borne ; absent : non. */
+  readonly recalibrated?: { readonly bounded: AmrapRecalibration['bounded'] };
+}
+
+/** Recalage d'un AMRAP (D-1248, Q-165 C, D-1343). */
+export interface AmrapRecalibration {
+  readonly e1rmKg: number;
+  /** Borné par le plafond de ± `maxGainPerSession` (dit à l'écran) : 'up' au-delà du plafond, 'down' en deçà du plancher, sans tolérance. */
+  readonly bounded: 'up' | 'down' | null;
+}
+
+/**
+ * Seule borne du recalage (D-1248, Q-165 C, D-1343) : Epley de l'AMRAP (`totalKg` : charge totale, poids de corps compris) borné à
+ * ± `maxGainPerSession` du 1RM d'avant, arrondi au centième. Null : aucun recalage (raté, non validé, sans charge, 1RM d'avant inconnu).
+ */
+export function boundedAmrap(
+  amrap: { readonly totalKg: number | null; readonly reps: number | null; readonly done: boolean },
+  current1rmKg: number | null,
+  config: ProgressionConfig,
+): AmrapRecalibration | null {
+  const { totalKg, reps } = amrap;
+  if (!amrap.done || totalKg === null || !Number.isFinite(totalKg) || totalKg <= 0 || reps === null || !Number.isInteger(reps) || reps < 1) return null;
+  if (current1rmKg === null || !Number.isFinite(current1rmKg) || current1rmKg <= 0) return null;
+  const raw = epley(totalKg, reps);
+  const hi = current1rmKg * (1 + config.maxGainPerSession);
+  const lo = current1rmKg * (1 - config.maxGainPerSession);
+  const round = (kg: number): number => Math.round(kg * 100) / 100;
+  if (raw > hi) return { e1rmKg: round(hi), bounded: 'up' };
+  if (raw < lo) return { e1rmKg: round(lo), bounded: 'down' };
+  return { e1rmKg: round(raw), bounded: null };
 }
 
 export interface HistoryAnalysis {
@@ -154,18 +182,11 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   // Q-165 C (D-1343) : un seul 1RM partout, en une passe chronologique. Tant que la dernière estimation est un AMRAP recalé et qu'aucune séance
   // ordinaire ne l'a suivie (règle de `maxEffortAnchorValid`), le 1RM courant est ce recalage ; sinon la moyenne pondérée des estimations.
   let ordinarySinceTop = true;
-  const currentNow = (): number | null => (valid[0]?.recalibrated === true && !ordinarySinceTop ? valid[0].e1rmKg : current1rmFromSessions(valid, config));
+  const currentNow = (): number | null => (valid[0]?.recalibrated !== undefined && !ordinarySinceTop ? valid[0].e1rmKg : current1rmFromSessions(valid, config));
   // AMRAP recalé : première série de travail validée (≥ 1 répétition, charge totale > 0), Epley borné à ± `maxGainPerSession` du 1RM d'avant ;
   // null sans 1RM d'avant (rien à borner).
-  const recalibratedAmrap = (amrap: HistorySet | undefined, current: number | null): number | null => {
-    if (amrap === undefined || !amrap.done || amrap.reps === null || !Number.isInteger(amrap.reps) || amrap.reps < 1) return null;
-    if (current === null || !Number.isFinite(current) || current <= 0) return null;
-    const total = body === null ? (amrap.loadKg ?? 0) : totalLoad(amrap.loadKg ?? 0, body);
-    if (!Number.isFinite(total) || total <= 0) return null;
-    const raw = epley(total, amrap.reps);
-    const bounded = Math.min(current * (1 + config.maxGainPerSession), Math.max(current * (1 - config.maxGainPerSession), raw));
-    return Math.round(bounded * 100) / 100;
-  };
+  const recalibratedAmrap = (amrap: HistorySet | undefined, current: number | null): AmrapRecalibration | null =>
+    amrap === undefined ? null : boundedAmrap({ totalKg: totalLoad(amrap.loadKg ?? 0, body), reps: amrap.reps, done: amrap.done }, current, config);
   for (const [index, session] of ordered.entries()) {
     const current = currentNow();
     if (session.maxEffort !== true) ordinarySinceTop = true;
@@ -193,13 +214,13 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
           workoutId: session.workoutId,
           endedAt: session.endedAt,
           difficulty: session.difficulty,
-          e1rmKg: recalibrated,
+          e1rmKg: recalibrated.e1rmKg,
           quality: setWeight({ loadKg: amrap.loadKg ?? 0, reps: amrap.reps ?? 0 }, current, config, body),
           validSets: sets.length,
           sets,
           ...fatigueMark(session),
           maxEffort: true,
-          recalibrated: true,
+          recalibrated: { bounded: recalibrated.bounded },
         });
         ordinarySinceTop = false;
         continue;

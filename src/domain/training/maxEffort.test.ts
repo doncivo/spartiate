@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { day, ROUTINE_ID, START } from '../../../tests/fixtures/training/mesocycle';
 import { DEFAULT_GENERATION_CONFIG as GEN, DEFAULT_PROGRESSION_CONFIG as PROG } from './config';
+import { boundedAmrap } from './estimate1rm';
 import { createMesocycleSpec, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import {
   MAX_EFFORT_AMRAP_RATIO,
@@ -13,7 +14,6 @@ import {
   maxEffortOffer,
   maxEffortPlan,
   maxEffortWindow,
-  recalibrated1rm,
   weekOneLoad,
   type MaxEffortLine,
 } from './maxEffort';
@@ -167,21 +167,21 @@ describe('déroulé : rampe puis AMRAP (D-1247)', () => {
   });
 });
 
-describe('recalage du 1RM (D-1248)', () => {
+describe('recalage du 1RM (D-1248), borne unique boundedAmrap (D-1343)', () => {
   it('Epley de l\'AMRAP, dans ± 10 % du 1RM courant', () => {
-    expect(recalibrated1rm({ loadKg: 85, reps: 6, done: true }, 100, PROG)).toEqual({ e1rmKg: 102, bounded: null });
+    expect(boundedAmrap({ totalKg: 85, reps: 6, done: true }, 100, PROG)).toEqual({ e1rmKg: 102, bounded: null });
   });
   it('au-delà : borné à +10 % ou −10 %, et dit (au-delà de 15 répétitions aussi)', () => {
-    expect(recalibrated1rm({ loadKg: 85, reps: 12, done: true }, 100, PROG)).toEqual({ e1rmKg: 110, bounded: 'up' });
-    expect(recalibrated1rm({ loadKg: 85, reps: 20, done: true }, 100, PROG)).toEqual({ e1rmKg: 110, bounded: 'up' });
-    expect(recalibrated1rm({ loadKg: 70, reps: 1, done: true }, 100, PROG)).toEqual({ e1rmKg: 90, bounded: 'down' });
+    expect(boundedAmrap({ totalKg: 85, reps: 12, done: true }, 100, PROG)).toEqual({ e1rmKg: 110, bounded: 'up' });
+    expect(boundedAmrap({ totalKg: 85, reps: 20, done: true }, 100, PROG)).toEqual({ e1rmKg: 110, bounded: 'up' });
+    expect(boundedAmrap({ totalKg: 70, reps: 1, done: true }, 100, PROG)).toEqual({ e1rmKg: 90, bounded: 'down' });
   });
   it('AMRAP raté (0 répétition), non validé, sans charge, ou 1RM courant inconnu : aucun recalage', () => {
-    expect(recalibrated1rm({ loadKg: 85, reps: 0, done: true }, 100, PROG)).toBeNull();
-    expect(recalibrated1rm({ loadKg: 85, reps: 5, done: false }, 100, PROG)).toBeNull();
-    expect(recalibrated1rm({ loadKg: null, reps: 5, done: true }, 100, PROG)).toBeNull();
-    expect(recalibrated1rm({ loadKg: 85, reps: null, done: true }, 100, PROG)).toBeNull();
-    expect(recalibrated1rm({ loadKg: 85, reps: 5, done: true }, null, PROG)).toBeNull();
+    expect(boundedAmrap({ totalKg: 85, reps: 0, done: true }, 100, PROG)).toBeNull();
+    expect(boundedAmrap({ totalKg: 85, reps: 5, done: false }, 100, PROG)).toBeNull();
+    expect(boundedAmrap({ totalKg: null, reps: 5, done: true }, 100, PROG)).toBeNull();
+    expect(boundedAmrap({ totalKg: 85, reps: null, done: true }, 100, PROG)).toBeNull();
+    expect(boundedAmrap({ totalKg: 85, reps: 5, done: true }, null, PROG)).toBeNull();
   });
 });
 
@@ -257,5 +257,12 @@ describe('repère à la clôture (D-1248)', () => {
     expect(anchorOf([work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
     expect(anchorOf([work('max', 10, 85, [6]), work('w1', 3, 75, [8])], 'max', PROG)).toBeNull();
     expect(anchorOf([maxSession(6)], 'max', PROG)).toBeNull();
+  });
+});
+
+describe('sens de la borne sans tolérance (D-1343)', () => {
+  it('dépassement de 0,005 kg du plafond ou du plancher : borné et dit', () => {
+    expect(boundedAmrap({ totalKg: 82.50375, reps: 10, done: true }, 100, PROG)).toEqual({ e1rmKg: 110, bounded: 'up' });
+    expect(boundedAmrap({ totalKg: 67.49625, reps: 10, done: true }, 100, PROG)).toEqual({ e1rmKg: 90, bounded: 'down' });
   });
 });
