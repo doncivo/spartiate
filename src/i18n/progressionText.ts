@@ -187,7 +187,7 @@ export function explanationText(explanation: Explanation, held: Held): string {
   const source = numbersOf(explanation.params);
   const params: Record<string, string | number> = { ...source };
   if (typeof source['load'] === 'number') params['load'] = progressionLoad(source['load'], held);
-  for (const name of ['delta', 'cut', 'm', 'sec'] as const) {
+  for (const name of ['delta', 'cut', 'm', 'sec', 'kg'] as const) {
     const value = source[name];
     if (typeof value === 'number') params[name] = progressionNumber(value);
   }
@@ -202,6 +202,8 @@ export function explanationText(explanation: Explanation, held: Held): string {
 export function progressionNoteText(note: ExplanationNote, held: Held): string {
   const source = numbersOf(note.params);
   const params = formatCounts(source);
+  // MAX-0340 : 1RM recalé, jamais une charge tenue.
+  if (typeof source['kg'] === 'number') params['kg'] = progressionNumber(source['kg']);
   // SEANCE-0292b (D-496) : la charge retenue « kept » s'écrit comme « load ».
   for (const name of ['load', 'kept'] as const) {
     const kg = source[name];

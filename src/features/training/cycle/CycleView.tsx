@@ -27,6 +27,7 @@ import { Button, ConfirmDialog, SegmentedControl, Switch } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useLocalDay } from '../../app/useLocalDay';
+import { logFailure } from '../../../platform/desktop/log';
 import { useNavigationStore } from '../../app/navigation';
 import { loadCurrentCycle, localDayOf, type CurrentCycle } from './currentCycle';
 import './CycleView.css';
@@ -94,7 +95,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   // FIX-0320c (D-1016) : cycles actifs en double ; « Plus tard » replie la question sans rien écrire, le choix attend sa confirmation.
   const [duplicatesLater, setDuplicatesLater] = useState(false);
   const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
-  // MAX-0340 (D-1245) : séance effort maximal proposée dans le bilan (cycle fini), module chargé à la demande ; lecture impossible : aucun bouton.
+  // MAX-0340 (D-1245) : séance effort maximal proposée dans le bilan (cycle fini), module chargé à la demande ; lecture impossible : aucun bouton, échec journalisé.
   const navigate = useNavigationStore((st) => st.navigate);
   const [maxEffort, setMaxEffort] = useState<{ readonly cycleId: string; readonly title: string; readonly start: () => Promise<void> } | null>(null);
 
@@ -177,7 +178,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         const proposal = await m.loadMaxEffortProposal(access, finishedRecord, today());
         if (alive && proposal !== null && proposal.kind === 'offer') setMaxEffort({ cycleId: finishedRecord.id, title: text.tMaxEffort('title'), start: () => m.startMaxEffort(access, proposal) });
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => logFailure('training', error));
     return () => {
       alive = false;
     };
@@ -357,7 +358,8 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
                   setBusy(true);
                   maxEffort.start().then(
                     () => navigate({ tab: 'training', screen: 'session' }),
-                    () => {
+                    (error: unknown) => {
+                      logFailure('training', error);
                       setError(true);
                       setBusy(false);
                     },

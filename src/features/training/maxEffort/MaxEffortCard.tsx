@@ -3,6 +3,7 @@ import { DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { tMaxEffort } from '../../../i18n/maxEffortText';
 import { tTraining } from '../../../i18n/trainingText';
+import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { ignoreMaxEffort, startMaxEffort, type MaxEffortProposal } from './maxEffortData';
@@ -35,7 +36,8 @@ export function MaxEffortCard({
     try {
       await action();
       done();
-    } catch {
+    } catch (error) {
+      logFailure('training', error);
       setFailed(true);
       setBusy(false);
     }

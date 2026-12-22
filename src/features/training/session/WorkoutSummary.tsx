@@ -9,6 +9,7 @@ import { Button } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { recordText, SummaryFigures } from './SummaryFigures';
 import { SummaryAchievements } from './SummaryAchievements';
+import { SummaryRecalibrations } from '../maxEffort/SummaryRecalibrations';
 import { prescriptionGaps, type ExerciseGap, type GapTarget } from '../../../domain/training/summaryGap';
 import { nextProgramDay } from '../../../domain/training/programDay';
 import { CATALOG_ASSISTED_IDS, isAssistedEquipment } from '../../../domain/training/assisted';
@@ -167,6 +168,8 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
       </div>
 
       <SummaryFigures summary={summary} />
+
+      {workout.maxEffort === true ? <SummaryRecalibrations access={access} workout={workout} /> : null}
 
       {gaps !== null && gaps !== 'error' && gaps.length > 0 ? (
         <div className="ct-summary__card">

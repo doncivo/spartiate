@@ -4,7 +4,7 @@ import { analyzeHistory, bodyLoadOf, compareInstants, epley, totalLoad, type Bod
 import { activeConstraints, daysBetween, deloadSetCount, inactivityCut, isFatigued, isLowRecovery, isSecondaryExercise, isStalled, proposalOptions, reducedTarget, reduces, type ActiveConstraints } from './constraints';
 import { gridToVerify, loadGrid, nextLoadAbove, nextLoadBelow, roundKg, snapDiscount, snapDown, snapDownAtLeastMin, snapToEquipment } from './loadGrid';
 import { lightenedSetCount } from './lighten';
-import { anchor1rmFor, boundedCurrent1rm, maxEffortAnchorValid, weekOneLoad } from './maxEffort';
+import { anchor1rm, boundedCurrent1rm, weekOneLoad } from './maxEffort';
 import { engineSession } from './setTechnique';
 import type { HistorySet, MuscleWeight, PrescribeInput, PrescribedSet, Prescription, PrescriptionHeadline, PrescriptionReference, ReasonCode } from './types';
 
@@ -225,17 +225,15 @@ export function prescribe(raw: PrescribeInput): Prescription {
   // MAX-0340 (D-1248, D-1296) : semaine 1 après une séance effort maximal : toutes les séries à `1RM recalé / (1 + (haut de plage + RIR) / 30)`,
   // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire n'a suivi. Décharge, inactivité et récupération basse
   // la réduisent comme une décision (même chemin que BL-171) ; fatigue et stagnation ne s'appliquent pas. Assisté ou grille inconnue : rien.
-  // Lesté (Q-175 A, D-1355) : repère sur la charge totale, lest = total moins le corps.
-  const stored = input.maxEffortAnchor ?? null;
-  const anchorKg = stored === null ? null : anchor1rmFor(stored, estimates, fraction);
-  const anchor = stored === null || anchorKg === null ? null : { workoutId: stored.workoutId, e1rmKg: anchorKg };
-  const anchorLoads = anchor === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);
-  const anchorLoad = anchor === null || anchorLoads === null || !maxEffortAnchorValid(anchor.workoutId, input.history) ? null : weekOneLoad(anchor.e1rmKg, target.repMax, target.rir, anchorLoads, body);
-  if (anchor !== null && anchorLoads !== null && anchorLoad !== null) {
+  // Recalage relu dans l'historique (D-1343, `anchor1rm`). Lesté (Q-175 A, D-1355) : sur la charge totale, lest = total moins le corps.
+  const anchorKg = anchor1rm(estimates, input.history);
+  const anchorLoads = anchorKg === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);
+  const anchorLoad = anchorKg === null || anchorLoads === null ? null : weekOneLoad(anchorKg, target.repMax, target.rir, anchorLoads, body);
+  if (anchorKg !== null && anchorLoads !== null && anchorLoad !== null) {
     reasons.delete('partial-session-ignored');
     reasons.delete('outlier-excluded');
     reasons.add('max-effort-reference');
-    const ref: PrescriptionReference = { loadKg: anchorLoad, reps: Array.from({ length: target.sets }, () => target.repMax), e1rmKg: anchor.e1rmKg };
+    const ref: PrescriptionReference = { loadKg: anchorLoad, reps: Array.from({ length: target.sets }, () => target.repMax), e1rmKg: anchorKg };
     const workedAt = input.history.reduce<string | null>((max, s) => (s.sets.some((x) => x.done) && (max === null || compareInstants(s.endedAt, max) > 0) ? s.endedAt : max), null);
     const muscleAt = input.muscleLastWorkedAt ?? null;
     const c = activeConstraints({

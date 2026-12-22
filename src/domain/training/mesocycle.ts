@@ -311,6 +311,13 @@ export function mesocycleState(spec: MesocycleSpec, today: LocalDate, config: Ge
   };
 }
 
+/**
+ * MAX-0340 (D-1244) : état qui peut ouvrir la séance effort maximal (cycle fini ; illimité : première semaine d'un bloc qui suit une décharge).
+ * La règle entière est `maxEffortWindow` (maxEffort.ts) ; ce prédicat évite de charger le moteur hors de ces semaines.
+ */
+export const maxEffortWeek = (unlimited: boolean, state: Pick<MesocycleState, 'phase' | 'blockWeek' | 'blockIndex'>): boolean =>
+  unlimited ? state.phase === 'active' && state.blockWeek === 1 && state.blockIndex >= 1 : state.phase === 'finished';
+
 /** Semaine du générateur (interface I3-01) ; `null` hors d'un cycle actif : la routine s'applique telle quelle. */
 export function generationWeekOf(state: MesocycleState): GenerationWeek | null {
   if (state.phase !== 'active' || state.plan === null) return null;

@@ -19,6 +19,8 @@ import { useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
 import { closeWorkout } from './closeWorkout';
 import { useLocalDay } from '../../app/useLocalDay';
+import { maxEffortWeek } from '../../../domain/training/mesocycle';
+import { logFailure } from '../../../platform/desktop/log';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import type { TodaySessionPreview } from './todaySessionPreview';
 import { lightenedChoice } from './redDayState';
@@ -202,8 +204,9 @@ export function TodaySessionCard() {
         const open = await (await data.repos.workouts()).getOpen();
         const cycle = await loadCurrentCycle(data, localDayOf(clock.nowMs()));
         const program = open === null ? await programDayOf(cycle) : null;
-        // MAX-0340 (D-1244, D-1245) : séance effort maximal proposée pendant sa fenêtre ; lecture impossible : la carte d'avant.
-        const maxEffort = open === null && cycle !== null ? await maxEffortOf(cycle.record) : null;
+        // MAX-0340 (D-1244, D-1245) : séance effort maximal proposée pendant sa fenêtre ; lecture impossible : la carte d'avant,
+        // échec journalisé. Module (et moteur) chargé seulement si l'état du cycle peut ouvrir la fenêtre.
+        const maxEffort = open === null && cycle !== null && maxEffortWeek(cycle.record.unlimited, cycle.state) ? await maxEffortOf(cycle.record) : null;
         if (live) setLoad({ status: 'ready', open, program, marker: cycle === null ? null : cycleWeekMarker(cycle.state), maxEffort });
       } catch {
         if (live) setLoad({ status: 'failed' });
@@ -214,7 +217,8 @@ export function TodaySessionCard() {
         const m = await import('../maxEffort/MaxEffortCard');
         const proposal = await m.loadMaxEffortProposal(data, record, localDayOf(clock.nowMs()));
         return proposal === null ? null : { Card: m.MaxEffortCard, proposal };
-      } catch {
+      } catch (error) {
+        logFailure('training', error);
         return null;
       }
     }

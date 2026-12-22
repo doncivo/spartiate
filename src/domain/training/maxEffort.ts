@@ -3,7 +3,7 @@ import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
 import { analyzeHistory, bodyLoadOf, current1rmFromSessions, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown, snapDownBallast } from './loadGrid';
-import { mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
+import { maxEffortWeek, mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
 import type { PlannedSet } from './session';
 import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
@@ -37,8 +37,8 @@ const isFinitePositive = (v: unknown): v is number => typeof v === 'number' && N
 export function maxEffortWindow(spec: MesocycleSpec, today: LocalDate, config: GenerationConfig): { readonly blockIndex: number } | null {
   if (typeof today !== 'string' || !isLocalDate(today) || !validateMesocycleSpec(spec, config)) return null;
   const state = mesocycleState(spec, today, config);
-  if (spec.unlimited) return state.phase === 'active' && state.blockWeek === 1 && state.blockIndex >= 1 ? { blockIndex: state.blockIndex } : null;
-  if (state.phase !== 'finished') return null;
+  if (!maxEffortWeek(spec.unlimited, state)) return null;
+  if (spec.unlimited) return { blockIndex: state.blockIndex };
   const deloadAt = spec.deloadWeek ?? spec.weeks;
   const effective = daysBetween(spec.startDate, today) - pausedDaysUntil(spec.pauses, today, config.lightWeekDays);
   const after = effective - deloadAt * 7;
@@ -154,11 +154,18 @@ export function anchorOf(history: readonly ExerciseSession[], workoutId: string,
   return { e1rmKg: estimate.e1rmKg, bounded: estimate.recalibrated.bounded };
 }
 
+/**
+ * 1RM recalé qui vaut encore (D-1248, D-1343) : dernière estimation = AMRAP recalé, aucune séance ordinaire depuis ; sinon null. Relu dans
+ * l'historique, jamais dans le repère enregistré à la clôture : une série corrigée au journal change le recalage.
+ */
+export function anchor1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[]): number | null {
+  const latest = estimates[0];
+  return latest?.recalibrated !== undefined && maxEffortAnchorValid(latest.workoutId, history) ? latest.e1rmKg : null;
+}
+
 /** 1RM courant d'estimations déjà bornées : le recalage tant que le repère vaut (`maxEffortAnchorValid`), sinon la moyenne du moteur. */
 export function boundedCurrent1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig): number | null {
-  const latest = estimates[0];
-  if (latest?.recalibrated !== undefined && maxEffortAnchorValid(latest.workoutId, history)) return latest.e1rmKg;
-  return current1rmFromSessions(estimates, config);
+  return anchor1rm(estimates, history) ?? current1rmFromSessions(estimates, config);
 }
 
 /**
@@ -193,12 +200,28 @@ export function maxEffortPlanFor(
   return plan !== null && body === null && (exercise.bodyweightFraction ?? 0) > 0 ? { ...plan, warmup: [] } : plan;
 }
 
-/**
- * 1RM du repère pour la semaine 1. Exercice à fraction de poids de corps : relu dans l'analyse (même base, totale ou lest seul, que le reste
- * de la prescription), jamais la valeur enregistrée, dont la base dépend du poids de corps connu à la clôture. Null : séance sans recalage.
- */
-export function anchor1rmFor(anchor: { readonly e1rmKg: number; readonly workoutId: string }, estimates: readonly SessionEstimate[], bodyweightFraction: number | null): number | null {
-  if (!((bodyweightFraction ?? 0) > 0)) return anchor.e1rmKg;
-  const estimate = estimates.find((e) => e.workoutId === anchor.workoutId);
-  return estimate?.recalibrated === undefined ? null : estimate.e1rmKg;
+/** 1RM recalé annoncé au résumé (Q-115 A, D-1250) : 1RM d'avant la séance, 1RM recalé et sens de la borne ; null : aucun recalage. */
+export function recalibrationOf(
+  history: readonly ExerciseSession[],
+  workoutId: string,
+  config: ProgressionConfig,
+  body: BodyLoad | null = null,
+  options: AnalyzeOptions = {},
+): { readonly fromKg: number; readonly toKg: number; readonly bounded: Recalibration['bounded'] } | null {
+  const session = history.find((s) => s.workoutId === workoutId);
+  const anchor = anchorOf(history, workoutId, config, body, options);
+  if (session === undefined || anchor === null) return null;
+  const end = Date.parse(session.endedAt);
+  const from = boundedMaxEffortEstimates(history.filter((s) => Date.parse(s.endedAt) < end), config, body, options).current1rmKg;
+  return from === null ? null : { fromKg: roundKg(from), toKg: anchor.e1rmKg, bounded: anchor.bounded };
+}
+
+/** Jours de la routine déjà faits dans la fenêtre `blockIndex` : la même fenêtre (jours effectifs, pauses retirées) relue au jour de chaque séance. */
+export function maxEffortDoneDays(
+  spec: MesocycleSpec,
+  blockIndex: number,
+  sessions: readonly { readonly dayId: string | null; readonly day: LocalDate }[],
+  config: GenerationConfig,
+): string[] {
+  return sessions.flatMap((s) => (s.dayId !== null && maxEffortWindow(spec, s.day, config)?.blockIndex === blockIndex ? [s.dayId] : []));
 }

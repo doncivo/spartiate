@@ -1,15 +1,17 @@
 import { DEFAULT_GENERATION_CONFIG, DEFAULT_PROGRESSION_CONFIG } from '../../../domain/training/config';
 import { bodyLoadOf, type BodyLoad } from '../../../domain/training/estimate1rm';
 import { isLowRecovery } from '../../../domain/training/constraints';
-import { injuryAvoidance, type InjuriesValue } from '../../../domain/training/injuries';
+import { injuryAvoidance } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
-import { maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow } from '../../../domain/training/maxEffort';
+import { maxEffortDoneDays, maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf } from '../../../domain/training/maxEffort';
 import type { PlannedSet } from '../../../domain/training/session';
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
 import type { LocalDate } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
+import type { WorkoutWithSets } from '../../../domain/training';
+import { logFailure } from '../../../platform/desktop/log';
 import { loadInjuries } from '../../settings/injuries/injuriesStore';
 import { bodyweightNow } from '../session/prescriptionContext';
 import { readTrainingData } from '../trainingState';
@@ -35,18 +37,25 @@ export interface MaxEffortProposal {
   readonly recovery: number | null;
 }
 
-/** Proposition du jour pour le cycle `record` ; null : rien à proposer (hors fenêtre, refusée, faite, aucun mouvement testable). */
+/**
+ * Proposition du jour pour le cycle `record` ; null : rien à proposer (hors fenêtre, refusée, faite, aucun mouvement testable). Gênes illisibles :
+ * l'erreur remonte, rien n'est proposé (un mouvement évité ne serait plus reconnu) ; l'appelant journalise.
+ */
 export async function loadMaxEffortProposal(access: DataAccess, record: MesocycleRecord, today: LocalDate): Promise<MaxEffortProposal | null> {
-  if (maxEffortWindow(record, today, DEFAULT_GENERATION_CONFIG) === null) return null;
+  const window = maxEffortWindow(record, today, DEFAULT_GENERATION_CONFIG);
+  if (window === null) return null;
   const [routine, closed, data, injuries, recoveryDay, bodyweightKg] = await Promise.all([
     (await access.repos.trainingRoutines()).get(record.routineId),
     (await access.repos.workouts()).listClosed(50),
     readTrainingData(access),
-    loadInjuries(access.repos).catch((): InjuriesValue => ({ v: 1, items: [] })),
+    loadInjuries(access.repos),
     access.repos
       .recovery()
       .then((repo) => repo.getDay(today))
-      .catch(() => null),
+      .catch((error: unknown) => {
+        logFailure('training', error);
+        return null;
+      }),
     bodyweightNow(access),
   ]);
   if (routine === null) return null;
@@ -80,7 +89,8 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
     if (plan.length > 0) plans.set(day.id, { plan, names });
   }
   const eligibleDayIds = [...routine.days].sort((a, b) => a.dayOrder - b.dayOrder).map((d) => d.id).filter((id) => plans.has(id));
-  const doneDayIds = closed.filter((w) => w.maxEffort === true && w.routineId === routine.id && w.routineDayId !== null && localDayOf(Date.parse(w.startedAt)) >= windowStartOf(record, today)).map((w) => w.routineDayId as string);
+  const done = closed.filter((w) => w.maxEffort === true && w.routineId === routine.id).map((w) => ({ dayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)) }));
+  const doneDayIds = maxEffortDoneDays(record, window.blockIndex, done, DEFAULT_GENERATION_CONFIG);
   const summary = recoveryDay?.summary ?? null;
   const snapshot = summary === null ? null : { recovery: summary.recovery ?? null, sleepHours: null, restingHrDelta: null };
   const offer = maxEffortOffer({ spec: record, today, config: DEFAULT_GENERATION_CONFIG, lowRecovery: isLowRecovery(snapshot, DEFAULT_PROGRESSION_CONFIG), eligibleDayIds, doneDayIds });
@@ -90,11 +100,26 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
   return { kind: offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, names: chosen.names, recovery: snapshot?.recovery ?? null };
 }
 
-/** Premier jour de la fenêtre : au plus 14 jours avant aujourd'hui (les séances d'un cycle précédent n'y entrent pas : le cycle a commencé après). */
-function windowStartOf(record: MesocycleRecord, today: LocalDate): LocalDate {
-  const t = Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000;
-  const from = new Date(t).toISOString().slice(0, 10) as LocalDate;
-  return from > record.startDate ? from : record.startDate;
+/** 1RM recalé d'un mouvement testé, pour le résumé de la séance. */
+export interface RecalibrationLine {
+  readonly exerciseId: string;
+  readonly exerciseName: string;
+  readonly fromKg: number;
+  readonly toKg: number;
+  readonly bounded: 'up' | 'down' | null;
+}
+
+/** 1RM recalés par une séance effort maximal close, dans l'ordre des mouvements ; AMRAP raté ou sans 1RM d'avant : pas de ligne. */
+export async function loadRecalibrations(access: DataAccess, workout: WorkoutWithSets): Promise<RecalibrationLine[]> {
+  const names = new Map(workout.sets.filter((s) => s.setKind === 'work').map((s) => [s.exerciseId, s.exerciseName]));
+  const [progression, bodyLoads] = await Promise.all([access.repos.progression(), maxEffortBodyLoads(access, [...names.keys()])]);
+  const lines = await Promise.all(
+    [...names].map(async ([exerciseId, exerciseName]) => {
+      const found = recalibrationOf(await progression.history(exerciseId), workout.id, DEFAULT_PROGRESSION_CONFIG, bodyLoads.get(exerciseId) ?? null);
+      return found === null ? [] : [{ exerciseId, exerciseName, ...found }];
+    }),
+  );
+  return lines.flat();
 }
 
 /** Poids de corps des exercices lestés ou assistés d'une séance, pour leur repère de clôture (Q-175 A, D-1355) ; poids inconnu : vide. */

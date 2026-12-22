@@ -316,8 +316,6 @@ export interface ProgressionProfileState {
   readonly estimated1rmKg: number | null;
   readonly confidence: number | null;
   readonly lastEasyRecalibrationAt: IsoDateTime | null;
-  /** MAX-0340 (D-1248) : repère publié du 1RM recalé par la séance effort maximal ; absent ou nul : aucun. Jamais écrit par `saveProfile`. */
-  readonly maxEffortAnchor?: { readonly e1rmKg: number; readonly workoutId: string } | null;
 }
 
 /** Dernière décision d'Ali sur une prescription (table `recommendation_decision`) : valeur effective, acceptée telle quelle ou modifiée. */
@@ -388,8 +386,6 @@ export interface PrescribeInput {
   readonly deloadLoad?: number;
   /** Dernier travail du muscle principal, tous exercices confondus ; absent ou nul : dernière séance de cet exercice (la plus récente des deux l'emporte). */
   readonly muscleLastWorkedAt?: IsoDateTime | null;
-  /** MAX-0340 (D-1248, D-1296) : repère publié du 1RM recalé (`progression_profile.max_effort_*`) ; valable tant qu'aucune séance ordinaire n'a suivi. */
-  readonly maxEffortAnchor?: { readonly e1rmKg: number; readonly workoutId: string } | null;
   /**
    * Rang de l'exercice parmi ceux du même muscle principal dans la séance (1 = premier ; REV-01 constat 6, § 11.3), et rang qu'il avait dans
    * la séance de référence (celle dont la charge vient). La décote de position appliquée est `m(rang) / m(rang de référence)`, jamais une
