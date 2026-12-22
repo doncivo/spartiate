@@ -21,6 +21,9 @@ const show = (over: Partial<OnboardingDraft>, lean: { leanMassKg?: number | null
       setText={() => undefined}
       content={null}
       layout="mobile"
+      year={2026}
+      prefillWeightKg={null}
+      healthSource={null}
       {...lean}
     />,
   );

@@ -34,6 +34,8 @@ La relecture à froid a refusé la PR (calculs D-1338 à D-1341 exacts) ; relect
 
 Laissé en l'état, questions à poser à Ali avant tout code (D-1110) : masse maigre donnant un plafond sous le minimum ; âge maximal de la
 mesure ; objectif limité non dit dans le haut du check-in ; maximum de 1 kg/semaine accepté dans Stratégie.
+Ce sont Q-218 à Q-221 (docs/decisions-a-prendre.md, #382). Relectures du 22/12 sur 37116eb49 : relecteur-nutrition « écarts non bloquants, aucune erreur de
+calcul » ; code-reviewer « refusée » pour la seule erreur de typage du test StepsPlan.nutri1812, corrigée ensuite.
 
 ## Preuves
 
