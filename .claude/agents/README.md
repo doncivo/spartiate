@@ -1,10 +1,10 @@
 # Agents Spartiate (`.claude/agents/`)
 
-27 fiches : 18 reprises de CircleTasks et réécrites pour Spartiate (D-34), 9 nouvelles (dont trois relecteurs sans écriture contre les sources publiées : coach-sportif, relecteur-nutrition, relecteur-recuperation, D-1328 à D-1330). Chaque fiche suit la même structure : quand intervenir, fichiers (modifie / relit / ne touche jamais), décisions d'autres rôles, règles et invariants, preuves, « terminé quand / arbitrage requis quand ». Les 8 agents métier CircleTasks (`calendar-integration`, `checklists-events`, `focus-time`, `quick-capture`, `routines`, `spaces-goals`, `stats-history`, `tasks-planning`) sont supprimés dans la PR qui introduit ces fiches (D-46).
+28 fiches : 18 reprises de CircleTasks et réécrites pour Spartiate (D-34), 10 nouvelles (dont trois relecteurs sans écriture contre les sources publiées : coach-sportif, relecteur-nutrition, relecteur-recuperation, D-1328 à D-1330 ; et relecteur-ergonomie, sans écriture, contre les maquettes et la charte, D-1363). Chaque fiche suit la même structure : quand intervenir, fichiers (modifie / relit / ne touche jamais), décisions d'autres rôles, règles et invariants, preuves, « terminé quand / arbitrage requis quand ». Les 8 agents métier CircleTasks (`calendar-integration`, `checklists-events`, `focus-time`, `quick-capture`, `routines`, `spaces-goals`, `stats-history`, `tasks-planning`) sont supprimés dans la PR qui introduit ces fiches (D-46).
 
 Référence : `docs/PRD.md` v6.2 (§ 24), `docs/decisions.md` (D-22 à D-53), `AGENTS.md`, `CLAUDE.md`.
 
-## Les 27 rôles
+## Les 28 rôles
 
 | Agent | Modèle | Périmètre en une ligne | Actif depuis |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Référence : `docs/PRD.md` v6.2 (§ 24), `docs/decisions.md` (D-22 à D-53), `A
 | `coach-sportif` | opus | Relecture sans écriture des règles d’entraînement contre les sources publiées d’origine (auteurs, études, liens) ; écarts et propositions en Q- (D-1110) ; appelé sur toute PR du moteur ou des programmes | 0.34 (D-1328) |
 | `relecteur-nutrition` | opus | Relecture sans écriture des règles de nutrition § 15 (cibles de calories et de protéines, check-in, journée complète) contre les sources publiées ; écarts et propositions en Q- ; appelé sur toute PR de la nutrition | 0.34 (D-1329) |
 | `relecteur-recuperation` | opus | Relecture sans écriture des règles de récupération § 16 (score et charge du jour, carte du corps, fatigue) contre les sources publiées ; écarts et propositions en Q- ; appelé sur toute PR de la récupération | 0.34 (D-1330) |
+| `relecteur-ergonomie` | opus | Relecture sans écriture de chaque écran pour un usage réel (taps, une main, coup d’œil, charge visuelle, cohérence, clavier et souris, états vides et erreurs) contre les maquettes et la charte § 18.4 ; propositions en Q- (D-1110) ; appelé sur toute PR qui change un écran | 0.34 (D-1363) |
 
 Modèles et outils des 18 agents repris : inchangés par rapport à CircleTasks. Nouveaux agents : `content-data` et `ai-integration` ont `WebFetch` (licences et documentation d'API à vérifier à la source) ; les quatre autres ont les outils standard (`Read, Write, Edit, Grep, Glob, Bash`).
 

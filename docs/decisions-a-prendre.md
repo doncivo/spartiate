@@ -32,72 +32,269 @@ Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranché
 
 Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées par Ali le 18/12 : A, B, A, B, B, B, B, B, B, B, B, B, C, A, B, A, B (D-1331 à D-1347).
 
-## Questions ouvertes (19/12)
+Q-170 à Q-175 et Q-177 à Q-182 tranchées par Ali le 22/12 : C (nouveau choix), A, A, B, B, A, A, B, A, A, A, B (D-1350 à D-1361). Q-176 (deux séances effort maximal rapprochées) retirée le 19/12 avant d'être posée : couverte par D-1343.
 
-Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-182). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+Q-183 et Q-213 à Q-216 tranchées par Ali le 22/12 : B partout (D-1364 à D-1368 ; Q-213 à Q-216 posées dans la session).
 
-**Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
-- **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
-- **B** : seule une semaine sans aucune séance casse la série. Ce que ça change pour toi : une semaine à 2 séances sur 3 garde la série, mais Succès et Progrès peuvent afficher deux séries différentes.
-- Recommandation : **A**.
+## Questions ouvertes (22/12)
 
-**Q-171 — Séries qui bloquent la hausse de TM au 5/3/1 (D-1345).** Source : [Wendler, 5/3/1 for a beginner](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner) : « If any of your reps fail to adhere to these standards during your training cycle, you do not increase your training max ». Exemple : TM 100, semaine 1, 65 % × 5 puis 75 % × 4 au lieu de 5, puis 85 % × 7 (5+ atteint).
-- **A (codé)** : seules les séries « + » comptent. Ce que ça change pour toi : dans l'exemple, la TM monte à 105.
-- **B** : toute série de travail du 5/3/1 sous ses répétitions prévues bloque la hausse. Ce que ça change pour toi : dans l'exemple, la TM reste à 100 ; plus strict, plus de cycles tenus.
-- Recommandation : **A** (plus lisible ; la lettre de Wendler va vers B).
+Réponse attendue sous la forme « Q-184 : A » (Q-184 et suivantes). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
-**Q-172 — TM tenue plusieurs cycles de suite au 5/3/1.** Aujourd'hui une TM tenue l'est sans limite. Sources : [Lift Vault](https://liftvault.com/resources/531-training-max-definition-examples/) (source secondaire : baisse de 10 %), [Liftosaur](https://liftosaur.com/programs/the5314b) (− 3 incréments après un cycle complet en échec) ; la règle d'origine de Wendler est introuvable en ligne. Exemple : TM 100 tenue deux cycles de suite.
-- **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
-- **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
+### Relecture d’ergonomie (22/12, docs/ERGO-2212.md)
+
+Q-184 à Q-212. Aucune ne bloque une publication (D-1363).
+
+**Q-184 — Affichage d'une série pendant la séance (LOT 5, D-191, D-244, D-1021).** Aujourd'hui, les − / + des répétitions s'affichent sous la charge, et chaque série à venir garde tous ses champs. Le LOT 5 du 07/12 demandait une ligne par série ; ce point n'a pas été livré, alors que BL-202 est noté « fait ».
+- **A (codé)** : rien ne change. Ce que ça change pour toi : risque de changer les répétitions en croyant changer la charge ; 4 séries dépassent un écran.
+- **B** : la série en cours reste en grand, avec « − charge + » sur une ligne et « − répétitions + » sur la suivante ; RIR et type en petit dessous ; les autres séries sur une ligne (n°, cible, valeurs), à toucher pour les ouvrir. Ce que ça change pour toi : tout l'exercice tient à l'écran, un seul bouton rouge ; noter une série à l'avance demande un tap de plus.
+- **C** : le LOT 5 à la lettre : toutes les séries sur une ligne avec ✓, − / + sur la série en cours, type par appui long. Ce que ça change pour toi : le plus compact ; champs plus étroits à 440 px, et l'appui long se devine moins.
+- Recommandation : **B** (gros chiffres lisibles entre deux séries, et le bon bouton au bon endroit). Si tu gardes A, le mauvais placement des − / + reste à corriger comme un défaut.
+
+**Q-185 — Valider une série sans avoir touché « Accepter » (règle « rien n'est rempli sans ton accord »).** Aujourd'hui, la proposition est affichée mais les champs restent vides ; « Valider la série » est refusé tant que tu n'as pas accepté ou tapé des valeurs.
+- **A (codé)** : garder. Ce que ça change pour toi : 4 taps pour 3 séries conformes à la proposition.
+- **B** : les champs montrent les valeurs proposées en grisé ; « Valider la série » les enregistre et vaut « Accepter ». « Modifier » et « Refuser » restent. Ce que ça change pour toi : 3 taps au lieu de 4 ; risque de valider une valeur que tu n'as pas faite si tu ne regardes pas.
+- **C** : garder la règle, mais dire « Accepte la proposition ou indique tes répétitions. » Ce que ça change pour toi : même nombre de taps, message clair.
+- Recommandation : **B**, le grisé montrant que rien n'est encore noté. L'échauffement ajouté par « Accepter » est à préciser dans le ticket ; relecture coach-sportif.
+
+**Q-186 — Séries suivantes quand rien n'est pré-rempli.** Séance libre, proposition refusée ou première fois : après 2 × 17,5 kg × 10, la série 2 est vide.
+- **A (codé)** : tout retaper. Ce que ça change pour toi : 3 taps et 3 à 5 touches par série.
+- **B** : reprendre la charge et les répétitions de la série que tu viens de valider, dans les seuls champs vides du même exercice (jamais depuis un échauffement). Ce que ça change pour toi : 1 tap si tu refais pareil, 2 pour une répétition de moins ; risque de valider 10 alors que tu as fait 9.
+- **C** : reprendre la charge seule. Ce que ça change pour toi : les répétitions restent toujours un chiffre que tu as saisi ; 2 taps et 1 à 2 touches.
+- Recommandation : **B**. Affichage de saisie seulement : aucun calcul du moteur ne change ; relecture coach-sportif.
+
+**Q-187 — Moment du ressenti Facile / Juste / Dur (D-474, D-1021).** Aujourd'hui, il est au-dessus des séries, et l'exercice se replie juste après la dernière.
+- **A (codé)** : garder. Ce que ça change pour toi : 2 taps et un retour en arrière ; le ressenti est facile à oublier, alors que « Dur » retient la hausse suivante.
+- **B** : après la dernière série, poser la question dans la barre de repos (« Développé couché : Facile · Juste · Dur »), sans bloquer ; elle disparaît à la série suivante. Le ressenti reste modifiable dans l'exercice, sous les séries. Ce que ça change pour toi : 1 tap, sous le pouce, pendant le repos.
+- **C** : le placer sous les séries et ne replier l'exercice qu'une fois le ressenti donné ou l'exercice suivant touché. Ce que ça change pour toi : 1 tap, mais l'ouverture automatique attend, ce qui modifie D-1021.
+- Recommandation : **B** (garde D-1021 intacte).
+
+**Q-188 — Haut de l'écran de séance (LOT 5).** Aujourd'hui, repos par défaut, forme, récupération et vignettes passent avant le premier exercice ; les vignettes répètent la liste des exercices.
+- **A (codé)** : garder. Ce que ça change pour toi : du défilement avant la première série ; chrono invisible ensuite.
+- **B** : sur iPhone, une ligne fixe en haut (nom, chrono, séries faites, Pause) ; repos par défaut dans un menu ⋯ ; vignettes retirées, car la liste repliée sert déjà à changer d'exercice et l'appui long à les réordonner. PC inchangé. Ce que ça change pour toi : le premier exercice remonte, le chrono reste visible ; la ligne fixe prend environ 50 px.
+- **C** : seulement retirer les vignettes sur iPhone. Ce que ça change pour toi : moins de doublon, chrono toujours perdu en défilant.
+- Recommandation : **B** (retirer les vignettes demande une D- qui les nomme, D-1012).
+
+**Q-189 — Après « Valider », où va l'écran.** Aujourd'hui, il ne défile qu'au changement d'exercice ; la série suivante peut passer sous la barre de repos.
+- **A (codé)** : garder. Ce que ça change pour toi : un défilement de temps en temps, une main sur le téléphone.
+- **B** : après chaque validation, amener la série suivante entière juste au-dessus de la barre de repos, sans ouvrir le clavier, et y écrire la suite (« ensuite : série 3, 70 kg »). Ce que ça change pour toi : le bouton « Valider » est toujours au même endroit, sous le pouce ; l'écran bouge seul (sans animation si tu as réduit les animations).
+- Recommandation : **B**, après ton constat 1 sur l'iPhone.
+
+**Q-190 — Ajouter un repas et scanner (LOT 2, D-1030).** Aujourd'hui, « + Repas » est une ligne à déplier, le code-barres est dans la recherche, et les mots diffèrent entre Aujourd'hui et le Journal.
+- **A (codé)** : garder. Ce que ça change pour toi : 4 taps pour un aliment ou un code-barres depuis Aujourd'hui.
+- **B** : un vrai bouton « + Repas » qui ouvre directement la recherche (habituels, récents, favoris) ; en haut, sur une ligne : Scanner (iPhone), Ajout rapide, Repas rapides, Recettes. Même chose pour « + Ajouter » du Journal. Ce que ça change pour toi : 3 taps au lieu de 4 pour un aliment et pour un code-barres ; Ajout rapide reste à 3.
+- **C** : garder le menu, y ajouter « Scanner » et utiliser les mêmes mots des deux côtés. Ce que ça change pour toi : code-barres en 3 taps, aliment toujours en 4.
+- Recommandation : **B** (la recherche est l'entrée la plus fréquente). Elle remplace le menu du LOT 4 par une ligne de choix.
+
+**Q-191 — Plusieurs aliments d'un même repas (D-396, D-560).** Aujourd'hui, « Ajouter au journal » ferme la recherche ; l'assiette l'évite si tu y penses avant.
+- **A (codé)** : garder. Ce que ça change pour toi : 4 taps pour chaque aliment suivant.
+- **B** : après « Ajouter au journal », rester dans la recherche, champ vidé, avec « Ajouté : riz, 220 g · Annuler » et un bouton « Terminé ». Ce que ça change pour toi : 2 taps par aliment suivant ; un tap de plus pour sortir quand tu n'ajoutes qu'un aliment.
+- **C** : garder la fermeture, ajouter un second bouton « Ajouter et continuer » (Maj + Entrée sur PC, comme la maquette). Ce que ça change pour toi : tu choisis à chaque fois ; un bouton de plus sur la fiche, qui en a déjà quatre.
+- Recommandation : **B**. L'assiette reste, pour créer une recette.
+
+**Q-192 — Ordre du Journal et liste des repas (LOT 4, maquette PC-Journal).** Aujourd'hui : restes, état, « Journée complète », + Ajouter, puis les aliments un par un avec deux boutons chacun.
+- **A (codé)** : garder. Ce que ça change pour toi : il faut défiler pour voir ce que tu as mangé.
+- **B** : restes, + Ajouter, aliments groupés par moment (matin, midi, après-midi, soir) avec le total de chacun, puis « Journée complète » en bas. Toucher un aliment ouvre la correction, où se trouve « Supprimer ». La fiche d'ajout prend la place de la liste. Ce que ça change pour toi : une ligne ou deux par aliment, total par repas visible ; supprimer demande un tap de plus.
+- **C** : seulement déplacer « Journée complète » sous la liste. Ce que ça change pour toi : + Ajouter remonte, la liste reste longue.
+- Recommandation : **B** (les moments existent déjà pour les repas rapides, aucune donnée nouvelle).
+
+**Q-193 — Champs déjà remplis et quantité de départ.** Aujourd'hui, il faut effacer « 100 » ou l'ancienne charge ; un favori repart toujours à 100 g.
+- **A (codé)** : garder. Ce que ça change pour toi : 2 à 4 effacements par saisie.
+- **B** : toucher un champ chiffré (quantité, charge, répétitions) sélectionne son contenu, la première touche le remplace ; favoris et résultats reprennent ta dernière quantité si l'aliment est dans tes récents. Ce que ça change pour toi : tu tapes directement « 60 » ; pour corriger un seul chiffre, il faut toucher le champ une seconde fois.
+- **C** : la sélection seulement, 100 g restant la valeur de départ. Ce que ça change pour toi : même gain de frappe, quantité à retaper pour les favoris.
+- Recommandation : **B** (la sélection automatique est à vérifier sur l'iPhone).
+
+**Q-194 — Séance sur PC (maquette PC-Seance).** Aujourd'hui : une colonne de 900 px, champs très larges, historique dans le menu ⋯.
+- **A (codé)** : garder. Ce que ça change pour toi : même écran que sur l'iPhone.
+- **B** : deux colonnes : la séance à gauche ; à droite, pour l'exercice en cours, la raison de la charge et les dernières séances. Ce que ça change pour toi : tu compares sans ouvrir de menu.
+- **C** : la maquette entière : liste des exercices, tableau de saisie, historique. Ce que ça change pour toi : le plus rapide au clavier ; chantier plus long et un écran différent de l'iPhone à maintenir.
+- Recommandation : **B** si tu saisis parfois tes séances sur PC, sinon **A**.
+
+**Q-195 — Journal sur PC (maquette PC-Journal).** Aujourd'hui : une colonne de 900 px ; ouvrir la recherche pousse la liste vers le bas.
+- **A (codé)** : garder. Ce que ça change pour toi : tu perds de vue le repas pendant la recherche.
+- **B** : deux colonnes : journal et restes à gauche, recherche et fiche à droite, toujours ouvertes, champ actif à l'arrivée. Ce que ça change pour toi : aucun clic pour commencer à taper ; la liste se remplit sous tes yeux.
+- Recommandation : **B** (la saisie nutrition au clavier est un rôle principal du PC, § 18.1).
+
+**Q-196 — Poids sur Aujourd'hui (LOT 2).** Aujourd'hui, « + Pesée » ouvre Plus › Profil et poids, et la tendance dit « pas encore calculée » même avec assez de pesées.
+- **A (codé)** : garder. Ce que ça change pour toi : 3 taps, plus le retour ; pas de tendance ici.
+- **B** : « + Pesée » ouvre le champ dans la carte, à la date du jour ; la carte affiche la tendance déjà calculée par Nutrition. Ce que ça change pour toi : 2 taps sans quitter l'écran, et le même chiffre qu'au Bilan.
+- **C** : seulement afficher la tendance. Ce que ça change pour toi : utile si toutes tes pesées viennent d'Apple Santé.
+- Recommandation : **B** ; **C** si tu ne pèses jamais à la main. Relecture relecteur-nutrition pour la tendance.
+
+**Q-197 — Bibliothèque : les résultats sous la recherche (440 px).** Aujourd'hui, environ un écran de filtres sépare le champ de recherche du premier exercice, en consultation comme à l'ajout dans une routine.
+- **A (codé)** : filtres et silhouette toujours ouverts. Ce que ça change pour toi : rien, tu défiles à chaque recherche.
+- **B** : recherche en tête, « Compatibles seulement » à côté, résultats juste dessous ; listes et silhouette repliées derrière « Filtres (n) ». Ce que ça change pour toi : tu tapes un nom et tu vois l'exercice tout de suite ; la silhouette demande 1 tap.
+- Recommandation : **B** (rien ne disparaît, D-1012).
+
+**Q-198 — Bibliothèque : retrouver sa place après une fiche.** Sur iPhone, le retour efface recherche et filtres. Sur PC, une fiche ouverte depuis le bas de la liste s'affiche hors de vue.
+- **A (codé)** : inchangé. Ce que ça change pour toi : tu refais ta recherche pour comparer deux exercices.
+- **B** : recherche, filtres et position gardés au retour ; sur PC, la fiche reste visible pendant que la liste défile. Ce que ça change pour toi : tu passes d'une fiche à l'autre sans rien refaire.
 - Recommandation : **B**.
 
-**Q-173 — Poids maximal d'une série myo-reps dans le volume (D-1342, #375).** La source citée ([StrengthLog](https://www.strengthlog.com/myo-reps/)) dit « une série myo-reps vaut 3 à 4 séries classiques » (encadré : « ~3 »), sans étude qui la mesure ; elle ne contient pas la règle « 1 + ⅓ par mini-série ». Avec D-1342, une série myo-reps classique (activation + 3 mini-séries) vaut 2 séries. Exemple : activation 12, puis 3 × 4.
-- **A (codé)** : 1 + ⅓ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 2 ; volume prudent, plus bas que la source.
-- **B** : 1 + ⅔ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 3, comme l'encadré de la source ; les myo-reps pèsent plus dans la plage 10–20, la carte du corps, les bilans et l'équilibre.
+**Q-199 — Routine : lire avant de modifier (maquettes iPhone-Routine et PC-Routine).** Aujourd'hui, ouvrir une routine montre cinq champs par exercice.
+- **A (codé)** : éditeur direct. Ce que ça change pour toi : chaque champ est modifiable sans tap de plus, mais la routine ne se lit pas d'un coup d'œil.
+- **B** : une ligne par exercice (« Développé couché · 3 × 6–10 · 2 min 30 »), les champs s'ouvrent en touchant la ligne. La liste des routines dit le nombre de jours et laquelle le cycle suit. Ce que ça change pour toi : une routine de 4 jours tient en un écran environ ; modifier demande 1 tap de plus.
+- **C** : B, plus la grille jours × exercices de la maquette sur PC. Ce que ça change pour toi : toute la semaine côte à côte sur PC ; ticket plus long.
+- Recommandation : **B** d'abord, C ensuite si B te plaît.
+
+**Q-200 — Réordonner les jours d'une routine sur iPhone (complète D-305).** Aujourd'hui, c'est possible sur PC seulement.
+- **A (codé)** : PC seulement. Ce que ça change pour toi : rien.
+- **B** : flèches monter et descendre sur chaque jour, comme pour les exercices. Ce que ça change pour toi : tu réorganises ta semaine depuis le téléphone ; deux petits boutons de plus par jour.
 - Recommandation : **B**.
 
-**Q-174 — Volume d'une série rest-pause (#375).** D-1342 ne parle que des myo-reps : le rest-pause compte 1 série. Les études ([Prestes 2019](https://pubmed.ncbi.nlm.nih.gov/28617715/), [Marshall 2012](https://pubmed.ncbi.nlm.nih.gov/21940213/)) comparent une série rest-pause à plusieurs séries classiques aux mêmes répétitions (chiffres à vérifier dans le texte intégral).
-- **A (codé)** : 1 série. Ce que ça change pour toi : le rest-pause compte moins que l'effort fait.
-- **B** : la même règle que les myo-reps (celle choisie en Q-173), par reprise validée. Ce que ça change pour toi : le volume de la semaine monte quand tu fais du rest-pause.
+**Q-201 — Cycle : protéger la fin et alléger le haut de Programme.** « Terminer sans suite » clôt le cycle au premier toucher ; « Durée du prochain cycle » est toujours ouverte.
+- **A (codé)** : inchangé. Ce que ça change pour toi : un toucher de trop termine ton cycle.
+- **B** : confirmation avant « Terminer sans suite », bouton nommé « Annuler ce cycle » s'il n'a pas commencé, durée du prochain cycle sur une ligne repliée. Ce que ça change pour toi : 1 tap de plus pour ces deux gestes rares ; semaine et séance plus haut dans l'écran.
+- Recommandation : **B**. « Mettre en pause » reste sans confirmation, car « Reprendre » l'annule (voir aussi D-1364).
+
+**Q-202 — Check-in en tête du Bilan le jour venu.** Aujourd'hui, il est toujours en dernier, après six blocs.
+- **A (codé)** : toujours en bas. Ce que ça change pour toi : tu défiles chaque semaine pour accepter ta cible.
+- **B** : à partir du jour du check-in et tant que tu n'as pas répondu, il passe en tête ; ensuite il retourne en bas. Ce que ça change pour toi : la décision de la semaine est la première chose affichée ; l'ordre de l'écran change ce jour-là.
+- Recommandation : **B**. Aucun calcul ne change.
+
+**Q-203 — Effacer une pesée.** Aujourd'hui, × l'efface au premier toucher, sur les deux appareils.
+- **A (codé)** : effacement immédiat. Ce que ça change pour toi : une erreur t'oblige à ressaisir la valeur, si tu t'en souviens.
+- **B** : effacement immédiat, puis « Pesée du … effacée · Annuler ». Ce que ça change pour toi : même nombre de taps, erreur rattrapable.
+- **C** : confirmation avant, comme une mensuration (C-094). Ce que ça change pour toi : 1 tap de plus à chaque fois.
+- Dans B et C, seules les 5 dernières pesées sont dépliées, le reste derrière « › ».
 - Recommandation : **B**.
 
-**Q-175 — 1RM d'un mouvement au poids du corps lesté après l'effort maximal (dips, tractions, #358).** Epley porte sur la charge totale déplacée ([LeSuer 1997](https://pubmed.ncbi.nlm.nih.gov/9437711/)). Aujourd'hui, le repère de clôture et la semaine 1 calculent sur le lest seul, alors que la fiche, la courbe et le Strength Score utilisent la charge totale : deux 1RM différents sur la même prescription. Exemple synthétique : poids de corps 80 kg, lest 20 kg × 10, cible 8 répétitions.
-- **A** : charge totale partout (lest proposé = charge totale moins le corps). Ce que ça change pour toi : un seul 1RM ; dans l'exemple, la semaine 1 propose 25 kg de lest au lieu de 21.
-- **B (codé)** : lest seul pour le repère et la semaine 1. Ce que ça change pour toi : deux chiffres, et un lest sous-estimé.
-- Recommandation : **A**.
+**Q-204 — Le retour ramène d'où tu viens.** Aujourd'hui, Profil ouvert depuis Nutrition revient à Plus. Sur iPhone, Synchro, Apple Santé ou Journaux sautent leur écran parent. Sur PC, le même écran a deux présentations.
+- **A (codé)** : retour à l'accueil de Plus. Ce que ça change pour toi : tu retrouves ton écran à la main.
+- **B** : retour à l'écran d'origine, ou au parent si tu viens de Plus ; sur PC, la liste de Plus reste toujours à gauche. Ce que ça change pour toi : une pesée depuis Nutrition te ramène à Nutrition en 1 tap.
+- Recommandation : **B**. À traiter avec Q-196 (pesée depuis Aujourd'hui).
 
-
-**Q-177 — Longueur de pas pour l'énergie par pas (D-1341, #377).** Aucune longueur de pas n'existait dans l'app. La règle 0,415 × taille vient des fabricants de podomètres (pas de source primaire sûre) ; la vitesse pèse plus que la taille. Exemple : à 1,70 m, 0,71 m au lieu de 0,75 m, soit ≈ 7 kcal d'écart pour 4 000 pas.
-- **A (codé)** : 0,75 m pour tous. Ce que ça change pour toi : rien de plus à renseigner.
-- **B** : 0,415 × la taille du profil, 0,75 m si elle manque. Ce que ça change pour toi : quelques kcal par jour d'écart.
-- Recommandation : **A**.
-
-**Q-178 — Nuit à HRV très haute dans la moyenne sur 7 jours (D-1334, #378).** Un artefact de mesure (HRV anormalement haute) ferait monter le score pendant 7 jours. Aucune source ne fixe de seuil.
-- **A (codé)** : toutes les nuits comptent. Ce que ça change pour toi : une mesure aberrante haute relève le score toute la semaine.
-- **B** : une nuit à plus de 2,5 σ au-dessus de ta base est écartée de la moyenne (une nuit basse reste comptée). Ce que ça change pour toi : le score ignore un pic isolé.
+**Q-205 — Prévenir avant de perdre une saisie.** « Annuler » efface sans question une recette, un exercice personnel ou un profil de matériel ; la routine, elle, demande.
+- **A (codé)** : inchangé. Ce que ça change pour toi : un mauvais toucher perd dix ingrédients.
+- **B** : même question que pour la routine, seulement si quelque chose a changé. Ce que ça change pour toi : 1 tap de plus si tu abandonnes vraiment ; aucun si tu n'as rien saisi.
 - Recommandation : **B**.
 
-**Q-179 — Contributeur HRV affiché sous le score (D-1334, #378).** Le score utilise la moyenne sur 7 jours ; le détail « HRV » et le message « valeur inhabituelle » regardent encore la nuit seule.
-- **A (codé)** : nuit seule pour le détail. Ce que ça change pour toi : le détail peut être rouge alors que le score reste moyen ; tu vois la nuit d'hier.
-- **B** : moyenne sur 7 jours partout. Ce que ça change pour toi : détail et score concordent ; la nuit isolée ne se voit plus.
-- Recommandation : **A** (le score est lissé, le détail montre la nuit).
+**Q-206 — « Modifier » amène au formulaire (Cardio, Compléments).** Aujourd'hui, le formulaire se remplit ailleurs dans la page.
+- **A (codé)** : tu remontes à la main. Ce que ça change pour toi : le bouton semble ne rien faire.
+- **B** : l'écran va au formulaire, titré « Modifier … ». Ce que ça change pour toi : tu modifies tout de suite ; tu quittes ta place dans la liste.
+- Recommandation : **B**.
 
-**Q-180 — Moins de 7 nuits disponibles (D-1334, #378).** Exemple : montre oubliée 4 nuits sur 7.
-- **A (codé)** : moyenne des nuits disponibles. Ce que ça change pour toi : le score reste calculé, sur moins de nuits.
-- **B** : sous 3 nuits, la nuit seule. Ce que ça change pour toi : pas de moyenne sur une ou deux nuits.
-- Recommandation : **A**.
+**Q-207 — Profil incomplet : un seul bouton, partout.** Bilan et Plan montrent deux boutons vers le même écran ; Force et Récup n'en ont aucun.
+- **A (codé)** : inchangé. Ce que ça change pour toi : tu lis deux fois la même consigne ici, et tu cherches le chemin là.
+- **B** : une phrase qui dit ce qui manque et un bouton « Compléter mon profil », de la même façon dans Bilan, Plan, Force et Récup. Ce que ça change pour toi : 1 tap depuis chaque écran ; bandeau plus court.
+- Recommandation : **B**.
 
-**Q-181 — Allongement de la récupération par muscle en « Dur » (D-1336, #378).** [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/) : à l'échec, la récupération dépasse 48 h, sans facteur unique. Exemple : 6 séries de jambes toutes en « Dur ».
-- **A (codé)** : + 50 % (72 h). Ce que ça change pour toi : jambes « à ménager » jusqu'à 72 h après une séance à l'échec.
-- **B** : + 100 % (96 h). Ce que ça change pour toi : plus prudent, la carte du corps reste orange un jour de plus.
-- Recommandation : **A** (l'étude mesure surtout 24 à 48 h hors échec et un retour sous 72 h à l'échec).
+**Q-208 — Progrès sur PC en plusieurs colonnes (maquette PC-Progres).** Aujourd'hui, les blocs sont empilés sur toute la largeur.
+- **A (codé)** : une colonne. Ce que ça change pour toi : même ordre que sur l'iPhone, beaucoup de défilement.
+- **B** : deux colonnes dans Séances, Force et Récup, dès 1 280 px, avec les mêmes blocs. Ce que ça change pour toi : constance, adhérence et volume visibles ensemble.
+- **C** : le tableau de bord complet de la maquette. Ce que ça change pour toi : écran le plus riche ; il faudrait revoir les 4 onglets de D-1042.
+- Recommandation : **B**. Corps attend 0.35.x (BL-242).
 
-**Q-182 — Base de comparaison de la HRV et fenêtre de 7 jours (D-1334, #378).** La base prend les 14 nuits avant le jour : elle contient 6 des 7 nuits de la moyenne, ce qui amortit une baisse qui dure ([Vesterinen 2016](https://europepmc.org/article/MED/26909534) compare la moyenne glissante à une période de référence individuelle). Exemple synthétique : base 50 ms (σ 5), puis 7 nuits de suite à 39 ms. Le ⓘ du score dit aujourd'hui « une fatigue qui dure apparaît en un à deux jours ».
-- **A (codé)** : base sur les 14 nuits jusqu'à la veille. Ce que ça change pour toi : dans l'exemple, le score reste à 34 (limite basse de la zone moyenne) ; le ⓘ dira « une baisse sur plusieurs jours pèse plus qu'une nuit isolée ».
-- **B** : base sur les 14 nuits avant la fenêtre de 7 jours. Ce que ça change pour toi : dans l'exemple, le score descend vers 9 (zone basse) ; le ⓘ garde sa phrase.
+**Q-209 — Progrès : dire chaque chose une fois.** La série de semaines apparaît deux fois, le volume par muscle trois fois, et les objectifs de Récup restent ouverts.
+- **A (codé)** : inchangé. Ce que ça change pour toi : écran plus long, mêmes chiffres répétés.
+- **B** : série et record dans Constance seulement ; carte et liste par zone gardées, détail des muscles derrière un seul « › » ; objectifs repliés sur une ligne. Ce que ça change pour toi : les mêmes informations avec moins de défilement ; « tous les muscles » reste à 1 tap.
+- Recommandation : **B**. Elle touche D-1332 (série et record dans Succès) et D-1238 (liste sous la carte, gardée). À coder avec la pause déclarée (D-1364), qui change la série.
+
+**Q-210 — Les rappels du coucher et du matin dans Réglages.** Aujourd'hui, ils sont en bas de Plus › Apple Santé.
+- **A (codé)** : inchangé. Ce que ça change pour toi : il faut savoir qu'ils sont là.
+- **B** : une ligne « Rappels » dans Réglages sur iPhone. Le bloc disparaît du PC, qui n'envoie aucune notification. Ce que ça change pour toi : tu les trouves où tu les cherches ; Apple Santé ne parle plus que d'imports.
+- Recommandation : **B**.
+
+**Q-211 — Palette Ctrl+K : les noms actuels.** Aujourd'hui, elle garde les noms d'avant la refonte et ignore plusieurs écrans.
+- **A (codé)** : inchangé. Ce que ça change pour toi : tu dois te souvenir de « stratégie » pour ouvrir Plan.
+- **B** : noms des onglets actuels, anciens noms toujours reconnus (D-1030 (3) ramenait déjà les commandes de Nutrition aux 3 onglets), écrans manquants et « Ajouter une pesée » ajoutés. Ce que ça change pour toi : tu tapes ce que tu lis à l'écran.
+- Recommandation : **B**. La palette ne démarre toujours aucune séance seule (D-647).
+
+**Q-212 — Corriger les défauts relevés par la relecture d’ergonomie (docs/ERGO-2212.md).** Ce sont des erreurs d’affichage ou des écarts à une décision que tu as déjà prise :
+1. Séance : les − / + des répétitions s’affichent sous la charge.
+2. Plus : « Matériel : Aucun profil » alors qu’un profil est actif.
+3. Plus sur PC : valeurs coupées (« A / u. », « Syn / ch… »).
+4. Bibliothèque : un vide d’environ 120 px avant « Compatibles seulement ».
+5. Matériel encore présent dans Entraînement › Programme (D-1020).
+6. Textes périmés (« Routines », « Varied », retour nommé « Réglages » qui mène à Plus).
+7. Records absents de Progrès › Force, et bloc « Semaine, records et état » encore sur Aujourd’hui PC (D-1030, D-1031) ; coach-sportif relit.
+- **A (codé)** : ne rien corriger. Ce que ça change pour toi : ces erreurs restent.
+- **B** : tout corriger dans un seul ticket. Ce que ça change pour toi : écrans justes, aucun geste nouveau ; sur PC, le bloc d’Aujourd’hui disparaît une fois ses éléments retrouvés dans Progrès et Plus.
+- **C** : seulement les points 1 à 4 et 6. Ce que ça change pour toi : aucun élément ne change de place.
 - Recommandation : **B**.
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
+
+### Relectures des versions 0.34.6 et suivantes (22/12)
+
+Aucune ne bloque une publication. Q-213 à Q-216 sont tranchées.
+
+**Q-217 — « Nuit courte. » hors du niveau B (D-1337, #378).** D-1337 fixe le seuil à 7 h pour le niveau B (sommeil sans HRV) ; le code affiche la phrase à tous les niveaux, donc aussi à côté d'un score.
+- **A (codé)** : sous 7 h, la phrase s'affiche à tous les niveaux. Ce que ça change pour toi : tu vois toujours qu'une nuit a été courte, même avec un bon score.
+- **B** : seulement au niveau B. Ce que ça change pour toi : avec un score, plus de phrase ; la durée reste visible dans le détail.
+- Recommandation : **A** (information vraie et utile, sans effet sur le score).
+
+**Q-218 — Masse maigre donnant un plafond de protéines sous le minimum (D-1340, #377).** Exemple : 130 kg dont 55 kg maigres, minimum 208 g, plafond 170 g.
+- **A (codé)** : garder tel quel. Ce que ça change pour toi : l'accueil écrit « 208 à 170 g », toute saisie est signalée hors plage, et les protéines peuvent osciller d'un check-in à l'autre.
+- **B** : le plafond ne descend jamais sous le minimum. Ce que ça change pour toi : protéines stables à 208 g.
+- **C** : ignorer alors la masse maigre (2,6 g/kg du poids). Ce que ça change pour toi : plafond à 338 g.
+- Recommandation : **B**.
+
+**Q-219 — Âge maximal de la mesure de masse maigre (D-1340, #377).** La dernière mesure importée sert, même vieille d'un an.
+- **A (codé)** : sans limite. Ce que ça change pour toi : une ancienne mesure fixe encore ton plafond, sans date affichée.
+- **B** : 90 jours, puis 2,6 g/kg du poids. Ce que ça change pour toi : le plafond revient au poids si tu ne mesures plus.
+- **C** : 30 jours. Ce que ça change pour toi : il faut mesurer chaque mois.
+- Recommandation : **B**.
+
+**Q-220 — Objectif limité dans le haut du check-in (D-1339, #377).** À 80 kg, +1 kg par semaine demandé : le haut affiche « +1,00 », la cible est calculée sur +0,40.
+- **A (codé)** : la limite n'est dite que derrière « Pourquoi ». Ce que ça change pour toi : le haut de l'écran annonce un rythme non appliqué.
+- **B** : « objectif +1,00, limité à +0,40 ». Ce que ça change pour toi : tu le vois sans toucher l'ⓘ.
+- Recommandation : **B**.
+
+**Q-221 — Maximum en kg dans Stratégie (D-1339, #377).** Le champ accepte 1 kg par semaine ; à 80 kg, l'app retient au plus 0,40 en prise et 0,80 en perte.
+- **A (codé)** : garder 1 kg. Ce que ça change pour toi : la valeur saisie peut ne pas être appliquée, et rien ne le dit à cet endroit.
+- **B** : garder 1 kg et écrire sous le champ le maximum appliqué à ton poids. Ce que ça change pour toi : tu le sais à la saisie.
+- **C** : refuser au-delà de ce maximum. Ce que ça change pour toi : la limite du champ change avec ton poids.
+- Recommandation : **B**.
+
+**Q-222 — 1RM d'un exercice lesté dans la fiche et la courbe (D-1355, #358).** Q-175 disait que la fiche et la courbe utilisaient déjà la charge totale : c'était inexact, elles n'affichent aucun 1RM. Exemple : corps 80 kg, lest 20 kg × 10.
+- **A (codé)** : aucun 1RM ni courbe. Ce que ça change pour toi : rien ; le 1RM n'apparaît que dans la phrase de la semaine 1 et le Strength Score.
+- **B** : afficher le 1RM en charge totale, avec le lest équivalent. Ce que ça change pour toi : « 133,3 kg au total, soit 53,3 kg de lest » et une courbe ; sans pesée, aucun 1RM et la raison. Le chiffre bouge aussi avec ton poids.
+- Recommandation : **B** (un seul 1RM, visible partout, D-1343).
+
+**Q-223 — Dips et tractions sans lest dans la séance effort maximal (D-1246, D-1355, #358).** Q-175 citait dips et tractions, mais D-1246 exclut le poids du corps : seule « Tractions lestées » est testée. Dans tes programmes de départ, les dips viennent après le développé militaire (même mouvement) : même avec B, ils ne seraient testés que placés avant lui.
+- **A (codé)** : dips et tractions simples restent hors de la séance. Ce que ça change pour toi : pour tester ta traction, remplace-la par « Tractions lestées » ; les dips progressent comme aujourd'hui.
+- **B** : les inclure si tu as noté un lest à la dernière séance, toujours un seul exercice par mouvement. Ce que ça change pour toi : traction 80 + 20 kg × 10 → test à 33 kg de lest, puis semaine 1 recalée ; sans lest, rien ne change. D-1246 est modifiée.
+- Recommandation : **A** (sans lest, le test finit souvent en longue série, où le 1RM estimé est moins sûr).
+
+**Q-224 — ⓘ des séries spéciales pendant la séance (#375).** L'aide enchaîne deux textes en un long bloc.
+- **A (codé)** : garder. Ce que ça change pour toi : tout est dit, mais peu lisible entre deux séries.
+- **B** : une ligne par type de série. Ce que ça change pour toi : tu trouves la règle d'un coup d'œil ; mêmes informations.
+- Recommandation : **B**.
+
+**Q-225 — D'où viennent 1,7 ou 2,3 séries dans Progrès (D-1353, D-1354, #375).** L'aide de la plage 10–20 séries n'explique pas les nombres à virgule.
+- **A (codé)** : garder. Ce que ça change pour toi : l'explication n'est que dans l'ⓘ de la séance.
+- **B** : ajouter « Myo-reps et rest-pause : 1 série, plus ⅔ par mini-série, 3 au plus. » Ce que ça change pour toi : une phrase de plus dans l'aide.
+- Recommandation : **B**.
+
+**Q-226 — Deux ⓘ dans la carte de récupération (#378).** Un dans l'en-tête, un à côté de « Recovery ».
+- **A (codé)** : garder les deux. Ce que ça change pour toi : l'explication cherchée peut être derrière l'autre bouton.
+- **B** : un seul ⓘ dans l'en-tête, avec la méthode à la suite. Ce que ça change pour toi : une seule aide, un peu plus longue.
+- Recommandation : **B**.
+
+**Q-227 — Phrase de méthode du score (D-1361, #378).** Elle dit qu'une fatigue « apparaît en un à deux jours » ; sur un exemple calculé (base 45/55 ms, nuits à 39 ms), la zone basse arrive au 3e jour. Elle contient aussi le mot « logarithme ».
+- **A (codé)** : garder la phrase de D-1361. Ce que ça change pour toi : délai un peu optimiste.
+- **B** : « en deux à trois jours », sans « logarithme ». Ce que ça change pour toi : délai plus juste, phrase plus simple ; le calcul ne change pas.
+- Recommandation : **B**.
+
+**Q-228 — Quand reporter la séance effort maximal (D-1249, #358).** D-1249 dit « récupération basse » ; l'option décrite dans la fiche citait aussi un sommeil sous 6 h et une FC repos à plus de 8 % au-dessus de ta base.
+- **A (codé)** : seul le score de récupération bas reporte la séance. Ce que ça change pour toi : après une nuit de 5 h, elle est proposée si le score n'est pas bas.
+- **B** : sommeil sous 6 h ou FC repos à plus de 8 % la reportent aussi, avec la raison. Ce que ça change pour toi : test plus souvent repoussé au lendemain, mais jamais après une très mauvaise nuit.
+- Recommandation : **B** (un 1RM testé fatigué recale tes charges trop bas).
+
+**Q-229 — Carte de la séance effort maximal (#358).** Elle n'affiche aucune charge et a trois boutons pleine largeur.
+- **A (codé)** : garder. Ce que ça change pour toi : tu découvres les charges après avoir commencé.
+- **B** : la charge du test par mouvement, et les choix secondaires dans le même menu ⋯ que la carte habituelle. Ce que ça change pour toi : tu sais ce qui t'attend avant de commencer ; « Commencer une séance » demande un tap de plus.
+- Recommandation : **B**.
+
+**Q-230 — Consigne de la série au maximum (#358).** Elle s'affiche en tête d'écran dès l'échauffement.
+- **A (codé)** : garder. Ce que ça change pour toi : elle est loin de la série quand tu en as besoin.
+- **B** : sur la ligne de la série au maximum. Ce que ça change pour toi : tu la lis au bon moment.
+- Recommandation : **B**.
+
+**Q-231 — Lancer la séance effort maximal depuis le bilan du cycle (#358).** Le bouton « Séance effort maximal » la démarre en un tap, sans le dire.
+- **A (codé)** : garder. Ce que ça change pour toi : un tap pour voir démarre une séance.
+- **B** : « Lancer la séance effort maximal ». Ce que ça change pour toi : même tap, mais l'effet est annoncé.
+- Recommandation : **B**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
