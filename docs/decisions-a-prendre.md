@@ -32,70 +32,17 @@ Q-150 à Q-152 (départ prudent, saisie G/D, mini-séries sur la fiche) tranché
 
 Q-153 à Q-169 (succès, récupération, nutrition, entraînement) tranchées par Ali le 18/12 : A, B, A, B, B, B, B, B, B, B, B, B, C, A, B, A, B (D-1331 à D-1347).
 
-## Questions ouvertes (19/12)
+Q-170 à Q-175 et Q-177 à Q-182 tranchées par Ali le 22/12 : C (nouveau choix), A, A, B, B, A, A, B, A, A, A, B (D-1350 à D-1361). Q-176 (deux séances effort maximal rapprochées) retirée le 19/12 avant d'être posée : couverte par D-1343.
 
-Réponse attendue sous la forme « Q-170 : A » (Q-170 à Q-182). Tant qu'une question n'est pas tranchée, le comportement codé reste en place. Relevées par coach-sportif à la relecture des correctifs D-1332 et D-1345 ; aucune erreur de calcul avérée.
+## Questions ouvertes (22/12)
 
-**Q-170 — Ce qui casse la série de constance (Succès, D-1332).** Le texte de Q-154 disait « retombe à 0 après une semaine sans séance » ; le code suit la constance de Progrès (D-1251) : une semaine sous l'objectif du programme casse aussi la série. Exemple : programme à 3 séances par semaine, une semaine à 2 séances. Aucune source publiée ne définit cette série ; repère : 2 à 3 séances par semaine ([ACSM 2009](https://pubmed.ncbi.nlm.nih.gov/19204579/)).
-- **A (codé)** : la série casse dès qu'une semaine reste sous l'objectif. Ce que ça change pour toi : Succès et Progrès affichent toujours la même série ; l'ⓘ dira « semaine sous l'objectif ».
-- **B** : seule une semaine sans aucune séance casse la série. Ce que ça change pour toi : une semaine à 2 séances sur 3 garde la série, mais Succès et Progrès peuvent afficher deux séries différentes.
-- Recommandation : **A**.
+Réponse attendue sous la forme « Q-183 : A ». Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
-**Q-171 — Séries qui bloquent la hausse de TM au 5/3/1 (D-1345).** Source : [Wendler, 5/3/1 for a beginner](https://www.jimwendler.com/blogs/jimwendler-com/101065094-5-3-1-for-a-beginner) : « If any of your reps fail to adhere to these standards during your training cycle, you do not increase your training max ». Exemple : TM 100, semaine 1, 65 % × 5 puis 75 % × 4 au lieu de 5, puis 85 % × 7 (5+ atteint).
-- **A (codé)** : seules les séries « + » comptent. Ce que ça change pour toi : dans l'exemple, la TM monte à 105.
-- **B** : toute série de travail du 5/3/1 sous ses répétitions prévues bloque la hausse. Ce que ça change pour toi : dans l'exemple, la TM reste à 100 ; plus strict, plus de cycles tenus.
-- Recommandation : **A** (plus lisible ; la lettre de Wendler va vers B).
-
-**Q-172 — TM tenue plusieurs cycles de suite au 5/3/1.** Aujourd'hui une TM tenue l'est sans limite. Sources : [Lift Vault](https://liftvault.com/resources/531-training-max-definition-examples/) (source secondaire : baisse de 10 %), [Liftosaur](https://liftosaur.com/programs/the5314b) (− 3 incréments après un cycle complet en échec) ; la règle d'origine de Wendler est introuvable en ligne. Exemple : TM 100 tenue deux cycles de suite.
-- **A (codé)** : TM tenue indéfiniment. Ce que ça change pour toi : tu restes à 100 tant que les séries « + » ne passent pas.
-- **B** : TM × 0,9 après 2 cycles tenus de suite (100 → 90, arrondi au matériel). Ce que ça change pour toi : une marche en arrière pour repartir, comme le reset du linéaire.
-- Recommandation : **B**.
-
-**Q-173 — Poids maximal d'une série myo-reps dans le volume (D-1342, #375).** La source citée ([StrengthLog](https://www.strengthlog.com/myo-reps/)) dit « une série myo-reps vaut 3 à 4 séries classiques » (encadré : « ~3 »), sans étude qui la mesure ; elle ne contient pas la règle « 1 + ⅓ par mini-série ». Avec D-1342, une série myo-reps classique (activation + 3 mini-séries) vaut 2 séries. Exemple : activation 12, puis 3 × 4.
-- **A (codé)** : 1 + ⅓ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 2 ; volume prudent, plus bas que la source.
-- **B** : 1 + ⅔ par mini-série validée, au plus 3. Ce que ça change pour toi : la série vaut 3, comme l'encadré de la source ; les myo-reps pèsent plus dans la plage 10–20, la carte du corps, les bilans et l'équilibre.
-- Recommandation : **B**.
-
-**Q-174 — Volume d'une série rest-pause (#375).** D-1342 ne parle que des myo-reps : le rest-pause compte 1 série. Les études ([Prestes 2019](https://pubmed.ncbi.nlm.nih.gov/28617715/), [Marshall 2012](https://pubmed.ncbi.nlm.nih.gov/21940213/)) comparent une série rest-pause à plusieurs séries classiques aux mêmes répétitions (chiffres à vérifier dans le texte intégral).
-- **A (codé)** : 1 série. Ce que ça change pour toi : le rest-pause compte moins que l'effort fait.
-- **B** : la même règle que les myo-reps (celle choisie en Q-173), par reprise validée. Ce que ça change pour toi : le volume de la semaine monte quand tu fais du rest-pause.
-- Recommandation : **B**.
-
-**Q-175 — 1RM d'un mouvement au poids du corps lesté après l'effort maximal (dips, tractions, #358).** Epley porte sur la charge totale déplacée ([LeSuer 1997](https://pubmed.ncbi.nlm.nih.gov/9437711/)). Aujourd'hui, le repère de clôture et la semaine 1 calculent sur le lest seul, alors que la fiche, la courbe et le Strength Score utilisent la charge totale : deux 1RM différents sur la même prescription. Exemple synthétique : poids de corps 80 kg, lest 20 kg × 10, cible 8 répétitions.
-- **A** : charge totale partout (lest proposé = charge totale moins le corps). Ce que ça change pour toi : un seul 1RM ; dans l'exemple, la semaine 1 propose 25 kg de lest au lieu de 21.
-- **B (codé)** : lest seul pour le repère et la semaine 1. Ce que ça change pour toi : deux chiffres, et un lest sous-estimé.
-- Recommandation : **A**.
-
-
-**Q-177 — Longueur de pas pour l'énergie par pas (D-1341, #377).** Aucune longueur de pas n'existait dans l'app. La règle 0,415 × taille vient des fabricants de podomètres (pas de source primaire sûre) ; la vitesse pèse plus que la taille. Exemple : à 1,70 m, 0,71 m au lieu de 0,75 m, soit ≈ 7 kcal d'écart pour 4 000 pas.
-- **A (codé)** : 0,75 m pour tous. Ce que ça change pour toi : rien de plus à renseigner.
-- **B** : 0,415 × la taille du profil, 0,75 m si elle manque. Ce que ça change pour toi : quelques kcal par jour d'écart.
-- Recommandation : **A**.
-
-**Q-178 — Nuit à HRV très haute dans la moyenne sur 7 jours (D-1334, #378).** Un artefact de mesure (HRV anormalement haute) ferait monter le score pendant 7 jours. Aucune source ne fixe de seuil.
-- **A (codé)** : toutes les nuits comptent. Ce que ça change pour toi : une mesure aberrante haute relève le score toute la semaine.
-- **B** : une nuit à plus de 2,5 σ au-dessus de ta base est écartée de la moyenne (une nuit basse reste comptée). Ce que ça change pour toi : le score ignore un pic isolé.
-- Recommandation : **B**.
-
-**Q-179 — Contributeur HRV affiché sous le score (D-1334, #378).** Le score utilise la moyenne sur 7 jours ; le détail « HRV » et le message « valeur inhabituelle » regardent encore la nuit seule.
-- **A (codé)** : nuit seule pour le détail. Ce que ça change pour toi : le détail peut être rouge alors que le score reste moyen ; tu vois la nuit d'hier.
-- **B** : moyenne sur 7 jours partout. Ce que ça change pour toi : détail et score concordent ; la nuit isolée ne se voit plus.
-- Recommandation : **A** (le score est lissé, le détail montre la nuit).
-
-**Q-180 — Moins de 7 nuits disponibles (D-1334, #378).** Exemple : montre oubliée 4 nuits sur 7.
-- **A (codé)** : moyenne des nuits disponibles. Ce que ça change pour toi : le score reste calculé, sur moins de nuits.
-- **B** : sous 3 nuits, la nuit seule. Ce que ça change pour toi : pas de moyenne sur une ou deux nuits.
-- Recommandation : **A**.
-
-**Q-181 — Allongement de la récupération par muscle en « Dur » (D-1336, #378).** [Morán-Navarro 2017](https://pubmed.ncbi.nlm.nih.gov/28965198/) : à l'échec, la récupération dépasse 48 h, sans facteur unique. Exemple : 6 séries de jambes toutes en « Dur ».
-- **A (codé)** : + 50 % (72 h). Ce que ça change pour toi : jambes « à ménager » jusqu'à 72 h après une séance à l'échec.
-- **B** : + 100 % (96 h). Ce que ça change pour toi : plus prudent, la carte du corps reste orange un jour de plus.
-- Recommandation : **A** (l'étude mesure surtout 24 à 48 h hors échec et un retour sous 72 h à l'échec).
-
-**Q-182 — Base de comparaison de la HRV et fenêtre de 7 jours (D-1334, #378).** La base prend les 14 nuits avant le jour : elle contient 6 des 7 nuits de la moyenne, ce qui amortit une baisse qui dure ([Vesterinen 2016](https://europepmc.org/article/MED/26909534) compare la moyenne glissante à une période de référence individuelle). Exemple synthétique : base 50 ms (σ 5), puis 7 nuits de suite à 39 ms. Le ⓘ du score dit aujourd'hui « une fatigue qui dure apparaît en un à deux jours ».
-- **A (codé)** : base sur les 14 nuits jusqu'à la veille. Ce que ça change pour toi : dans l'exemple, le score reste à 34 (limite basse de la zone moyenne) ; le ⓘ dira « une baisse sur plusieurs jours pèse plus qu'une nuit isolée ».
-- **B** : base sur les 14 nuits avant la fenêtre de 7 jours. Ce que ça change pour toi : dans l'exemple, le score descend vers 9 (zone basse) ; le ⓘ garde sa phrase.
-- Recommandation : **B**.
+**Q-183 — Comment déclarer une pause voyage ou maladie (D-1350).** Aujourd'hui, le seul moyen est « Mettre le programme en pause » dans le cycle suivi : la semaine est gelée dans Succès et dans Progrès. Limites : il faut un programme suivi ; la pause commence le jour où tu appuies (ni avant, ni plus tard) ; seules les pauses du cycle en cours sont lues, donc celles d'un ancien cycle ne protègent plus la série après un changement de programme. Exemple : malade du lundi au dimanche, tu le déclares le lundi suivant.
+- **A** : garder ce bouton seul. Ce que ça change pour toi : rien de nouveau à apprendre ; dans l'exemple, la série casse.
+- **B** : ajouter « Déclarer une pause » avec motif (voyage ou maladie), date de début et date de fin, passées ou à venir, avec ou sans programme. Ce que ça change pour toi : dans l'exemple, la série est gelée ; la pause suit entre PC et iPhone (migration, donc mise à jour des deux appareils le même jour). Le cycle du programme n'est pas décalé par cette déclaration, le bouton actuel garde ce rôle.
+- **C** : garder le bouton, mais lui permettre de choisir une date de début passée, et relire les pauses des anciens cycles. Ce que ça change pour toi : dans l'exemple, la série est gelée et le cycle décalé d'autant ; sans programme suivi, toujours aucun moyen.
+- Recommandation : **B** (une maladie se déclare souvent après coup, et pas seulement avec un programme).
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
