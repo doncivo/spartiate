@@ -45,6 +45,9 @@ export const trainingGenerationFr = {
   priorityToggle: 'Priorité : {group}',
   painLabel: 'Douleurs',
   painHint: 'Un mouvement douloureux n’est jamais proposé.',
+  /** AUDIT-0.34 (SF-1) : lecture en échec, filtre non appliqué (même phrase qu'au remplacement en séance). */
+  injuriesUnread: 'Gênes déclarées illisibles : la séance proposée n’en tient pas compte.',
+  exclusionsUnread: 'Exercices « ne plus proposer » illisibles : la séance proposée n’en tient pas compte.',
   painToggle: 'Douleur : {pattern}',
   listLabel: 'Exercices proposés',
   setsLine: '{sets} × {min}–{max} · repos {rest}',

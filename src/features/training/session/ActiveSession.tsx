@@ -184,8 +184,9 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   const [openOverride, setOpenOverride] = useState<Readonly<Record<string, boolean>>>({});
   /** Bloc vers lequel l'écran défile après l'ouverture automatique de l'exercice suivant. */
   const scrollTo = useRef<string | null>(null);
-  /** SESS-01b : exercices écartés (« ne plus proposer »), table publiée relue au montage (SYNC-0291, D-447) ; illisible : aucun. */
+  /** SESS-01b : exercices écartés (« ne plus proposer »), table publiée relue au montage (SYNC-0291, D-447) ; illisible : aucun, dit au remplacement (SF-1). */
   const [excludedIds, setExcludedIds] = useState<readonly string[]>([]);
+  const [excludedUnread, setExcludedUnread] = useState(false);
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds]);
   useEffect(() => {
     let alive = true;
@@ -193,7 +194,9 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       (ids) => {
         if (alive) setExcludedIds(ids);
       },
-      () => undefined,
+      () => {
+        if (alive) setExcludedUnread(true);
+      },
     );
     return () => {
       alive = false;
@@ -696,6 +699,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           workout={workout}
           block={replacingBlock}
           excluded={excluded}
+          excludedUnread={excludedUnread}
           onRestore={async (id) => {
             const next = withExcluded(excludedIds, id, false);
             await writeExcluded(access.repos, id, false);

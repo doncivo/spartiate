@@ -39,18 +39,22 @@ export function progressText(items: readonly DueIntake[]): string {
 
 /**
  * Carte « Compléments » d'Aujourd'hui (I6-05, critère 2, D-214) : les prises dues du jour, cochées ou décochées en un tap (cible ≥ 44 px). Aucune
- * prise due (aucun complément, en pause, jour non prévu) ou lecture impossible : rien n'est affiché. Bloc chargé à la demande avec ses textes.
+ * prise due (aucun complément, en pause, jour non prévu) : rien n'est affiché. Lecture impossible (AUDIT-0.34, SF-3) : la carte le dit avec
+ * « Réessayer » et garde les prises déjà lues ce jour. Bloc chargé à la demande avec ses textes.
  */
 function SupplementsCard() {
   const container = useAppContainer();
   const { data } = container;
   const navigate = useNavigationStore((s) => s.navigate);
-  const [items, setItems] = useState<readonly DueIntake[] | null>(null);
+  /** Dernières prises lues, avec leur jour : passé minuit, celles de la veille ne sont jamais montrées comme celles du jour. */
+  const [read, setRead] = useState<{ readonly day: string; readonly items: readonly DueIntake[] } | null>(null);
+  const [unread, setUnread] = useState(false);
   const [error, setError] = useState(false);
   const [clearError, setClearError] = useState(false);
   const [trouble, setTrouble] = useState<SupplementActionTrouble>(NO_SUPPLEMENT_ACTION_TROUBLE);
   const synced = useSyncedData(['supplement', 'supplement_intake']);
   const today = todayLocal(container.clock);
+  const items = read !== null && read.day === today ? read.items : null;
 
   const load = useCallback(async (): Promise<readonly DueIntake[] | null> => {
     try {
@@ -58,14 +62,24 @@ function SupplementsCard() {
       const [supplements, intakes] = await Promise.all([repo.list(), repo.intakes(today, today)]);
       return dueIntakes(supplements, intakes, today);
     } catch {
+      logFailure('supplements', 'today-read-failed');
       return null;
     }
   }, [data, today]);
 
+  /** Lecture réussie : prises du jour ; en échec : la phrase, sans effacer ce qui a déjà été lu. */
+  const apply = useCallback(
+    (next: readonly DueIntake[] | null): void => {
+      setUnread(next === null);
+      if (next !== null) setRead({ day: today, items: next });
+    },
+    [today],
+  );
+
   useEffect(() => {
     let live = true;
     void load().then((next) => {
-      if (live) setItems(next);
+      if (live) apply(next);
     });
     // FIX-0242 : échec durable d'une prise cochée depuis la notification (réglage local, relu à chaque lecture de la carte).
     void data.repos.settings.get(TROUBLE_KEY).then(
@@ -77,7 +91,7 @@ function SupplementsCard() {
     return () => {
       live = false;
     };
-  }, [load, data, synced]);
+  }, [load, apply, data, synced]);
 
   /** Applique `change` à l'état durable relu juste avant l'écriture, dans une transaction ; n'écrit que si l'état change. Échec : message sur la carte et journal. */
   const updateTrouble = async (change: (prev: SupplementActionTrouble) => SupplementActionTrouble): Promise<void> => {
@@ -106,7 +120,9 @@ function SupplementsCard() {
 
   const toggle = async (item: DueIntake): Promise<void> => {
     const taken = !item.taken;
-    setItems((current) => current?.map((x) => (x === item ? { ...x, taken } : x)) ?? null);
+    const mark = (value: boolean): void =>
+      setRead((current) => (current === null ? null : { ...current, items: current.items.map((x) => (x.supplement.id === item.supplement.id && x.moment === item.moment ? { ...x, taken: value } : x)) }));
+    mark(taken);
     try {
       await (await data.repos.supplements()).setTaken(item.supplement.id, today, item.moment, taken);
       setError(false);
@@ -114,18 +130,29 @@ function SupplementsCard() {
       replanSupplementReminders(container);
     } catch {
       setError(true);
-      setItems(await load());
+      mark(item.taken); // si la relecture échoue aussi, la prise n'est jamais montrée comme enregistrée
+      apply(await load());
     }
   };
 
   const showTrouble = trouble.failed || trouble.lost;
-  if (items === null || (items.length === 0 && !showTrouble)) return null;
+  if (!unread && (items === null || (items.length === 0 && !showTrouble))) return null;
   return (
     <section className="ct-today__card ct-supplements-card" aria-labelledby="ct-supplements-card-title">
       <h2 id="ct-supplements-card-title" className="ct-today__eyebrow ct-section-title">
         {tSupplements('cardTitle')}
       </h2>
-      {items.length > 0 ? <p className="ct-today__text">{progressText(items)}</p> : null}
+      {items !== null && items.length > 0 ? <p className="ct-today__text">{progressText(items)}</p> : null}
+      {unread ? (
+        <>
+          <p role="alert" className="ct-today__muted">
+            {tSupplements('loadError')}
+          </p>
+          <Button variant="secondary" fullWidth onClick={() => void load().then(apply)}>
+            {tSupplements('retry')}
+          </Button>
+        </>
+      ) : null}
       {trouble.failed ? (
         <p role="alert" className="ct-today__muted">
           {tSupplements('actionTroubleFailed')}
@@ -147,7 +174,7 @@ function SupplementsCard() {
         </p>
       ) : null}
       <ul className="ct-supplements__intakes">
-        {items.map((item) => (
+        {(items ?? []).map((item) => (
           <li key={`${item.supplement.id}|${item.moment}`}>
             <button type="button" role="checkbox" aria-checked={item.taken} aria-label={intakeLabel(item)} className="ct-supplements__intake" onClick={() => void toggle(item)}>
               <span className="ct-supplements__mark" aria-hidden="true">

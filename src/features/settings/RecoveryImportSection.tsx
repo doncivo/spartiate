@@ -5,8 +5,12 @@ import type { RecoveryImportState, RecoverySampleType } from '../../db/repositor
 import { tHealth, type HealthPlainKey } from '../../i18n/healthText';
 import type { ShortcutFilesReader } from '../../platform/shortcutFiles';
 import { detectTimeZone } from '../../platform/timeZone';
+import { logFailure } from '../../platform/desktop/log';
 import { Button } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
+import { parseImportTrouble, type ImportTrouble } from '../../domain/recovery/importTrouble';
+import { importTroubleLines } from '../../i18n/importTroubleText';
+import { useSyncedData } from '../sync/remoteChanges';
 import { importLog, shortcutImportFor, type FileOutcome, type ImportRunResult } from './recoveryImport';
 import { importStatusMessage } from './recoveryImport/statusMessage';
 import { formatLocaleNumber } from '../../i18n/units';
@@ -38,6 +42,10 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
   const [run, setRun] = useState<ImportRunResult | null>(service.lastRun());
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** SF-4 : échec gardé du dernier import (automatique ou non), dit jusqu'au succès. */
+  const [trouble, setTrouble] = useState<ImportTrouble | null>(null);
+  // UI-3 : import automatique pendant que l'écran est ouvert (échec gardé changé, ou fichiers importés) : dates, comptes et échec sont relus.
+  const synced = useSyncedData(['recovery-import', 'recovery_day']);
   const live = useRef(true);
   const messageRef = useRef<HTMLParagraphElement>(null);
   const pc = container.platform.os !== 'ios' || container.platform.runtime !== 'tauri';
@@ -56,7 +64,9 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
     if (!pc) {
       void container.data.repos.recoverySamples().then((repo) => repo.listImportStates()).then(
         (list) => {
-          if (live.current) setStates(list);
+          if (!live.current) return;
+          setStates(list);
+          setRun((now) => service.lastRun() ?? now);
         },
         () => undefined,
       );
@@ -64,7 +74,21 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
     return () => {
       live.current = false;
     };
-  }, [pc, container]);
+  }, [pc, container, service, synced]);
+
+  useEffect(() => {
+    if (pc) return undefined;
+    let mounted = true;
+    void container.data.repos.settings.get('recovery.importTrouble').then(
+      (value) => {
+        if (mounted) setTrouble(parseImportTrouble(value));
+      },
+      () => logFailure('recovery-import', 'trouble-read-failed'),
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [pc, container, synced]);
 
   // Le message est près du bouton : on le ramène dans la vue (au-dessus de la barre d'onglets) à chaque nouvelle phrase.
   useEffect(() => {
@@ -98,6 +122,11 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
         <>
           <p className="ct-body__hint">{tHealth('recHint')}</p>
           <p className="ct-body__hint">{tHealth('recPickHint')}</p>
+          {importTroubleLines(trouble, detectTimeZone() ?? 'Europe/Paris').map((line) => (
+            <p key={line} className="ct-body__message" role="alert">
+              {line}
+            </p>
+          ))}
           {TYPES.map(({ type, label }) => (
             <TypeRow key={type} label={tHealth(label)} state={states.find((s) => s.type === type) ?? null} outcome={run?.files.find((f) => f.type === type) ?? null} run={run} />
           ))}
