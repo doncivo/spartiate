@@ -68,3 +68,4 @@ Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-24
 - D-1423 : « Retour » de l'import passe par `ask`. `GuardedDisclosure` (« Mes recettes », « Matériel ») ne demande que pour les travaux de sa propre ligne : une routine modifiée à côté n'est pas concernée. Cas voisin corrigé : passer de la route Matériel à Programme repliait la ligne et perdait le profil modifié ; elle reste ouverte sous une saisie.
 - D-1428 : `group` facultatif sur une commande annulable. Le bandeau repropose la précédente du même groupe si elle était encore affichée quand la suivante l'a remplacée, 5 s chacune, aussi après une annulation impossible ou en échec. Seules les pesées portent un groupe ; conflits de synchro et séance : inchangés.
 - D-1430 : rien à coder, la ligne « effacée » reste.
+- Test réécrit : « Retour aux routines » de `ProgramImportView.test.tsx` figeait la sortie sans question, changée par D-1423.

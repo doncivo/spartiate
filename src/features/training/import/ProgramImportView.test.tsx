@@ -131,6 +131,8 @@ describe('IMPORT-029a : import d’un programme collé', () => {
     await openImport();
     await analyze(TEXT);
     fireEvent.click(screen.getByRole('button', { name: tImport('back') }));
+    // D-1423 : un programme collé, non créé : question avant de le perdre.
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitter sans enregistrer' }));
     await screen.findByRole('button', { name: tTraining('importProgram') });
     expect(await routineCount()).toBe(0);
   });
