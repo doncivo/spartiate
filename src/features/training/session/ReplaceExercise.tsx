@@ -31,6 +31,8 @@ export interface ReplaceExerciseProps {
   readonly block: ExerciseBlock;
   /** Exercices écartés (« ne plus proposer », SESS-01b). */
   readonly excluded: ReadonlySet<string>;
+  /** AUDIT-0.34 (SF-1) : la lecture des exercices écartés a échoué ; une phrase dit que les remplaçants n'en tiennent pas compte. */
+  readonly excludedUnread?: boolean;
   /** SESS-01b : « Proposer à nouveau » un exercice écarté (réglage local écrit par l'appelant). */
   readonly onRestore: (exerciseId: string) => Promise<void>;
   readonly onCancel: () => void;
@@ -38,7 +40,7 @@ export interface ReplaceExerciseProps {
   readonly onDone: () => void;
 }
 
-export function ReplaceExercise({ data, access, workout, block, excluded, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
+export function ReplaceExercise({ data, access, workout, block, excluded, excludedUnread = false, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
   const [chosen, setChosen] = useState<Exercise | null>(null);
   const [estimate, setEstimate] = useState<Estimate>({ kind: 'reading' });
   const [alsoRoutine, setAlsoRoutine] = useState(false);
@@ -198,6 +200,11 @@ export function ReplaceExercise({ data, access, workout, block, excluded, onRest
       {injuriesUnread && (
         <p className="ct-session__muted" role="status">
           {tSession('replaceInjuriesUnread')}
+        </p>
+      )}
+      {excludedUnread && (
+        <p className="ct-session__muted" role="status">
+          {tSession('replaceExclusionsUnread')}
         </p>
       )}
       <Button variant="secondary" disabled={busy} expanded={searching} onClick={() => setSearching((v) => !v)}>

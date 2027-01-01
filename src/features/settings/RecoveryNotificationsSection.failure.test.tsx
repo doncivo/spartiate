@@ -36,6 +36,19 @@ describe('Section « Sommeil et rappels » : échecs', () => {
     expect(logFailure).toHaveBeenCalledWith('recovery-notifications', expect.any(Error));
   });
 
+  it('SF-2 : réglage illisible, interrupteurs inactifs (aucun choix ne peut écraser le réglage), aucune fausse cause sur l’heure proposée', async () => {
+    service.readPrefs.mockRejectedValue(new Error('lecture'));
+    service.readProposal.mockResolvedValue(null);
+    renderSection();
+    await screen.findByRole('alert');
+    const morning = screen.getByRole('switch', { name: 'Notification du matin' });
+    expect(morning).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Rappel de coucher' })).toBeDisabled();
+    fireEvent.click(morning);
+    expect(service.requestPermissionAndReplan).not.toHaveBeenCalled();
+    expect(screen.queryByText(/importe tes fichiers Raccourcis/)).toBeNull();
+  });
+
   it('planification qui rejette : l’interrupteur revient à son état, message d’échec, bouton libéré', async () => {
     service.readPrefs.mockResolvedValue({ bedtime: false, morning: false });
     service.readProposal.mockResolvedValue(null);
