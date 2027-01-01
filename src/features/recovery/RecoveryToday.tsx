@@ -7,7 +7,7 @@ import type { AbstainReason } from '../../domain/recovery';
 import type { LocalDate } from '../../domain/types';
 import type { RecoveryDayRecord } from '../../db/repositories';
 import { formatDetailDate } from '../../i18n/format';
-import { importTroubleLines } from '../../i18n/importTroubleText';
+import { importTroubleLines, troubleSaysOutdated } from '../../i18n/importTroubleText';
 import { detectTimeZone } from '../../platform/timeZone';
 import { tRecovery, type RecoveryPlainKey } from '../../i18n/recoveryText';
 import { Button } from '../../ui';
@@ -154,7 +154,9 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const zoneTier = recoveryZoneTier(s.recovery);
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
-  const staleKey = isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
+  // D-1443 (Q-256 B) : « réussi » seulement à côté d'un échec, et si l'âge vient d'un import enregistré (pas du calcul du résumé).
+  const importOkKey = troubles.length > 0 && load.importedAt !== null ? (troubleSaysOutdated(load.trouble) ? 'staleImportOk' : 'staleImportOkOutdated') : null;
+  const staleKey = importOkKey !== null ? importOkKey : isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
   const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.some((f) => f.type === type) === true;
   const abstained = (reason: AbstainReason): string => {
     const missing = UNREAD[reason];
