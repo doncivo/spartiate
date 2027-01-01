@@ -57,3 +57,9 @@ Approuvée, avec quatre points traités ici (rouge 36510f62e, vert b719e89ec) :
 - Fiche : Q-253 et D-1437.
 
 Le mutant `apple-sante-valeur` suit la nouvelle écriture de la ligne ; rejoué, rouge.
+
+## Relectures de cc885cd66 (02/01)
+
+- À froid et ergonomie : approuvées, aucun bloquant. Ni doublon ni perte de pesée entre les deux voies, pas de boucle de synchro.
+- Mineur corrigé : après deux autres erreurs de suite, le message SideStore revenait un instant pendant la lecture du diagnostic (test rouge, puis vert).
+- Noté, non changé : la carte d'import apparaît aussi sur un iPhone qui n'a jamais fait la demande (import utilisable sans autorisation).

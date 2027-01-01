@@ -83,8 +83,8 @@ export function AppleHealthScreen({
     setReads(null);
     const permission = await healthKit.requestAuthorization();
     if (!live.current) return;
-    // Gardé pendant la demande : l'écran ne change pas de cause avant la réponse.
-    setDiagnostic(null);
+    // Gardé pendant la demande et la lecture du diagnostic : l'écran ne change pas de cause avant la réponse.
+    if (permission !== 'error') setDiagnostic(null);
     if (permission === 'denied') return setPhase('denied');
     if (permission === 'unavailable') return setAvailability('unavailable');
     if (permission === 'unsupported') return setAvailability('unsupported');
