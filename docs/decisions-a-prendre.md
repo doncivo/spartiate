@@ -60,7 +60,7 @@ Réponse attendue sous la forme « Q-258 : A » (Q-258 à Q-260, séance effort 
 - **B** : oui, comme en semaine 1 du cycle fini. Ce que ça change pour toi : 75 kg × 10 proposés, puis la semaine 1 comme prévu.
 - Recommandation : **B**.
 
-**Q-260 — Import Santé en échec l'après-midi, alors que ta nuit est déjà lue : bloquer le test ? (D-1436, #358)** Exemple inventé : import réussi à 7 h (7 h 30 de sommeil, score 80), dossier iCloud inaccessible à 12 h.
+**Q-260 — Import Santé en échec l'après-midi, alors que la nuit est déjà lue : bloquer le test ? (D-1436, #358)** Exemple inventé : import réussi à 7 h (7 h 30 de sommeil, score 80), dossier iCloud inaccessible à 12 h.
 - **A (codé)** : oui. Ce que ça change pour toi : test refusé avec « ta nuit n'a pas pu être vérifiée », ce qui est faux.
 - **B** : non, si le sommeil, la FC de repos et le score du jour sont déjà lus. Ce que ça change pour toi : le test reste proposé ; il est bloqué seulement quand la nuit manque vraiment.
 - Recommandation : **B**.
