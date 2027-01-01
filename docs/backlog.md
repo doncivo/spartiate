@@ -737,7 +737,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-345 | audit UI-13 (D-1370), mineur | Séance à cheval sur minuit : jour différent selon l'écran | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
 | BL-346 | audit UI-10 (D-1370), mineur | Pesée : date figée à l'ouverture de l'écran | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-347 | audit UB-7 (D-1370), mineur | Cardio : la date et l'heure du formulaire restent celles de l'ouverture | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-348 | audit UB-4 (D-1370), mineur | Apple Santé : le blocage « compte gratuit » est mémorisé pour toujours | à faire (0.34.x, ui, S) ; avant le 04/01 (compte développeur) |
+| BL-348 | audit UB-4 (D-1370), mineur | Apple Santé : le blocage « compte gratuit » est mémorisé pour toujours | fait (#392), docs/AUDIT-UB4.md ; comportement réel avec un compte développeur UNVERIFIED |
 | BL-349 | audit UB-8 (D-1370), mineur | Recettes : une lecture de la base en échec est présentée comme « Ciqual indisponible », sans résultat | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-350 | audit SF-7 (D-1370), mineur | Séance allégée ou fatigue déclarée : choix illisible à la reprise, charges pleines sans le dire | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-351 | audit UB-10 (D-1370), mineur | Deux lectures en échec affichées comme un état normal (matériel, rappels de compléments) | à faire (0.36.x, ui, S) ; lot fiabilité |
