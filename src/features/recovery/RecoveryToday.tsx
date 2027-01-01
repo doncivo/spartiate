@@ -130,7 +130,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
         : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${tRecovery(`abstain_${recovery.reason}`)} ${quality}.`;
 
-  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement.
+  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement, méthode du score.
   const info = [
     s.day !== today ? tRecovery('summaryOfDay', { date: formatDetailDate(s.day) }) : null,
     recovery.kind === 'learning' ? tRecovery('learningHint') : null,
@@ -139,12 +139,12 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     zoneTier === null ? null : tRecovery(ZONE_TEXT[zoneTier]),
     ...s.explanationKeys.filter((k) => k !== 'hrv_night_excluded').map((k: RecoveryExplanationKey) => tRecovery(`explain_${k}`)),
     tRecovery('disclaimer'),
+    // D-1412 (Q-226 B) : un seul ⓘ, la méthode du score (D-1334) à la suite ; D-1367 (Q-215 B) : puis la nuit écartée de la moyenne sur 7 jours, seulement dans ce cas.
+    tRecovery('recoveryMethodInfo'),
+    s.explanationKeys.includes('hrv_night_excluded') ? tRecovery('explain_hrv_night_excluded') : null,
   ]
     .filter((x): x is string => x !== null)
     .join(' ');
-
-  // D-1367 (Q-215 B) : la méthode dit la nuit écartée de la moyenne sur 7 jours, seulement dans ce cas (clé publiée avec le résumé, lue aussi sur PC).
-  const methodInfo = s.explanationKeys.includes('hrv_night_excluded') ? `${tRecovery('recoveryMethodInfo')} ${tRecovery('explain_hrv_night_excluded')}` : tRecovery('recoveryMethodInfo');
 
   const tone = (key: 'hrv' | 'resting_hr' | 'sleep'): ReactElement | null => {
     const c = s.contributors.find((x) => x.key === key);
@@ -167,8 +167,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   return (
     <>
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
-        {/* D-1412 (Q-226 B) : un seul ⓘ, la méthode du score (D-1334) à la suite des explications. */}
-        <Header info={`${info} ${methodInfo}`} />
+        <Header info={info} />
         {stale.stale ? <p className="ct-recovery__notice">{tRecovery(staleKey, { n: stale.days })}</p> : null}
         {stale.stale && phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
