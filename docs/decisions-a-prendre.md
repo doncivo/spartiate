@@ -42,30 +42,11 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 Q-235 à Q-243 et Q-250 à Q-252 tranchées par Ali le 01/01 : B partout sauf Q-237 A et Q-243 A (D-1422 à D-1433 ; Q-235, Q-236, Q-241 et Q-243 posées dans #387, Q-250 à Q-252 dans la session).
 
-## Questions ouvertes (01/01)
+Q-244 à Q-246 et Q-253 tranchées par Ali le 02/01 : B partout (D-1434 à D-1437).
 
-Réponse attendue sous la forme « Q-244 : A » (Q-244 à Q-246 et Q-253 ; Q-247 à Q-249 à venir). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+## Questions ouvertes (02/01)
 
-**Q-244 — Un exercice sauté dans la première séance après le test annule-t-il le recalage ? (D-1248, #358)** Exemple inventé, 3 répétitions en réserve demandées en semaine 1 : développé couché 75 kg × 10 d'habitude, test 85 kg × 10, 1RM 110 kg. La semaine suivante, tu sautes l'exercice (aucune série faite).
-- **A (codé)** : oui. Ce que ça change pour toi : le 1RM revient à 105,3 kg et l'app propose 77,5 kg × 8 ; une partie du test est perdue.
-- **B** : non, le recalage vaut jusqu'à la première série de travail faite. Ce que ça change pour toi : 1RM 110 kg et 75 kg × 10 restent proposés.
-- Recommandation : **B** (une séance sans série n'apprend rien sur ta force).
-
-**Q-245 — Un exercice ajouté à la main dans la séance effort maximal recale-t-il son 1RM ? (D-1248, #358)** Exemple inventé : rowing 60 kg × 10 d'habitude (1RM 80 kg), ajouté au test, fait à 50 kg × 10 puis deux fois 60 kg × 10.
-- **A (codé)** : oui, sur sa première série. Ce que ça change pour toi : 1RM 72 kg, puis 50 kg proposés, alors que tu n'as rien testé.
-- **B** : non, il compte comme en séance ordinaire. Ce que ça change pour toi : 1RM 80 kg et 60 kg proposés.
-- **C** : non, et il ne compte ni dans le 1RM ni dans la charge suivante. Ce que ça change pour toi : 62,5 kg proposés, comme si tu ne l'avais pas fait.
-- Recommandation : **B** (une série ordinaire n'est pas un test).
-
-**Q-246 — Proposer la séance effort maximal quand la nuit n'a pas pu être vérifiée ? (D-1415, #389, #358)** Exemple : le fichier de sommeil du matin est illisible, ou, sur PC, le résumé du jour n'est pas encore arrivé de l'iPhone.
-- **A (codé)** : oui. Ce que ça change pour toi : le test est proposé sans que ta nuit soit vérifiée, et rien ne le dit.
-- **B** : non sur l'iPhone, tant que le fichier n'est pas lu, et l'app dit pourquoi. Ce que ça change pour toi : pas de test après une nuit non vérifiée sur l'iPhone ; le PC ne connaît pas cet échec et le proposerait encore.
-- Recommandation : **B** (même logique que D-1415).
-
-**Q-253 — Apple Santé débloqué par un compte développeur : que devient l'import par Raccourcis ? (audit UB-4, #392)** À trancher seulement si tu prends le compte développeur (point du 4 janvier, D-652).
-- **A (codé)** : une fois l'accès direct obtenu, la carte « Pesées depuis Raccourcis » disparaît et la ligne de Plus dit « lecture seule ». Ce que ça change pour toi : écran plus court ; tu ne vois plus la date du dernier import par Raccourcis.
-- **B** : garder la carte et cette date. Ce que ça change pour toi : tu peux encore importer par Raccourcis si l'accès direct échoue.
-- Recommandation : **B**.
+Q-247 à Q-249 (séance effort maximal) : texte sur la branche MAX-0340 (#358), même fichier.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
