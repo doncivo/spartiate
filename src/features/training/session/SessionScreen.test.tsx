@@ -231,15 +231,16 @@ describe('saisie et validation (critère 2)', () => {
     const block = screen.getByRole('region', { name: 'Développé couché à la barre' });
     expect(within(block).getAllByRole('button', { name: 'Explication : Type de série' })).toHaveLength(1);
     // SUITES-0347 (D-1410, Q-224 B) : une ligne par type de série, mêmes informations.
-    const mini = 'les mini-séries comptent dans les kg soulevés, jamais dans le 1RM ni les records. Volume : 1 série plus ⅔ par mini-série validée, 3 séries au plus.';
-    expect((await infoText('Type de série', block)).replace(/Fermer$/, '').split('\n')).toEqual([
+    // D-1433 (Q-252 B) : ligne courte par type, règle commune des mini-séries une seule fois, lignes espacées.
+    expect((await infoText('Type de série', block)).replace(/Fermer$/, '').split('\n\n')).toEqual([
       'Normale : comptée dans le volume et les records.',
       'Échec : normale menée à l’échec (RIR 0).',
       'Échauffement : ni volume ni records.',
       'Dégressive : comptée comme série, hors volume et records.',
       'Partielle : comptée comme série, hors volume et records.',
-      `Myo-reps : l’activation compte comme une normale ; ${mini}`,
-      `Rest-pause : la série initiale compte comme une normale ; ${mini}`,
+      'Myo-reps : l’activation compte comme une normale.',
+      'Rest-pause : la série initiale compte comme une normale.',
+      'Mini-séries (myo-reps et rest-pause) : comptées dans les kg soulevés, jamais dans le 1RM ni les records. Volume : 1 série plus ⅔ par mini-série validée, 3 séries au plus.',
     ]);
     fireEvent.change(select, { target: { value: 'drop' } });
     expect(await one('SELECT set_kind FROM workout_set WHERE position = 0')).toEqual({ set_kind: 'drop' });

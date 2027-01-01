@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { completeDay } from '../../../tests/fixtures/nutrition/dayKit';
 import { addDays } from '../localDate';
 import type { LocalDate } from '../types';
-import { leanMassInForceKg, proposeCheckIn, proteinRange, resolveCheckIn, weeklyRateCapKg, type CheckInInput } from './checkIn';
+import { isLeanMassOutdated, isProteinCeilingRaised, leanMassInForceKg, proposeCheckIn, proteinRange, resolveCheckIn, weeklyRateCapKg, type CheckInInput } from './checkIn';
 import { NUTRITION_CONFIG, NUTRITION_ENGINE_VERSION } from './config';
 import type { Target } from './types';
 
@@ -70,6 +70,29 @@ describe('D-1405 (Q-219 B) : masse maigre valable 90 jours', () => {
     expect(leanMassInForceKg(null, today)).toBeNull();
     expect(at(1, 0)).toBeNull();
     expect(at(1, Number.NaN)).toBeNull();
+  });
+});
+
+describe('D-1431 (Q-250 B) : plafond relevé au minimum', () => {
+  it('seulement en perte, quand la masse maigre donnerait moins que le minimum', () => {
+    expect(isProteinCeilingRaised(130, 'loss', 55)).toBe(true);
+    expect(isProteinCeilingRaised(80, 'loss', 60)).toBe(false);
+    expect(isProteinCeilingRaised(130, 'gain', 55)).toBe(false);
+    expect(isProteinCeilingRaised(130, 'loss', null)).toBe(false);
+  });
+  it('plafond égal au minimum sans être relevé (155 kg dont 80 maigres, 248 g des deux côtés) : non', () => {
+    expect(proteinRange(155, 'loss', 80)).toEqual({ min: 248, max: 248 });
+    expect(isProteinCeilingRaised(155, 'loss', 80)).toBe(false);
+  });
+});
+
+describe('D-1432 (Q-251 B) : masse maigre trop ancienne', () => {
+  const today = '2026-11-09' as LocalDate;
+  it('vraie dès le 91e jour ; fausse au 90e, sans mesure ou pour une valeur inexploitable', () => {
+    const at = (days: number, kg = 60) => isLeanMassOutdated({ date: addDays(today, -days), kg }, today);
+    expect([0, 90, 91].map((n) => at(n))).toEqual([false, false, true]);
+    expect(at(91, 0)).toBe(false);
+    expect(isLeanMassOutdated(null, today)).toBe(false);
   });
 });
 

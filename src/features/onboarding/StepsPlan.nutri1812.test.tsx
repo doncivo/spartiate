@@ -10,7 +10,7 @@ import { OnboardingFlow } from './OnboardingFlow';
 import { StepResult } from './StepsPlan';
 
 /** NUTRI-1812 (D-1340) : le repère de protéines de l'écran « Prêt » suit le même plafond que le check-in. */
-const show = (over: Partial<OnboardingDraft>, lean: { leanMassKg?: number | null; leanMassUnreadable?: boolean } = {}) =>
+const show = (over: Partial<OnboardingDraft>, lean: { leanMassKg?: number | null; leanMassUnreadable?: boolean; leanMassOutdated?: boolean } = {}) =>
   render(
     <StepResult
       draft={{ ...emptyDraft(), weightKg: 80, ...over }}
@@ -56,6 +56,19 @@ describe('NUTRI-1812 : repère de protéines de l’accueil (D-1340)', () => {
   it('SUITES-0347 (D-1404) : 130 kg dont 55 kg maigres, 208 à 208 g, jamais « 208 à 170 g »', () => {
     show({ goal: 'fat-loss', weeklyRatePct: -0.5, weightKg: 130 }, { leanMassKg: 55 });
     expect(text()).toContain('Protéines : 208 à 208 g par jour');
+    // D-1431 (Q-250 B) : l'explication dit pourquoi les deux nombres sont égaux.
+    expect(text()).toContain('Repère en perte : 1,6 g par kilo de poids de corps. Plafond relevé au minimum de 1,6 g/kg : la masse maigre (55 kg) donnerait moins.');
+    expect(text()).not.toContain('3,1');
+  });
+
+  it('D-1432 (Q-251 B) : masse maigre de plus de 90 jours dite en perte seulement', () => {
+    const OUTDATED = 'Masse maigre de plus de 90 jours : plafond calculé sur le poids.';
+    show({ goal: 'fat-loss', weeklyRatePct: -0.5 }, { leanMassKg: null, leanMassOutdated: true });
+    expect(text()).toContain(OUTDATED);
+    expect(text()).not.toContain('illisible');
+    cleanup();
+    show({ goal: 'muscle', weeklyRatePct: 0.25 }, { leanMassKg: null, leanMassOutdated: true });
+    expect(text()).not.toContain(OUTDATED);
   });
 
   // Relecture à froid de #391 : l'accueil arrondissait au plus proche, le moteur au-dessus.
@@ -93,6 +106,7 @@ describe('NUTRI-1812 : l’assistant lit la dernière masse maigre importée (D-
         </AppContainerProvider>,
       );
       await waitFor(() => expect(text()).toContain(range));
+      expect(text().includes('Masse maigre de plus de 90 jours')).toBe(measuredOn === '2026-08-14');
       cleanup();
     } finally {
       await db.close();

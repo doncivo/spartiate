@@ -75,8 +75,11 @@ describe('D-1405 : masse maigre importée valable 90 jours', () => {
     const old = await loadNutritionSnapshot(db.data, TODAY);
     expect(old.leanMassKg).toBeNull();
     expect(old.leanMassUnreadable ?? false).toBe(false);
+    expect(old.leanMassOutdated).toBe(true);
     await saveLean(d(-90), 60);
-    expect((await loadNutritionSnapshot(db.data, TODAY)).leanMassKg).toBe(60);
+    const kept = await loadNutritionSnapshot(db.data, TODAY);
+    expect(kept.leanMassKg).toBe(60);
+    expect(kept.leanMassOutdated ?? false).toBe(false);
   });
 
   it('check-in en perte, mesure de 91 jours : plafond sur le poids (200 g gardés), et « Pourquoi » dit 2,6 g/kg', async () => {
@@ -87,7 +90,38 @@ describe('D-1405 : masse maigre importée valable 90 jours', () => {
     expect((row.textContent ?? '').replace(/\s/g, ' ')).toBe('Protéines2,5 g/kg200 g200 g=');
     await openInfo('Pourquoi');
     expect(tipText(/1,6 à 2,6 g\/kg en perte/)).toBeInTheDocument();
-    expect(screen.queryByText(/masse maigre/i)).toBeNull();
+    // D-1432 (Q-251 B) : la mesure écartée est dite, sans le message d'illisibilité.
+    expect(tipText('Masse maigre de plus de 90 jours : plafond calculé sur le poids.')).toBeInTheDocument();
+    expect(screen.queryByText(/illisible/)).toBeNull();
+  });
+});
+
+describe('D-1432 : rien hors perte, ni avec une masse maigre illisible', () => {
+  it('prise, mesure de 91 jours : rien n’est dit', async () => {
+    await seed({ kind: 'gain', weeklyRateKg: 0.25 });
+    await saveLean(d(-91), 60);
+    await proposalShown();
+    await openInfo('Pourquoi');
+    expect(tipText(/1,6 à 2,2 g\/kg/)).toBeInTheDocument();
+    expect(screen.queryByText(/plus de 90 jours/)).toBeNull();
+  });
+});
+
+describe('D-1431 : plafond relevé au minimum, dit dans le check-in', () => {
+  const RAISED = 'Plafond relevé au minimum de 1,6 g/kg : la masse maigre (30 kg) donnerait moins.';
+
+  it('80 kg dont 30 maigres, en perte : « Pourquoi » et « Personnaliser » le disent, jamais « jusqu’à 3,1 g/kg »', async () => {
+    await seed({ kind: 'loss', weeklyRateKg: 0.3 }, { proteinG: 128 });
+    await saveLean(d(-3), 30);
+    const r = await proposalShown();
+    fireEvent.click(within(r).getByRole('button', { name: 'Personnaliser' }));
+    fireEvent.change(within(r).getByLabelText('Protéines (g)'), { target: { value: '200' } });
+    const warning = (await within(r).findByText(/conservées telles quelles/)).textContent ?? '';
+    expect(warning).toBe(`Protéines hors du repère de 1,6 g/kg : conservées telles quelles. ${RAISED}`);
+    await openInfo('Pourquoi');
+    const tip = tipText(RAISED).textContent ?? '';
+    expect(tip).toContain('lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.');
+    expect(tip).not.toContain('3,1');
   });
 });
 
@@ -148,5 +182,6 @@ describe('D-1421 : masse maigre illisible', () => {
     await proposalShown(unreadable());
     await openInfo('Pourquoi');
     expect(tipText('Masse maigre importée illisible : le plafond de protéines se calcule sur le poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.')).toBeInTheDocument();
+    expect(screen.queryByText(/plus de 90 jours/)).toBeNull();
   });
 });
