@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataAccess } from '../../db/repositories';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
 import type { LocalDate } from '../../domain/types';
@@ -100,6 +100,25 @@ describe('AUDIT-0.34 UI-6 : bilan VISBODY en cours de saisie', () => {
     fireEvent.submit(date());
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect((await (await db.data.repos.measurements()).find('2026-11-02' as LocalDate, 'visbody_weight_kg'))?.value).toBe(79);
+  });
+
+  it('question de date ouverte : un second envoi n’écrit rien à l’ancienne date', async () => {
+    fireEvent.change(field('visbody_weight_kg'), { target: { value: '78,4' } });
+    const transaction = vi.spyOn(db.data, 'transaction');
+    // Appui sur « Enregistrer » depuis le champ de date : la sortie du champ ouvre la question, puis l'appui arrive au bouton.
+    pickDate('2026-11-02');
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(screen.getByRole('button', { name: tVisbody('save'), hidden: true }));
+    fireEvent.submit(date());
+    expect(transaction).not.toHaveBeenCalled();
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la saisie' }));
+    const repo = await db.data.repos.measurements();
+    fireEvent.click(screen.getByRole('button', { name: tVisbody('save') }));
+    await screen.findByText(tVisbody('saved'));
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect((await repo.find('2026-11-21' as LocalDate, 'visbody_weight_kg'))?.value).toBe(78.4);
+    transaction.mockRestore();
   });
 
   it('rien de saisi : la date change sans question', () => {

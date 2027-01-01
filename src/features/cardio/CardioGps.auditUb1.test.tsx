@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TRACK_RULES } from '../../domain/cardio';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -7,7 +8,7 @@ import { setGeolocation, type GeoEvent, type Geolocation } from '../../platform/
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { CardioView } from './CardioView';
-import { GPS_DRAFT_KEY } from './gpsDraft';
+import { GPS_DRAFT_KEY, readGpsDraft, writeGpsDraft } from './gpsDraft';
 
 /**
  * AUDIT-0.34, UB-1 : un suivi GPS déjà gardé est encore proposé après un refus de localisation (ou un GPS indisponible), jamais écrasé par un
@@ -162,6 +163,40 @@ describe('AUDIT-0.34 UB-1 : suivi gardé après un refus de localisation', () =>
     expect(await screen.findByRole('alert')).toHaveTextContent('GPS indisponible');
     await expectOffered();
     // L'attente avant la reprise ratée n'entre pas dans la durée.
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter et reporter' }));
+    expect(screen.getByLabelText('Durée (min ou h:mm:ss)')).toHaveValue('1:00');
+  });
+
+  it('tracé au plafond de points, repris puis accès retiré : la distance parcourue depuis la reprise est gardée', async () => {
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    // Un point tous les 11 m environ, toutes les 5 s, jusqu'au plafond : ensuite la distance augmente, plus le nombre de points.
+    const startMs = Date.parse(NOW) - TRACK_RULES.maxPoints * 5_000;
+    const points = Array.from({ length: TRACK_RULES.maxPoints }, (_, i) => ({ lat: i * 0.0001, lon: 0, accuracyM: 5, at: startMs + i * 5_000 }));
+    expect(writeGpsDraft({ startMs, savedMs: Date.parse(NOW), stoppedMs: null, distanceM: 111_000, truncated: false, points })).toBe(true);
+    mount();
+    fireEvent.click(within(await region()).getByRole('button', { name: 'Reprendre le suivi' }));
+    await vi.waitFor(() => expect(gps.calls.watching).toBe(1));
+    gps.emit({ kind: 'fix', fix: { lat: TRACK_RULES.maxPoints * 0.0001 + 0.01, lon: 0, accuracyM: 5, at: Date.parse(NOW) + 300_000 } });
+    gps.emit({ kind: 'error', code: 'denied' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(DENIED);
+    expect(readGpsDraft()?.distanceM).toBeGreaterThan(112_000);
+    expect(within(await region()).getByText('112,31')).toBeInTheDocument();
+  });
+
+  it('reprise ratée, distance recalculée un peu au-dessus de celle gardée (arrondi des points) : aucune attente ajoutée à la durée', async () => {
+    const gps = fakeGps();
+    setGeolocation(gps.geo);
+    gps.mode.watchFails = true;
+    const at = Date.parse(NOW);
+    const points = [0, 1, 2].map((i) => ({ lat: i * 0.001, lon: 0, accuracyM: 5, at: at + i * 30_000 }));
+    writeGpsDraft({ startMs: at, savedMs: at + 60_000, stoppedMs: null, distanceM: 222.3, truncated: false, points });
+    db.clock.advance(11 * 60_000);
+    mount();
+    fireEvent.click(within(await region()).getByRole('button', { name: 'Reprendre le suivi' }));
+    await screen.findByRole('list', { name: 'Suivi en cours' });
+    gps.failWatch();
+    expect(await screen.findByRole('alert')).toHaveTextContent('GPS indisponible');
     fireEvent.click(screen.getByRole('button', { name: 'Arrêter et reporter' }));
     expect(screen.getByLabelText('Durée (min ou h:mm:ss)')).toHaveValue('1:00');
   });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorkoutSet } from '../../../domain/training';
+import { tSession } from '../../../i18n/trainingSessionText';
+import { tTraining } from '../../../i18n/trainingText';
 import { SetRow } from './SetRow';
 
 /** AUDIT-0.34, UI-1 : une charge remise à sa valeur d'origine est gardée comme n'importe quelle saisie, jamais remplacée par la valeur annulée. */
@@ -80,5 +82,63 @@ describe('AUDIT-0.34 UI-1 : charge remise à sa valeur d’origine', () => {
     expect(load()).toHaveValue('50');
     unmount();
     expect(onDraft).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Seconde relecture : mêmes règles pour chaque mode de saisie. Les champs cachés (côtés d'une série ordinaire, répétitions d'une série par côté)
+ * n'entrent pas dans la comparaison : ils gardent leur valeur de départ pendant que le champ affiché change.
+ */
+interface Mode {
+  readonly name: string;
+  readonly fields: readonly string[];
+  readonly props: { readonly timed?: boolean; readonly distance?: boolean; readonly sides?: boolean };
+  /** Valeurs en base pour la saisie `n` ; par côté : gauche `n`, droite `n` + 2. */
+  readonly base: (n: number) => Partial<WorkoutSet>;
+}
+const MODES: readonly Mode[] = [
+  { name: 'répétitions', fields: ['Répétitions'], props: {}, base: (n) => ({ reps: n }) },
+  { name: 'durée (exercice chronométré)', fields: [tTraining('sessionDuration')], props: { timed: true }, base: (n) => ({ reps: null, durationSec: n }) },
+  { name: 'distance', fields: [tTraining('sessionDistance')], props: { distance: true }, base: (n) => ({ reps: null, distanceM: n }) },
+  { name: 'unilatéral', fields: [tSession('sideLeft'), tSession('sideRight')], props: { sides: true }, base: (n) => ({ reps: n, sides: { left: n, right: n + 2 } }) },
+  { name: 'unilatéral en durée', fields: [tSession('sideLeftSec'), tSession('sideRightSec')], props: { sides: true, timed: true }, base: (n) => ({ reps: null, durationSec: n, sides: { left: n, right: n + 2 } }) },
+];
+describe.each(MODES)('AUDIT-0.34 UI-1, seconde relecture : $name', ({ fields, props, base }) => {
+  const row = (n: number, onDraft: (patch: object) => void, onValidate: (entry: object) => void = vi.fn()) => (
+    <ol>
+      <SetRow set={{ ...make(45), ...base(n) }} number={1} timed={false} {...props} source="routine" busy={false} onValidate={onValidate} onDraft={onDraft} onUnvalidate={vi.fn()} onKind={vi.fn()} onRemove={vi.fn()} />
+    </ol>
+  );
+  const input = (label: string): HTMLElement => screen.getByLabelText(label);
+  const enter = (n: number): void => {
+    fields.forEach((label, i) => fireEvent.change(input(label), { target: { value: String(n + 2 * i) } }));
+    fireEvent.blur(input(fields[0] as string));
+  };
+  const expectShown = (n: number): void => fields.forEach((label, i) => expect(input(label)).toHaveValue(String(n + 2 * i)));
+
+  it('8, puis 9 (gardé), puis 8 (gardé) ; relecture partie entre les deux : 8 reste à l’écran et c’est 8 qui est validé', async () => {
+    const onDraft = vi.fn();
+    const onValidate = vi.fn();
+    const { rerender } = render(row(8, onDraft, onValidate));
+    enter(9);
+    enter(8);
+    expect(onDraft).toHaveBeenCalledTimes(2);
+    // Brouillon : seuls les champs affichés (pas de répétitions nulles).
+    expect(onDraft).toHaveBeenLastCalledWith(expect.objectContaining(Object.fromEntries(Object.entries(base(8)).filter(([, v]) => v !== null))));
+    rerender(row(9, onDraft, onValidate));
+    expectShown(8);
+    fireEvent.click(screen.getByRole('button', { name: tTraining('sessionValidate') }));
+    await vi.waitFor(() => expect(onValidate).toHaveBeenCalledWith(expect.objectContaining(base(8))));
+  });
+
+  it('9 gardé puis relu, puis 12 reçu de la base : le champ suit, comme la charge', () => {
+    const onDraft = vi.fn();
+    const { rerender, unmount } = render(row(8, onDraft));
+    enter(9);
+    rerender(row(9, onDraft));
+    rerender(row(12, onDraft));
+    expectShown(12);
+    unmount();
+    expect(onDraft).toHaveBeenCalledTimes(1);
   });
 });
