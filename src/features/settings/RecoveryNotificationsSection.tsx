@@ -101,7 +101,7 @@ export function RecoveryNotificationsSection() {
     );
   }
 
-  const control = (key: keyof RecoveryNotificationPrefs, label: string) =>
+  const control = (key: 'bedtime' | 'morning', label: string) =>
     read === 'ready' ? (
       <Switch checked={prefs[key]} label={label} disabled={busy} onChange={(value) => void change({ ...prefs, [key]: value })} />
     ) : (
