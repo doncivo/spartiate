@@ -29,6 +29,7 @@ export const BODY_IMPORT_LOG_EVENTS = [
   'body-import-start',
   'body-import-cancelled',
   'body-import-folder-unavailable',
+  'body-import-folder-not-kept',
   'body-import-unsupported',
   'body-import-needs-pick',
   'body-import-busy',
@@ -96,6 +97,8 @@ export interface BodyImportSummary {
   readonly at: string;
   /** Le dernier import a échoué (rien n'a été écrit) : dit à l'écran, effacé par le prochain succès ; ne compte pas pour la limite de 30 minutes. */
   readonly failed?: true;
+  /** AUDIT-0.34 (SF-4) : instant du dernier essai où le dossier était inaccessible ; les comptes du dernier import restent, effacé par le prochain. */
+  readonly folderFailedAt?: string;
   readonly files: readonly { readonly name: BodyFileName; readonly state: BodyFileOutcome['state']; readonly read: number; readonly added: number; readonly updated: number; readonly rejected: number }[];
   readonly nutrition: NutritionOutcome;
 }
@@ -161,6 +164,27 @@ export function createHealthBodyImportService(deps: BodyImportDeps): HealthBodyI
       return typeof at === 'string' && now - Date.parse(at) < BODY_AUTO_IMPORT_INTERVAL_MS && now >= Date.parse(at);
     } catch {
       return false;
+    }
+  }
+
+  /** SF-4 : dossier inaccessible gardé avec le résumé du dernier import (comptes conservés) ; sans résumé, un échec sans compte. */
+  async function noteFolderFailure(): Promise<void> {
+    const at = nowIso();
+    try {
+      const stored = await deps.state?.get();
+      const prev = typeof stored === 'object' && stored !== null && Array.isArray((stored as { files?: unknown }).files) ? (stored as BodyImportSummary) : { at, failed: true as const, files: [], nutrition: EMPTY_NUTRITION };
+      await deps.state?.set({ ...prev, folderFailedAt: at });
+    } catch {
+      deps.log('body-import-folder-not-kept', {});
+    }
+  }
+
+  async function keptFolderFailure(): Promise<string | undefined> {
+    try {
+      const stored = (await deps.state?.get()) as { folderFailedAt?: unknown } | null | undefined;
+      return typeof stored?.folderFailedAt === 'string' ? stored.folderFailedAt : undefined;
+    } catch {
+      return undefined; // Réglage illisible : l'écriture qui suit dira l'état de cet essai.
     }
   }
 
@@ -313,6 +337,7 @@ export function createHealthBodyImportService(deps: BodyImportDeps): HealthBodyI
     } catch (error) {
       if (error instanceof ShortcutFolderError) {
         deps.log('body-import-folder-unavailable', {});
+        await noteFolderFailure();
         return { ...none, status: 'folder-unavailable', trigger };
       }
       reads = null;
@@ -379,8 +404,10 @@ export function createHealthBodyImportService(deps: BodyImportDeps): HealthBodyI
     for (const [index, f] of files.entries()) if (f.state === 'imported') deps.log('body-import-file', { type_index: index, read: f.read, added: f.added, updated: f.updated, unchanged: f.unchanged, duplicates: f.duplicates, rejected: f.rejectedTotal });
     const count = (state: BodyFileOutcome['state']): number => files.filter((f) => f.state === state).length;
     deps.log('body-import-done', { files: files.length, imported: count('imported'), absent: count('absent'), unreadable: count('unreadable') });
+    // SF-4 : un choix de fichiers où rien n'est reconnu ne lève pas l'échec du dossier.
+    const folderFailedAt = trigger === 'pick' && count('imported') === 0 ? await keptFolderFailure() : undefined;
     try {
-      await deps.state?.set({ at, files: files.map((f) => ({ name: f.name, state: f.state, read: f.read, added: f.added, updated: f.updated, rejected: f.rejectedTotal })), nutrition });
+      await deps.state?.set({ at, ...(folderFailedAt === undefined ? {} : { folderFailedAt }), files: files.map((f) => ({ name: f.name, state: f.state, read: f.read, added: f.added, updated: f.updated, rejected: f.rejectedTotal })), nutrition });
     } catch {
       /* le résumé n'est pas gardé : la limite de 30 minutes ne tient qu'en mémoire pour cette session */
     }

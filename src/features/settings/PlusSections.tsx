@@ -3,6 +3,7 @@ import { lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 
 import { onLocalImport } from '../../db/localWrite';
 import { utcToLocal } from '../../domain/timeZone';
 import { t } from '../../i18n';
+import { formatDayLabel } from '../../i18n/format';
 import { healthFr } from '../../i18n/fr.health';
 import { tExportImport } from '../../i18n/exportImportText';
 import { tPlus } from '../../i18n/plusText';
@@ -80,8 +81,13 @@ function SettingsSection() {
   );
 }
 
-/** `HH:MM` en 24 h dans le fuseau de l'app (celui de l'appareil tant qu'il n'est pas connu). */
-const formatLocalTime = (isoUtc: string, timeZone: string | null): string => utcToLocal(isoUtc, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone).time.slice(0, 5);
+/** « via Raccourcis · dernier import 08:15 », 24 h, fuseau de l'app (celui de l'appareil tant qu'il n'est pas connu) ; un autre jour qu'aujourd'hui est dit (SF-5). */
+function lastImportValue(isoUtc: string, nowMs: number, timeZone: string | null): string {
+  const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { date, time } = utcToLocal(isoUtc, zone);
+  const today = utcToLocal(new Date(nowMs).toISOString(), zone).date;
+  return (date === today ? healthFr.rowValueViaShortcutsAt : healthFr.rowValueViaShortcutsOn.replace('{day}', formatDayLabel(date))).replace('{time}', time.slice(0, 5));
+}
 
 /** Valeur de la ligne Apple Santé : accès bloqué (entitlement absent) = dernier import Raccourcis ; sinon la valeur d'accès (comme avant la refonte). */
 function useHealthValue(enabled: boolean): string {
@@ -118,7 +124,7 @@ function useHealthValue(enabled: boolean): string {
     };
   }, [container, enabled]);
   if (!blocked) return healthFr.rowValue;
-  return lastImport === null ? healthFr.rowValueViaShortcuts : healthFr.rowValueViaShortcutsAt.replace('{time}', formatLocalTime(lastImport, timeZone));
+  return lastImport === null ? healthFr.rowValueViaShortcuts : lastImportValue(lastImport, container.clock.nowMs(), timeZone);
 }
 
 function SourcesSection() {

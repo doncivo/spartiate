@@ -2,9 +2,13 @@ import { isSingular } from '../../i18n/plural';
 import { useEffect, useState, type ReactElement } from 'react';
 import { todayLocal } from '../../domain/clock';
 import { RECOVERY_CONFIG, recoveryZoneTier, unusualValues, type RecoveryExplanationKey, type RecoveryZoneTier, type UnusualValues } from '../../domain/recovery';
+import { parseImportTrouble, type ImportTrouble, type ImportTroubleType } from '../../domain/recovery/importTrouble';
+import type { AbstainReason } from '../../domain/recovery';
 import type { LocalDate } from '../../domain/types';
 import type { RecoveryDayRecord } from '../../db/repositories';
 import { formatDetailDate } from '../../i18n/format';
+import { importTroubleLines } from '../../i18n/importTroubleText';
+import { detectTimeZone } from '../../platform/timeZone';
 import { tRecovery, type RecoveryPlainKey } from '../../i18n/recoveryText';
 import { Button } from '../../ui';
 import { DisclosureRow } from '../../ui/DisclosureRow';
@@ -33,6 +37,8 @@ type Ready = {
   readonly phone: boolean;
   readonly importedAt: string | null;
   readonly hasImport: boolean;
+  /** SF-4 : échec gardé du dernier import de cet iPhone (null : aucun, ou PC). */
+  readonly trouble: ImportTrouble | null;
   /** I6-01 : deux nuits inhabituelles de suite (alerte « repos conseillé »), sinon `null`. */
   readonly unusual: UnusualValues | null;
 };
@@ -53,10 +59,11 @@ async function read(container: AppContainer, today: LocalDate): Promise<Ready> {
   const recovery = await repos.recovery();
   const record = await recovery.latestDay();
   const unusual = unusualValues((await recovery.listDays(shift(today, -UNUSUAL_LOOKBACK_DAYS), today)).map((r) => r.summary), { today });
-  if (!phone) return { status: 'ready', record, phone, importedAt: null, hasImport: false, unusual };
+  if (!phone) return { status: 'ready', record, phone, importedAt: null, hasImport: false, trouble: null, unusual };
   const states = await (await repos.recoverySamples()).listImportStates();
   const importedAt = states.reduce<string | null>((best, s) => (best === null || s.importedAt > best ? s.importedAt : best), null);
-  return { status: 'ready', record, phone, importedAt, hasImport: states.length > 0, unusual };
+  const trouble = parseImportTrouble(await repos.settings.get('recovery.importTrouble'));
+  return { status: 'ready', record, phone, importedAt, hasImport: states.length > 0, trouble, unusual };
 }
 
 function Dial({ fraction, children, label }: { readonly fraction: number | null; readonly children: ReactElement | string; readonly label: string }) {
@@ -82,6 +89,27 @@ const EXERTION_SCOPE_KEY: RecoveryPlainKey = RECOVERY_CONFIG.exertion.cardioCoun
 const ZONE_TEXT: Readonly<Record<RecoveryZoneTier, RecoveryPlainKey>> = { high: 'zoneHigh', mid: 'zoneMid', low: 'zoneLow' };
 const PHRASE: Readonly<Record<RecoveryZoneTier, RecoveryPlainKey>> = { high: 'phrase_high', mid: 'phrase_mid', low: 'phrase_low' };
 
+/** SF-4 : mesure absente parce que son fichier n'a pas été lu (et non parce qu'elle n'a pas été prise). */
+const UNREAD: Readonly<Partial<Record<AbstainReason, { readonly type: ImportTroubleType; readonly key: RecoveryPlainKey }>>> = {
+  measure_missing_hrv: { type: 'hrv', key: 'unread_measure_missing_hrv' },
+  measure_missing_rhr: { type: 'fc-repos', key: 'unread_measure_missing_rhr' },
+  measure_missing_sleep: { type: 'sommeil', key: 'unread_measure_missing_sleep' },
+};
+
+/** SF-4 : échec gardé du dernier import, une phrase par cause ; rien tant qu'aucun import n'a jamais réussi (la carte dit alors « jamais importé »). */
+function ImportTroubleNotice({ load }: { readonly load: Ready }) {
+  if (!load.hasImport && load.record === null) return null;
+  return (
+    <>
+      {importTroubleLines(load.trouble, detectTimeZone() ?? 'Europe/Paris').map((line) => (
+        <p key={line} className="ct-recovery__notice" role="alert">
+          {line}
+        </p>
+      ))}
+    </>
+  );
+}
+
 function Header({ info }: { readonly info: string | null }) {
   return (
     <div className="ct-today__title-row">
@@ -104,6 +132,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     return (
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={tRecovery(phone ? (never ? 'neverImportedPhoneHint' : 'noSummaryPhoneHint') : 'neverReceivedPcHint')} />
+        <ImportTroubleNotice load={load} />
         <EmptyLine>{tRecovery(phone ? (never ? 'neverImportedPhone' : 'noSummaryPhone') : 'neverReceivedPc')}</EmptyLine>
         {phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
@@ -121,6 +150,12 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
   const staleKey = isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
+  const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.includes(type) === true;
+  const abstained = (reason: AbstainReason): string => {
+    const missing = UNREAD[reason];
+    return tRecovery(missing !== undefined && unread(missing.type) ? missing.key : `abstain_${reason}`);
+  };
+  const noSleep = tRecovery(unread('sommeil') ? 'sleepUnread' : 'sleepUnmeasured');
   const need = tRecovery('sleepNeed', { d: formatDuration(sleep.needMinutes) });
 
   const recoveryLabel =
@@ -128,7 +163,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
       ? `${tRecovery('recoveryLabel')} : ${String(recovery.value)} ${tRecovery('outOf100')}. ${quality}.`
       : recovery.kind === 'learning'
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
-        : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${tRecovery(`abstain_${recovery.reason}`)} ${quality}.`;
+        : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${abstained(recovery.reason)} ${quality}.`;
 
   // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement.
   const info = [
@@ -168,6 +203,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     <>
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={info} />
+        <ImportTroubleNotice load={load} />
         {stale.stale ? <p className="ct-recovery__notice">{tRecovery(staleKey, { n: stale.days })}</p> : null}
         {stale.stale && phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
@@ -186,12 +222,12 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
               <InfoTip subject={tRecovery('recoveryLabel')} text={methodInfo} />
             </p>
             <p className="ct-today__text">
-              {recovery.kind === 'value' ? (zoneTier === null ? '' : tRecovery(PHRASE[zoneTier])) : recovery.kind === 'learning' ? tRecovery('learning') : tRecovery(`abstain_${recovery.reason}`)}
+              {recovery.kind === 'value' ? (zoneTier === null ? '' : tRecovery(PHRASE[zoneTier])) : recovery.kind === 'learning' ? tRecovery('learning') : abstained(recovery.reason)}
             </p>
           </div>
         </section>
         {cellsEmpty ? (
-          <EmptyLine>{tRecovery('sleepUnmeasured')}</EmptyLine>
+          <EmptyLine>{noSleep}</EmptyLine>
         ) : (
           <ul className="ct-recovery__cases" aria-label={tRecovery('contributors')}>
             <li className="ct-recovery__case">
@@ -211,7 +247,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
               </p>
               <p className="ct-recovery__figure">{sleepValue ?? NONE}</p>
               {sleep.kind === 'value' && sleep.scorePct !== null ? <p className="ct-today__muted">{tRecovery('sleepShare', { n: sleep.scorePct })}</p> : null}
-              {sleep.kind === 'unmeasured' ? <p className="ct-today__muted">{tRecovery('sleepUnmeasured')}</p> : null}
+              {sleep.kind === 'unmeasured' ? <p className="ct-today__muted">{noSleep}</p> : null}
               {tone('sleep')}
             </li>
           </ul>
@@ -239,7 +275,8 @@ export function RecoveryToday() {
   const container = useAppContainer();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const synced = useSyncedData(['recovery_day']);
+  // UI-3 et SF-4 : l'import local annonce le résumé calculé, et son échec gardé (`recovery-import`, signal local).
+  const synced = useSyncedData(['recovery_day', 'recovery-import']);
   const today = todayLocal(container.clock);
 
   useEffect(() => {

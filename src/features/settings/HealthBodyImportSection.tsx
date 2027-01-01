@@ -99,7 +99,9 @@ export function HealthBodyImportSection({ reader, fallback }: { readonly reader?
     setMessage(bodyImportStatusMessage(result));
   }
 
-  const failedLast = summary?.failed === true && run === null;
+  // SF-4 : dit jusqu'au succès ; la phrase du lancement en cours, identique, n'est pas répétée.
+  const folderFailedLast = summary?.folderFailedAt !== undefined && message !== tHealth('bodyFolderUnavailable');
+  const failedLast = summary?.failed === true && run === null && summary.folderFailedAt === undefined;
 
   return (
     <section className="ct-body__card ct-flat" aria-label={tHealth('bodyTitle')}>
@@ -110,6 +112,11 @@ export function HealthBodyImportSection({ reader, fallback }: { readonly reader?
         <>
           <p className="ct-body__hint">{tHealth('bodyHint')}</p>
           <p className="ct-body__hint">{tHealth('bodyRule')}</p>
+          {folderFailedLast && (
+            <p className="ct-body__message" role="alert">
+              {tHealth('bodyFolderUnavailable')}
+            </p>
+          )}
           {failedLast && (
             <p className="ct-body__message" role="alert">
               {tHealth('bodyFailedLast')}
