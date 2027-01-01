@@ -42,17 +42,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-235 à Q-243). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
-
-**Q-235 — Assiette en cours quand tu changes d'onglet (AUDIT-SAISIE, #387).** Tu as choisi des aliments sans les avoir encore notés, et tu touches un autre onglet.
-- **A (codé)** : l'app demande avant de quitter. Ce que ça change pour toi : rien n'est perdu par erreur, mais tu ne peux pas consulter un autre onglet sans abandonner l'assiette.
-- **B** : aucune question ; l'assiette reste en mémoire jusqu'à la fermeture de l'app. Ce que ça change pour toi : tu consultes un autre onglet et retrouves ton assiette ; une fermeture de l'app la perd.
-- Recommandation : **B**.
-
-**Q-236 — Quitter l'import de programme, replier « Mes recettes » ou « Matériel » (AUDIT-SAISIE, #387).** « Retour » dans l'import, ou replier la ligne « Mes recettes » ou « Matériel » pendant que tu modifies une recette ou un profil, efface la saisie sans question (vu dans le code, non testé). « Annuler » d'une recette n'est plus dans cette question : il relève de Q-205.
-- **A (codé)** : inchangé. Ce que ça change pour toi : un mauvais toucher perd le texte collé, la recette ou le profil.
-- **B** : même question que pour la routine, seulement si quelque chose a été saisi. Ce que ça change pour toi : 1 tap de plus si tu abandonnes vraiment ; aucun si tu n'as rien saisi.
-- Recommandation : **B** (même règle que Q-205).
+Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
 - **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
@@ -79,20 +69,10 @@ Réponse attendue sous la forme « Q-237 : A » (Q-235 à Q-243). Rien n'est cod
 - **B** : corriger les cinq : « Réessayer » en 1, 2 et 3, interrupteurs sans état tant que le réglage n'est pas lu, un seul encadré en 4, échec en haut de la section en 5. Ce que ça change pour toi : tu réessaies sur place et tu vois l'échec tout de suite ; rien ne change quand tout se lit bien.
 - Recommandation : **B**.
 
-**Q-241 — Plusieurs pesées effacées en moins de 5 s (AUDIT-SAISIE, #387).** Chaque effacement remplace le bandeau du précédent.
-- **A (codé)** : sur iPhone, « Annuler » ne rétablit que la dernière (sur PC, Ctrl+Z remonte les précédentes). Ce que ça change pour toi : une pesée effacée par erreur juste avant est à ressaisir.
-- **B** : après « Annuler », le bandeau repropose la précédente. Ce que ça change pour toi : tu les rétablis une par une, sans rien ressaisir ; un bandeau de plus à l'écran.
-- Recommandation : **B**.
-
 **Q-242 — Une seule donnée refusée et l'export complet (audit DA-5, #388).** Exemple inventé : un lien vidéo contient une espace.
 - **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
 - **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
 - Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
-
-**Q-243 — Ligne d'une pesée effacée (D-1393, #387).** Après « × », la pesée est effacée et « Annuler » est proposé. Reste à choisir ce que devient sa ligne dans la liste des 5 dernières.
-- **A (codé)** : la ligne reste en place, marquée « effacée », jusqu'à ce que tu quittes l'écran. Ce que ça change pour toi : rien ne bouge sous ton doigt, un double appui n'efface pas la pesée suivante, mais tu ne lis plus que 4 pesées sur 5 jusqu'à la sortie de l'écran.
-- **B** : la ligne disparaît aussitôt et la suivante remonte. Ce que ça change pour toi : tu lis toujours 5 pesées, mais la liste bouge sous ton doigt ; le double appui devra être évité autrement.
-- Recommandation : **A**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 

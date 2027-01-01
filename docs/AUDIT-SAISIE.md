@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé ; relectures à froid et ergonomie APPROUVÉES à 0fb6658bb ; petits correctifs demandés ensuite (dernière section), non relus ; CI à lire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé ; relectures à froid et ergonomie APPROUVÉES à 0fb6658bb ; petits correctifs et réponses d’Ali codés ensuite (deux dernières sections), à relire ; CI à lire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 
 
 Tests : `SetRow.auditUi1`, `SessionDraftCancel.auditUi2`, `CardioGps.auditUb1`, `BodyScreen.auditSaisie`, `LeaveGuard.auditUi6` (training, nutrition), `VisbodySection.auditUi6`.
 
-Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), Q-241 (plusieurs pesées effacées en moins de 5 s), Q-243 (ligne d’une pesée effacée), dans docs/decisions-a-prendre.md.
+Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-241 B (D-1428), Q-243 A (D-1430) ; décisions inscrites par DOC-0101b (#393).
 
 ## Relecture à froid (ce58b18dc refusé), rouge 2b0f17017, vert 1bda08b7a
 
@@ -60,3 +60,11 @@ Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236
 - `SettingsScreenPc.auditSaisie` : données d'entraînement lues une fois en `beforeAll`, aucun délai ajouté. Attente dépassée sous charge, non reproduite ici : pas de rouge. Cas mesuré à 3,1 et 2,2 s avant, 1,7 et 1,4 s après.
 - Run 53205680463 (0fb6658bb) rouge : `unusedKeys`, quatre clés GPS construites à l'exécution. Écrites en entier dans `CardioGps` (0afa9f21f), textes et garde inchangés.
 - Fusions de main (6bbf0d674, puis 78b500a94 avec #388) ; `tests/test-markers.json` réécrit par l'outil : deux plafonds de plus que main (les deux préchauffages décrits plus haut), aucun augmenté.
+
+## Réponses d'Ali du 01/01 (D-1422, D-1423, D-1428, D-1430), rouge bf721967c, vert d4f9a59ad
+
+- D-1422, assiette : plus de garde. `plateDraft.ts` la garde en mémoire, par conteneur (un par lancement) : ni base ni synchro. Le Journal la retrouve avec le jour affiché et la recherche ouverte ou fermée au départ ; changer de coquille iPhone / PC la garde aussi. « Vider » et l'ajout au journal la vident. Minuit passé ailleurs : elle garde son jour (C-097). « + Repas » d'Aujourd'hui ouvre le jour même, avec l'assiette dedans.
+- Limites de l'assiette : un nom de recette tapé sans être enregistré, une quantité illisible et un aliment choisi mais pas encore ajouté ne sont pas gardés (déjà vrai en fermant la recherche) ; une quantité illisible revient à la dernière valide.
+- D-1423 : « Retour » de l'import passe par `ask`. `GuardedDisclosure` (« Mes recettes », « Matériel ») ne demande que pour les travaux de sa propre ligne : une routine modifiée à côté n'est pas concernée. Cas voisin corrigé : passer de la route Matériel à Programme repliait la ligne et perdait le profil modifié ; elle reste ouverte sous une saisie.
+- D-1428 : `group` facultatif sur une commande annulable. Le bandeau repropose la précédente du même groupe si elle était encore affichée quand la suivante l'a remplacée, 5 s chacune, aussi après une annulation impossible ou en échec. Seules les pesées portent un groupe ; conflits de synchro et séance : inchangés.
+- D-1430 : rien à coder, la ligne « effacée » reste.
