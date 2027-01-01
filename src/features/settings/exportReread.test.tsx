@@ -21,8 +21,9 @@ const BAD_URL = 'https://exemple.test/une video';
 describe('DA-5 : export relu avant d’être enregistré', () => {
   let db: TestDb;
   let files: MemoryFiles;
+  // Chargements à la demande de l'export : à froid, ils dépassent l'attente d'un `findBy`.
   beforeAll(async () => {
-    await Promise.all([import('../../sync/meta'), import('../../db/repositories/sql/exportImportRepository')]);
+    await Promise.all([import('../../sync/meta'), import('../../db/repositories/sql/exportImportRepository'), import('../sync/carryReportText')]);
   });
   beforeEach(async () => {
     db = await openBaseDb(DEVICE, '2026-10-05T08:00:00.000Z');
