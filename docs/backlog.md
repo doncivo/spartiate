@@ -630,3 +630,118 @@ Plan, tailles et versions : docs/LOT-0.33.0.md (D-1023). Aucun code avant la pub
 | BL-248 | FIX-1812, relecture (BL-216) | Récupération : `correctSet` sur une séance close (`sql/workoutRepository.ts`, vers la ligne 981) écrit `workout_set` sans toucher `workout.updated_at` ; la correction d’une série d’un jour passé ne rend pas ce jour (ni les suivants) périmé : Exertion, besoin de sommeil et muscles restent calculés sans la correction | à faire (0.36.x, récupération, S) |
 | BL-249 | FIX-1812, relecture (antérieur à FIX-1812) | Récupération : un jour passé repris parce qu’une mesure a été importée (`touched`, `recoveryImport/service.ts`) n’entraîne pas les jours suivants déjà calculés, alors que la base HRV (baseline glissante) et la dette de sommeil des jours suivants en dépendent | à faire (0.36.x, récupération, S) |
 | BL-250 | FIX-1812, relecture (antérieur à FIX-1812) | Récupération : une séance cardio importée ou close après la fin de son jour ne démarre pas le recalcul du jour et des jours suivants (`written` de `recoveryImport/service.ts` ne porte que la musculation, `writtenAt`) | à faire (0.36.x, récupération, S) |
+
+## 12. Audit complet du 22/12 (D-1362, D-1370, docs/AUDIT-0.34.md)
+
+BL-355 ne vient pas de l’audit mais de la relecture de #378.
+
+Une ligne par constat, avec son ID d'audit ; preuve, fichier et correction proposée dans le rapport. Chaque correction commence par un test qui
+doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran au-delà du rapport passe par une Q- (D-1110). Tailles estimées.
+
+| ID | Origine | Description (une ligne) | Statut |
+|----|---------|-------------------------|--------|
+| BL-251 | audit SF-10 (D-1370), mineur | workoutRepository.ts contient un octet NUL : les recherches texte le sautent | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-252 | audit CO-8 (D-1370), mineur | Nuit trop courte ou sommeil absent : « Pas assez de nuits » / « En apprentissage » | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-253 | audit TY-7 (D-1370), mineur | Rouvrir une série de distance en séance perd la valeur d'avant | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-254 | audit DB-1 (D-1370), mineur | Le tracé GPS reste sur l'iPhone quand la séance cardio est supprimée depuis le PC | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-255 | audit DB-4 (D-1370), mineur | Réglages de progression et retour de charge : aucun signal de synchro, commentaire périmé | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-256 | audit TY-6 (D-1370), mineur | Décharge modifiée par Ali sur un exercice assisté personnalisé : reconnue à l'envers | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-257 | audit DB-2 (D-1370), mineur | Au-delà de 200 séances cardio, les plus anciennes disparaissent de la liste sans le dire | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-258 | audit DB-3 (D-1370), mineur | Un seul résumé de récupération au contenu inconnu fait échouer toute la lecture | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-259 | audit DB-5 (D-1370), mineur | Décisions lues par séance sans index | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-260 | audit CO-16 (D-1370), mineur | PRD et matrice : règles périmées qui contredisent le code et les décisions | à faire (0.36.x, docs et qualité, S) ; lot fiabilité |
+| BL-261 | audit TA-1 (D-1370), important | Date d'expiration de la signature probablement fausse après un simple « Actualiser » de SideStore | à faire (0.36.x, coquille, iOS et qualité, M) ; lot fiabilité |
+| BL-262 | audit TA-4 (D-1370), mineur | La sauvegarde d'avant migration s'exécute sur le fil principal | à faire (0.36.x, coquille, iOS et qualité, S) ; lot fiabilité |
+| BL-263 | audit TA-2 (D-1370), mineur | « Installer et redémarrer » (PC) ferme l'app sans le dernier cycle de synchro que fait « Quitter » | à faire (0.36.x, coquille, iOS et qualité, S) ; lot fiabilité |
+| BL-264 | audit TA-3 (D-1370), mineur | Sauvegarde de plus de 512 Mo créée avec succès, puis refusée comme « corrompue » à la restauration | à faire (0.36.x, coquille, iOS et qualité, S) ; lot fiabilité |
+| BL-265 | audit DT-3 (D-1370), important | Écart de répétitions faux dans le résumé de fin de séance (exercices en durée, en distance, myo-reps) | à faire (0.36.x, séance et moteur, M) ; lot fiabilité |
+| BL-266 | audit TY-1 (D-1370), important | « Charges tenues » dit « aucune charge proposée » alors que l'app a proposé des charges et qu'Ali les a acceptées | à faire (0.36.x, séance et moteur, M) ; lot fiabilité |
+| BL-267 | audit DT-5 (D-1370), important | Le cycle par défaut prescrit RIR 1, et RIR 1 bloque la hausse de charge | à faire (0.34.x, séance et moteur, M) ; priorité, juste après la 0.34.6 ; règle à trancher d’abord : Q-232 |
+| BL-268 | audit DT-6 (D-1370), mineur | Équilibre des mouvements : chaque mini-série compte pour une série | fait (MYO-1912, #375) |
+| BL-269 | audit CO-14 (D-1370), mineur | Commentaire de `prescribeUnloaded` contraire au code | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-270 | audit CO-15 (D-1370), mineur | `positionDiscount` dit « appliqué par la génération (I3) » | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-271 | audit DA-2 (D-1370), mineur | Le check-in peut proposer une cible de repos dont les macros dépassent les kcal | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-272 | audit DA-3 (D-1370), mineur | Export complet : le rythme de l'objectif manque dans le CSV du profil | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-273 | audit DT-10 (D-1370), mineur | Résumé copié pour Claude : mini-séries présentées comme des séries normales | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-274 | audit DT-7 (D-1370), mineur | Copier une séance perd la distance ; le replay la dit « sans valeur » | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-275 | audit CO-7 (D-1370), mineur | Portés (distance) : « Charge réduite » alors que ce sont les mètres | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-276 | audit DA-4 (D-1370), mineur | Import manuel du poids : un fichier long garde les pesées les plus anciennes | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-277 | audit DT-9 (D-1370), mineur | Durée 0 pour une séance oubliée après une pause reprise | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-278 | audit TY-5 (D-1370), mineur | « Charges tenues » : sens inversé pour les tractions assistées | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-279 | audit DA-1 (D-1370), mineur | Le jour le plus ancien d'un import de nutrition est réécrit par un total partiel | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-280 | audit DT-8 (D-1370), mineur | Une série de plus que la fois précédente retarde la hausse de charge | à faire (0.36.x, séance et moteur, S) ; lot fiabilité ; règle à trancher d’abord : Q-233 |
+| BL-281 | audit SI-8 (D-1370), mineur | Score de force et succès : jour UTC comparé au jour local des pesées | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-282 | audit SI-9 (D-1370), mineur | Jours d'inactivité : le décalage horaire d'aujourd'hui est appliqué à une séance passée | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-283 | audit SI-14 (D-1370), mineur | Formule du 1RM récrite à l'envers dans l'alerte de saisie aberrante | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
+| BL-284 | audit CI-2 (D-1370), important | La garde « suite verte » accepte un tag posé sur une branche jamais fusionnée | à faire (0.34.x, CI, M) ; priorité, juste après la 0.34.6 |
+| BL-285 | audit CI-3 (D-1370), mineur | Le relevé des tests désactivés ne voit pas plusieurs formes de « skip », et le plancher les compte comme des tests | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 |
+| BL-286 | audit CI-5 (D-1370), mineur | content/README.md décrit un contenu sans image, alors que 102 images sont livrées | à faire (0.36.x, CI, S) ; lot fiabilité |
+| BL-287 | audit CI-1 (D-1370), mineur | La publication PC marque « latest » sans vérifier qu'une version plus récente existe déjà | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 |
+| BL-288 | audit CI-4 (D-1370), mineur | Secrets de signature et de publication non limités aux tags | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 ; réglages GitHub préparés pour Ali |
+| BL-289 | audit SY-1 (D-1370), important | « Restaurer » un conflit de suppression dit « restaurée » alors que la séance (ou l'aliment, la recette) reste supprimée ou incomplète | à faire (0.34.x, données et synchro, M) ; priorité, juste après la 0.34.6 |
+| BL-290 | audit SI-11 (D-1370), mineur | Avertissement hérité de CircleTasks, encore lu mais jamais écrit | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-291 | audit SY-2 (D-1370), mineur | « À jour » affiché alors que le journal d'un autre appareil n'est plus lu (état `rollback`) | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-292 | audit SI-3 (D-1370), mineur | Listes « clés d'identité » de la synchro : deux copies différentes, et des clés récentes absentes des deux | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
+| BL-293 | audit SY-3 (D-1370), mineur | Fichier local `folder.json` illisible : la synchro s'arrête sans bandeau, comme si elle n'avait jamais été configurée | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-294 | audit TE-1 (D-1370), important | Le code Swift qui écrit le journal de synchro de l'iPhone n'est exécuté par aucun test | à faire (0.36.x, qualité, M) ; lot fiabilité |
+| BL-295 | audit TE-3 (D-1370), mineur | La garde des délais de test ne voit pas 76 délais longs, ni un délai allongé | à faire (0.34.x, qualité, S) ; priorité, juste après la 0.34.6 |
+| BL-296 | audit TE-5 (D-1370), mineur | Un test de contraste a perdu sa vérification : son corps est vide | à faire (0.36.x, qualité, S) ; lot fiabilité |
+| BL-297 | audit TE-6 (D-1370), mineur | « Le registre de l'app est valide » vérifie les migrations de CircleTasks | à faire (0.36.x, qualité, S) ; lot fiabilité |
+| BL-298 | audit TE-7 (D-1370), mineur | L'étape CI « cargo test --lib » ne lance aucun test | à faire (0.36.x, qualité, S) ; lot fiabilité |
+| BL-299 | audit TE-2 (D-1370), mineur | Aucun test ne change de fuseau pour le jour d'une séance : après un voyage, une séance peut changer de semaine | à faire (0.36.x, qualité, S) ; lot fiabilité ; D-1372 |
+| BL-300 | audit TE-8 (D-1370), mineur | Deux tests instables connus restent ouverts | à faire (0.36.x, qualité, S) ; lot fiabilité |
+| BL-301 | audit UB-3 (D-1370), important | Blessures : « Ces informations restent sur cet appareil » est faux | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; texte : gênes synchronisées entre mes appareils, chiffrées, présentes dans l’export |
+| BL-302 | audit DT-2 (D-1370), important | Série de constance, adhérence et succès jugés avec le seul cycle en cours | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec la pause déclarée (D-1364) |
+| BL-303 | audit UI-5 (D-1370), important | Aujourd'hui : « Macros et dépense » ignore la cible du jour de repos | à faire (0.36.x, ui, M) ; lot fiabilité |
+| BL-304 | audit CO-3 (D-1370), important | « Ressenti Dur la dernière fois » affiché sans ressenti Dur | à faire (0.36.x, ui, M) ; lot fiabilité |
+| BL-305 | audit DT-1 (D-1370), important | La semaine de décharge d'un cycle clos n'est plus reconnue : le bilan peut conseiller d'ajouter des séries | à faire (0.36.x, ui, M) ; lot fiabilité |
+| BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec SF-4 et SF-5 |
+| BL-308 | audit UI-1 (D-1370), important | Série : une charge remise à sa valeur d'origine revient à la valeur annulée | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-309 | audit CO-2 (D-1370), important | Couverture et onboarding : la dépense mesurée demande bien plus que ce qui est écrit | à faire (0.36.x, ui, M) ; lot fiabilité |
+| BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec UI-3 et SF-5 |
+| BL-312 | audit CO-6 (D-1370), important | Décharge des cycles de 4 et 6 semaines annoncée « moitié des séries » | à faire (0.36.x, ui, M) ; lot fiabilité |
+| BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-315 | audit UI-4 (D-1370), important | Cycle : l'écran Programme ouvert ne suit pas la synchro et peut défaire un geste fait sur l'autre appareil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-317 | audit UB-1 (D-1370), important | Cardio : un suivi GPS retrouvé est écrasé après un refus de localisation | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-318 | audit DT-4 (D-1370), important | Une « Séance proposée » terminée ne compte pas comme le jour du programme fait | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-319 | audit UI-7 (D-1370), important | Profil : après une lecture en échec, « Enregistrer » efface le profil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-320 | audit CO-10 (D-1370), mineur | Journal de facteurs : le compteur n'est pas celui des jours renseignés | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-321 | audit UB-5 (D-1370), mineur | Import d'archive : le refus annonce « dépasse 2 Mo », la limite est 48 Mio | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-322 | audit CO-9 (D-1370), mineur | ⓘ Récupération : « Base incomplète » dit aussi quand la base est complète | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-323 | audit CO-13 (D-1370), mineur | Les textes envoient vers « Stratégie », la section s'appelle « Plan » | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-324 | audit SF-5 (D-1370), mineur | Plus › Apple Santé : « dernier import 07:12 » sans la date | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 ; avec SF-4 et UI-3 |
+| BL-325 | audit SF-6 (D-1370), mineur | Blessures : lecture en échec affichée « Aucune gêne déclarée » | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-326 | audit CO-1 (D-1370), mineur | Premier check-in : la condition affichée n'est pas celle du calcul | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-327 | audit CO-4 (D-1370), mineur | Pourcentages écrits en dur alors qu'ils sont réglables par exercice | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-328 | audit CO-5 (D-1370), mineur | Réglages du moteur : « ne peut que rendre le moteur plus prudent » est faux | à faire (0.36.x, ui, S) ; lot fiabilité ; D-1371 |
+| BL-329 | audit SF-8 (D-1370), mineur | Repos par défaut : enregistrement en échec, la valeur revient en arrière sans explication | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-330 | audit SI-6 (D-1370), mineur | En séance : le compteur du bloc compte les mini-séries, la numérotation non | fait (AUDIT-SI6, #384) |
+| BL-331 | audit TY-4 (D-1370), mineur | Exertion : les portés mesurés en mètres comptent zéro | à faire (0.34.x, ui, S) ; à vérifier après Q-157 B (D-1335) ; s’il reste vrai, Q- à relecteur-recuperation |
+| BL-332 | audit UB-2 (D-1370), mineur | Séance : la récupération par muscle est figée au calcul, celle d'Aujourd'hui avance avec l'heure | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-333 | audit SI-4 (D-1370), mineur | « Cette semaine » (Aujourd'hui, PC) compte des jours et les appelle « séances » | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-334 | audit CO-12 (D-1370), mineur | Stagnation : « trois pistes ci-dessous » quand il n'y en a que deux | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-335 | audit SF-9 (D-1370), mineur | Rappels de sommeil : autorisation iOS retirée ensuite, l'interrupteur reste allumé sans avertissement | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-336 | audit TY-2 (D-1370), mineur | Exertion : une série gauche/droite ne compte que le côté le plus faible | à faire (0.34.x, ui, S) ; à vérifier après Q-157 B (D-1335) ; s’il reste vrai, Q- à relecteur-recuperation |
+| BL-337 | audit UI-9 (D-1370), mineur | Pesée supprimée d'un seul appui, sans confirmation ni annulation | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-338 | audit TY-3 (D-1370), mineur | Pesée importée de Raccourcis : jour recalculé dans le fuseau actuel, à l'inverse des autres mesures du même import | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
+| BL-339 | audit CO-11 (D-1370), mineur | Onboarding : « pour estimer tes charges de départ » | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-340 | audit SI-1 (D-1370), mineur | Récupération par muscle : chaque mini-série compte pour une série entière | fait en partie (RECUP-1812, #378 en revue) |
+| BL-341 | audit UI-12 (D-1370), mineur | Eau : réglage invisible sans message si sa lecture échoue | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-342 | audit UB-6 (D-1370), mineur | Import « Remplacer » : la liste de ce qui sera supprimé oublie des familles | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-343 | audit UB-9 (D-1370), mineur | Import Santé : « Jamais importé. » pour un fichier déjà importé | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-344 | audit UI-8 (D-1370), mineur | Double appui sur « Enregistrer » : complément ou gêne créés en double | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-345 | audit UI-13 (D-1370), mineur | Séance à cheval sur minuit : jour différent selon l'écran | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
+| BL-346 | audit UI-10 (D-1370), mineur | Pesée : date figée à l'ouverture de l'écran | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-347 | audit UB-7 (D-1370), mineur | Cardio : la date et l'heure du formulaire restent celles de l'ouverture | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-348 | audit UB-4 (D-1370), mineur | Apple Santé : le blocage « compte gratuit » est mémorisé pour toujours | à faire (0.34.x, ui, S) ; avant le 04/01 (compte développeur) |
+| BL-349 | audit UB-8 (D-1370), mineur | Recettes : une lecture de la base en échec est présentée comme « Ciqual indisponible », sans résultat | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-350 | audit SF-7 (D-1370), mineur | Séance allégée ou fatigue déclarée : choix illisible à la reprise, charges pleines sans le dire | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-351 | audit UB-10 (D-1370), mineur | Deux lectures en échec affichées comme un état normal (matériel, rappels de compléments) | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-353 | audit SI-10 (D-1370), mineur | Jour d'entraînement : seules les 60 dernières séances sont connues, les jours plus anciens passent en « repos » | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-354 | audit UI-14 (D-1370), mineur | Séance : une relecture ratée est annoncée comme un enregistrement raté | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-355 | RECUP-1812, relecture sync-icloud (#378), antérieur | Récupération : sur un iPhone réinstallé puis réassocié, sans mesures locales, le recalcul forcé réécrit sans score les jours reçus par la synchro, et le PC les reçoit (`recoveryImport/service.ts`) ; lu dans le code, non exécuté | à faire (0.36.x, récupération, S) ; lot fiabilité ; ne pas recalculer un jour stocké sans mesure locale |
