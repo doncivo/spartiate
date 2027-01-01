@@ -85,6 +85,25 @@ describe('AUDIT-0.34 UI-6 : Nutrition, travail en cours', () => {
     );
   });
 
+  it('« Annuler » d’une recette (Q-205 B) : question seulement si quelque chose a changé', async () => {
+    open('recipes');
+    const r = await region();
+    const cancel = () => fireEvent.click(within(r).getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(await within(r).findByRole('button', { name: 'Nouvelle recette' }));
+    await within(r).findByLabelText('Nom de la recette');
+    cancel();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(await within(r).findByRole('button', { name: 'Nouvelle recette' }));
+    fireEvent.change(await within(r).findByLabelText('Nom de la recette'), { target: { value: 'Bol' } });
+    cancel();
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Quitter sans enregistrer ?' })).getByRole('button', { name: 'Continuer la saisie' }));
+    expect(within(r).getByLabelText('Nom de la recette')).toHaveValue('Bol');
+    cancel();
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Quitter sans enregistrer' }));
+    expect(await within(r).findByRole('button', { name: 'Nouvelle recette' })).toBeInTheDocument();
+    expect(within(r).queryByLabelText('Nom de la recette')).toBeNull();
+  });
+
   it('recette en cours : demande, y compris pendant le choix d’un ingrédient ; formulaire intact : rien', async () => {
     open('recipes');
     const r = await region();

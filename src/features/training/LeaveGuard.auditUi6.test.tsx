@@ -37,7 +37,7 @@ const ROUTINE: RoutineInput = {
 
 let db: TestDb;
 const container = () => createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data });
-function show(screenId: 'routines'): void {
+function show(screenId: 'routines' | 'library' | 'equipment'): void {
   act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: screenId } as Route));
   render(
     <AppContainerProvider container={container()}>
@@ -148,5 +148,82 @@ describe('AUDIT-0.34 UI-6 : Entraînement, travail en cours', () => {
       () => nav().route.tab === 'today',
       () => expect(screen.getByLabelText(tImport('textLabel'))).toHaveValue('Jour A\nCurl marteau 3 x 12'),
     );
+  });
+});
+
+describe('Q-205 B : « Annuler » d’un exercice personnel ou d’un profil de matériel', () => {
+  const answer = async (name: 'Continuer la saisie' | 'Quitter sans enregistrer'): Promise<void> => {
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Quitter sans enregistrer ?' })).getByRole('button', { name }));
+  };
+  const field = (): HTMLElement => screen.getByLabelText(tTraining('name'));
+
+  it('exercice personnel : rien de saisi, aucune question ; saisi, « Annuler » et un autre onglet demandent', async () => {
+    show('library');
+    const create = () => screen.findByRole('button', { name: tTraining('newExercise') });
+    const cancel = () => fireEvent.click(screen.getByRole('button', { name: tTraining('cancel') }));
+    fireEvent.click(await create());
+    cancel();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(await create());
+    fireEvent.change(field(), { target: { value: 'Tirage inventé' } });
+    cancel();
+    await answer('Continuer la saisie');
+    expect(field()).toHaveValue('Tirage inventé');
+    act(() => nav().goToTab('today'));
+    await answer('Continuer la saisie');
+    expect(nav().route.tab).toBe('training');
+    cancel();
+    await answer('Quitter sans enregistrer');
+    expect(await create()).toBeInTheDocument();
+  });
+
+  const profileName = (): HTMLElement => screen.getByLabelText(tTraining('profileName'));
+  /** Profil intégré dupliqué, puis ouvert en modification. */
+  async function editProfile(): Promise<HTMLElement> {
+    fireEvent.click(await screen.findByRole('button', { name: tTraining('duplicate') }));
+    fireEvent.click(await screen.findByRole('button', { name: tTraining('editProfile') }));
+    return screen.findByLabelText(tTraining('profileName'));
+  }
+
+  it('profil de matériel : « Annuler » et le choix d’un autre profil demandent seulement après une saisie', async () => {
+    show('equipment');
+    await editProfile();
+    const form = (): HTMLElement => profileName().closest('form') as HTMLElement;
+    const cancel = () => fireEvent.click(within(form()).getByRole('button', { name: tTraining('cancel') }));
+    cancel();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: tTraining('editProfile') }));
+    fireEvent.change(profileName(), { target: { value: 'Salle inventée' } });
+    cancel();
+    await answer('Continuer la saisie');
+    expect(profileName()).toHaveValue('Salle inventée');
+    const others = within(screen.getByRole('region', { name: tTraining('profiles') })).getAllByRole('button');
+    const other = others.find((button) => button.getAttribute('aria-current') !== 'true') as HTMLElement;
+    fireEvent.click(other);
+    await answer('Continuer la saisie');
+    expect(profileName()).toHaveValue('Salle inventée');
+    fireEvent.click(other);
+    await answer('Quitter sans enregistrer');
+    expect(screen.queryByLabelText(tTraining('profileName'))).toBeNull();
+    expect(other).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('routine et profil modifiés ensemble (même écran) : chacun est demandé ; l’un enregistré ou abandonné, l’autre reste protégé', async () => {
+    show('equipment');
+    fireEvent.click(await screen.findByRole('button', { name: /^Haut \/ Bas/ }));
+    await screen.findByRole('group', { name: 'Haut A' });
+    fireEvent.change(screen.getByLabelText(tTraining('routineName')), { target: { value: 'Autre nom' } });
+    fireEvent.change(await editProfile(), { target: { value: 'Salle inventée' } });
+    act(() => nav().goToTab('today'));
+    expect(await screen.findByText('Les changements faits dans ce profil de matériel seront perdus.')).toBeInTheDocument();
+    await answer('Quitter sans enregistrer');
+    expect(await screen.findByText('Les changements faits dans cette routine seront perdus.')).toBeInTheDocument();
+    await answer('Continuer la saisie');
+    expect(nav().route.tab).toBe('training');
+    fireEvent.click(within(profileName().closest('form') as HTMLElement).getByRole('button', { name: tTraining('cancel') }));
+    await answer('Quitter sans enregistrer');
+    act(() => nav().goToTab('today'));
+    await answer('Continuer la saisie');
+    expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom');
   });
 });

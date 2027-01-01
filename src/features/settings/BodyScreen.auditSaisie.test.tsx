@@ -7,9 +7,11 @@ import type { DeviceId, LocalDate } from '../../domain/types';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
+import { UndoToast } from '../app/UndoToast';
+import { formatDayLabel } from '../../i18n/format';
 import { BodyScreen } from './BodyScreen';
 
-/** AUDIT-0.34, UI-7 et UI-9 : un profil non lu n'est jamais effacé par « Enregistrer » ; une pesée ne se supprime qu'après confirmation. Valeurs inventées. */
+/** AUDIT-0.34, UI-7 et UI-9 : un profil non lu n'est jamais effacé par « Enregistrer » ; une pesée effacée se rétablit par « Annuler » (Q-203 B). Valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005a7' as DeviceId;
 let db: TestDb;
 beforeEach(async () => {
@@ -25,6 +27,7 @@ const open = (data: DataAccess = db.data) =>
   render(
     <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data })}>
       <BodyScreen />
+      <UndoToast />
     </AppContainerProvider>,
   );
 const stored = () => db.driver.select('SELECT sex, goal, birth_year, height_cm, goal_rate_kg FROM profile');
@@ -80,22 +83,66 @@ describe('AUDIT-0.34 UI-7 : profil non lu', () => {
   });
 });
 
-describe('AUDIT-0.34 UI-9 : suppression d’une pesée', () => {
-  const count = async (): Promise<number> => (await db.driver.select('SELECT 1 FROM body_weight WHERE deleted_at IS NULL')).length;
+describe('AUDIT-0.34 UI-9, Q-203 B : pesée effacée aussitôt, puis « Annuler »', () => {
+  const TODAY = '2026-12-22' as LocalDate;
+  const DAY = '2026-12-21' as LocalDate;
+  const weigh = async (date: LocalDate, kg: number) => (await db.data.repos.bodyWeights()).saveManual({ date, kg, timezone: 'Europe/Paris' }, TODAY);
+  const row = () => db.driver.select('SELECT kg, deleted_at FROM body_weight WHERE id = ?', [`weight|${DAY}|manual`]);
+  const weights = () => within(screen.getByRole('region', { name: 'POIDS' }));
+  const removeIt = async (): Promise<void> => {
+    fireEvent.click(await screen.findByRole('button', { name: /^Supprimer la pesée du 2026-12-21/ }));
+    await screen.findByText(MESSAGE);
+  };
+  const MESSAGE = `Pesée du ${formatDayLabel(DAY)} effacée`;
+  const undo = () => screen.getByRole('button', { name: 'Annuler' });
 
-  it('« × » demande confirmation ; « Annuler » garde la pesée, « Supprimer » la retire', async () => {
-    await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-12-21' as LocalDate, kg: 81.2, timezone: 'Europe/Paris' }, '2026-12-22' as LocalDate);
+  it('« × » efface sans question ; « Annuler » rend la pesée, à l’écran et pour la synchro', async () => {
+    await weigh(DAY, 81.2);
     open();
-    const remove = await screen.findByRole('button', { name: /^Supprimer la pesée du/ });
-    fireEvent.click(remove);
-    const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveAccessibleDescription('Elle disparaît aussi des autres appareils à la prochaine synchro.');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    await removeIt();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(await count()).toBe(1);
-    fireEvent.click(remove);
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }));
     expect(await screen.findByText('Aucune pesée enregistrée')).toBeInTheDocument();
-    expect(await count()).toBe(0);
+    const [gone] = await db.driver.select('SELECT hlc, deleted_at FROM body_weight');
+    expect(gone?.deleted_at).not.toBeNull();
+    await db.driver.execute('DELETE FROM sync_outbox');
+    fireEvent.click(undo());
+    expect(await weights().findByText('81,2 kg')).toBeInTheDocument();
+    const [back] = await db.driver.select('SELECT hlc, deleted_at FROM body_weight');
+    expect(back?.deleted_at).toBeNull();
+    // Nouvelle écriture, plus récente que l'effacement, et rétablissement (« + ») à publier : l'autre appareil la retrouve aussi.
+    expect(String(back?.hlc) > String(gone?.hlc)).toBe(true);
+    expect(await db.driver.select("SELECT field FROM sync_outbox WHERE table_name = 'body_weight' AND field IN ('+', 'deleted_at') ORDER BY field")).toEqual([{ field: '+' }, { field: 'deleted_at' }]);
+  });
+
+  it('pesée ressaisie entre-temps : « Annuler » n’écrase rien et le dit', async () => {
+    await weigh(DAY, 81.2);
+    open();
+    await removeIt();
+    await weigh(DAY, 80.4);
+    fireEvent.click(undo());
+    expect(await screen.findByText(/^Action impossible à annuler/)).toBeInTheDocument();
+    expect(await row()).toEqual([{ kg: 80.4, deleted_at: null }]);
+  });
+
+  it('effacement en échec : dit à l’écran, la pesée reste, rien à annuler', async () => {
+    await weigh(DAY, 81.2);
+    const repos = Object.create(db.data.repos) as DataAccess['repos'];
+    Object.defineProperty(repos, 'bodyWeights', { value: async () => ({ ...(await db.data.repos.bodyWeights()), softDelete: () => Promise.reject(new Error('écriture simulée en échec')) }) });
+    open({ ...db.data, repos });
+    fireEvent.click(await screen.findByRole('button', { name: /^Supprimer la pesée du/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('L’enregistrement a échoué');
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+    expect(weights().getByText('81,2 kg')).toBeInTheDocument();
+  });
+
+  it('les 5 dernières pesées sont dépliées, le reste derrière une ligne « › »', async () => {
+    for (let day = 10; day <= 16; day += 1) await weigh(`2026-12-${String(day)}` as LocalDate, 70 + day);
+    open();
+    await weights().findByText('86 kg');
+    expect(weights().getAllByText(/^\d+ kg$/)).toHaveLength(5);
+    expect(weights().queryByText('81 kg')).toBeNull();
+    fireEvent.click(weights().getByRole('button', { name: /^Pesées plus anciennes/ }));
+    expect(weights().getAllByText(/^\d+ kg$/)).toHaveLength(7);
+    expect(weights().getByText('80 kg')).toBeInTheDocument();
   });
 });
