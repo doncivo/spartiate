@@ -53,6 +53,8 @@ pub enum SyncCode {
     NotConfigured,
     FolderUnreachable,
     UnsafeFolder,
+    /// SY-3 : `folder.json` présent mais sans contenu valide : le même dossier est à choisir de nouveau.
+    FolderRecordInvalid,
     NotLocal,
     FolderTooLarge,
     CloudPending,
@@ -97,10 +99,11 @@ pub enum SyncCode {
 }
 
 impl SyncCode {
-    pub const ALL: [SyncCode; 39] = [
+    pub const ALL: [SyncCode; 40] = [
         SyncCode::NotConfigured,
         SyncCode::FolderUnreachable,
         SyncCode::UnsafeFolder,
+        SyncCode::FolderRecordInvalid,
         SyncCode::NotLocal,
         SyncCode::FolderTooLarge,
         SyncCode::CloudPending,
@@ -144,6 +147,7 @@ impl SyncCode {
             SyncCode::NotConfigured => "not-configured",
             SyncCode::FolderUnreachable => "folder-unreachable",
             SyncCode::UnsafeFolder => "unsafe-folder",
+            SyncCode::FolderRecordInvalid => "folder-record-invalid",
             SyncCode::NotLocal => "not-local",
             SyncCode::FolderTooLarge => "folder-too-large",
             SyncCode::CloudPending => "cloud-pending",

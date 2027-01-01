@@ -61,6 +61,14 @@ describe('SYNC-0302 : lecture partielle à l’écran', () => {
     expect(syncStatusTone(status({}))).toBe('success');
   });
 
+  it('AUDIT-SYNC, SY-2 : un autre appareil `rollback` ou `corrupt` : « Synchro incomplète », jamais le vert « À jour »', () => {
+    for (const trouble of ['rollback', 'corrupt'] as const) {
+      const s = status({ devices: devices.map((d) => (d.self ? d : { ...d, status: trouble })) });
+      expect(statusLine(s, nowMs), trouble).toBe(t('sync.status.incomplete'));
+      expect(syncStatusTone(s), trouble).toBe('neutral');
+    }
+  });
+
   it('une synchro incomplète pour une autre raison garde son texte (les avertissements priment)', () => {
     expect(statusLine(status({ partialRead: true, warnings: ['received-unapplied'] }), nowMs)).toBe(t('sync.status.incomplete'));
   });

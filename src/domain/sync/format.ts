@@ -292,6 +292,7 @@ export const SYNC_ERROR_CODES = [
   'not-configured',
   'folder-unreachable',
   'unsafe-folder',
+  'folder-record-invalid',
   'not-local',
   'folder-too-large',
   'cloud-pending',

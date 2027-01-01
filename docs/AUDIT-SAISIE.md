@@ -59,4 +59,4 @@ Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236
 - Échec de lecture des pesées suivi à part de celui du profil : une pesée enregistrée puis relue le lève ; le profil non lu reste dit, son enregistrement bloqué.
 - `SettingsScreenPc.auditSaisie` : données d'entraînement lues une fois en `beforeAll`, aucun délai ajouté. Attente dépassée sous charge, non reproduite ici : pas de rouge. Cas mesuré à 3,1 et 2,2 s avant, 1,7 et 1,4 s après.
 - Run 53205680463 (0fb6658bb) rouge : `unusedKeys`, quatre clés GPS construites à l'exécution. Écrites en entier dans `CardioGps` (0afa9f21f), textes et garde inchangés.
-- Fusion de main (6bbf0d674) ; `tests/test-markers.json` réécrit par l'outil : deux plafonds de plus que main (les deux préchauffages décrits plus haut), aucun augmenté.
+- Fusions de main (6bbf0d674, puis 78b500a94 avec #388) ; `tests/test-markers.json` réécrit par l'outil : deux plafonds de plus que main (les deux préchauffages décrits plus haut), aucun augmenté.

@@ -19,6 +19,7 @@ const FAMILIES: { readonly [C in SyncErrorCode]: SyncErrorFamily } = {
   'not-configured': 'folder',
   'folder-unreachable': 'transient',
   'unsafe-folder': 'folder',
+  'folder-record-invalid': 'folder',
   'not-local': 'transient',
   'folder-too-large': 'folder',
   'cloud-pending': 'transient',
