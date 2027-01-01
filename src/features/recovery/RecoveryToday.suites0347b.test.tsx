@@ -45,7 +45,7 @@ const save = async (day: string): Promise<void> => {
 };
 const imported = async (day: string): Promise<void> =>
   (await db.data.repos.recoverySamples()).recordImport({ type: 'hrv', importedAt: `${day}T07:00:00.000Z`, newestSampleAt: null, added: 1, duplicates: 0, rejected: 0 });
-const fail = (): Promise<void> => db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: { cause: 'folder', at: NOW }, files: [], recomputeAt: null });
+const fail = (trouble: object = { whole: { cause: 'folder', at: NOW } }): Promise<void> => db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: null, files: [], recomputeAt: null, ...trouble });
 const card = async (os: 'ios' | 'other'): Promise<HTMLElement> => {
   render(
     <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'web', os } })}>
@@ -131,9 +131,42 @@ describe('D-1427, point 4 : un seul encadré', () => {
     const region = await card('ios');
     const failure = within(region).getByText(FAILURE);
     expect(failure).toHaveAttribute('role', 'alert');
-    const stale = within(region).getByText(/Dernier import il y a 4 jours/);
+    const stale = within(region).getByText('Dernier import réussi il y a 4 jours.');
     expect(region.querySelectorAll('.ct-recovery__notice')).toHaveLength(1);
     expect(failure.closest('.ct-recovery__notice')).toBe(stale.closest('.ct-recovery__notice'));
+  });
+
+  it('D-1443 : échec qui dit déjà « valeurs dépassées » : l’avertissement n’est écrit qu’une fois', async () => {
+    await save(OLD);
+    await imported(OLD);
+    for (const trouble of [{ whole: { cause: 'folder', at: NOW } }, { whole: { cause: 'failed', at: NOW } }, { whole: { cause: 'none', at: NOW } }, { recomputeAt: NOW }]) {
+      await fail(trouble);
+      const region = await card('ios');
+      expect(within(region).getByText('Dernier import réussi il y a 4 jours.')).toBeInTheDocument();
+      expect(within(region).getAllByText(/valeurs peuvent être dépassées/)).toHaveLength(1);
+      cleanup();
+    }
+  });
+
+  it('D-1443 : import seulement incomplet, qui ne dit pas « valeurs dépassées » : l’avertissement reste', async () => {
+    await save(OLD);
+    await imported(OLD);
+    await fail({ files: [{ type: 'hrv', cause: 'unread', at: NOW }] });
+    const region = await card('ios');
+    expect(within(region).getByText(/Dernier import incomplet/)).toBeInTheDocument();
+    expect(within(region).getByText('Dernier import réussi il y a 4 jours : les valeurs peuvent être dépassées.')).toBeInTheDocument();
+  });
+
+  it('D-1443 : aucun import enregistré (âge venu du calcul du résumé) ou aucun échec : « réussi » n’est pas écrit', async () => {
+    await save(OLD);
+    await fail();
+    expect(within(await card('ios')).getByText('Dernier import il y a 4 jours : les valeurs peuvent être dépassées.')).toBeInTheDocument();
+    expect(screen.queryByText(/réussi/)).toBeNull();
+    cleanup();
+    await imported(OLD);
+    await db.data.repos.settings.set('recovery.importTrouble', null);
+    expect(within(await card('ios')).getByText('Dernier import il y a 4 jours : les valeurs peuvent être dépassées.')).toBeInTheDocument();
+    expect(screen.queryByText(/réussi/)).toBeNull();
   });
 
   it('ni échec ni ancienneté : aucun encadré vide', async () => {
