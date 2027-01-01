@@ -4,8 +4,8 @@
     "skipProjet": 22,
     "skipCondition": 2,
     "pause": 16,
-    "plafond": 51,
-    "plafondArg": 177,
+    "plafond": 53,
+    "plafondArg": 181,
     "interdit": 0
   },
   "fichiers": {
@@ -371,9 +371,13 @@
         10000,
         10000,
         10000,
+        10000,
+        10000,
         10000
       ],
       "plafondArg": [
+        30000,
+        30000,
         30000,
         30000,
         30000,
@@ -403,6 +407,12 @@
     },
     "src/features/training/maxEffort/maxEffortScreens.test.tsx": {
       "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/weekOneRir.test.tsx": {
+      "plafondArg": [
+        30000,
         60000
       ]
     },
