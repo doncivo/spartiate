@@ -17,6 +17,7 @@ export const trainingSessionFr = {
   replaceInjuriesUnread: 'Gênes déclarées illisibles : les remplaçants proposés n’en tiennent pas compte.',
   /** AUDIT-0.34 (SF-1) : lecture des exercices écartés en échec, filtre non appliqué. */
   replaceExclusionsUnread: 'Exercices « ne plus proposer » illisibles : les remplaçants proposés n’en tiennent pas compte.',
+  replaceRetryUnread: 'Réessayer',
   replaceSearch: 'Chercher dans la bibliothèque',
   replaceSearchClose: 'Fermer la recherche',
   replaceChosen: 'Par « {name} »',

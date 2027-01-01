@@ -24,6 +24,10 @@ export const recoveryNotificationsFr = {
   failed: 'Les notifications n’ont pas pu être planifiées. Réessaie en rouvrant l’écran.',
   pcInfo: 'Les notifications sont envoyées par l’iPhone uniquement : le PC n’en envoie aucune. Les réglages se font sur l’iPhone.',
   loadError: 'Impossible de lire les réglages. Réessaie.',
+  /** D-1427 : à la place de l'interrupteur tant que le réglage n'est pas lu. */
+  prefReading: 'Lecture…',
+  prefUnread: 'Non lu',
+  retry: 'Réessayer',
   notifBedtimeTitle: 'C’est bientôt l’heure du coucher',
   notifBedtimeBody: 'Ton coucher conseillé approche.',
   notifMorningTitle: 'Spartiate',

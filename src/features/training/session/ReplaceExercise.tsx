@@ -33,6 +33,8 @@ export interface ReplaceExerciseProps {
   readonly excluded: ReadonlySet<string>;
   /** AUDIT-0.34 (SF-1) : la lecture des exercices écartés a échoué ; une phrase dit que les remplaçants n'en tiennent pas compte. */
   readonly excludedUnread?: boolean;
+  /** D-1427 : relit les exercices écartés, lus par l'appelant (bouton « Réessayer »). */
+  readonly onRetryExcluded?: () => void;
   /** SESS-01b : « Proposer à nouveau » un exercice écarté (réglage local écrit par l'appelant). */
   readonly onRestore: (exerciseId: string) => Promise<void>;
   readonly onCancel: () => void;
@@ -40,7 +42,7 @@ export interface ReplaceExerciseProps {
   readonly onDone: () => void;
 }
 
-export function ReplaceExercise({ data, access, workout, block, excluded, excludedUnread = false, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
+export function ReplaceExercise({ data, access, workout, block, excluded, excludedUnread = false, onRetryExcluded, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
   const [chosen, setChosen] = useState<Exercise | null>(null);
   const [estimate, setEstimate] = useState<Estimate>({ kind: 'reading' });
   const [alsoRoutine, setAlsoRoutine] = useState(false);
@@ -62,11 +64,14 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
   // un texte le dit (relecture B : jamais d’échec silencieux).
   const [injuries, setInjuries] = useState<InjuriesValue>({ v: 1, items: [] });
   const [injuriesUnread, setInjuriesUnread] = useState(false);
+  const [injuriesAttempt, setInjuriesAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     loadInjuries(access.repos).then(
       (read) => {
-        if (alive) setInjuries(read);
+        if (!alive) return;
+        setInjuries(read);
+        setInjuriesUnread(false);
       },
       () => {
         if (alive) setInjuriesUnread(true);
@@ -75,7 +80,12 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, injuriesAttempt]);
+  /** D-1427 (Q-240 B) : relit seulement ce qui a échoué ; l'exercice choisi, la recherche et la case « routine » restent. */
+  const retryUnread = (): void => {
+    if (injuriesUnread) setInjuriesAttempt((n) => n + 1);
+    if (excludedUnread) onRetryExcluded?.();
+  };
   const avoid = useMemo(() => injuryAvoidance(injuries, data.exercises), [injuries, data.exercises]);
   const candidates = useMemo(
     () =>
@@ -206,6 +216,11 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
         <p className="ct-session__muted" role="status">
           {tSession('replaceExclusionsUnread')}
         </p>
+      )}
+      {(injuriesUnread || excludedUnread) && (
+        <Button variant="secondary" disabled={busy} onClick={retryUnread}>
+          {tSession('replaceRetryUnread')}
+        </Button>
       )}
       <Button variant="secondary" disabled={busy} expanded={searching} onClick={() => setSearching((v) => !v)}>
         {tSession(searching ? 'replaceSearchClose' : 'replaceSearch')}

@@ -100,11 +100,14 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
   /** SESS-01b : exercices écartés (table publiée, SYNC-0291) ; illisible : aucun, et une phrase le dit (SF-1). */
   const [excluded, setExcluded] = useState<readonly string[]>([]);
   const [excludedUnread, setExcludedUnread] = useState(false);
+  const [excludedAttempt, setExcludedAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     loadExcludedExercises(access.repos).then(
       (ids) => {
-        if (alive) setExcluded(ids);
+        if (!alive) return;
+        setExcluded(ids);
+        setExcludedUnread(false);
       },
       () => {
         if (alive) setExcludedUnread(true);
@@ -113,15 +116,18 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, excludedAttempt]);
   /** BLESSURES-a : gênes déclarées (table publiée, SYNC-0291) ; leurs patterns et muscles sont évités en plus des choix de l'écran. Illisible : aucune, et une phrase le dit (SF-1). */
   const [injuries, setInjuries] = useState<InjuriesValue>({ v: 1, items: [] });
   const [injuriesUnread, setInjuriesUnread] = useState(false);
+  const [injuriesAttempt, setInjuriesAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     loadInjuries(access.repos).then(
       (read) => {
-        if (alive) setInjuries(read);
+        if (!alive) return;
+        setInjuries(read);
+        setInjuriesUnread(false);
       },
       () => {
         if (alive) setInjuriesUnread(true);
@@ -130,7 +136,12 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, injuriesAttempt]);
+  /** D-1427 (Q-240 B) : relit seulement ce qui a échoué ; les réglages choisis restent, la phrase aussi jusqu'à la lecture réussie. */
+  const retryUnread = (): void => {
+    if (injuriesUnread) setInjuriesAttempt((n) => n + 1);
+    if (excludedUnread) setExcludedAttempt((n) => n + 1);
+  };
   const avoided = useMemo(() => injuryAvoidance(injuries, data.exercises), [injuries, data.exercises]);
   const followed = cycle !== undefined && cycle !== null && cycle !== 'error' && entry !== undefined && cycle.record.routineId === entry.routine.id ? cycle : null;
   const cycleInput = followed !== null && followed.state.phase === 'active' ? { week: generationWeekOf(followed.state), mesocycleIndex: followed.state.mesocycleIndex } : null;
@@ -307,6 +318,11 @@ export function GeneratedSession({ access, data, routines, onStarted, onClose }:
             <p className="ct-generated__note" role="alert">
               {tGeneration('exclusionsUnread')}
             </p>
+          )}
+          {(injuriesUnread || excludedUnread) && (
+            <Button variant="secondary" disabled={busy} onClick={retryUnread}>
+              {tGeneration('retryUnread')}
+            </Button>
           )}
           <Proposal session={session} entryDays={entry.days.length} sourceName={sourceName} nameOf={nameOf} />
           {session.status === 'ready' && session.exercises.length > 0 && (
