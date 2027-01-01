@@ -20,6 +20,7 @@ Tests : `GeneratedSession.auditSf1`, `unreadablePrefs.auditSf2`, `SupplementsRem
 - Un échec n'est levé que par un import, quel que soit le déclencheur : le dossier par n'importe quel fichier importé, un type par son propre fichier. Un dossier vide sans échec en cours n'en crée pas.
 - La cause change (dossier de nouveau lisible mais vide, fichier illisible devenu absent) : la cause actuelle est dite. Chaque cause garde sa date ; « Dernier import » est réservé à la plus récente.
 - Corps et nutrition : un échec d'écriture suit la même règle. Un test figeait son effacement par un dossier vide ; il est réécrit (4eefd0786).
+- SF-5 : deux tests de `AppleHealthScreen` avaient un import daté d'un autre jour que l'horloge du test ; il est daté du jour. Mutant « raccourcis-heure » mis à jour et rejoué (rouge).
 - Essai non fait (30 minutes, import en cours) ou choix annulé : l'échec gardé reste tel quel.
 - Jamais d'import réussi et aucun résumé : la carte garde « jamais importé » ; l'échec est dit dans Apple Santé.
 
