@@ -5,6 +5,8 @@ import type { RecoverySet, RecoveryWorkout } from '../../../domain/recovery';
 import { loadFieldOf, resolveExercise } from '../../../domain/training';
 import type { AppContainer } from '../../app/container';
 import { createShortcutImportService, REREAD_DELAY_MS, shouldReread, type ImportLog, type ShortcutImportService } from './service';
+import { trackImport } from './trackImport';
+import { announceLocalChanges } from '../../sync/remoteChanges';
 import { healthBodyImportFor, type HealthBodyImportService } from '../healthBodyImport';
 
 export * from './service';
@@ -65,7 +67,7 @@ export function shortcutImportFor(container: AppContainer, reader?: ShortcutFile
   const existing = services.get(container);
   if (existing !== undefined && reader === undefined && fallback === undefined) return existing;
   const { runtime, os } = container.platform;
-  const service = createShortcutImportService({
+  const importer = createShortcutImportService({
     reader: reader ?? openShortcutFiles(runtime, os),
     fallback: fallback ?? openShortcutPicker(runtime, os),
     samples: () => container.data.repos.recoverySamples(),
@@ -86,6 +88,15 @@ export function shortcutImportFor(container: AppContainer, reader?: ShortcutFile
     },
     // I5-02 (point 2.3) : heure de coucher proposée et replanification des notifications, chargées à la demande (hors du départ).
     afterRecompute: (info) => import('../../notifications').then((m) => m.recoveryNotificationsFor(container).afterImport(info)),
+  });
+  const service = trackImport(importer, {
+    trouble: {
+      get: () => container.data.repos.settings.get('recovery.importTrouble'),
+      set: (value) => container.data.repos.settings.set('recovery.importTrouble', value),
+    },
+    nowIso: () => new Date(container.clock.nowMs()).toISOString(),
+    announce: announceLocalChanges,
+    log: (code) => logFailure('recovery-import', code),
   });
   services.set(container, service);
   return service;

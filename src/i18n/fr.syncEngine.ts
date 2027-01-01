@@ -49,6 +49,8 @@ export const syncEngineFr = {
     errorCloudProviderStopped: 'Ouvre iCloud pour Windows : tes modifications seront envoyées au retour',
     errorCloud: 'iCloud ne répond pas : tes modifications seront envoyées au retour',
     errorUnsafeFolder: 'Ce dossier ne peut pas servir à la synchronisation : choisis-en un autre',
+    // SY-3 : en suivre un autre séparerait les appareils.
+    errorFolderRecord: 'Le réglage du dossier de synchro est abîmé sur cet appareil : choisis de nouveau le même dossier, celui de tes autres appareils',
     errorFolderTooLarge: 'Le dossier de synchro est trop volumineux',
     errorVault: 'Le coffre de Windows est indisponible : la clé de synchronisation ne peut pas être lue',
     // ADR 0011 §23 point 1 : Trousseau de l'iPhone illisible (appareil verrouillé) : jamais une clé recréée en silence.

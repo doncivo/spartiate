@@ -165,6 +165,8 @@ export function refusalText(reason: RestoreRefusal): string {
       return t('sync.conflicts.result.rowGone');
     case 'parent-gone':
       return t('sync.conflicts.result.parentGone');
+    case 'incomplete':
+      return t('sync.conflicts.result.incomplete');
     case 'invalid':
       return t('sync.conflicts.result.invalid');
   }

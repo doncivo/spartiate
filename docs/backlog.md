@@ -678,11 +678,11 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-286 | audit CI-5 (D-1370), mineur | content/README.md décrit un contenu sans image, alors que 102 images sont livrées | à faire (0.36.x, CI, S) ; lot fiabilité |
 | BL-287 | audit CI-1 (D-1370), mineur | La publication PC marque « latest » sans vérifier qu'une version plus récente existe déjà | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 |
 | BL-288 | audit CI-4 (D-1370), mineur | Secrets de signature et de publication non limités aux tags | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 ; réglages GitHub préparés pour Ali |
-| BL-289 | audit SY-1 (D-1370), important | « Restaurer » un conflit de suppression dit « restaurée » alors que la séance (ou l'aliment, la recette) reste supprimée ou incomplète | à faire (0.34.x, données et synchro, M) ; priorité, juste après la 0.34.6 |
+| BL-289 | audit SY-1 (D-1370), important | « Restaurer » un conflit de suppression dit « restaurée » alors que la séance (ou l'aliment, la recette) reste supprimée ou incomplète | fait (AUDIT-SYNC, #388), en revue |
 | BL-290 | audit SI-11 (D-1370), mineur | Avertissement hérité de CircleTasks, encore lu mais jamais écrit | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
-| BL-291 | audit SY-2 (D-1370), mineur | « À jour » affiché alors que le journal d'un autre appareil n'est plus lu (état `rollback`) | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-291 | audit SY-2 (D-1370), mineur | « À jour » affiché alors que le journal d'un autre appareil n'est plus lu (état `rollback`) | fait (AUDIT-SYNC, #388), en revue |
 | BL-292 | audit SI-3 (D-1370), mineur | Listes « clés d'identité » de la synchro : deux copies différentes, et des clés récentes absentes des deux | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
-| BL-293 | audit SY-3 (D-1370), mineur | Fichier local `folder.json` illisible : la synchro s'arrête sans bandeau, comme si elle n'avait jamais été configurée | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-293 | audit SY-3 (D-1370), mineur | Fichier local `folder.json` illisible : la synchro s'arrête sans bandeau, comme si elle n'avait jamais été configurée | fait (AUDIT-SYNC, #388), en revue |
 | BL-294 | audit TE-1 (D-1370), important | Le code Swift qui écrit le journal de synchro de l'iPhone n'est exécuté par aucun test | à faire (0.36.x, qualité, M) ; lot fiabilité |
 | BL-295 | audit TE-3 (D-1370), mineur | La garde des délais de test ne voit pas 76 délais longs, ni un délai allongé | à faire (0.34.x, qualité, S) ; priorité, juste après la 0.34.6 |
 | BL-296 | audit TE-5 (D-1370), mineur | Un test de contraste a perdu sa vérification : son corps est vide | à faire (0.36.x, qualité, S) ; lot fiabilité |
@@ -690,19 +690,19 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-298 | audit TE-7 (D-1370), mineur | L'étape CI « cargo test --lib » ne lance aucun test | à faire (0.36.x, qualité, S) ; lot fiabilité |
 | BL-299 | audit TE-2 (D-1370), mineur | Aucun test ne change de fuseau pour le jour d'une séance : après un voyage, une séance peut changer de semaine | à faire (0.36.x, qualité, S) ; lot fiabilité ; D-1372 |
 | BL-300 | audit TE-8 (D-1370), mineur | Deux tests instables connus restent ouverts | à faire (0.36.x, qualité, S) ; lot fiabilité |
-| BL-301 | audit UB-3 (D-1370), important | Blessures : « Ces informations restent sur cet appareil » est faux | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; texte : gênes synchronisées entre mes appareils, chiffrées, présentes dans l’export |
+| BL-301 | audit UB-3 (D-1370), important | Blessures : « Ces informations restent sur cet appareil » est faux | fait (AUDIT-INFO, #389) |
 | BL-302 | audit DT-2 (D-1370), important | Série de constance, adhérence et succès jugés avec le seul cycle en cours | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec la pause déclarée (D-1364) |
 | BL-303 | audit UI-5 (D-1370), important | Aujourd'hui : « Macros et dépense » ignore la cible du jour de repos | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-304 | audit CO-3 (D-1370), important | « Ressenti Dur la dernière fois » affiché sans ressenti Dur | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-305 | audit DT-1 (D-1370), important | La semaine de décharge d'un cycle clos n'est plus reconnue : le bilan peut conseiller d'ajouter des séries | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec SF-4 et SF-5 |
+| BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | fait (AUDIT-INFO, #389) |
+| BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | fait (AUDIT-INFO, #389) |
 | BL-308 | audit UI-1 (D-1370), important | Série : une charge remise à sa valeur d'origine revient à la valeur annulée | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-309 | audit CO-2 (D-1370), important | Couverture et onboarding : la dépense mesurée demande bien plus que ce qui est écrit | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec UI-3 et SF-5 |
+| BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | fait (AUDIT-INFO, #389) |
+| BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | fait (AUDIT-INFO, #389) |
 | BL-312 | audit CO-6 (D-1370), important | Décharge des cycles de 4 et 6 semaines annoncée « moitié des séries » | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | fait (AUDIT-INFO, #389) |
 | BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-315 | audit UI-4 (D-1370), important | Cycle : l'écran Programme ouvert ne suit pas la synchro et peut défaire un geste fait sur l'autre appareil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec D-1395, une seule correction |
@@ -713,8 +713,8 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-321 | audit UB-5 (D-1370), mineur | Import d'archive : le refus annonce « dépasse 2 Mo », la limite est 48 Mio | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-322 | audit CO-9 (D-1370), mineur | ⓘ Récupération : « Base incomplète » dit aussi quand la base est complète | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-323 | audit CO-13 (D-1370), mineur | Les textes envoient vers « Stratégie », la section s'appelle « Plan » | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-324 | audit SF-5 (D-1370), mineur | Plus › Apple Santé : « dernier import 07:12 » sans la date | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 ; avec SF-4 et UI-3 |
-| BL-325 | audit SF-6 (D-1370), mineur | Blessures : lecture en échec affichée « Aucune gêne déclarée » | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-324 | audit SF-5 (D-1370), mineur | Plus › Apple Santé : « dernier import 07:12 » sans la date | fait (AUDIT-INFO, #389) |
+| BL-325 | audit SF-6 (D-1370), mineur | Blessures : lecture en échec affichée « Aucune gêne déclarée » | fait (AUDIT-INFO, #389) |
 | BL-326 | audit CO-1 (D-1370), mineur | Premier check-in : la condition affichée n'est pas celle du calcul | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-327 | audit CO-4 (D-1370), mineur | Pourcentages écrits en dur alors qu'ils sont réglables par exercice | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-328 | audit CO-5 (D-1370), mineur | Réglages du moteur : « ne peut que rendre le moteur plus prudent » est faux | à faire (0.36.x, ui, S) ; lot fiabilité ; D-1371 |
@@ -731,7 +731,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-339 | audit CO-11 (D-1370), mineur | Onboarding : « pour estimer tes charges de départ » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-340 | audit SI-1 (D-1370), mineur | Récupération par muscle : chaque mini-série compte pour une série entière | fait en partie (RECUP-1812, #378 en revue) |
 | BL-341 | audit UI-12 (D-1370), mineur | Eau : réglage invisible sans message si sa lecture échoue | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-342 | audit UB-6 (D-1370), mineur | Import « Remplacer » : la liste de ce qui sera supprimé oublie des familles | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-342 | audit UB-6 (D-1370), mineur | Import « Remplacer » : la liste de ce qui sera supprimé oublie des familles | fait (AUDIT-SYNC, #388), en revue |
 | BL-343 | audit UB-9 (D-1370), mineur | Import Santé : « Jamais importé. » pour un fichier déjà importé | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-344 | audit UI-8 (D-1370), mineur | Double appui sur « Enregistrer » : complément ou gêne créés en double | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-345 | audit UI-13 (D-1370), mineur | Séance à cheval sur minuit : jour différent selon l'écran | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
@@ -741,7 +741,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-349 | audit UB-8 (D-1370), mineur | Recettes : une lecture de la base en échec est présentée comme « Ciqual indisponible », sans résultat | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-350 | audit SF-7 (D-1370), mineur | Séance allégée ou fatigue déclarée : choix illisible à la reprise, charges pleines sans le dire | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-351 | audit UB-10 (D-1370), mineur | Deux lectures en échec affichées comme un état normal (matériel, rappels de compléments) | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | fait (AUDIT-SYNC, #388), en revue |
 | BL-353 | audit SI-10 (D-1370), mineur | Jour d'entraînement : seules les 60 dernières séances sont connues, les jours plus anciens passent en « repos » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-354 | audit UI-14 (D-1370), mineur | Séance : une relecture ratée est annoncée comme un enregistrement raté | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-355 | RECUP-1812, relecture sync-icloud (#378), antérieur | Récupération : sur un iPhone réinstallé puis réassocié, sans mesures locales, le recalcul forcé réécrit sans score les jours reçus par la synchro, et le PC les reçoit (`recoveryImport/service.ts`) ; lu dans le code, non exécuté | à faire (0.36.x, récupération, S) ; lot fiabilité ; ne pas recalculer un jour stocké sans mesure locale |
@@ -756,3 +756,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-364 | réponses d’Ali du 01/01 (ergonomie) | Cycle, check-in, « Modifier », profil incomplet (D-1391, D-1392, D-1396, D-1397) | à faire (0.34.x, ui, M) ; après les priorités de l’audit |
 | BL-365 | réponses d’Ali du 01/01 (ergonomie) | Progrès : deux colonnes sur PC, chaque chose une fois (D-1398, D-1399) | à faire (0.34.x, progrès, M) ; avec la pause déclarée (D-1364) |
 | BL-366 | réponses d’Ali du 01/01 (ergonomie) | Rappels dans Réglages, palette Ctrl+K (D-1400, D-1401) | à faire (0.34.x, réglages, M) ; après les priorités de l’audit |
+| BL-367 | relecture sync-icloud de #388 (SY-1), mineur | Un exercice retiré seul sur un appareil revient quand on rétablit un autre exercice de la routine supprimée sur l’autre : la suppression de la routine a remplacé son horloge | à faire (0.36.x, données et synchro, S) ; lot fiabilité ; détail : docs/AUDIT-SYNC.md ; cas voisin : portion ajoutée hors ligne sur un seul appareil, fiche supprimée des deux côtés à plus d’une heure d’écart, « Rétablir » rend la fiche sans cette portion |
+| BL-368 | relecture à froid de #389, antérieur | Apple Santé : poids importé, puis dossier inaccessible, puis dossier vide : le poids affiche « Jamais importé. » (`healthBodyImport/service.ts`, comptes précédents écrasés) ; reproduit | à faire (0.36.x, ui, S) ; lot fiabilité |
+| BL-369 | relecture à froid de #389, mineur | Échec d’import : un `hrv.csv` vide lève l’échec ; « Import fait, mais le calcul… » aussi quand seul le recalcul de règle échoue ; phrase corps et nutrition sans date ; « Non trouvé » redaté à chaque import pour un fichier qui n’est plus exporté | à faire (0.36.x, ui, S) ; lot fiabilité ; écarter l’alerte demanderait une Q- |
+| BL-370 | relecture à froid de #388, mineur | `folder.json` abîmé : oublier un appareil ou réinitialiser dit « dossier de synchronisation introuvable », inexact (`forgetText.ts`, `resetReason.ts`) ; aucun test d’écran du refus `incomplete` | à faire (0.36.x, données et synchro, S) ; lot fiabilité |

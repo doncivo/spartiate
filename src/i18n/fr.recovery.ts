@@ -54,6 +54,11 @@ export const recoveryFr = {
   sleepNeed: 'Besoin : {d}',
   sleepShare: '{n} % du besoin',
   sleepUnmeasured: 'Sommeil non mesuré',
+  /** AUDIT-0.34 (SF-4) : fichier présent mais non lu au dernier import, jamais « pas de mesure ». */
+  sleepUnread: 'Sommeil non lu au dernier import',
+  unread_measure_missing_hrv: 'HRV non lue au dernier import : aucun score calculé.',
+  unread_measure_missing_rhr: 'FC de repos non lue au dernier import : aucun score calculé.',
+  unread_measure_missing_sleep: 'Sommeil non lu au dernier import : aucun score calculé.',
   contributors: 'Ce qui compte',
   hrv_up: 'HRV au-dessus de ta base',
   hrv_flat: 'HRV proche de ta base',

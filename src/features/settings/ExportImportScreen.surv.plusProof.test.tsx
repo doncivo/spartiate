@@ -59,7 +59,7 @@ describe('Plus › Export et import : textes de l’écran (survivants)', () => 
     open();
     expect(
       await screen.findByText(
-        'Une archive zip de toutes tes données : profil, pesées et thème ; entraînement (exercices perso, routines, séances et séries, progression, cycles) ; nutrition (journal, aliments perso, recettes, cibles, favoris) ; récupération ; mensurations ; compléments et prises ; séances de cardio. Les photos de progression et les tracés GPS n’y sont pas. Un fichier weight.csv des pesées s’y ajoute. Aucune clé, aucun identifiant d’appareil.',
+        'Une archive zip de toutes tes données : profil, pesées, gênes déclarées et thème ; entraînement (exercices perso, routines, séances et séries, progression, cycles, exercices écartés, liens vidéo) ; nutrition (journal, verres d’eau, aliments perso, recettes, cibles, favoris) ; récupération ; mensurations ; compléments et prises ; séances de cardio. Les photos de progression (leurs fiches y sont) et les tracés GPS n’y sont pas. Un fichier weight.csv des pesées s’y ajoute. Aucune clé, aucun identifiant d’appareil.',
       ),
     ).toBeInTheDocument();
   });
@@ -67,7 +67,7 @@ describe('Plus › Export et import : textes de l’écran (survivants)', () => 
   it('plus.export-import.export.avertissement : l’avertissement de l’export est dit en entier', async () => {
     open();
     expect(
-      await screen.findByText('Ce fichier contient des données de santé (poids, mensurations, récupération, entraînement) en clair, sans mot de passe : ne le partage qu’avec une personne ou un lieu de confiance.'),
+      await screen.findByText('Ce fichier contient des données de santé (poids, gênes, mensurations, récupération, entraînement) en clair, sans mot de passe : ne le partage qu’avec une personne ou un lieu de confiance.'),
     ).toBeInTheDocument();
   });
 

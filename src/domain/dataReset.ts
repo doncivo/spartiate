@@ -156,6 +156,7 @@ export const RESET_SETTINGS: Readonly<Record<SettingKey, ResetFate>> = {
   'supplements.notificationPrefs': 'kept', // I6-05 : préférence de l'appareil (rappels), comme celles de la récupération.
   'recovery.bedtimeProposal': 'wiped',
   'recovery.sleepRulesVersion': 'wiped',
+  'recovery.importTrouble': 'wiped', // AUDIT-0.34 (SF-4) : échec gardé du dernier import Raccourcis.
   'healthBody.lastImport': 'wiped',
   'bodyProgress.hiddenPhotos': 'wiped',
   // CORPS-0301d (D-760) : préférences de l'appareil (rythme et rappel des mesures), gardées comme celles des rappels de compléments.
