@@ -27,7 +27,7 @@ describe('constantes de Spartiate (ADR 0017)', () => {
   });
   it('le dossier refusé a son code d’erreur : foreign-folder', () => {
     expect(SYNC_ERROR_CODES).toContain('foreign-folder');
-    expect(SYNC_ERROR_CODES).toHaveLength(39);
+    expect(SYNC_ERROR_CODES).toHaveLength(40);
   });
 });
 

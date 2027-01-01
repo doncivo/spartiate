@@ -48,6 +48,8 @@ export function syncErrorMessageKey(code: SyncErrorCode, ios = false): PlainMess
     case 'unsafe-folder':
     case 'not-local':
       return 'sync.folder.errorUnsafe';
+    case 'folder-record-invalid':
+      return 'sync.folder.errorRecord';
     case 'folder-unreachable':
       return ios ? 'sync.folder.errorUnreachableIos' : 'sync.folder.errorUnreachable';
     case 'folder-too-large':
@@ -114,7 +116,7 @@ export async function chooseFolderAndBind(
 
 /** Le texte d'erreur demande de choisir un dossier (de nouveau, ou un autre) : « Choisir le dossier » proposé à côté. */
 export function asksForFolder(code: SyncErrorCode, ios: boolean): boolean {
-  return code === 'unsafe-folder' || code === 'not-local' || code === 'foreign-folder' || (ios && code === 'folder-unreachable');
+  return code === 'unsafe-folder' || code === 'folder-record-invalid' || code === 'not-local' || code === 'foreign-folder' || (ios && code === 'folder-unreachable');
 }
 
 /** État de la section, lu sur la plateforme : dossier, puis présence de la clé. */
@@ -123,7 +125,7 @@ async function readView(platform: SyncPlatform): Promise<View> {
   try {
     info = await platform.folder.info();
   } catch (error) {
-    // `info()` n'échoue que pour un dossier lié devenu inutilisable (introuvable, jonction).
+    // `info()` n'échoue que pour un dossier lié devenu inutilisable (introuvable, jonction) ou dont le réglage est illisible (SY-3).
     return { kind: 'error', code: syncErrorCodeOf(error), info: null, configured: true };
   }
   if (!info.configured) return { kind: 'not-configured' };

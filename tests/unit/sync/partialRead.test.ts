@@ -249,3 +249,40 @@ describe('SYNC-0302 : lecture partielle à côté de l’heure de dernière sync
     expect(JSON.parse((await partialMeta(b)) ?? 'null')).toEqual({ at: again.lastSyncAt });
   });
 });
+
+describe('AUDIT-SYNC, SY-2 : ancien état relivré (`rollback`), l’appareil n’est plus lu', () => {
+  it('la lecture est dite partielle tant que l’état est refusé, puis levée quand l’état à jour revient ; rien n’est perdu', async () => {
+    const [a, b] = await twoDevices();
+    await a.createTask('Un');
+    await a.cycle();
+    propagate(a.folder, b.folder, A_ID);
+    const old = b.folder.takeState(A_ID);
+    await b.cycle();
+    a.clock.advance(1_000);
+    await a.createTask('Deux');
+    await a.cycle();
+    propagate(a.folder, b.folder, A_ID);
+    expect((await b.cycle()).partialRead).toBeUndefined();
+    // A écrit encore ; iCloud apporte le journal mais relivre l'ancien état.
+    a.clock.advance(1_000);
+    await a.createTask('Trois');
+    await a.cycle();
+    propagate(a.folder, b.folder, A_ID);
+    const fresh = b.folder.takeState(A_ID);
+    b.folder.putState(old);
+    a.clock.advance(60_000);
+    const refused = await b.cycle();
+    expect(await stateOf(b, A_ID)).toMatchObject({ status: 'rollback' });
+    expect((await b.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM meal_entry'))[0]?.n).toBe(2);
+    expect(refused.partialRead).toBe(true);
+    expect(await partialMeta(b)).not.toBeNull();
+    await b.restart();
+    expect((await b.cycle()).partialRead).toBe(true);
+
+    b.folder.putState(fresh);
+    a.clock.advance(60_000);
+    const healed = await b.cycle();
+    expect(healed.partialRead).toBeUndefined();
+    expect((await b.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM meal_entry'))[0]?.n).toBe(3);
+  });
+});

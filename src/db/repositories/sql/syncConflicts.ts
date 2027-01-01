@@ -101,6 +101,15 @@ export function createSyncConflictRepository(db: SqlExecutor, stamper: WriteStam
     return out;
   };
 
+  const writeFields: SyncConflictRepository['writeFields'] = async (targets, value) => {
+    const stamp = stamper.next();
+    for (const { table: t, column, rowId } of targets) {
+      const col = catalogueColumn(t, column.name);
+      await db.execute(`UPDATE ${t.name} SET ${col} = ?, updated_at = ?, device_id = ?, hlc = ? WHERE ${t.key} = ?`, [value, stamp.at, stamp.deviceId, stamp.hlc, rowId]);
+    }
+    return stamp.hlc;
+  };
+
   return {
     async getConflict(id) {
       const rows = await db.select('SELECT * FROM conflict_log WHERE id = ?', [id]);
@@ -185,11 +194,13 @@ export function createSyncConflictRepository(db: SqlExecutor, stamper: WriteStam
       return { row: Number(row['is_deleted']) === 1 ? 'deleted' : 'live', value: (row['value'] ?? null) as SyncValue, hlc: row['field_hlc'] as Hlc } satisfies ConflictFieldState;
     },
 
-    async writeField(t, column, rowId, value) {
-      const col = catalogueColumn(t, column.name);
-      const stamp = stamper.next();
-      await db.execute(`UPDATE ${t.name} SET ${col} = ?, updated_at = ?, device_id = ?, hlc = ? WHERE ${t.key} = ?`, [value, stamp.at, stamp.deviceId, stamp.hlc, rowId]);
-      return stamp.hlc;
+    writeField: (table, column, rowId, value) => writeFields([{ table, column, rowId }], value),
+    writeFields,
+
+    async deletedChildren(t, parentColumn, parentId) {
+      if (!hasDeletedAt(t)) return [];
+      const rows = await db.select<{ row_key: string }>(`SELECT ${t.key} AS row_key FROM ${t.name} WHERE ${catalogueColumn(t, parentColumn.name)} = ? AND deleted_at IS NOT NULL ORDER BY ${t.key}`, [parentId]);
+      return rows.map((row) => row.row_key);
     },
 
     async markRestored(id, at) {

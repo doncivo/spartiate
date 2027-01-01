@@ -144,11 +144,6 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
       ],
     );
   };
-  const markDeleted = async (table: 'routine' | 'routine_day' | 'routine_exercise', id: string): Promise<void> => {
-    const stamp = stamper.next();
-    await db.execute(`UPDATE ${table} SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`, [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
-  };
-
   const getTree = async (id: string): Promise<RoutineTree | null> => {
     const routine = (await db.select<RoutineRow>('SELECT * FROM routine WHERE id = ? AND deleted_at IS NULL', [id]))[0];
     if (!routine) return null;
@@ -198,13 +193,11 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
 
     async softDelete(id) {
       await liveRoutine(id);
-      const days = await db.select<DayRow>('SELECT * FROM routine_day WHERE routine_id = ? AND deleted_at IS NULL', [id]);
-      for (const day of days) {
-        const lines = await db.select<LineRow>('SELECT id FROM routine_exercise WHERE routine_day_id = ? AND deleted_at IS NULL', [day.id]);
-        for (const line of lines) await markDeleted('routine_exercise', line.id);
-        await markDeleted('routine_day', day.id);
-      }
-      await markDeleted('routine', id);
+      // SY-1 : un geste = un tampon (comme une séance ou une fiche) : « Rétablir » retrouve par lui les lignes supprimées ensemble.
+      const stamp = stamper.next();
+      await db.execute('UPDATE routine_exercise SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE deleted_at IS NULL AND routine_day_id IN (SELECT id FROM routine_day WHERE routine_id = ? AND deleted_at IS NULL)', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      await db.execute('UPDATE routine_day SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE routine_id = ? AND deleted_at IS NULL', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      await db.execute('UPDATE routine SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
     },
 
     async addDay(routineId, day) {
@@ -232,9 +225,9 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
 
     async removeDay(id) {
       await liveDay(id);
-      const lines = await db.select<LineRow>('SELECT id FROM routine_exercise WHERE routine_day_id = ? AND deleted_at IS NULL', [id]);
-      for (const line of lines) await markDeleted('routine_exercise', line.id);
-      await markDeleted('routine_day', id);
+      const stamp = stamper.next();
+      await db.execute('UPDATE routine_exercise SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE routine_day_id = ? AND deleted_at IS NULL', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      await db.execute('UPDATE routine_day SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
     },
 
     async addExercise(dayId, line) {
@@ -287,7 +280,8 @@ export function createTrainingRoutineRepository(db: SqlExecutor, stamper: WriteS
 
     async removeExercise(id) {
       await liveLine(id);
-      await markDeleted('routine_exercise', id);
+      const stamp = stamper.next();
+      await db.execute('UPDATE routine_exercise SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
     },
   };
 }

@@ -112,16 +112,56 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
     if (existing?.deleted_at) await db.execute("INSERT INTO sync_outbox (table_name, row_id, field) VALUES (?, ?, '+')", [t.name, id]);
   }
 
-  /** Suppression logique publiée comme toute suppression du moteur : `deleted_at`, horloge de ce champ, entrée outbox `deleted_at`. */
-  async function softDelete(t: SyncTable, id: string): Promise<void> {
-    const existing = (await db.select<Row>(`SELECT id, hlc, deleted_at FROM ${t.name} WHERE id = ? AND deleted_at IS NULL`, [id]))[0];
-    if (!existing) return;
-    const bases = await readBases(t, id, ['deleted_at'], existing.hlc);
+  interface Deletion {
+    readonly t: SyncTable;
+    readonly id: string;
+  }
+
+  /**
+   * Suppression logique publiée comme toute suppression du moteur : `deleted_at`, horloge de ce champ, entrée outbox `deleted_at`.
+   * SY-1 : les lignes données sont UN geste, donc un seul tampon (c'est ce qui permet à « Rétablir » de les retrouver) ; toutes les lectures
+   * sont faites avant lui (règle de `readBases`).
+   */
+  async function softDelete(rows: readonly Deletion[]): Promise<void> {
+    const found: (Deletion & { readonly oldHlc: string; readonly bases: ReadonlyMap<string, string | null> })[] = [];
+    for (const { t, id } of rows) {
+      const existing = (await db.select<Row>(`SELECT id, hlc, deleted_at FROM ${t.name} WHERE id = ? AND deleted_at IS NULL`, [id]))[0];
+      if (existing) found.push({ t, id, oldHlc: existing.hlc, bases: await readBases(t, id, ['deleted_at'], existing.hlc) });
+    }
+    if (found.length === 0) return;
     const stamp = stamper.next();
-    await db.execute(`UPDATE ${t.name} SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`, [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
-    await writeClocks(t, id, bases, stamp.hlc, existing.hlc);
-    await db.execute("DELETE FROM sync_outbox WHERE table_name = ? AND row_id = ? AND field = 'deleted_at'", [t.name, id]);
-    await db.execute("INSERT INTO sync_outbox (table_name, row_id, field) VALUES (?, ?, 'deleted_at')", [t.name, id]);
+    for (const { t, id, oldHlc, bases } of found) {
+      await db.execute(`UPDATE ${t.name} SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`, [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      await writeClocks(t, id, bases, stamp.hlc, oldHlc);
+      await db.execute("DELETE FROM sync_outbox WHERE table_name = ? AND row_id = ? AND field = 'deleted_at'", [t.name, id]);
+      await db.execute("INSERT INTO sync_outbox (table_name, row_id, field) VALUES (?, ?, 'deleted_at')", [t.name, id]);
+    }
+  }
+
+  /**
+   * SY-1 : suppressions d'un import regroupées par élément (la séance et ses séries, la fiche et ses portions…), ordre du plan gardé dans
+   * chaque groupe. Un tampon par élément, jamais un seul pour tout l'import : « Rétablir » n'en ramène qu'un, et un même hlc ne couvre
+   * jamais plus de lignes qu'une suppression ordinaire (accusés et couvertures se comparent par hlc).
+   */
+  async function byElement(rows: readonly Deletion[]): Promise<Deletion[][]> {
+    const key = (table: string, id: string): string => `${table}|${id}`;
+    const parentOf = new Map<string, string>();
+    const deleted = new Set(rows.map(({ t, id }) => key(t.name, id)));
+    for (const { t, id } of rows) {
+      for (const parent of t.parents) {
+        const row = (await db.select<{ parent_id: string | null }>(`SELECT ${parent.column} AS parent_id FROM ${t.name} WHERE id = ?`, [id]))[0];
+        if (row && row.parent_id !== null && deleted.has(key(parent.table, row.parent_id))) parentOf.set(key(t.name, id), key(parent.table, row.parent_id));
+      }
+    }
+    const groups = new Map<string, Deletion[]>();
+    for (const row of rows) {
+      let root = key(row.t.name, row.id);
+      for (let up = parentOf.get(root); up !== undefined; up = parentOf.get(root)) root = up;
+      const group = groups.get(root);
+      if (group) group.push(row);
+      else groups.set(root, [row]);
+    }
+    return [...groups.values()];
   }
 
   const invalidWeight = (x: ExportWeight): boolean =>
@@ -247,12 +287,12 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
           const currentRate = !onGoal ? null : profile.goalRateKg !== undefined ? profile.goalRateKg : before !== undefined && before.goal === profile.goal ? before.goal_rate_kg : null;
           await upsert(tableOf('profile'), PROFILE_ID, { sex: profile.sex, birth_year: profile.birthYear, height_cm: profile.heightCm, goal: profile.goal, experience: profile.experience, units: profile.units, goal_rate_kg: currentRate });
         }
-        if (deleteProfile) await softDelete(tableOf('profile'), PROFILE_ID);
+        if (deleteProfile) await softDelete([{ t: tableOf('profile'), id: PROFILE_ID }]);
         const bodyWeight = tableOf('body_weight');
         for (const x of weights) {
           await upsert(bodyWeight, x.id, { date: x.date, kg: x.kg, source: x.source, timezone: x.timezone, health_uuid: x.healthUuid, measured_at: x.measuredAt });
         }
-        for (const id of deleteWeightIds) await softDelete(bodyWeight, id);
+        for (const id of deleteWeightIds) await softDelete([{ t: bodyWeight, id }]);
         // Entraînement : parents d'abord à l'écriture, enfants d'abord à la suppression (ordre déjà donné par le plan).
         // REV-01 constat 1 : une séance close ici, même supprimée (absente de la lecture d'export), n'est jamais rouverte par l'archive ; ses séries non plus.
         const reopened = new Set<string>();
@@ -275,7 +315,7 @@ export function createExportImportRepository(db: SqlExecutor, stamper: WriteStam
         }
         // FIX-0171 (D-121, décision d'Ali) : une fiche de photo supprimée par un import garde son fichier local ; seule une suppression locale
         // confirmée l'efface (la fiche se lit « supprimée ailleurs » d'ici là).
-        for (const { table, id } of deleteTraining) await softDelete(tableOf(table), id);
+        for (const element of await byElement(deleteTraining.map(({ table, id }) => ({ t: tableOf(table), id })))) await softDelete(element);
       } finally {
         await db.execute('DELETE FROM sync_guard');
       }
