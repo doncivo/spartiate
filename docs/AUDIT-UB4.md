@@ -1,6 +1,6 @@
 # AUDIT-UB4 — Apple Santé : le blocage « compte gratuit » n'est plus définitif (BL-348)
 
-Budget S. Constat UB-4 du rapport d'audit 0.34 (D-1370), destiné à la 0.34.7. PR #392. Ni migration, ni synchro, ni Swift, ni texte nouveau.
+Budget S. Décisions : D-1370, D-1437. Constat UB-4 du rapport d'audit 0.34 (D-1370), destiné à la 0.34.7. PR #392. Ni migration, ni synchro, ni Swift, ni texte nouveau.
 
 ## Constat (reproduit)
 
@@ -31,18 +31,29 @@ Première des deux voies du rapport : un bouton « Réessayer » (texte existant
 - Product-owner : critères ci-dessus ; rien au-delà du rapport.
 - Module : correction dans `AppleHealthScreen.tsx` seulement.
 - QA : tests ciblés, gardes de tests, lint, typage. Suite complète, bundle et visuel : CI.
-- Revue à froid du diff : le blocage n'est levé que par une demande terminée sans erreur ; aucune demande dans un effet ; import Raccourcis non touché. Approuvée. Pas de relecture par un autre agent.
+- Revue à froid du diff : le blocage n'est levé que par une demande terminée sans erreur ; aucune demande dans un effet ; import Raccourcis non touché. Approuvée.
 
 ## Limites
 
 - UNVERIFIED (D-36) : la réponse d'iOS après une signature avec un compte développeur n'a jamais été observée. Les tests utilisent une façade simulée.
 - iOS ne dit pas si la lecture est accordée : blocage levé veut dire « la demande aboutit », pas « accès accordé ».
 
-## Question fermée pour Ali (non codée, D-1110 ; numéro Q- à attribuer)
+## Q-253, tranchée B par Ali le 02/01 (D-1437)
 
-Une fois l'accès direct débloqué, le comportement d'avant la 0.34.7 s'applique : la carte « Pesées depuis Raccourcis » disparaît et la ligne de Plus dit « lecture seule » au lieu de la date du dernier import Raccourcis. Les deux autres imports Raccourcis (récupération ; corps et nutrition, qui lit aussi `poids.csv`) restent.
+Une fois l'accès direct débloqué, la carte « Pesées depuis Raccourcis » reste utilisable et la ligne de Plus garde la date du dernier import.
 
-- **A** : garder ainsi.
-- **B** : garder aussi la carte et la date du dernier import tant que des imports Raccourcis existent.
+- Carte : affichée dès que Santé est disponible ou que son état est illisible, bloqué ou non. Elle apparaît donc aussi sur un iPhone qui n'a jamais fait la demande : le réglage ne distingue pas « jamais bloqué » de « débloqué ».
+- Ligne de Plus : « via Raccourcis · dernier import … » dès qu'il y a un import, bloqué ou non ; « lecture seule » seulement sans import. Comme avant, cette date est celle des imports de récupération, pas des pesées.
+- Pesée venue des deux voies : une seule ligne par jour (`weight|date|health`, `saveHealth`), la plus récente gagne à l'import, une pesée supprimée ne revient pas par un import. Aucune règle ajoutée ; un test le vérifie.
+- Risque signalé, non corrigé : l'identité de l'échantillon diffère selon la voie (`uuid` de Santé, `raccourcis:<instant>`). À instant égal, l'import réécrit donc la même pesée une fois après « Utiliser cette pesée » : une écriture de synchro de plus, sans doublon.
 
-Recommandation : B, car l'accès direct ne lit que le poids et les pas du jour ; à décider seulement si le compte développeur est pris.
+## Relectures de 075e91c1d
+
+Approuvée, avec quatre points traités ici (rouge 36510f62e, vert b719e89ec) :
+
+- L'oubli du blocage est écrit à chaque demande aboutie, même si le réglage était illisible ou lu après.
+- Après une autre erreur, le message SideStore ne revient pas pendant la nouvelle demande.
+- Double appui avec une demande en attente : une seule demande. Test vert dès l'écriture : le bouton était déjà inactif.
+- Fiche : Q-253 et D-1437.
+
+Le mutant `apple-sante-valeur` suit la nouvelle écriture de la ligne ; rejoué, rouge.
