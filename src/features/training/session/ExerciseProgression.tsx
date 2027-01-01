@@ -70,6 +70,8 @@ export interface ExerciseProgressionProps {
   readonly recovery?: RecoverySnapshot | null | 'loading';
   /** SESS-01d : fatigue déclarée au démarrage ; « Fatigué » : aucune hausse de charge (`holdForDeclaredFatigue`). Absent : aucune. */
   readonly declaredFatigue?: DeclaredFatigue | null;
+  /** MAX-0340 : faux dans une séance effort maximal (sa cible est l'AMRAP) : aucune proposition ordinaire, seulement le ressenti. Absent : vrai. */
+  readonly proposal?: boolean;
   readonly clock: { nowMs(): number };
   /** Séance relue après une écriture (la base fait foi). */
   readonly onChanged: () => Promise<void>;
@@ -143,7 +145,7 @@ function valueText(metric: Prescription['metric'], loadKg: number, values: reado
 /** Rampe : « 25 kg × 8 · 37,5 kg × 5 · 50 kg × 2 ». */
 const rampText = (ramp: readonly WarmupSet[], held: Held): string => ramp.map((s) => tProgression('warmupStep', { load: loadText(s.loadKg, held), reps: s.reps })).join(tProgression('warmupJoin'));
 
-export function ExerciseProgression({ access, workout, exerciseId, sets, exercise, equipment, clock, onChanged, warmup = false, positionRank: liveRank = 1, musclesOf, recovery = null, declaredFatigue = null }: ExerciseProgressionProps) {
+export function ExerciseProgression({ access, workout, exerciseId, sets, exercise, equipment, clock, onChanged, warmup = false, positionRank: liveRank = 1, musclesOf, recovery = null, declaredFatigue = null, proposal = true }: ExerciseProgressionProps) {
   // La proposition ne change pas pendant la séance : le rang est celui du premier rendu (retirer un exercice ne la fait pas remonter).
   const [positionRank] = useState(liveRank);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -553,17 +555,22 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     );
   })();
 
+  const errorLine = error ? (
+    <p className="ct-training__error" role="alert">
+      {error}
+    </p>
+  ) : null;
   return (
     <div className="ct-progression">
-      <div className="ct-progression__proposal" role="group" aria-label={tProgression('title')}>
-        <span className="ct-training__eyebrow">{tProgression('title')}</span>
-        {proposalBody}
-        {error && (
-          <p className="ct-training__error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+      {proposal ? (
+        <div className="ct-progression__proposal" role="group" aria-label={tProgression('title')}>
+          <span className="ct-training__eyebrow">{tProgression('title')}</span>
+          {proposalBody}
+          {errorLine}
+        </div>
+      ) : (
+        errorLine
+      )}
       <div className="ct-progression__difficulty" role="group" aria-label={tProgression('difficultyTitle')}>
         <span className="ct-training__label">{tProgression('difficultyTitle')}</span>
         <div className="ct-progression__choices">

@@ -1,4 +1,4 @@
-import type { ProgressionConfig } from './config';
+import { DEFAULT_PROGRESSION_CONFIG, type ProgressionConfig } from './config';
 import type { Difficulty, ExerciseSession, HistorySet } from './types';
 
 /**
@@ -193,9 +193,10 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   let ordinarySinceTop = true;
   const currentNow = (): number | null => (valid[0]?.recalibrated !== undefined && !ordinarySinceTop ? valid[0].e1rmKg : current1rmFromSessions(valid, config));
   // AMRAP recalé : première série de travail validée (≥ 1 répétition, charge totale > 0), Epley borné à ± `maxGainPerSession` du 1RM d'avant ;
-  // null sans 1RM d'avant (rien à borner).
+  // null sans 1RM d'avant (rien à borner). Borne de la configuration par défaut, jamais la « Hausse maximale par séance » réglée pour l'exercice
+  // (surcharge de `prescribe`) : un seul 1RM sur tous les écrans (D-1248, D-1343).
   const recalibratedAmrap = (amrap: HistorySet | undefined, current: number | null): AmrapRecalibration | null =>
-    amrap === undefined ? null : boundedAmrap({ totalKg: totalLoad(amrap.loadKg ?? 0, body), reps: amrap.reps, done: amrap.done }, current, config);
+    amrap === undefined ? null : boundedAmrap({ totalKg: totalLoad(amrap.loadKg ?? 0, body), reps: amrap.reps, done: amrap.done }, current, DEFAULT_PROGRESSION_CONFIG);
   for (const [index, session] of ordered.entries()) {
     const current = currentNow();
     if (session.maxEffort !== true) ordinarySinceTop = true;

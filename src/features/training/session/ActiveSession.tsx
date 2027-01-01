@@ -936,7 +936,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                 </Suspense>
               )}
               <Suspense fallback={null}>
-                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} />
+                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} proposal={workout.maxEffort !== true} />
               </Suspense>
               {todo ? (
                 <div className="ct-session__sets-head">
