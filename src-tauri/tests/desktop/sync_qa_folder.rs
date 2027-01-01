@@ -388,14 +388,15 @@ mod persisted {
             // SY-3 (audit 0.34) : ce test figeait « non configurée », état sans bandeau : la synchro s'arrêtait en silence.
             let core = core_on(base.path());
             let shown = String::from_utf8_lossy(content);
+            // Code propre : le MÊME dossier est à rechoisir (`unsafe-folder` demande un autre dossier).
             assert_eq!(
-                code(core.folder_info()),
-                SyncCode::UnsafeFolder,
+                code(core.folder_info()).as_str(),
+                "folder-record-invalid",
                 "{shown:?}"
             );
             assert_eq!(
-                code(core.scan(&[])),
-                SyncCode::UnsafeFolder,
+                code(core.scan(&[])).as_str(),
+                "folder-record-invalid",
                 "scan : {shown:?}"
             );
             // Rien n'est effacé ni réécrit ; choisir le dossier répare, dans la même session.
