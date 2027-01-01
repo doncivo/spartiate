@@ -95,4 +95,32 @@ describe('SF-6 : gênes illisibles', () => {
     mount(<TodayCheckin />);
     expect(await screen.findByText('Résumé illisible : ouvre le check-in.')).toHaveAttribute('role', 'alert');
   });
+
+  it('résumé illisible, puis check-in ouvert et replié : le résumé est relu', async () => {
+    fault.measurements = true;
+    mount(<TodayCheckin />);
+    await screen.findByText('Résumé illisible : ouvre le check-in.');
+    fault.measurements = false;
+    const row = screen.getByRole('button', { name: /Check-in du matin/ });
+    fireEvent.click(row);
+    await screen.findAllByRole('button', { name: /Fatigue/ });
+    fireEvent.click(row);
+    expect(await screen.findByText(/Fatigue Non noté/)).toBeInTheDocument();
+    expect(screen.queryByText('Résumé illisible : ouvre le check-in.')).toBeNull();
+  });
+
+  it('gêne illisible, « Réessayer » réussi dans le check-in, puis replié : « Gêne illisible » n’est plus dit', async () => {
+    fault.injuries = true;
+    mount(<TodayCheckin />);
+    await screen.findByText(/Gêne illisible/);
+    const row = screen.getByRole('button', { name: /Check-in du matin/ });
+    fireEvent.click(row);
+    const retry = await screen.findByRole('button', { name: 'Réessayer' });
+    fault.injuries = false;
+    fireEvent.click(retry);
+    await screen.findByRole('button', { name: tInjuries('answerSame') });
+    fireEvent.click(row);
+    expect(await screen.findByText(/Gêne à préciser/)).toBeInTheDocument();
+    expect(screen.queryByText(/Gêne illisible/)).toBeNull();
+  });
 });

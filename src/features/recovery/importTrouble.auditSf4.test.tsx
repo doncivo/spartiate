@@ -176,6 +176,84 @@ describe('SF-4 : l’échec du dossier (corps et nutrition) reste dit jusqu’au
   });
 });
 
+describe('SF-4, relecture à froid : seul un import réussi lève l’échec', () => {
+  const picker: ShortcutFilesReader = { kind: 'picker', automatic: false, read: async () => null };
+
+  it('dossier de nouveau lisible mais vide : la carte garde l’échec et dit la cause actuelle', async () => {
+    await save(summary('2026-11-07', 72));
+    await imported('2026-11-07T07:00:00.000Z');
+    files = null;
+    await shortcutImportFor(container).run('open');
+    files = {};
+    await shortcutImportFor(container).run('reread');
+    show(<RecoveryToday />);
+    expect(await within(await card()).findByText(/Dernier import en échec \(.*8 nov.*\) : aucun fichier trouvé/)).toHaveAttribute('role', 'alert');
+  });
+
+  it('fichier illisible devenu absent : il reste nommé', async () => {
+    await imported('2026-11-07T07:00:00.000Z');
+    files = { 'hrv.csv': 'unreadable', 'sommeil.csv': sleepCsv };
+    await shortcutImportFor(container).run('open');
+    files = { 'sommeil.csv': sleepCsv };
+    await shortcutImportFor(container).run('reread');
+    show(<RecoveryToday />);
+    expect(await within(await card()).findByText(/Dernier import incomplet \(.*\)\. Non trouvé : HRV\./)).toBeInTheDocument();
+  });
+
+  it('chaque cause est dite avec sa date ; « Dernier import » seulement pour la plus récente', async () => {
+    await save(summary('2026-11-07', 72));
+    await db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: { cause: 'folder', at: NOW }, files: [{ type: 'hrv', cause: 'unread', at: '2026-11-07T07:00:00.000Z' }], recomputeAt: null });
+    show(<RecoveryToday />);
+    const region = await card();
+    expect(within(region).getByText(FOLDER)).toBeInTheDocument();
+    expect(within(region).getByText(/^Import incomplet \(.*7 nov.*08:00\)\. Non lu : HRV\./)).toBeInTheDocument();
+  });
+
+  it('corps et nutrition, dossier de nouveau lisible mais vide : l’échec reste, avec sa cause ; un fichier importé l’efface', async () => {
+    files = null;
+    await healthBodyImportFor(container).run('manual');
+    files = {};
+    await healthBodyImportFor(container).run('manual');
+    const first = show(<HealthBodyImportSection />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Aucun des dix fichiers n’a été trouvé/);
+    first.unmount();
+    files = { 'poids.csv': '2026-11-08T06:50:12+01:00;80;kg\n' };
+    await healthBodyImportFor(container).run('manual');
+    show(<HealthBodyImportSection />);
+    await screen.findByText(/jours lus : 1 · ajoutés : 1/);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('corps et nutrition, écriture en échec puis dossier vide : l’échec reste dit', async () => {
+    await db.data.repos.settings.set('healthBody.lastImport', { at: '2026-11-07T07:00:00.000Z', failed: true, files: [], nutrition: {} });
+    await healthBodyImportFor(container).run('manual');
+    show(<HealthBodyImportSection />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Le dernier import a échoué/);
+  });
+
+  it('corps et nutrition, écran ouvert depuis le début : échec du dossier puis sélecteur annulé, la phrase reste', async () => {
+    files = null;
+    show(<HealthBodyImportSection reader={reader} fallback={picker} />);
+    await act(async () => screen.getByRole('button', { name: 'Importer maintenant' }).click());
+    await screen.findByText(/Spartiate n’a pas pu être lu/);
+    await act(async () => screen.getByRole('button', { name: 'Choisir les fichiers' }).click());
+    await screen.findByText('Aucun fichier choisi.');
+    expect(screen.getByRole('alert')).toHaveTextContent(/Spartiate n’a pas pu être lu/);
+  });
+});
+
+describe('UI-3 : Apple Santé ouvert pendant un import automatique', () => {
+  it('« Dernier import » suit l’import, et l’échec disparaît', async () => {
+    await (await db.data.repos.recoverySamples()).recordImport({ type: 'sommeil', importedAt: '2026-11-07T07:00:00.000Z', newestSampleAt: null, added: 1, duplicates: 0, rejected: 0 });
+    show(<RecoveryImportSection />);
+    await screen.findByText(/Dernier import : 07\/11\/2026/);
+    files = { 'sommeil.csv': sleepCsv };
+    await act(async () => void (await shortcutImportFor(container).run('open')));
+    expect(await screen.findByText(/Dernier import : 08\/11\/2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/Dernier import : 07\/11\/2026/)).toBeNull();
+  });
+});
+
 describe('UI-3 : l’import met à jour l’écran déjà ouvert', () => {
   it('le résumé calculé par l’import remplace celui d’hier sans changer d’onglet', async () => {
     await save(summary('2026-11-07', 72));
