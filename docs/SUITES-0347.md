@@ -16,6 +16,9 @@ D-1403 (Q-217 A) : comportement codé gardé, rien à coder.
 | D-1411 (Q-225 B) | Aide de la plage 10–20 : phrase sur les myo-reps et le rest-pause ajoutée | 073077db9 | c53123230 |
 | D-1412 (Q-226 B) | Carte de récupération : ⓘ du score retiré, méthode à la suite de l'ⓘ de l'en-tête (nuit écartée comprise, D-1367) | 073077db9 | c53123230, 0ece62df8 |
 | D-1413 (Q-227 B) | Méthode : « en deux à trois jours », sans « logarithme » ; calcul inchangé | 073077db9 | c53123230 |
+| D-1431 (Q-250 B) | Plafond relevé au minimum : « Plafond relevé au minimum de 1,6 g/kg : la masse maigre (55 kg) donnerait moins. » à l'accueil, dans « Pourquoi » et « Personnaliser », à la place de « jusqu'à 3,1 g/kg de masse maigre » | 2e9b465af | 5d55ac06e |
+| D-1432 (Q-251 B) | En perte : « Masse maigre de plus de 90 jours : plafond calculé sur le poids. » dans « Pourquoi » et à l'accueil ; jamais avec le message d'illisibilité | 2e9b465af | 5d55ac06e |
+| D-1433 (Q-252 B) | ⓘ « Type de série » : ligne courte par type, règle commune « Mini-séries (myo-reps et rest-pause) : … » une seule fois, lignes espacées | 2e9b465af | 5d55ac06e |
 
 ## Points à connaître
 
@@ -28,10 +31,9 @@ D-1403 (Q-217 A) : comportement codé gardé, rien à coder.
 - PRD mis en cohérence avec D-1404 et D-1405 (chapitre 15) et D-1412 (chapitre 16), corrections listées dans prd-v6.3-changes.json.
 - Tests qui figeaient l'ancien comportement réécrits : ⓘ « Recovery » et phrase de D-1361 (RecoveryToday), texte d'aide des myo-reps, version 2.
 
-## Questions ouvertes (non codées, D-1110)
+## Questions ouvertes
 
-Q-250 (explication quand le plafond est relevé au minimum), Q-251 (masse maigre de plus de 90 jours), Q-252 (règle écrite deux fois dans l'ⓘ
-« Type de série ») : docs/decisions-a-prendre.md, B recommandé pour les trois.
+Aucune. Q-250 à Q-252, posées pendant les relectures, tranchées B par Ali le 01/01 (D-1431 à D-1433, inscrites par DOC-0101b).
 
 ## Passes
 
@@ -45,5 +47,5 @@ Q-250 (explication quand le plafond est relevé au minimum), Q-251 (masse maigre
 - Relectures du 01/01 sur 9f30f15e9 : nutrition, récupération, coach-sportif et ergonomie, approuvées ; relecture à froid, refusée pour un seul bloquant
   (garde privacy.test.ts rouge en CI, « Vitest node (3/5) »). Corrigé : deux textes reformulés, sens inchangé, garde intacte ; minimum de
   protéines de l'accueil pris au moteur en perte (81,3 kg dont 40 maigres : 131 à 131 g, 130 avant). Rouge 62a22dd00, vert 2acc10e34.
-  Ces corrections restent à relire à froid.
+  Ces corrections et D-1431 à D-1433 restent à relire.
 - PR #391.
