@@ -82,9 +82,9 @@ describe('D-1340 (Q-162 B) : plafond protéines en perte, 2,6 g/kg ou 3,1 g/kg d
 });
 
 describe('NUTRI-1812 : version du moteur (traçabilité des règles D-1338 à D-1340)', () => {
-  it('NUTRITION_ENGINE_VERSION vaut 2 et la trace de la proposition la porte', () => {
-    expect(NUTRITION_ENGINE_VERSION).toBe(2);
-    expect(proposeCheckIn(input()).proposal?.trace.engineVersion).toBe(2);
+  it('la trace de la proposition porte NUTRITION_ENGINE_VERSION (2 pour ces règles, 3 depuis SUITES-0347)', () => {
+    expect(NUTRITION_ENGINE_VERSION).toBeGreaterThanOrEqual(2);
+    expect(proposeCheckIn(input()).proposal?.trace.engineVersion).toBe(NUTRITION_ENGINE_VERSION);
   });
 });
 

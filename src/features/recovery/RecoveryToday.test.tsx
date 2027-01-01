@@ -174,29 +174,43 @@ describe('cadrans', () => {
     expect(screen.getByText('Besoin : 7 h 30')).toBeInTheDocument();
   });
 
-  it('D-1334 (Q-156 B) : ⓘ près du score, qui dit la méthode (moyenne sur 7 jours du logarithme de la HRV comparée à ta base)', async () => {
+  // SUITES-0347 (D-1412, D-1413) : tests qui figeaient l'ⓘ séparé du score et la phrase de D-1361 réécrits.
+  it('D-1412 (Q-226 B) : un seul ⓘ dans la carte pour le score, dans l’en-tête, la méthode à la suite des explications', async () => {
     await save(summary());
     mount('other');
     await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
-    await open('ⓘ Recovery');
-    expect(screen.getByText(/moyenne sur 7 jours du logarithme de la HRV à ta base/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Explication : Récupération' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Explication : Recovery' })).toBeNull();
+    await open('ⓘ Récupération');
+    expect(screen.getByText(/Données de la nuit : complètes/)).toHaveTextContent(/Estimation, pas un avis médical\. Le score compare/);
   });
 
-  it('D-1367 (Q-215 B) : nuit écartée, l’ⓘ du score l’ajoute après la méthode, une seule fois ; sinon rien', async () => {
+  it('D-1413 (Q-227 B) : la méthode dit « en deux à trois jours », sans « logarithme »', async () => {
+    await save(summary());
+    mount('other');
+    await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
+    await open('ⓘ Récupération');
+    expect(screen.getByText(/Données de la nuit : complètes/)).toHaveTextContent(
+      'Le score compare la moyenne sur 7 jours de la HRV à ta base, avec la FC de repos de la nuit. Une mauvaise nuit isolée pèse moins ; une fatigue qui dure apparaît en deux à trois jours.',
+    );
+    expect(document.body.textContent).not.toMatch(/logarithme|un à deux jours/);
+  });
+
+  it('D-1367 (Q-215 B) : nuit écartée, l’ⓘ de la carte l’ajoute après la méthode, une seule fois ; sinon rien', async () => {
     const sentence = /Une nuit à HRV très haute n’entre pas dans la moyenne sur 7 jours\./;
     await save(summary({ explanationKeys: ['hrv_night_excluded'] }));
     const view = mount('other');
     await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
     await open('ⓘ Récupération');
-    expect(screen.queryByText(sentence)).toBeNull();
-    await open('ⓘ Recovery');
-    expect(screen.getByText(sentence)).toHaveTextContent(/moyenne sur 7 jours du logarithme de la HRV à ta base/);
+    const shown = screen.getByText(sentence).textContent ?? '';
+    expect(shown).toMatch(/en deux à trois jours\. Une nuit à HRV très haute/);
+    expect(shown.split('Une nuit à HRV très haute')).toHaveLength(2);
     view.unmount();
     await save(summary());
     mount('other');
     await screen.findByRole('img', { name: /Recovery : 72 sur 100/ });
-    await open('ⓘ Recovery');
-    expect(screen.getByText(/moyenne sur 7 jours du logarithme/)).toBeInTheDocument();
+    await open('ⓘ Récupération');
+    expect(screen.getByText(/moyenne sur 7 jours de la HRV/)).toBeInTheDocument();
     expect(screen.queryByText(sentence)).toBeNull();
   });
 
