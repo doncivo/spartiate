@@ -46,7 +46,7 @@ Q-244 à Q-246 et Q-253 tranchées par Ali le 02/01 : B partout (D-1434 à D-143
 
 ## Questions ouvertes (02/01)
 
-Réponse attendue sous la forme « Q-247 : A » (Q-247 à Q-249). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-247 : A » (Q-247 à Q-249, Q-254, Q-255). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-247 — Deux tests le même jour (D-1244, D-1246, #358) ?** Exemple vérifié : tu viens de finir le test Haut A, et la carte d'Aujourd'hui propose aussitôt le test Bas A.
 - **A (codé)** : oui, le test suivant est proposé tout de suite. Ce que ça change pour toi : tu peux tout tester le même jour, mais le second test se fait fatigué et peut recaler ton 1RM trop bas.
@@ -62,6 +62,11 @@ Réponse attendue sous la forme « Q-247 : A » (Q-247 à Q-249). Rien n'est cod
 - **A (codé)** : pas de menu ces jours-là. Ce que ça change pour toi : si tu ne veux pas du test, la carte reste à la place de « Séance du jour » jusqu'à un jour où la séance est proposée, ou jusqu'à la fin de la fenêtre.
 - **B** : garder « Ignorer » dans le menu ⋯. Ce que ça change pour toi : tu refuses le test tout de suite et ta carte habituelle revient.
 - Recommandation : **B**.
+
+**Q-255 — Exercice prévu remplacé pendant le test : le remplaçant recale-t-il son 1RM (D-1246, D-1248, D-1435, #358) ?** Exemple inventé, 3 répétitions en réserve demandées en semaine 1 : le banc est pris, tu remplaces le développé couché par l'incliné, d'habitude à 60 kg × 10 (1RM 80 kg), et tu fais 65 kg × 6 au maximum. Le développé couché, non fait, ne change pas.
+- **A (codé)** : non, l'incliné compte comme en séance ordinaire. Ce que ça change pour toi : 1RM 78 kg, et l'app propose 65 kg × 7, puis 6 et 6, sans la réserve de la semaine 1.
+- **B** : oui, il prend la place du mouvement prévu. Ce que ça change pour toi : 1RM 78 kg, et la semaine 1 repart à 52,5 kg × 10.
+- Recommandation : **B** (tu as fait le test, seul l'exercice a changé).
 
 **Q-254 — Premier check-in en perte : limiter aussi les protéines proposées au plafond ? (D-1404, relecture de #391)** Exemple inventé : 130 kg dont 55 kg maigres, en perte, aucun objectif encore enregistré. Plafond : 208 g.
 - **A (codé)** : non. Ce que ça change pour toi : le premier check-in propose 247 g (1,9 g/kg), au-dessus du plafond que « Pourquoi » annonce.
