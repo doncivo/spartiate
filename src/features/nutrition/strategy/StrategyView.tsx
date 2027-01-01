@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useId, useState, type ReactNode } from 'react';
-import { ACTIVITY_LEVELS, effectiveGoal, GOAL_RATE_MAX_KG, type ActivityLevel, type CheckInStyle, type NutritionPrefs, type Target } from '../../../domain/nutrition';
+import { lazy, Suspense, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { ACTIVITY_LEVELS, checkInPeriod, effectiveGoal, GOAL_RATE_MAX_KG, weeklyRateCapKg, type ActivityLevel, type CheckInStyle, type NutritionPrefs, type Target } from '../../../domain/nutrition';
 import type { NutritionTargetRecord } from '../../../db/repositories/nutritionTargetRepository';
-import { formatDayMonth, formatInt, formatKgDelta, formatWeekdayDate, tNutrition, weekdayNames, type NutritionPlainKey } from '../../../i18n/nutritionText';
+import { formatDayMonth, formatInt, formatKgDelta, formatTenth, formatWeekdayDate, tNutrition, weekdayNames, type NutritionPlainKey } from '../../../i18n/nutritionText';
 import { Button, HeroFigure, SegmentedControl } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
@@ -10,7 +10,7 @@ import { EmptyLine } from '../../../ui/EmptyLine';
 import { InfoTip } from '../../../ui/InfoTip';
 import { NumberField, parseNumber } from '../shared';
 import type { Weekday } from '../../../domain/types';
-import { activeRoutineDayCount, activeRoutineWeekdays, saveManualTarget, saveRestPlan, saveNutritionPrefs, type NutritionSnapshot } from '../useCases';
+import { activeRoutineDayCount, activeRoutineWeekdays, saveManualTarget, saveRestPlan, saveNutritionPrefs, tdeeAt, type NutritionSnapshot } from '../useCases';
 import { RestTargetForm, type RestSaveResult } from './RestTargetForm';
 import { TargetForm, type TargetSaveResult } from './TargetForm';
 import { collapseRecopies, defaultTrainingDays, restTargetFromGap, targetDecidedOn, targetInForceSince, upcomingTargets, type RestPlan } from '../../../domain/nutrition';
@@ -173,6 +173,9 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
       setError(tNutrition('writeError'));
     }
   }
+  // D-1407 : maximum appliqué au même poids de tendance que le check-in ; sans pesée avant la fin de sa semaine, aucun maximum à dire (le check-in est suspendu).
+  const weightKg = useMemo(() => tdeeAt(snapshot, checkInPeriod(snapshot.today, prefs.checkInWeekday).weekEnd).weightKg, [snapshot, prefs.checkInWeekday]);
+  const capId = useId();
   const rateParsed = parseNumber(rate);
   const rateInvalid = goal.kind !== 'maintain' && !(typeof rateParsed === 'number' && rateParsed >= MIN_RATE_KG && rateParsed <= GOAL_RATE_MAX_KG);
 
@@ -245,7 +248,12 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
         </Button>
         {goal.kind === 'maintain' ? null : (
           <StrategyRow label={tNutrition('goalRateTitle')} value={rateValue} open={openRow === 'rate'} onToggle={toggle('rate')}>
-            <NumberField label={tNutrition('goalRate')} value={rate} onChange={changeRate} step="0.05" invalid={rateInvalid} />
+            <NumberField label={tNutrition('goalRate')} value={rate} onChange={changeRate} step="0.05" invalid={rateInvalid} {...(weightKg === null ? {} : { describedBy: capId })} />
+            {weightKg === null ? null : (
+              <p id={capId} className="ct-nutrition__muted">
+                {tNutrition('goalRateCap', { kg: formatTenth(weightKg), n: formatKgDelta(weeklyRateCapKg(goal.kind, weightKg)).replace(/^[+−]/, '') })}
+              </p>
+            )}
             {rateInvalid ? (
               <p role="alert" className="ct-nutrition__warning">
                 {tNutrition('goalRateInvalid')}

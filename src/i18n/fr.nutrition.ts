@@ -360,6 +360,8 @@ export const nutritionFr = {
   goalLoss: 'Perte',
   goalGain: 'Prise',
   goalRate: 'Vitesse visée (kg / semaine)',
+  /** D-1407 (Q-221 B) : sous le champ du rythme, maximum retenu par le check-in au poids de tendance, jamais au-delà de la limite du champ (1 kg, atteinte en perte dès 100 kg). */
+  goalRateCap: 'Maximum appliqué au poids de {kg} kg : {n} kg par semaine.',
   goalRateInvalid: 'Indique une vitesse entre 0,05 et 1 kg par semaine.',
   goalProfileValue: 'Objectif du profil : {goal}',
   goalProfileMissing: 'Objectif du profil : {missing}, « {goal} » gardé',
@@ -417,6 +419,8 @@ export const nutritionFr = {
   checkInRateMissing: 'pas assez de pesées pour mesurer la tendance',
   checkInGoalMaintain: 'objectif maintien',
   checkInGoalRate: 'objectif {n}',
+  /** D-1406 (Q-220 B) : rythme demandé au-dessus du maximum appliqué. */
+  checkInGoalRateLimited: 'objectif {n}, limité à {max}',
   checkInHeroSub: '{goal} · couverture {coverage}',
   checkInCoverageEnough: 'suffisante',
   checkInCoverageNot: 'insuffisante',
@@ -468,8 +472,13 @@ export const nutritionFr = {
   whyClampGain: 'Prise limitée à 0,5 % du poids par semaine.',
   whyClampFloor: 'Relevée au plancher de 1 200 kcal.',
   whyMacros: 'Protéines 1,6 à 2,2 g/kg, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
-  whyLeanMassUnreadable: 'Masse maigre importée illisible : le plafond de protéines se calcule sur le poids.',
+  whyLeanMassUnreadable: 'Masse maigre importée illisible : le plafond de protéines se calcule sur le poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.',
+  /** D-1432 (Q-251 B) : en perte, mesure écartée par son âge. */
+  whyLeanMassOutdated: 'Masse maigre de plus de 90 jours : plafond calculé sur le poids.',
   whyMacrosLoss: 'Protéines 1,6 à 2,6 g/kg en perte, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
+  whyMacrosLossRaised: 'Protéines 1,6 g/kg en perte, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
+  /** D-1431 (Q-250 B) : suite de « whyMacrosLossRaised » et de « warnProteinLossRaised ». */
+  proteinCeilingRaised: 'Plafond relevé au minimum de 1,6 g/kg : la masse maigre ({n} kg) donnerait moins.',
   whyMacrosLossLean: 'Protéines à partir de 1,6 g/kg et jusqu’à 3,1 g/kg de masse maigre ({n} kg) en perte, lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.',
   goalMaintainShort: 'maintien',
   goalLossShort: 'perte de {n} kg / sem.',
@@ -488,6 +497,7 @@ export const nutritionFr = {
   warnBelowFloor: 'Cible sous 1 200 kcal : conservée parce que tu l’as confirmée.',
   warnProtein: 'Protéines hors de 1,6 à 2,2 g/kg : conservées telles quelles.',
   warnProteinLoss: 'Protéines hors de 1,6 à 2,6 g/kg : conservées telles quelles.',
+  warnProteinLossRaised: 'Protéines hors du repère de 1,6 g/kg : conservées telles quelles.',
   warnProteinLossLean: 'Protéines hors de la plage (au moins 1,6 g/kg et jusqu’à 3,1 g/kg de masse maigre ({n} kg)) : conservées telles quelles.',
   warnFat: 'Lipides sous 0,6 g/kg : conservés tels quels.',
   warnDelta: 'Cette variation de plus de 150 kcal dépasse la borne hebdomadaire du moteur ; ta valeur est conservée.',

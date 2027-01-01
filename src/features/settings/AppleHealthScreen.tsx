@@ -49,6 +49,8 @@ export function AppleHealthScreen({
   const [saved, setSaved] = useState<'ok' | 'error' | null>(null);
   const [knownBlocked, setKnownBlocked] = useState(false);
   const live = useRef(true);
+  // Le résultat d'une demande fait foi sur le réglage gardé, même si celui-ci est lu après.
+  const answered = useRef(false);
   const settings = container.data.repos.settings;
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export function AppleHealthScreen({
     // État gardé d'une demande passée : l'écran ne contredit pas le message SideStore à la réouverture.
     void settings.get('healthkit.entitlementMissing').then(
       (value) => {
-        if (live.current) setKnownBlocked(value === true);
+        if (live.current && !answered.current) setKnownBlocked(value === true);
       },
       () => undefined,
     );
@@ -79,9 +81,10 @@ export function AppleHealthScreen({
   async function authorize(): Promise<void> {
     setPhase('asking');
     setReads(null);
-    setDiagnostic(null);
     const permission = await healthKit.requestAuthorization();
     if (!live.current) return;
+    // Gardé pendant la demande et la lecture du diagnostic : l'écran ne change pas de cause avant la réponse.
+    if (permission !== 'error') setDiagnostic(null);
     if (permission === 'denied') return setPhase('denied');
     if (permission === 'unavailable') return setAvailability('unavailable');
     if (permission === 'unsupported') return setAvailability('unsupported');
@@ -90,12 +93,18 @@ export function AppleHealthScreen({
       if (!live.current) return;
       logFailure('healthkit', { code: 'healthkit-authorization-failed', message: diagnosticLog(detail) });
       if (isMissingHealthKitEntitlement(detail.error)) {
+        answered.current = true;
         setKnownBlocked(true);
         void settings.set('healthkit.entitlementMissing', true).catch(() => undefined);
       }
       setDiagnostic(detail);
       return setPhase('requestError');
     }
+    // AUDIT-UB4 : demande terminée sans erreur, la capacité n'est plus absente ; le blocage gardé est oublié. Écrit à chaque fois : le réglage
+    // a pu être illisible, ou pas encore lu.
+    answered.current = true;
+    setKnownBlocked(false);
+    void settings.set('healthkit.entitlementMissing', false).catch((error: unknown) => logFailure('healthkit', error));
     // 'unknown' ou 'granted' : la lecture tranche (une demande terminée ne prouve pas l'accès).
     await read();
   }
@@ -111,8 +120,13 @@ export function AppleHealthScreen({
   }
 
   const anyEmpty = reads !== null && (reads.mass.state === 'empty' || reads.steps.state === 'empty');
-  // 0.1.4 (6) : entitlement absent (compte Apple gratuit) : définitif, le bouton n'a plus d'objet.
-  const blocked = knownBlocked || (phase === 'requestError' && diagnostic !== null && isMissingHealthKitEntitlement(diagnostic.error));
+  // 0.1.4 (6) : entitlement absent (compte Apple gratuit), « Autoriser l'accès » n'a plus d'objet. AUDIT-UB4 : l'état est gardé, mais l'app peut
+  // être re-signée avec la capacité : « Réessayer » refait la demande, sur un geste seulement.
+  const missingNow = diagnostic !== null && isMissingHealthKitEntitlement(diagnostic.error);
+  const blocked = knownBlocked || missingNow;
+  const otherFailure = diagnostic !== null && !missingNow;
+  // D-1437 : l'import des pesées par Raccourcis reste une fois l'accès direct débloqué.
+  const showShortcutImport = blocked || availability === 'available' || availability === 'error';
   const canAsk = availability === 'available' && phase !== 'asking' && !blocked;
 
   return (
@@ -144,16 +158,21 @@ export function AppleHealthScreen({
               {tHealth('denied')}
             </p>
           )}
-          {(phase === 'requestError' || blocked) && (
+          {(phase === 'requestError' || (blocked && !otherFailure)) && (
             <p className="ct-body__message" role="alert">
-              {tHealth(blocked ? 'sideStoreBlocked' : 'requestError')}
+              {tHealth(otherFailure ? 'requestError' : 'sideStoreBlocked')}
             </p>
+          )}
+          {blocked && availability === 'available' && (
+            <Button variant="secondary" disabled={phase === 'asking'} onClick={() => void authorize()}>
+              {tHealth('retry')}
+            </Button>
           )}
           {phase === 'requestError' && diagnostic && <TechnicalDetail diagnostic={diagnostic} />}
           {phase === 'read' && <p className="ct-body__hint">{tHealth('askedNote')}</p>}
         </section>
 
-        {blocked && <ShortcutImport />}
+        {showShortcutImport && <ShortcutImport />}
 
         <RecoveryImportSection {...(shortcutReader ? { reader: shortcutReader } : {})} {...(shortcutFallback ? { fallback: shortcutFallback } : {})} />
 

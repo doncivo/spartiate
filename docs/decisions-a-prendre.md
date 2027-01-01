@@ -40,39 +40,28 @@ Q-184 à Q-212, Q-217 à Q-234 et Q-228 bis tranchées par Ali le 01/01 : B part
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
-## Questions ouvertes (01/01)
+Q-235 à Q-243 et Q-250 à Q-252 tranchées par Ali le 01/01 : B partout sauf Q-237 A et Q-243 A (D-1422 à D-1433 ; Q-235, Q-236, Q-241 et Q-243 posées dans #387, Q-250 à Q-252 dans la session).
 
-Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Q-244 à Q-246 et Q-253 tranchées par Ali le 02/01 : B partout (D-1434 à D-1437).
 
-**Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
-- **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
-- **B** : une HRV de la nuit inhabituellement basse le repousse aussi, avec la raison. Ce que ça change pour toi : test repoussé plus souvent.
-- Recommandation : **A** (les très mauvaises nuits sont déjà couvertes par Q-228 B : sommeil sous 6 h, FC repos à plus de 8 %).
+## Questions ouvertes (02/01)
 
-**Q-238 — Date du résumé sur la carte Récupération (audit UI-3 et SF-4, #389).** La carte montre le dernier résumé connu. Ce n'est pas toujours celui du jour : le matin avant le premier import, ou sur PC avant la synchro. Un import raté est désormais dit, mais pas ces cas.
-- **A (codé)** : « Résumé du … » reste derrière ⓘ, et un avis s'affiche après 48 h. Ce que ça change pour toi : rien ; tu peux encore prendre le score d'hier pour celui du jour.
-- **B** : « Résumé du … » en clair sur la carte, seulement quand ce n'est pas celui du jour. Ce que ça change pour toi : une ligne de plus ces matins-là, rien les autres jours.
+Q-247 à Q-249 (séance effort maximal) : texte sur la branche MAX-0340 (#358), même fichier.
+
+**Q-254 — Premier check-in en perte : limiter aussi les protéines proposées au plafond ? (D-1404, relecture de #391)** Exemple inventé : 130 kg dont 55 kg maigres, en perte, aucun objectif encore enregistré. Plafond : 208 g.
+- **A (codé)** : non. Ce que ça change pour toi : le premier check-in propose 247 g (1,9 g/kg), au-dessus du plafond que « Pourquoi » annonce.
+- **B** : oui. Ce que ça change pour toi : il propose 208 g, comme « Pourquoi » ; les calories ne changent pas, les glucides montent d'autant. Sans effet si un objectif est déjà enregistré.
+- Recommandation : **B** (le nombre proposé doit suivre la règle affichée).
+
+**Q-256 — Encadré d'import après 48 h : préciser « réussi » ? (D-1427, #394)** L'encadré dit « Dernier import en échec (…) » puis « Dernier import il y a 4 jours : les valeurs peuvent être dépassées. »
+- **A (codé)** : garder. Ce que ça change pour toi : les deux phrases semblent se contredire.
+- **B** : écrire « Dernier import réussi il y a 4 jours. » dans ce cas. L'avertissement « valeurs dépassées » n'est retiré que si la première phrase le dit déjà ; sans aucun import enregistré sur l'iPhone, « réussi » n'est pas écrit. Ce que ça change pour toi : plus de contradiction, aucune information perdue.
 - Recommandation : **B**.
 
-**Q-239 — Bouton vers Apple Santé quand l'import a raté (audit SF-4, #389).** La carte Récupération dit maintenant pourquoi l'import a raté. Le bouton vers Apple Santé, où l'on relance l'import, n'apparaît qu'après 48 h sans import.
-- **A (codé)** : garder. Ce que ça change pour toi : pour relancer un import raté le matin même, tu passes par Plus › Apple Santé.
-- **B** : montrer aussi le bouton sous la phrase d'échec. Ce que ça change pour toi : un appui au lieu de trois, et un bouton de plus sur la carte tant que l'échec dure.
+**Q-257 — « Réessayer » qui échoue encore : le dire ? (D-1427, #394)** Exemple : la séance proposée affiche un échec de lecture ; tu appuies sur « Réessayer » et la lecture échoue de nouveau. Même cas dans le remplacement d'exercice.
+- **A (codé)** : le message d'échec reste affiché sans bouger. Ce que ça change pour toi : tu peux croire que ton appui n'a pas été pris en compte.
+- **B** : afficher « Lecture… » pendant l'essai, puis de nouveau l'échec. Ce que ça change pour toi : tu vois que l'essai a eu lieu.
 - Recommandation : **B**.
-
-**Q-240 — Messages de lecture en échec : cinq gênes d'ergonomie, une seule réponse (relecteur-ergonomie, #389).** Ces messages sont justes, mais certains n'aident pas à s'en sortir. Cas rares, aucune donnée perdue.
-  1. Apple Santé, « Sommeil et rappels » : réglages illisibles, pas de « Réessayer », et les interrupteurs inactifs ont l'air éteints alors que tes rappels sont gardés.
-  2. Séance proposée : gênes ou exercices « ne plus proposer » illisibles, la phrase ne propose aucun geste.
-  3. Remplacement d'un exercice : même cas, même manque.
-  4. Carte Récupération : après 48 h sans import, deux encadrés se suivent, l'échec puis l'ancienneté.
-  5. Profil › Blessures : l'échec de lecture s'affiche sous tout le formulaire, loin du haut de l'écran.
-- **A (codé)** : garder. Ce que ça change pour toi : dans ces cas, tu dois quitter l'écran et y revenir pour réessayer (sauf Blessures, qui a déjà le bouton).
-- **B** : corriger les cinq : « Réessayer » en 1, 2 et 3, interrupteurs sans état tant que le réglage n'est pas lu, un seul encadré en 4, échec en haut de la section en 5. Ce que ça change pour toi : tu réessaies sur place et tu vois l'échec tout de suite ; rien ne change quand tout se lit bien.
-- Recommandation : **B**.
-
-**Q-242 — Une seule donnée refusée et l'export complet (audit DA-5, #388).** Exemple inventé : un lien vidéo contient une espace.
-- **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
-- **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
-- Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
