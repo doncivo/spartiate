@@ -1,6 +1,6 @@
 import type { ConflictFieldTarget, Repositories, StoredConflict } from '../../db/repositories';
 import { nowIso } from '../../domain/clock';
-import { conflictTarget, decideRestore, isDeletionColumn, parentTableOf, type ConflictRowState, type RestoreDecision, type RestoreRefusal } from '../../domain/sync/conflictRestore';
+import { childDeletion, conflictTarget, decideRestore, isDeletionColumn, parentTableOf, type ConflictRowState, type RestoreDecision, type RestoreRefusal } from '../../domain/sync/conflictRestore';
 import type { SyncValue } from '../../domain/sync/format';
 import { hlcIso } from '../../domain/sync/parse';
 import { SYNC_CATALOGUE, type SyncCatalogue, type SyncColumn, type SyncTable } from '../../domain/sync/syncTables';
@@ -24,7 +24,7 @@ export { conflictTarget, type RestoreRefusal } from '../../domain/sync/conflictR
  *   base = horloge courante du champ et l'entrée de `sync_outbox`), échéances des rappels recalculées si la date ou l'heure change,
  *   `restored = 1`, `resolved_at`. État d'une tâche : par terminer / rouvrir (date de fin, occurrence suivante d'une série). Conflit
  *   « supprimé / modifié » : l'élément est restauré (tâche : cas d'usage de la corbeille T-08, rappels compris). Annulable 5 s
- *   (`syncRestore`), avec son parent et les lignes supprimés par le même geste (SY-1 ; sinon `parent-gone`) ; refusée (`'stale'`) si le champ a changé depuis.
+ *   (`syncRestore`), avec son parent et les lignes supprimés par le même geste (SY-1 ; sinon `parent-gone` ou `incomplete`) ; refusée (`'stale'`) si le champ a changé depuis.
  * - Sûreté (critère 9) : table et colonne cherchées dans le catalogue (jamais le texte de la ligne de journal dans une requête), colonnes
  *   `conflictVisible` seulement, valeur validée par `isValidValue` ; le journal technique ne reçoit que table, champ et issue.
  */
@@ -116,10 +116,8 @@ function notifyConflictChanges(owner: object, change: ConflictChange): void {
 interface Plan {
   readonly decision: RestoreDecision;
   readonly previous: SyncValue;
-  /** Horloge du champ avant la restauration : celle du geste de suppression, pour un élément supprimé. */
-  readonly gesture: Hlc | null;
-  /** SY-1 : élément à rétablir, puis tout ce que le même geste avait supprimé ; la ligne du conflit seule dans les autres cas. */
-  readonly root: ConflictFieldTarget;
+  /** SY-1 : élément à rétablir et tout ce que le même geste avait supprimé ; la ligne du conflit seule dans les autres cas. */
+  readonly targets: readonly ConflictFieldTarget[];
 }
 
 /** Colonne `deleted_at` publiée d'une table ; absente : ses lignes ne se suppriment pas. */
@@ -150,9 +148,13 @@ async function deletionRoot(repos: Repositories, catalogue: SyncCatalogue, from:
   }
 }
 
-/** SY-1 : `root` et toutes les lignes qui en dépendent, supprimées par le même geste. */
-async function deletedTogether(repos: Repositories, catalogue: SyncCatalogue, root: ConflictFieldTarget, gesture: Hlc | null): Promise<ConflictFieldTarget[]> {
+/**
+ * SY-1 : `root` et toutes les lignes qui en dépendent, supprimées par le même geste ; `incomplete` : une autre ligne supprimée en dépend
+ * sans qu'on sache si elle l'a été par ce geste (suppression d'une version antérieure, un tampon par ligne).
+ */
+async function deletedTogether(repos: Repositories, catalogue: SyncCatalogue, root: ConflictFieldTarget, gesture: Hlc | null): Promise<{ readonly targets: readonly ConflictFieldTarget[]; readonly incomplete: boolean }> {
   const group = [root];
+  const others: (Hlc | null)[] = [];
   for (let i = 0; i < group.length; i += 1) {
     const parent = group[i] as ConflictFieldTarget;
     for (const relation of catalogue.childRelations(parent.table.name)) {
@@ -160,11 +162,13 @@ async function deletedTogether(repos: Repositories, catalogue: SyncCatalogue, ro
       const column = deletionColumnOf(catalogue, relation.table);
       if (!key || !column) continue;
       for (const rowId of await repos.syncConflicts.deletedChildren(relation.table, key, parent.rowId)) {
-        if ((await repos.syncConflicts.fieldState(relation.table, column, rowId)).hlc === gesture) group.push({ table: relation.table, column, rowId });
+        const { hlc } = await repos.syncConflicts.fieldState(relation.table, column, rowId);
+        if (childDeletion(hlc, gesture, false) === 'same') group.push({ table: relation.table, column, rowId });
+        else others.push(hlc);
       }
     }
   }
-  return group;
+  return { targets: group, incomplete: others.some((hlc) => childDeletion(hlc, gesture, group.length > 1) === 'unknown') };
 }
 
 /** Ce que ferait « Restaurer » maintenant (lecture seule : sert aussi au refus affiché en permanence). */
@@ -173,11 +177,12 @@ async function planRestore(repos: Repositories, catalogue: SyncCatalogue, table:
   const own: ConflictFieldTarget = { table, column, rowId: conflict.rowId };
   if (isDeletionColumn(column) && current.row === 'deleted') {
     const { root, blocked } = await deletionRoot(repos, catalogue, own, current.hlc);
-    return { decision: decideRestore({ column, discarded: conflict.discardedValue, row: current.row, current: current.value, parent: blocked }), previous: current.value, gesture: current.hlc, root };
+    const { targets, incomplete } = await deletedTogether(repos, catalogue, root, current.hlc);
+    return { decision: decideRestore({ column, discarded: conflict.discardedValue, row: current.row, current: current.value, parent: blocked, incomplete }), previous: current.value, targets };
   }
   const parentTable = parentTableOf(catalogue, table, column);
   const parent = parentTable && typeof conflict.discardedValue === 'string' ? await repos.syncConflicts.rowState(parentTable, conflict.discardedValue) : null;
-  return { decision: decideRestore({ column, discarded: conflict.discardedValue, row: current.row, current: current.value, parent }), previous: current.value, gesture: current.hlc, root: own };
+  return { decision: decideRestore({ column, discarded: conflict.discardedValue, row: current.row, current: current.value, parent }), previous: current.value, targets: [own] };
 }
 
 /** Ce qu'une restauration a écrit, pour l'annuler : champs touchés (la ligne du conflit, ou tout le geste) et leur horloge commune. */
@@ -321,13 +326,13 @@ export function createSyncConflictUseCases(deps: SyncConflictDeps): SyncConflict
               await repos.syncConflicts.markRestored(conflict.id, now);
               return { result: { status: 'already' }, command: null };
             case 'write': {
-              const written = await writeValue(repos, [plan.root], conflict.discardedValue);
+              const written = await writeValue(repos, plan.targets, conflict.discardedValue);
               await repos.syncConflicts.markRestored(conflict.id, now);
               return { result: { status: 'restored' }, command: undoCommand(conflict, table, column, plan, written) };
             }
             case 'element': {
               // SY-1 : la séance et ses séries, la fiche et ses portions… reviennent ensemble (le geste qui les avait supprimées).
-              const written = plan.decision.deleted ? await writeValue(repos, [plan.root], conflict.discardedValue) : await writeValue(repos, await deletedTogether(repos, catalogue, plan.root, plan.gesture), null);
+              const written = await writeValue(repos, plan.targets, plan.decision.deleted ? conflict.discardedValue : null);
               await repos.syncConflicts.markRestored(conflict.id, now);
               return { result: { status: 'restored' }, command: undoCommand(conflict, table, column, plan, written), written };
             }

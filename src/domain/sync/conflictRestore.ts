@@ -3,14 +3,17 @@
  * 2026-10-06). Module pur : la lecture de la base et l'écriture sont faites par `src/features/sync/syncConflictUseCases.ts`.
  */
 
+import type { Hlc } from '../types';
 import type { SyncValue } from './format';
 import { MODIFIED_MARKER, sameValue } from './merge';
+import { hlcDevice, hlcMs } from './parse';
 import { isValidValue, type SyncCatalogue, type SyncColumn, type SyncTable } from './syncTables';
 
 /** État d'une ligne visée (ou d'un parent visé par une valeur). */
 export type ConflictRowState = 'live' | 'deleted' | 'missing' | 'purged';
 
-export type RestoreRefusal = 'row-gone' | 'parent-gone' | 'invalid';
+/** `incomplete` (SY-1) : des lignes supprimées dépendent de l'élément sans qu'on sache si le même geste les a supprimées. */
+export type RestoreRefusal = 'row-gone' | 'parent-gone' | 'incomplete' | 'invalid';
 
 export type RestoreDecision =
   | { readonly kind: 'refused'; readonly reason: RestoreRefusal }
@@ -44,6 +47,22 @@ export function wantsDeleted(column: SyncColumn, discarded: SyncValue): boolean 
   return isValidValue(column, discarded) ? true : null;
 }
 
+/** Au-delà de cet écart, une ligne supprimée avant son parent l'a été par un autre geste (un import long reste en deçà). */
+export const EARLIER_DELETION_MS = 60 * 60_000;
+
+/**
+ * SY-1 : la ligne dépendante supprimée à `child` l'a-t-elle été par le geste `gesture` qui a supprimé son parent ? `same` : même tampon.
+ * `other` : retirée à part, elle reste supprimée : après le geste (les gestes écrivent les enfants d'abord), bien avant lui, ou par le même
+ * appareil quand le geste n'a qu'un tampon (`shared` : une autre ligne le porte). `unknown` : rien ne le prouve (versions d'avant, un
+ * tampon par ligne).
+ */
+export function childDeletion(child: Hlc | null, gesture: Hlc | null, shared: boolean): 'same' | 'other' | 'unknown' {
+  if (child === null || gesture === null) return 'unknown';
+  if (child === gesture) return 'same';
+  if (child > gesture || hlcMs(gesture) - hlcMs(child) > EARLIER_DELETION_MS) return 'other';
+  return shared && hlcDevice(child) === hlcDevice(gesture) ? 'other' : 'unknown';
+}
+
 export interface RestoreInput {
   readonly column: SyncColumn;
   readonly discarded: SyncValue;
@@ -55,6 +74,8 @@ export interface RestoreInput {
    * premier parent disparu que ce geste n'a pas supprimé (il manque, est purgé, ou a été supprimé autrement), null si rien ne s'y oppose.
    */
   readonly parent: ConflictRowState | null;
+  /** SY-1 : vrai si une ligne dépendante supprimée ne peut être rattachée avec certitude à un geste (`childDeletion` : `unknown`). */
+  readonly incomplete?: boolean;
 }
 
 /**
@@ -70,6 +91,8 @@ export function decideRestore(input: RestoreInput): RestoreDecision {
     if ((input.current !== null) === wanted) return { kind: 'already' };
     // SY-1 : jamais « rétabli » sous un parent absent, l'élément resterait invisible.
     if (!wanted && input.parent !== null && input.parent !== 'live') return { kind: 'refused', reason: 'parent-gone' };
+    // Entier ou refus : jamais un élément annoncé « rétabli » qui reviendrait vide.
+    if (!wanted && input.incomplete === true) return { kind: 'refused', reason: 'incomplete' };
     return { kind: 'element', deleted: wanted };
   }
   if (!isValidValue(input.column, input.discarded)) return { kind: 'refused', reason: 'invalid' };

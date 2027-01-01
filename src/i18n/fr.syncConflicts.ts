@@ -29,6 +29,7 @@ export const syncConflictsFr = {
     already: 'Cette valeur est déjà en place : conflit marqué résolu',
     rowGone: 'Cet élément n’existe plus : la valeur ne peut pas être restaurée',
     parentGone: 'L’élément lié n’existe plus : la valeur ne peut pas être restaurée',
+    incomplete: 'Cet élément reviendrait peut-être incomplet : Spartiate ne sait pas retrouver tout ce qui a été supprimé avec lui. Rien n’a été rétabli.',
     invalid: 'Valeur invalide : elle ne peut pas être restaurée',
     failed: 'La restauration a échoué. Rien n’a été modifié : réessaie.',
   },
