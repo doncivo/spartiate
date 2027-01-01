@@ -403,6 +403,76 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
       expect(await screen.findByRole('button', { name: 'Apple Santé : via Raccourcis · dernier import 19:40' })).toBeInTheDocument();
     });
   });
+
+  describe('blocage « compte gratuit » gardé : « Réessayer » refait l’essai à la demande (AUDIT-UB4)', () => {
+    const NO_ENTITLEMENT = { domain: 'com.apple.healthkit', code: 4, description: 'Missing com.apple.developer.healthkit entitlement.' };
+    const BLOCKED: Plan = { ...GRANTED, permission: 'error', diagnostic: { available: true, usageDescription: true, error: NO_ENTITLEMENT } };
+    const SIDESTORE = /n’est pas accessible avec une app installée par SideStore/;
+    const stored = () => container.data.repos.settings.get('healthkit.entitlementMissing');
+    const retry = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    };
+
+    beforeEach(async () => {
+      await container.data.repos.settings.set('healthkit.entitlementMissing', true);
+    });
+
+    it('à l’ouverture : message, « Réessayer » et import Raccourcis, aucune demande d’accès ni lecture sans geste', async () => {
+      const { healthKit, calls } = fakeHealthKit(GRANTED);
+      renderHealth(healthKit);
+      expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(screen.getByText(SIDESTORE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeInTheDocument();
+      expect(calls).toEqual(['availability']);
+    });
+
+    it('demande acceptée (app re-signée avec la capacité) : une seule demande, lectures affichées, blocage oublié à la réouverture et dans Plus', async () => {
+      const { healthKit, calls } = fakeHealthKit(GRANTED);
+      const first = renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('82,4 kg')).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      expect(calls.filter((call) => call === 'authorize')).toHaveLength(1);
+      await waitFor(async () => expect(await stored()).toBe(false));
+      first.unmount();
+
+      const second = renderHealth(fakeHealthKit(GRANTED).healthKit);
+      expect(await screen.findByRole('button', { name: 'Autoriser l’accès' })).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      second.unmount();
+
+      useNavigationStore.getState().navigate({ tab: 'more', screen: 'sources' });
+      render(
+        <AppContainerProvider container={container}>
+          <SettingsScreen />
+        </AppContainerProvider>,
+      );
+      expect(await screen.findByRole('button', { name: 'Apple Santé : lecture seule' })).toBeInTheDocument();
+    });
+
+    it('capacité toujours absente : une seule demande, même message, détail technique, blocage gardé, nouvel essai possible', async () => {
+      const { healthKit, calls } = fakeHealthKit(BLOCKED);
+      renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('Détail technique')).toBeInTheDocument();
+      expect(screen.getByText(SIDESTORE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(calls.filter((call) => call === 'authorize')).toHaveLength(1);
+      expect(calls).not.toContain('bodyMass');
+      expect(await stored()).toBe(true);
+    });
+
+    it('autre erreur native : l’échec est dit tel quel, sans accuser SideStore ; rien ne prouve l’accès, le blocage est gardé', async () => {
+      const { healthKit } = fakeHealthKit({ ...BLOCKED, diagnostic: { available: true, usageDescription: true, error: { domain: 'x', code: 9, description: 'Autre' } } });
+      renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('La demande d’accès à Santé a échoué. Réessaie.')).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeInTheDocument();
+      expect(await stored()).toBe(true);
+    });
+  });
 });
 
 describe('D-69 : import des pesées depuis l’app Raccourcis', () => {
