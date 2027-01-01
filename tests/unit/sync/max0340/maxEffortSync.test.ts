@@ -122,8 +122,10 @@ async function closedOn(d: SimDevice, id: string, maxEffort: boolean): Promise<v
     await repo.close(id);
   });
 }
-const workoutRow = (d: SimDevice, id: string) => d.driver.select('SELECT ended_at IS NOT NULL AS closed, max_effort FROM workout WHERE id = ?', [id]);
+const workoutRow = (d: SimDevice, id: string) => d.driver.select('SELECT ended_at IS NOT NULL AS closed, max_effort, max_effort_exercises AS planned FROM workout WHERE id = ?', [id]);
 const parked = async (d: SimDevice, table: string) => (await d.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM sync_parked WHERE table_name = ?', [table]))[0]?.n ?? 0;
+/** D-1435 : exercices prévus par le test, publiés avec la séance close. */
+const PLANNED = '["bench-press-barbell"]';
 const W_OLD = '5c1d0e2f-0000-4000-8000-000000000345';
 const M_OLD = '5c1d0e2f-0000-4000-8000-000000000346';
 
@@ -155,12 +157,12 @@ describe('MAX-0340 (relecture sync-icloud, D-26) : appareil au schéma 30 (0.34.
     await ignoredOn(a);
     await closedOn(a, W_MAX, true);
     await roundTrip(3);
-    expect(await workoutRow(a, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await workoutRow(a, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
     expect(await b.driver.select('SELECT ended_at IS NOT NULL AS closed FROM workout WHERE id = ?', [W_MAX])).toEqual([{ closed: 1 }]);
-    expect((await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout'")).map((r) => r.field)).toEqual(['max_effort']);
+    expect((await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' ORDER BY field")).map((r) => r.field)).toEqual(['max_effort', 'max_effort_exercises']);
     await b.upgradeSchema('i0');
     await roundTrip(3);
-    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
     expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE table_name = 'workout'")).toEqual([]);
   });
 
@@ -198,7 +200,7 @@ describe('MAX-0340 (relecture sync-icloud, D-26) : appareil au schéma 30 (0.34.
     await b.upgradeSchema('i0');
     await roundTrip(4);
     expect(await a.driver.select('SELECT routine_id, max_effort_ignored_block FROM mesocycle WHERE id = ?', [id])).toEqual([{ routine_id: ROUTINE, max_effort_ignored_block: null }]);
-    expect(await workoutRow(a, W_OLD)).toEqual([{ closed: 1, max_effort: null }]);
+    expect(await workoutRow(a, W_OLD)).toEqual([{ closed: 1, max_effort: null, planned: null }]);
     expect(await a.driver.select('SELECT COUNT(*) AS n FROM workout_set WHERE workout_id = ?', [W_OLD])).toEqual([{ n: 1 }]);
   });
 });
@@ -260,11 +262,72 @@ describe('MAX-0340 (D-1343) : la semaine 1 lit le recalage dans l’historique, 
     await b.cycle();
     setSnapshotTestHooks({});
     expect(batches).toBeGreaterThan(0);
-    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1 }]);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
     expect(await anchorRow(b)).toEqual(await anchorRow(a));
     expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
     const proposed = await weekOneOn(b);
     expect(proposed.headline).toBe('max-effort');
     expect(proposed.sets).toEqual((await weekOneOn(a)).sets);
+  });
+});
+
+describe('MAX-0340 (D-1435) : exercices prévus à deux bases', () => {
+  const marks = async (d: SimDevice) => (await (await d.data.repos.progression()).history(BENCH.id)).map((s) => [s.workoutId, s.maxEffort ?? false]);
+
+  it('séance ouverte : rien de publié ; close : liste reçue telle quelle, mêmes exercices recalés, aucun conflit', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await a.data.transaction(async (r) => (await r.workouts()).start({ source: 'routine', id: W_MAX, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: BENCH.id, exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] }));
+    await roundTrip(2);
+    expect(await workoutRow(b, W_MAX)).toEqual([]);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      const added = (await repo.addExercise(W_MAX, { exerciseId: 'row-barbell', exerciseName: 'Rowing barre', sets: 1, targetRepsMin: 8, targetRepsMax: 10 })).sets;
+      for (const s of added) await repo.validateSet(s.id, { reps: 10, loadKg: s.exerciseId === BENCH.id ? 85 : 60 });
+      await repo.close(W_MAX);
+    });
+    await roundTrip(2);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
+    expect(await marks(b)).toEqual([[W_MAX, true]]);
+    expect((await (await b.data.repos.progression()).history('row-barbell')).map((s) => s.maxEffort ?? false)).toEqual([false]);
+    expect((await b.driver.select<{ n: number }>('SELECT COUNT(*) AS n FROM conflict_log'))[0]?.n).toBe(0);
+    expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+  });
+
+  it('suppression puis rétablissement : la liste revient sur les deux appareils', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await closedOn(a, W_MAX, true);
+    await roundTrip(2);
+    a.clock.advance(60_000);
+    await a.data.transaction(async (r) => (await r.workouts()).deleteClosed(W_MAX));
+    await roundTrip(2);
+    expect(await marks(b)).toEqual([]);
+    a.clock.advance(60_000);
+    // La séance se supprime avec ses séries : elle se rétablit avec elles.
+    const back = [new Date(a.clock.nowMs()).toISOString(), a.id, a.hlc.now(), W_MAX];
+    await a.driver.execute('UPDATE workout SET deleted_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', back);
+    await a.driver.execute('UPDATE workout_set SET deleted_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE workout_id = ?', back);
+    await roundTrip(2);
+    for (const d of [a, b]) {
+      expect(await workoutRow(d, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
+      expect(await marks(d)).toEqual([[W_MAX, true]]);
+    }
+  });
+
+  it('liste illisible publiée : la séance arrive entière, aucun recalage inventé, aucune ligne de côté', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      const w = await repo.start({ source: 'routine', id: W_MAX, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: BENCH.id, exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] });
+      await repo.validateSet(w.sets[0]?.id ?? '', { reps: 10, loadKg: 85 });
+    });
+    await a.driver.execute('UPDATE workout SET max_effort_exercises = ? WHERE id = ?', ['["bench', W_MAX]);
+    await a.data.transaction(async (r) => (await r.workouts()).close(W_MAX));
+    await roundTrip(2);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: '["bench' }]);
+    expect(await marks(b)).toEqual([[W_MAX, false]]);
+    expect(await b.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
   });
 });

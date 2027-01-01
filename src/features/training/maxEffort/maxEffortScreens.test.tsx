@@ -229,6 +229,19 @@ describe('en séance et au journal', () => {
     expect(screen.getAllByText(AMRAP)).toHaveLength(1);
   });
 
+  it('exercice ajouté à la main (D-1435) : proposition ordinaire, aucune consigne de maximum ; l’exercice prévu garde la sienne', async () => {
+    const AMRAP = 'Max de répétitions : arrête-toi à la dernière répétition propre';
+    const w = await startMax();
+    await (await db.data.repos.workouts()).addExercise(w.id, { exerciseId: 'squat-barbell', exerciseName: 'Squat barre', sets: 1, targetRepsMin: 6, targetRepsMax: 10 });
+    open('session');
+    const added = await screen.findByRole('region', { name: 'Squat barre', hidden: true });
+    expect(await within(added).findByRole('group', { name: 'Proposition', hidden: true })).toBeInTheDocument();
+    expect(within(added).queryByText(AMRAP)).toBeNull();
+    const planned = screen.getByRole('region', { name: BENCH });
+    expect(within(planned).getByText(AMRAP)).toBeInTheDocument();
+    expect(within(planned).queryByRole('group', { name: 'Proposition' })).toBeNull();
+  });
+
   it('journal : « Effort maximal » sur la ligne et dans le détail, jamais sur la séance ordinaire', async () => {
     await closeMax(6);
     open('history');

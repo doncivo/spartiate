@@ -53,7 +53,7 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
     await db.execute('DELETE FROM sync_outbox');
     await migrate(db, migrations);
     expect(await db.select('SELECT max_effort_ignored_block FROM mesocycle')).toEqual([{ max_effort_ignored_block: null }]);
-    expect(await db.select('SELECT max_effort FROM workout')).toEqual([{ max_effort: null }]);
+    expect(await db.select('SELECT max_effort, max_effort_exercises FROM workout')).toEqual([{ max_effort: null, max_effort_exercises: null }]);
     expect(await db.select('SELECT max_effort_1rm_kg, max_effort_workout_id FROM progression_profile')).toEqual([{ max_effort_1rm_kg: null, max_effort_workout_id: null }]);
     expect(await db.select('SELECT 1 FROM sync_outbox')).toEqual([]);
     expect(await db.select('SELECT version FROM schema_migrations WHERE version = 31')).toEqual([{ version: 31 }]);
@@ -67,7 +67,7 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
     await profile(db, 'squat-barbell');
     for (const [table, cols] of [
       ['mesocycle', ['max_effort_ignored_block']],
-      ['workout', ['max_effort']],
+      ['workout', ['max_effort', 'max_effort_exercises']],
       ['progression_profile', ['max_effort_1rm_kg', 'max_effort_workout_id']],
     ] as const) {
       const rows = await db.select<{ dflt_value: string | null }>(`SELECT dflt_value FROM pragma_table_info('${table}') WHERE name IN (${cols.map((c) => `'${c}'`).join(', ')})`);
@@ -78,6 +78,10 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
     await expect(db.execute('UPDATE mesocycle SET max_effort_ignored_block = 0')).resolves.toBeDefined();
     await expect(db.execute('UPDATE workout SET max_effort = 2')).rejects.toThrow();
     await expect(db.execute('UPDATE workout SET max_effort = 1')).resolves.toBeDefined();
+    // D-1435 : liste des exercices prévus, bornée ; le contenu est validé à l'écriture par le dépôt, un texte illisible reste lisible comme « inconnu ».
+    await expect(db.execute("UPDATE workout SET max_effort_exercises = ''")).rejects.toThrow();
+    await expect(db.execute('UPDATE workout SET max_effort_exercises = ?', [`["${'x'.repeat(4093)}"]`])).rejects.toThrow();
+    await expect(db.execute('UPDATE workout SET max_effort_exercises = ?', ['["squat-barbell"]'])).resolves.toBeDefined();
     await expect(db.execute('UPDATE progression_profile SET max_effort_1rm_kg = 0')).rejects.toThrow();
     await expect(db.execute("UPDATE progression_profile SET max_effort_workout_id = ''")).rejects.toThrow();
     await expect(db.execute('UPDATE progression_profile SET max_effort_1rm_kg = 102.5, max_effort_workout_id = ?', [u(2)])).resolves.toBeDefined();
@@ -94,18 +98,19 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
     expect(await outbox(db, 'mesocycle')).toEqual(['max_effort_ignored_block']);
     await db.execute('UPDATE progression_profile SET max_effort_1rm_kg = 102, max_effort_workout_id = ?, hlc = ?', [u(2), h(3)]);
     expect(await outbox(db, 'progression_profile')).toEqual(['max_effort_1rm_kg', 'max_effort_workout_id']);
-    await db.execute('UPDATE workout SET max_effort = 1, hlc = ? WHERE id = ?', [h(4), u(2)]);
+    await db.execute('UPDATE workout SET max_effort = 1, max_effort_exercises = ?, hlc = ? WHERE id = ?', ['["squat-barbell"]', h(4), u(2)]);
     expect(await outbox(db, 'workout')).toEqual([]);
     await db.execute('UPDATE workout SET ended_at = ?, hlc = ? WHERE id = ?', [AT, h(5), u(2)]);
     expect(await outbox(db, 'workout')).toEqual(['*']);
     await db.close();
   });
 
-  it('catalogue : quatre colonnes publiées, facultatives, masquées ; tables republiées au schéma 31', () => {
+  it('catalogue : cinq colonnes publiées, facultatives, masquées ; tables republiées au schéma 31', () => {
     const col = (table: string, name: string) => SYNC_CATALOGUE.table(table)?.columns.find((c) => c.name === name);
     for (const [table, name] of [
       ['mesocycle', 'max_effort_ignored_block'],
       ['workout', 'max_effort'],
+      ['workout', 'max_effort_exercises'],
       ['progression_profile', 'max_effort_1rm_kg'],
       ['progression_profile', 'max_effort_workout_id'],
     ] as const) {
@@ -115,6 +120,7 @@ describe('migration 0031 : max_effort (MAX-0340)', () => {
       expect(col(table, name)).toMatchObject({ nullable: true, conflictVisible: false });
     }
     expect(col('workout', 'max_effort')).toMatchObject({ type: 'int', values: [0, 1] });
+    expect(col('workout', 'max_effort_exercises')).toMatchObject({ type: 'text', max: 4096 });
     expect(SCHEMA_REPUBLISH[31]).toEqual(['mesocycle', 'workout', 'progression_profile']);
   });
 });
