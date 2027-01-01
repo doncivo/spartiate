@@ -557,6 +557,20 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
       expect(screen.queryByText(SIDESTORE)).toBeNull();
     });
 
+    it('deuxième autre erreur de suite : le message SideStore ne revient pas pendant la lecture du diagnostic', async () => {
+      const { healthKit } = fakeHealthKit({ ...BLOCKED, diagnostic: { available: true, usageDescription: true, error: { domain: 'x', code: 9, description: 'Autre' } } });
+      renderHealth(healthKit);
+      await retry();
+      await screen.findByText('La demande d’accès à Santé a échoué. Réessaie.');
+      const read = vi.mocked(healthKit.diagnostic);
+      read.mockClear();
+      read.mockImplementation(() => new Promise(() => undefined));
+      await retry();
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+    });
+
     it('double appui pendant une demande en attente : une seule demande', async () => {
       const { healthKit } = fakeHealthKit(GRANTED);
       let finish: (value: 'unknown') => void = () => undefined;
