@@ -97,16 +97,20 @@ const UNREAD: Readonly<Partial<Record<AbstainReason, { readonly type: ImportTrou
 };
 
 /** SF-4 : échec gardé du dernier import, une phrase par cause ; rien tant qu'aucun import n'a jamais réussi (la carte dit alors « jamais importé »). */
-function ImportTroubleNotice({ load }: { readonly load: Ready }) {
-  if (!load.hasImport && load.record === null) return null;
+const troubleLinesOf = (load: Ready): readonly string[] => (!load.hasImport && load.record === null ? [] : importTroubleLines(load.trouble, detectTimeZone() ?? 'Europe/Paris'));
+
+/** D-1427 (Q-240 B) : l'échec d'import et l'ancienneté des valeurs dans un seul encadré. */
+function Notice({ troubles, stale }: { readonly troubles: readonly string[]; readonly stale: string | null }) {
+  if (troubles.length === 0 && stale === null) return null;
   return (
-    <>
-      {importTroubleLines(load.trouble, detectTimeZone() ?? 'Europe/Paris').map((line) => (
-        <p key={line} className="ct-recovery__notice" role="alert">
+    <div className="ct-recovery__notice">
+      {troubles.map((line) => (
+        <p key={line} role="alert">
           {line}
         </p>
       ))}
-    </>
+      {stale === null ? null : <p>{stale}</p>}
+    </div>
   );
 }
 
@@ -126,13 +130,14 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const s = record?.summary ?? null;
   const navigate = useNavigationStore((st) => st.navigate);
   const goHealth = (): void => navigate({ tab: 'more', screen: 'health' });
+  const troubles = troubleLinesOf(load);
 
   if (s === null) {
     const never = phone ? !load.hasImport : true;
     return (
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={tRecovery(phone ? (never ? 'neverImportedPhoneHint' : 'noSummaryPhoneHint') : 'neverReceivedPcHint')} />
-        <ImportTroubleNotice load={load} />
+        <Notice troubles={troubles} stale={null} />
         <EmptyLine>{tRecovery(phone ? (never ? 'neverImportedPhone' : 'noSummaryPhone') : 'neverReceivedPc')}</EmptyLine>
         {phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
@@ -165,9 +170,8 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
         : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${abstained(recovery.reason)} ${quality}.`;
 
-  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement.
+  // Explications derrière ⓘ « Récupération » : apprentissage, qualité, zone, raisons, avertissement.
   const info = [
-    s.day !== today ? tRecovery('summaryOfDay', { date: formatDetailDate(s.day) }) : null,
     recovery.kind === 'learning' ? tRecovery('learningHint') : null,
     recovery.kind === 'value' && s.learningNights < 14 ? tRecovery('learningCaption', { x: s.learningNights }) : null,
     quality,
@@ -203,9 +207,11 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     <>
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={info} />
-        <ImportTroubleNotice load={load} />
-        {stale.stale ? <p className="ct-recovery__notice">{tRecovery(staleKey, { n: stale.days })}</p> : null}
-        {stale.stale && phone ? (
+        {/* D-1425 (Q-238 B) : date en clair seulement quand le résumé n'est pas celui du jour. */}
+        {s.day === today ? null : <p className="ct-today__muted">{tRecovery('summaryOfDay', { date: formatDetailDate(s.day) })}</p>}
+        <Notice troubles={troubles} stale={stale.stale ? tRecovery(staleKey, { n: stale.days }) : null} />
+        {/* D-1426 (Q-239 B) : un seul bouton, dès qu'un échec d'import est affiché ou après 48 h. */}
+        {phone && (stale.stale || troubles.length > 0) ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
             {tRecovery('neverImportedAction')}
           </Button>
