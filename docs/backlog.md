@@ -656,7 +656,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-264 | audit TA-3 (D-1370), mineur | Sauvegarde de plus de 512 Mo créée avec succès, puis refusée comme « corrompue » à la restauration | à faire (0.36.x, coquille, iOS et qualité, S) ; lot fiabilité |
 | BL-265 | audit DT-3 (D-1370), important | Écart de répétitions faux dans le résumé de fin de séance (exercices en durée, en distance, myo-reps) | à faire (0.36.x, séance et moteur, M) ; lot fiabilité |
 | BL-266 | audit TY-1 (D-1370), important | « Charges tenues » dit « aucune charge proposée » alors que l'app a proposé des charges et qu'Ali les a acceptées | à faire (0.36.x, séance et moteur, M) ; lot fiabilité |
-| BL-267 | audit DT-5 (D-1370), important | Le cycle par défaut prescrit RIR 1, et RIR 1 bloque la hausse de charge | à faire (0.34.x, séance et moteur, M) ; priorité, juste après la 0.34.6 ; règle à trancher d’abord : Q-232 |
+| BL-267 | audit DT-5 (D-1370), important | Le cycle par défaut prescrit RIR 1, et RIR 1 bloque la hausse de charge | à faire (0.34.x, séance et moteur, M) ; priorité, juste après la 0.34.6 ; règle : D-1419, codée avec D-1420 |
 | BL-268 | audit DT-6 (D-1370), mineur | Équilibre des mouvements : chaque mini-série compte pour une série | fait (MYO-1912, #375) |
 | BL-269 | audit CO-14 (D-1370), mineur | Commentaire de `prescribeUnloaded` contraire au code | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
 | BL-270 | audit CO-15 (D-1370), mineur | `positionDiscount` dit « appliqué par la génération (I3) » | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
@@ -669,7 +669,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-277 | audit DT-9 (D-1370), mineur | Durée 0 pour une séance oubliée après une pause reprise | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
 | BL-278 | audit TY-5 (D-1370), mineur | « Charges tenues » : sens inversé pour les tractions assistées | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
 | BL-279 | audit DA-1 (D-1370), mineur | Le jour le plus ancien d'un import de nutrition est réécrit par un total partiel | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
-| BL-280 | audit DT-8 (D-1370), mineur | Une série de plus que la fois précédente retarde la hausse de charge | à faire (0.36.x, séance et moteur, S) ; lot fiabilité ; règle à trancher d’abord : Q-233 |
+| BL-280 | audit DT-8 (D-1370), mineur | Une série de plus que la fois précédente retarde la hausse de charge | à faire (0.34.x, séance et moteur, S) ; priorité, avec BL-267 ; règle : D-1420, codée avec D-1419 |
 | BL-281 | audit SI-8 (D-1370), mineur | Score de force et succès : jour UTC comparé au jour local des pesées | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
 | BL-282 | audit SI-9 (D-1370), mineur | Jours d'inactivité : le décalage horaire d'aujourd'hui est appliqué à une séance passée | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
 | BL-283 | audit SI-14 (D-1370), mineur | Formule du 1RM récrite à l'envers dans l'alerte de saisie aberrante | à faire (0.36.x, séance et moteur, S) ; lot fiabilité |
@@ -705,7 +705,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | fait (AUDIT-INFO, #389) |
 | BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-315 | audit UI-4 (D-1370), important | Cycle : l'écran Programme ouvert ne suit pas la synchro et peut défaire un geste fait sur l'autre appareil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec D-1395, une seule correction |
 | BL-317 | audit UB-1 (D-1370), important | Cardio : un suivi GPS retrouvé est écrasé après un refus de localisation | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-318 | audit DT-4 (D-1370), important | Une « Séance proposée » terminée ne compte pas comme le jour du programme fait | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-319 | audit UI-7 (D-1370), important | Profil : après une lecture en échec, « Enregistrer » efface le profil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
@@ -726,7 +726,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-334 | audit CO-12 (D-1370), mineur | Stagnation : « trois pistes ci-dessous » quand il n'y en a que deux | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-335 | audit SF-9 (D-1370), mineur | Rappels de sommeil : autorisation iOS retirée ensuite, l'interrupteur reste allumé sans avertissement | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-336 | audit TY-2 (D-1370), mineur | Exertion : une série gauche/droite ne compte que le côté le plus faible | à faire (0.34.x, ui, S) ; à vérifier après Q-157 B (D-1335) ; s’il reste vrai, Q- à relecteur-recuperation |
-| BL-337 | audit UI-9 (D-1370), mineur | Pesée supprimée d'un seul appui, sans confirmation ni annulation | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-337 | audit UI-9 (D-1370), mineur | Pesée supprimée d'un seul appui, sans confirmation ni annulation | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 ; suppression immédiate puis « Annuler » (D-1393, remplace la confirmation) |
 | BL-338 | audit TY-3 (D-1370), mineur | Pesée importée de Raccourcis : jour recalculé dans le fuseau actuel, à l'inverse des autres mesures du même import | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
 | BL-339 | audit CO-11 (D-1370), mineur | Onboarding : « pour estimer tes charges de départ » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-340 | audit SI-1 (D-1370), mineur | Récupération par muscle : chaque mini-série compte pour une série entière | fait en partie (RECUP-1812, #378 en revue) |
@@ -745,3 +745,14 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-353 | audit SI-10 (D-1370), mineur | Jour d'entraînement : seules les 60 dernières séances sont connues, les jours plus anciens passent en « repos » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-354 | audit UI-14 (D-1370), mineur | Séance : une relecture ratée est annoncée comme un enregistrement raté | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-355 | RECUP-1812, relecture sync-icloud (#378), antérieur | Récupération : sur un iPhone réinstallé puis réassocié, sans mesures locales, le recalcul forcé réécrit sans score les jours reçus par la synchro, et le PC les reçoit (`recoveryImport/service.ts`) ; lu dans le code, non exécuté | à faire (0.36.x, récupération, S) ; lot fiabilité ; ne pas recalculer un jour stocké sans mesure locale |
+| BL-356 | réponses d’Ali du 01/01 (suites de #375, #377 et #378) | Textes et règles des relectures, PR déjà fusionnées : nutrition (D-1404, D-1405, D-1406, D-1407, D-1421), myo-reps (D-1410, D-1411), récupération (D-1412, D-1413) | à faire (0.34.x, nutrition et récupération, M) ; avec la 0.34.7 |
+| BL-357 | réponses d’Ali du 01/01 (#358) | Séance effort maximal : D-1408, D-1414, D-1415, D-1416, D-1417, D-1418 | à faire (0.34.x, séance et moteur, M) ; dans #358 |
+| BL-358 | réponses d’Ali du 01/01 (ergonomie) | Défauts d’affichage de docs/ERGO-2212.md (D-1402) | à faire (0.34.x, ui, M) ; après les priorités de l’audit |
+| BL-359 | réponses d’Ali du 01/01 (ergonomie) | Séance : saisie, ressenti, ligne fixe, défilement (D-1374 à D-1379) | à faire (0.34.x, séance et moteur, L) ; après les priorités de l’audit |
+| BL-360 | réponses d’Ali du 01/01 (ergonomie) | Nutrition : ajout, journal, champs chiffrés (D-1380 à D-1383) | à faire (0.34.x, ui, L) ; après les priorités de l’audit |
+| BL-361 | réponses d’Ali du 01/01 (ergonomie) | PC : séance et Journal en deux colonnes (D-1384, D-1385) | à faire (0.34.x, ui, L) ; après les priorités de l’audit |
+| BL-362 | réponses d’Ali du 01/01 (ergonomie) | Pesée sur Aujourd’hui et retour à l’écran d’origine (D-1386, D-1394) | à faire (0.34.x, ui, M) ; après les priorités de l’audit |
+| BL-363 | réponses d’Ali du 01/01 (ergonomie) | Bibliothèque et routines (D-1387 à D-1390) | à faire (0.34.x, entraînement, L) ; après les priorités de l’audit |
+| BL-364 | réponses d’Ali du 01/01 (ergonomie) | Cycle, check-in, « Modifier », profil incomplet (D-1391, D-1392, D-1396, D-1397) | à faire (0.34.x, ui, M) ; après les priorités de l’audit |
+| BL-365 | réponses d’Ali du 01/01 (ergonomie) | Progrès : deux colonnes sur PC, chaque chose une fois (D-1398, D-1399) | à faire (0.34.x, progrès, M) ; avec la pause déclarée (D-1364) |
+| BL-366 | réponses d’Ali du 01/01 (ergonomie) | Rappels dans Réglages, palette Ctrl+K (D-1400, D-1401) | à faire (0.34.x, réglages, M) ; après les priorités de l’audit |
