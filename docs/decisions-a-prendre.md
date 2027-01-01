@@ -42,7 +42,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242, Q-244 à Q-249). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242, Q-247 à Q-249). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
 - **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
@@ -73,22 +73,6 @@ Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242, Q-244 à
 - **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
 - **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
 - Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
-
-**Q-244 — Un exercice sauté dans la première séance après le test annule-t-il le recalage (D-1248, #358) ?** Exemple inventé, plage 8-10, 3 répétitions en réserve : développé couché 75 kg × 10 (1RM 100 kg), test à 85 kg × 10. Le 1RM est recalé à 110 kg, et la semaine 1 propose 75 kg × 10. Tu fais la séance, mais tu sautes le développé couché.
-- **A (codé)** : oui. Ce que ça change pour toi : la fois suivante, ton 1RM affiché retombe à 105,3 kg et l'app propose 77,5 kg × 8 ; le test est en partie perdu.
-- **B** : non, le recalage vaut tant que tu n'as pas refait l'exercice (au moins une série de travail). Ce que ça change pour toi : la fois suivante, toujours 110 kg et 75 kg × 10.
-- Recommandation : **B** (une séance sans aucune série n'apprend rien sur ta force).
-
-**Q-245 — Un exercice ajouté à la main dans la séance effort maximal recale-t-il son 1RM (D-1246, D-1248, #358) ?** Exemple inventé, plage 8-10, 3 répétitions en réserve : rowing à 60 kg × 10 d'habitude (1RM 80 kg). Tu l'ajoutes au test et fais 50 kg × 10, puis 60 kg × 10 deux fois. Ce n'étaient pas des séries au maximum.
-- **A (codé)** : oui, sur sa première série. Ce que ça change pour toi : ton 1RM baisse à 72 kg et l'app propose 50 kg.
-- **B** : non, seuls les mouvements prévus par le test sont recalés ; l'exercice ajouté compte comme dans une séance ordinaire. Ce que ça change pour toi : 1RM 80 kg et 60 kg proposés. Il faudra enregistrer quels mouvements étaient prévus.
-- **C** : non, et l'exercice ajouté ne compte ni dans le 1RM ni dans la charge suivante. Ce que ça change pour toi : 62,5 kg proposés, comme sans cet ajout.
-- Recommandation : **B** (une série ordinaire n'est pas un test).
-
-**Q-246 — Données Santé du jour absentes : faut-il proposer la séance effort maximal (D-1415, #358) ?** Deux cas. Sur l'iPhone, l'import du matin a échoué (par exemple, fichier de sommeil illisible). Sur le PC, le résumé du jour n'est pas encore arrivé de l'iPhone. Dans les deux cas, ni score ni sommeil d'aujourd'hui.
-- **A (codé)** : oui, une mesure absente ne reporte rien. Ce que ça change pour toi : la séance est proposée sans que ta nuit ait pu être vérifiée, sur l'iPhone comme sur le PC.
-- **B** : non, tant que les données du jour ne sont pas lues : l'iPhone dit que l'import a échoué, le PC dit qu'il attend le résumé du jour. Ce que ça change pour toi : tu relances l'import ou tu attends la synchro avant de lancer le test. Un jour sans montre la nuit, sans échec d'import, l'iPhone continue à la proposer.
-- Recommandation : **B** (même raison que pour une récupération illisible).
 
 **Q-247 — Deux tests le même jour (D-1244, D-1246, #358) ?** Exemple vérifié : tu viens de finir le test Haut A, et la carte d'Aujourd'hui propose aussitôt le test Bas A.
 - **A (codé)** : oui, le test suivant est proposé tout de suite. Ce que ça change pour toi : tu peux tout tester le même jour, mais le second test se fait fatigué et peut recaler ton 1RM trop bas.
