@@ -49,6 +49,7 @@ export const trainingGenerationFr = {
   injuriesUnread: 'Gênes déclarées illisibles : la séance proposée n’en tient pas compte.',
   exclusionsUnread: 'Exercices « ne plus proposer » illisibles : la séance proposée n’en tient pas compte.',
   retryUnread: 'Réessayer',
+  readingUnread: 'Lecture…',
   painToggle: 'Douleur : {pattern}',
   listLabel: 'Exercices proposés',
   setsLine: '{sets} × {min}–{max} · repos {rest}',

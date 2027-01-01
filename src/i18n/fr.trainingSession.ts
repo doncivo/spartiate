@@ -18,6 +18,7 @@ export const trainingSessionFr = {
   /** AUDIT-0.34 (SF-1) : lecture des exercices écartés en échec, filtre non appliqué. */
   replaceExclusionsUnread: 'Exercices « ne plus proposer » illisibles : les remplaçants proposés n’en tiennent pas compte.',
   replaceRetryUnread: 'Réessayer',
+  replaceReadingUnread: 'Lecture…',
   replaceSearch: 'Chercher dans la bibliothèque',
   replaceSearchClose: 'Fermer la recherche',
   replaceChosen: 'Par « {name} »',
