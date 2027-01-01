@@ -79,7 +79,7 @@ export function BodyScreen() {
   const [profileMessage, setProfileMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [weightText, setWeightText] = useState('');
   const [weightDate, setWeightDate] = useState<LocalDate>(todayOf(container.clock.nowMs()));
-  const [weightMessage, setWeightMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [weightMessage, setWeightMessage] = useState<{ kind: 'ok' | 'error'; text: string; savedDate?: LocalDate } | null>(null);
   const [weights, setWeights] = useState<BodyWeight[]>([]);
   const [firstSyncDone, setFirstSyncDone] = useState(() => {
     const status = container.sync?.status();
@@ -92,6 +92,12 @@ export function BodyScreen() {
   const loadedProfile = useRef(EMPTY_PROFILE);
   // AUDIT-0.34 (UI-7) : profil jamais lu et lecture en échec : enregistrement bloqué, « Réessayer » relit.
   const [read, setRead] = useState<{ readonly done: boolean; readonly failed: boolean }>({ done: false, failed: false });
+  // Pesées à part : relues après une écriture, leur échec n'est plus dit, mais le profil reste non lu et son enregistrement bloqué.
+  const [weightsRead, setWeightsRead] = useState(read);
+  const showWeights = (recent: BodyWeight[]): void => {
+    setWeights(recent);
+    setWeightsRead({ done: true, failed: false });
+  };
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
@@ -100,7 +106,7 @@ export function BodyScreen() {
         const [profiles, bodyWeights] = await Promise.all([repos.profile(), repos.bodyWeights()]);
         const [profile, recent] = await Promise.all([profiles.get(), bodyWeights.listRecent(30)]);
         if (!live) return;
-        setWeights(recent);
+        showWeights(recent);
         setRead({ done: true, failed: false });
         if (!profile) loadedProfile.current = EMPTY_PROFILE;
         else {
@@ -116,7 +122,9 @@ export function BodyScreen() {
         }
       } catch {
         // Base fermée avant la fin de la lecture (écran quitté) : rien à afficher ; sinon le message d'échec reste visible.
-        if (live) setRead((now) => ({ ...now, failed: true }));
+        if (!live) return;
+        setRead((now) => ({ ...now, failed: true }));
+        setWeightsRead((now) => ({ ...now, failed: true }));
       }
     })();
     return () => {
@@ -186,9 +194,9 @@ export function BodyScreen() {
     try {
       const bodyWeights = await repos.bodyWeights();
       await bodyWeights.saveManual({ date: weightDate, kg, timezone: timeZone }, today);
-      setWeights(await bodyWeights.listRecent(30));
+      showWeights(await bodyWeights.listRecent(30));
       setWeightText('');
-      setWeightMessage({ kind: 'ok', text: tBody('weightSaved') });
+      setWeightMessage({ kind: 'ok', text: tBody('weightSaved'), savedDate: weightDate });
     } catch {
       setWeightMessage({ kind: 'error', text: tBody('errorSave') });
     }
@@ -214,7 +222,13 @@ export function BodyScreen() {
         count: 1,
         label: tBody('weightDeleted', { date: formatDayLabel(weight.date) }),
         undo: async () => {
-          if (!(await (await repos.bodyWeights()).restore(weight.date, weight.source, deletedHlc))) return { status: 'stale', message: tBody('weightUndoStale') };
+          const restored = await repos.bodyWeights();
+          if (!(await restored.restore(weight.date, weight.source, deletedHlc))) return { status: 'stale', message: tBody('weightUndoStale') };
+          // Relue avant de retirer « effacée » : la ligne change sur place. Au-delà des 30 dernières, elle n'est plus listée. Relecture en échec :
+          // dite par celle que l'annonce déclenche.
+          const recent = await restored.listRecent(30).catch(() => null);
+          if (recent !== null) showWeights(recent);
+          setGone((all) => all.filter((w) => w.id !== weight.id));
           // L'écran affiché à ce moment, celui-ci ou un autre, relit ses pesées.
           announceLocalChanges(['body_weight']);
           return 'undone';
@@ -223,7 +237,9 @@ export function BodyScreen() {
       setDeleteFailed(false);
       setGone((all) => [...all.filter((w) => w.id !== weight.id), weight]);
       setWeights((all) => all.filter((w) => w.id !== weight.id));
-      setWeights(await bodyWeights.listRecent(30));
+      // « Pesée enregistrée » ne vaut plus pour cette pesée : texte retiré, ligne gardée (espace insécable), la liste ne remonte pas.
+      if (weight.source === 'manual') setWeightMessage((now) => (now?.savedDate === weight.date ? { kind: 'ok', text: '\u00a0' } : now));
+      showWeights(await bodyWeights.listRecent(30));
     } catch {
       // Dit sous la liste : au-dessus, il la ferait descendre sous le doigt.
       setDeleteFailed(true);
@@ -234,7 +250,7 @@ export function BodyScreen() {
 
   const latest = weights[0];
   const WEIGHTS_FOR_TREND = 14;
-  const unread = read.failed && !read.done;
+  const unread = weightsRead.failed && !weightsRead.done;
   // Une pesée rétablie ou ressaisie reprend sa ligne. Même ordre que `listRecent`.
   const rows = [...weights, ...gone.filter((g) => !weights.some((w) => w.id === g.id))].sort((a, b) => b.date.localeCompare(a.date) || (b.measuredAt ?? '').localeCompare(a.measuredAt ?? '') || a.source.localeCompare(b.source));
   const older = rows.slice(WEIGHTS_SHOWN);
@@ -315,7 +331,7 @@ export function BodyScreen() {
                 {weightMessage.text}
               </p>
             )}
-            {read.failed && (
+            {weightsRead.failed && (
               <div className="ct-body__field">
                 <p className="ct-body__message" role="alert">
                   {tBody('weightReadFailed')}

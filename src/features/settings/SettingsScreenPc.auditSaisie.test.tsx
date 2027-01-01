@@ -8,14 +8,18 @@ import { createFakeDesktop } from '../../platform/desktop/testing';
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
+import { readTrainingData } from '../training/trainingState';
 import { SettingsScreenPc } from './SettingsScreenPc';
 
 /** Q-205 B (relecture ergonomie) : Plus sur PC change de panneau sans route ; la question passe aussi par là. Valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005a8' as DeviceId;
 let db: TestDb;
-// Écran à la demande, lu une fois avant le cas.
+// Écran à la demande et données d'entraînement (catalogue, programmes), lus une fois avant le cas : aucun import à froid pendant une attente d'une seconde.
 beforeAll(async () => {
   await import('./PlusEquipment');
+  const warm = await openBaseDb(DEVICE, '2026-12-22T08:00:00.000Z');
+  await readTrainingData(warm.data);
+  await warm.close();
 });
 beforeEach(async () => {
   db = await openBaseDb(DEVICE, '2026-12-22T08:00:00.000Z');
