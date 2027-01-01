@@ -48,7 +48,22 @@ Q-247 à Q-249 et Q-254 à Q-257 tranchées par Ali le 02/01 : B partout (D-1438
 
 ## Questions ouvertes (02/01)
 
-Aucune.
+Réponse attendue sous la forme « Q-258 : A » (Q-258 à Q-260, séance effort maximal). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+
+**Q-258 — Une seule série faite suffit-elle à remplacer le recalage ? (D-1434, #358)** Exemple inventé : au test tu fais 85 kg × 2 (1RM 90,7 kg), l'app propose 62,5 kg × 10. La séance suivante, tu fais une seule série de 60 kg × 10 sur les 3 prévues.
+- **A (codé)** : oui. Ce que ça change pour toi : le recalage est oublié, mais une séance aussi courte ne compte pas non plus dans la progression ; l'app repart d'avant le test et propose 77,5 kg × 8, trop lourd.
+- **B** : non, le recalage vaut jusqu'à une séance où la moitié au moins des séries sont faites. Ce que ça change pour toi : l'app reste sur la charge issue du test.
+- Recommandation : **B**.
+
+**Q-259 — Séance faite entre le test et le nouveau cycle : garder des répétitions en réserve ? (D-1248, #358)** Exemple inventé : 1RM recalé à 110 kg, séance ordinaire avant le début du cycle suivant. Même cas sans cycle ou en séance libre.
+- **A (codé)** : non. Ce que ça change pour toi : l'app propose 82,5 kg × 10 sur 3 séries, sans réserve ; la semaine 1 repart ensuite de cette charge et perd ses 3 répétitions en réserve.
+- **B** : oui, comme en semaine 1 du cycle fini. Ce que ça change pour toi : 75 kg × 10 proposés, puis la semaine 1 comme prévu.
+- Recommandation : **B**.
+
+**Q-260 — Import Santé en échec l'après-midi, alors que ta nuit est déjà lue : bloquer le test ? (D-1436, #358)** Exemple inventé : import réussi à 7 h (7 h 30 de sommeil, score 80), dossier iCloud inaccessible à 12 h.
+- **A (codé)** : oui. Ce que ça change pour toi : test refusé avec « ta nuit n'a pas pu être vérifiée », ce qui est faux.
+- **B** : non, si le sommeil, la FC de repos et le score du jour sont déjà lus. Ce que ça change pour toi : le test reste proposé ; il est bloqué seulement quand la nuit manque vraiment.
+- Recommandation : **B**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
