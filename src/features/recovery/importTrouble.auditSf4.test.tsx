@@ -150,6 +150,32 @@ describe('SF-4 : échec de l’import automatique', () => {
   });
 });
 
+describe('SF-4 : l’échec du dossier (corps et nutrition) reste dit jusqu’au succès', () => {
+  const picker = (texts: Partial<Record<string, string>> | null): ShortcutFilesReader => ({
+    kind: 'picker',
+    automatic: false,
+    read: async (names) => (texts === null ? null : names.map((name) => (texts[name] === undefined ? { name, state: 'absent' } : { name, state: 'ok', text: texts[name] }) as ShortcutFileRead)),
+  });
+
+  it.each([
+    ['sélecteur annulé', null],
+    ['aucun fichier reconnu dans le choix', {}],
+  ])('%s : l’échec reste affiché et gardé ; un fichier importé l’efface', async (_name, texts) => {
+    files = null;
+    await healthBodyImportFor(container).run('manual');
+    const first = show(<HealthBodyImportSection reader={reader} fallback={picker(texts)} />);
+    await screen.findByText(/Le dossier iCloud Drive › Spartiate n’a pas pu être lu/);
+    await act(async () => screen.getByRole('button', { name: 'Choisir les fichiers' }).click());
+    await screen.findByRole('status');
+    expect(screen.getByRole('alert')).toHaveTextContent(/Le dossier iCloud Drive › Spartiate n’a pas pu être lu/);
+    first.unmount();
+    await healthBodyImportFor(container, reader, picker({ 'poids.csv': '2026-11-08T06:50:12+01:00;80;kg\n' })).run('pick');
+    show(<HealthBodyImportSection />);
+    await screen.findByText(/jours lus : 1 · ajoutés : 1/);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('UI-3 : l’import met à jour l’écran déjà ouvert', () => {
   it('le résumé calculé par l’import remplace celui d’hier sans changer d’onglet', async () => {
     await save(summary('2026-11-07', 72));
