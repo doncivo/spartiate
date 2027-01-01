@@ -103,6 +103,9 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
   const [confirm, setConfirm] = useState<Supplement | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [remindersFailed, setRemindersFailed] = useState(false);
+  /** SF-2 : réglage des rappels illisible ; dit à la place de l'interrupteur (jamais « éteint »), avec « Réessayer ». */
+  const [remindersUnread, setRemindersUnread] = useState(false);
+  const [remindersAttempt, setRemindersAttempt] = useState(0);
   const [reminders, setReminders] = useState<{ readonly enabled: boolean; readonly result: SupplementNotificationResult | null } | null>(null);
   const synced = useSyncedData(['supplement', 'supplement_intake']);
 
@@ -137,15 +140,23 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
         const prefs = await service.readPrefs();
         if (!live) return;
         const result = await service.replan();
-        if (live) setReminders({ enabled: prefs.enabled, result });
+        if (!live) return;
+        setRemindersUnread(false);
+        setReminders({ enabled: prefs.enabled, result });
       })
-      .catch(() => {
-        if (live) logFailure('supplements', 'reminders-replan-failed');
+      .catch(async () => {
+        if (!live) return;
+        logFailure('supplements', 'reminders-replan-failed');
+        // PC : aucun rappel ici, le réglage illisible de cet appareil ne change rien pour l'utilisateur.
+        const pc = await container.notifications.availability().then((a) => a === 'unavailable', () => false);
+        if (!live) return;
+        if (pc) setReminders({ enabled: false, result: { status: 'unsupported', planned: 0 } });
+        else setRemindersUnread(true);
       });
     return () => {
       live = false;
     };
-  }, [container]);
+  }, [container, remindersAttempt]);
 
   const stats = useMemo(() => {
     if (load.status !== 'ready') return null;
@@ -232,8 +243,9 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
     try {
       const m = await import('../../notifications');
       const result = await m.supplementNotificationsFor(container).requestPermissionAndReplan({ v: 1, enabled });
-      setRemindersFailed(false);
-      setReminders({ enabled, result });
+      // SF-2 : choix non enregistré, l'interrupteur garde l'état stocké et la phrase le dit.
+      setRemindersFailed(result.saveFailed === true);
+      if (result.saveFailed !== true) setReminders({ enabled, result });
     } catch {
       setRemindersFailed(true);
       logFailure('supplements', 'reminders-toggle-failed');
@@ -414,6 +426,16 @@ export function SupplementsView({ today }: { readonly today: LocalDate }) {
               </p>
             ) : null}
             <InfoTip subject={tSupplements('remindersTitle')} text={tSupplements('remindersHint')} />
+          </>
+        ) : null}
+        {remindersUnread ? (
+          <>
+            <p role="alert" className="ct-nutrition__warning">
+              {tSupplements('remindersUnread')}
+            </p>
+            <Button variant="secondary" onClick={() => setRemindersAttempt((n) => n + 1)}>
+              {tSupplements('retry')}
+            </Button>
           </>
         ) : null}
         {note !== null ? <p className="ct-nutrition__muted">{note}</p> : null}

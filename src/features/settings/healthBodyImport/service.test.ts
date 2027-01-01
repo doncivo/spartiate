@@ -241,11 +241,13 @@ describe('import Renpho via Santé et Raccourcis (I6-04)', () => {
     const result = await failing.run('manual');
     expect(result.status).toBe('failed');
     expect(await (await db.data.repos.bodyWeights()).listRecent(5)).toEqual([]);
-    // L'échec est gardé (dit à la réouverture), ne compte pas pour la limite de 30 minutes, et le prochain succès l'efface.
+    // L'échec est gardé (dit à la réouverture), ne compte pas pour la limite de 30 minutes, et seul un fichier importé l'efface (AUDIT-0.34, SF-4 : un dossier vide ne prouve rien).
     expect(stored).toMatchObject({ failed: true });
     const ok = reader(async () => files({}));
     expect((await build(ok).run('open')).status).toBe('done');
     expect(ok.read).toHaveBeenCalledTimes(1);
+    expect(stored).toMatchObject({ failed: true });
+    await run({ 'poids.csv': '2026-11-08T06:50:12+01:00;81,4;kg\n' });
     expect(stored).not.toHaveProperty('failed');
   });
 

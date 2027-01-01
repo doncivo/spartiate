@@ -5,7 +5,7 @@
     "skipCondition": 2,
     "pause": 16,
     "plafond": 51,
-    "plafondArg": 176,
+    "plafondArg": 177,
     "interdit": 0
   },
   "fichiers": {
@@ -478,6 +478,11 @@
       ]
     },
     "src/features/training/session/FixAberrPlausible.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/GeneratedSession.auditSf1.test.tsx": {
       "plafondArg": [
         60000
       ]

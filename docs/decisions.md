@@ -1173,3 +1173,51 @@ Les points P-01 (contrôles), P-08 (gate), P-09 et P-10 (avant I1) restent des c
 | D-1371 | **Réglages du moteur : le texte dit quels réglages réduisent une protection (audit CO-5).** Bornes inchangées. | Ali (22/12) |
 | D-1372 | **Le jour d’une séance est le jour vécu, sur tous les appareils, comme D-478 (audit TE-2 ; amende D-507).** Tests en fuseau changé ; UI-13 (séance à cheval sur minuit) et TY-3 (pesée importée) suivent la même règle. | Ali (22/12) |
 | D-1373 | **Version 0.34.6 (REL-0.34.6) : septième publication du lot 0.34 (D-1072, D-1045, D-1369).** Myo-reps et rest-pause (#375, D-1347, D-1353, D-1354), nutrition selon les sources (#377, D-1338 à D-1341, D-1356), compteur de séries (#384, audit SI-6), mémoire du build iPhone (#381) ; sans migration ; remplace la 0.34.5, jamais sortie sur l'iPhone. Planchers relevés sur le run tests.yml 51089639791 (main 10ede957a). Suivront : récupération (#378), corrections prioritaires de l'audit (D-1370), effort maximal (#358, 0031), PROG-0341 (#362, 0032). | Ali (22/12) |
+| D-1374 | **Séance : la série en cours en grand, les autres sur une ligne. (Q-184 B).** « − charge + » puis « − répétitions + », RIR et type dessous ; les autres séries (n°, cible, valeurs) s’ouvrent au toucher. | Ali (01/01, Q-184) |
+| D-1375 | **Séance : « Valider la série » vaut « Accepter ». (Q-185 B).** Valeurs proposées en grisé, enregistrées à la validation ; « Modifier » et « Refuser » restent ; échauffement ajouté par « Accepter » à préciser dans le ticket ; relecture coach-sportif. | Ali (01/01, Q-185) |
+| D-1376 | **Séance : champs vides remplis par la série qui vient d’être validée. (Q-186 B).** Charge et répétitions, même exercice, jamais depuis un échauffement ; aucun calcul du moteur ne change ; relecture coach-sportif. | Ali (01/01, Q-186) |
+| D-1377 | **Séance : ressenti Facile / Juste / Dur demandé dans la barre de repos après la dernière série. (Q-187 B).** Non bloquant, modifiable ensuite dans l’exercice ; D-1021 intacte. | Ali (01/01, Q-187) |
+| D-1378 | **Séance sur iPhone : une ligne fixe en haut (nom, chrono, séries faites, Pause). (Q-188 B).** Repos par défaut dans le menu ⋯ ; vignettes des exercices retirées (D-1012 : retrait nommé ici) ; PC inchangé. | Ali (01/01, Q-188) |
+| D-1379 | **Séance : après « Valider », la série suivante vient au-dessus de la barre de repos, qui dit la suite. (Q-189 B).** Sans ouvrir le clavier, sans animation si elles sont réduites ; après le constat 1 d’Ali sur l’iPhone. | Ali (01/01, Q-189) |
+| D-1380 | **Nutrition : « + Repas » et « + Ajouter » ouvrent directement la recherche. (Q-190 B).** En haut : Scanner (iPhone), Ajout rapide, Repas rapides, Recettes ; remplace le menu du LOT 4. | Ali (01/01, Q-190) |
+| D-1381 | **Nutrition : rester dans la recherche après « Ajouter au journal ». (Q-191 B).** Champ vidé, « Ajouté : … · Annuler », bouton « Terminé » ; l’assiette reste. | Ali (01/01, Q-191) |
+| D-1382 | **Journal : restes, + Ajouter, aliments groupés par moment avec leur total, « Journée complète » en bas. (Q-192 B).** Toucher un aliment ouvre la correction, où se trouve « Supprimer » ; aucune donnée nouvelle. | Ali (01/01, Q-192) |
+| D-1383 | **Champs chiffrés : toucher sélectionne le contenu ; l’aliment reprend la dernière quantité s’il est dans les récents. (Q-193 B).** Sélection automatique à vérifier sur l’iPhone. | Ali (01/01, Q-193) |
+| D-1384 | **Séance sur PC : deux colonnes. (Q-194 B).** À droite, pour l’exercice en cours : raison de la charge et dernières séances. | Ali (01/01, Q-194) |
+| D-1385 | **Journal sur PC : deux colonnes. (Q-195 B).** Journal et restes à gauche, recherche et fiche toujours ouvertes à droite, champ actif à l’arrivée. | Ali (01/01, Q-195) |
+| D-1386 | **Aujourd’hui : pesée saisie dans la carte, avec la tendance calculée par Nutrition. (Q-196 B).** À la date du jour ; relecture relecteur-nutrition. | Ali (01/01, Q-196) |
+| D-1387 | **Bibliothèque : résultats juste sous la recherche. (Q-197 B).** « Compatibles seulement » à côté ; listes et silhouette derrière « Filtres (n) ». | Ali (01/01, Q-197) |
+| D-1388 | **Bibliothèque : recherche, filtres et position gardés au retour d’une fiche. (Q-198 B).** Sur PC, la fiche reste visible pendant le défilement de la liste. | Ali (01/01, Q-198) |
+| D-1389 | **Routine : une ligne par exercice, champs ouverts au toucher. (Q-199 B).** La liste des routines dit le nombre de jours et laquelle le cycle suit. | Ali (01/01, Q-199) |
+| D-1390 | **Routine : flèches monter et descendre sur chaque jour, iPhone compris. (Q-200 B).** Complète D-305. | Ali (01/01, Q-200) |
+| D-1391 | **Cycle : confirmation avant « Terminer sans suite ». (Q-201 B).** « Annuler ce cycle » s’il n’a pas commencé ; durée du prochain cycle repliée ; « Mettre en pause » reste sans confirmation. | Ali (01/01, Q-201) |
+| D-1392 | **Bilan : check-in en tête le jour venu, tant qu’il n’a pas de réponse. (Q-202 B).** Ensuite il retourne en bas ; aucun calcul ne change. | Ali (01/01, Q-202) |
+| D-1393 | **Pesée : effacement immédiat, puis « Pesée du … effacée · Annuler ». (Q-203 B).** Remplace la confirmation prévue pour l’audit UI-9 (BL-337, même priorité) ; seules les 5 dernières pesées dépliées, le reste derrière « › ». | Ali (01/01, Q-203) |
+| D-1394 | **Retour à l’écran d’origine, ou au parent depuis Plus. (Q-204 B).** Sur PC, la liste de Plus reste à gauche ; avec Q-196. | Ali (01/01, Q-204) |
+| D-1395 | **Même question que la routine avant de perdre une saisie (recette, exercice personnel, profil de matériel). (Q-205 B).** Seulement si quelque chose a changé ; une seule correction avec l’audit UI-6 (BL-316). | Ali (01/01, Q-205) |
+| D-1396 | **« Modifier » amène au formulaire, titré « Modifier … » (Cardio, Compléments). (Q-206 B).** | Ali (01/01, Q-206) |
+| D-1397 | **Profil incomplet : une phrase et un seul bouton « Compléter mon profil ». (Q-207 B).** De la même façon dans Bilan, Plan, Force et Récup. | Ali (01/01, Q-207) |
+| D-1398 | **Progrès sur PC : deux colonnes dans Séances, Force et Récup dès 1 280 px. (Q-208 B).** Mêmes blocs ; Corps attend BL-242. | Ali (01/01, Q-208) |
+| D-1399 | **Progrès : chaque chose une fois. (Q-209 B).** Série et record dans Constance seulement, détail des muscles derrière un seul « › », objectifs repliés ; amende D-1332, garde la liste de D-1238 ; avec la pause déclarée (D-1364). | Ali (01/01, Q-209) |
+| D-1400 | **« Rappels » dans Réglages sur iPhone. (Q-210 B).** Le bloc quitte Apple Santé et disparaît du PC, qui n’envoie aucune notification. | Ali (01/01, Q-210) |
+| D-1401 | **Palette Ctrl+K : noms actuels, anciens noms reconnus. (Q-211 B).** Écrans manquants et « Ajouter une pesée » ajoutés ; ne démarre toujours aucune séance (D-647). | Ali (01/01, Q-211) |
+| D-1402 | **Les sept défauts de la relecture d’ergonomie corrigés dans un seul ticket. (Q-212 B).** Liste : docs/ERGO-2212.md ; coach-sportif relit les records. | Ali (01/01, Q-212) |
+| D-1403 | **« Nuit courte. » sous 7 h à tous les niveaux. (Q-217 A).** Comportement codé gardé ; précise D-1337. | Ali (01/01, Q-217) |
+| D-1404 | **Le plafond de protéines ne descend jamais sous le minimum. (Q-218 B).** Précise D-1340. | Ali (01/01, Q-218) |
+| D-1405 | **Masse maigre : 90 jours au plus, puis 2,6 g/kg du poids. (Q-219 B).** Précise D-1340. | Ali (01/01, Q-219) |
+| D-1406 | **Check-in : l’objectif limité est dit en haut (« objectif …, limité à … »). (Q-220 B).** Précise D-1339. | Ali (01/01, Q-220) |
+| D-1407 | **Stratégie : maximum appliqué à ton poids écrit sous le champ. (Q-221 B).** Champ toujours accepté jusqu’à 1 kg ; précise D-1339. | Ali (01/01, Q-221) |
+| D-1408 | **1RM d’un exercice lesté affiché en charge totale, avec le lest équivalent. (Q-222 B).** Fiche et courbe ; sans pesée, aucun 1RM et la raison ; complète D-1343 et D-1355. | Ali (01/01, Q-222) |
+| D-1409 | **Dips et tractions sans lest hors de la séance effort maximal. (Q-223 A).** Comportement codé et D-1246 gardés. | Ali (01/01, Q-223) |
+| D-1410 | **ⓘ des séries spéciales : une ligne par type de série. (Q-224 B).** | Ali (01/01, Q-224) |
+| D-1411 | **Aide de la plage 10–20 : « Myo-reps et rest-pause : 1 série, plus ⅔ par mini-série, 3 au plus. » (Q-225 B).** | Ali (01/01, Q-225) |
+| D-1412 | **Carte de récupération : un seul ⓘ dans l’en-tête, méthode à la suite. (Q-226 B).** | Ali (01/01, Q-226) |
+| D-1413 | **Méthode du score : « en deux à trois jours », sans « logarithme ». (Q-227 B).** Amende la phrase de D-1361 ; calcul inchangé. | Ali (01/01, Q-227) |
+| D-1414 | **Séance effort maximal reportée aussi par un sommeil sous 6 h ou une FC repos à plus de 8 % de la base. (Q-228 B).** Raison affichée ; complète D-1249. | Ali (01/01, Q-228) |
+| D-1415 | **Récupération illisible : la séance effort maximal n’est pas proposée, et l’app dit pourquoi. (Q-228 bis B).** Complète D-1249. | Ali (01/01, Q-228 bis) |
+| D-1416 | **Carte de la séance effort maximal : charge du test par mouvement, choix secondaires dans le menu ⋯. (Q-229 B).** | Ali (01/01, Q-229) |
+| D-1417 | **Consigne sur la ligne de la série au maximum. (Q-230 B).** | Ali (01/01, Q-230) |
+| D-1418 | **Bilan du cycle : bouton « Lancer la séance effort maximal ». (Q-231 B).** | Ali (01/01, Q-231) |
+| D-1419 | **RIR 1 ou moins ne bloque la hausse que s’il est sous le RIR demandé à cette séance. (Q-232 B).** Borne basse d’une plage ; sans RIR demandé connu, comme avant ; la phrase dit la vraie cause (audit CO-3) ; codée avec Q-233, relecture coach-sportif. | Ali (01/01, Q-232) |
+| D-1420 | **Hausse jugée sur les séries prévues à la séance de référence. (Q-233 B).** Jamais au-delà de la plage parce que des séries manquent ; codée avec Q-232, relecture coach-sportif. | Ali (01/01, Q-233) |
+| D-1421 | **Masse maigre illisible : le message dit ce qui est utilisé à la place et le geste à faire. (Q-234 B).** | Ali (01/01, Q-234) |

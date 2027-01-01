@@ -21,7 +21,9 @@ import {
  * - `replace` remplace tout le plan : les notifications d'autres natures en attente (coucher, matin) sont REPOSÉES telles quelles ; le plafond de
  *   64 (moins les réservées) est partagé, ce sont les nôtres qui se réduisent, jamais les autres.
  * - Les passages se suivent un à un, dans la file `serial` partagée avec les rappels de récupération (deux services qui liraient puis
- *   remplaceraient le plan en même temps s'effaceraient l'un l'autre) ; aucune méthode ne rejette ; le journal ne reçoit que des codes.
+ *   remplaceraient le plan en même temps s'effaceraient l'un l'autre) ; aucun passage ne rejette ; le journal ne reçoit que des codes.
+ * - AUDIT-0.34 (SF-2), même règle que les mesures (D-804) : un réglage illisible n'est jamais « désactivé » ; `readPrefs` rejette (l'écran le dit),
+ *   le passage rend `failed` et les rappels déjà posés restent posés.
  */
 export type SupplementNotificationStatus = 'unsupported' | 'off' | 'permission' | 'no-zone' | 'planned' | 'failed';
 
@@ -29,6 +31,8 @@ export interface SupplementNotificationResult {
   readonly status: SupplementNotificationStatus;
   readonly planned: number;
   readonly reason?: NotificationFailure | 'unknown';
+  /** Le choix n'a pas pu être enregistré (rien n'a été replanifié) : le réglage stocké est inchangé. */
+  readonly saveFailed?: true;
 }
 
 export interface SupplementNotificationDeps {
@@ -51,7 +55,7 @@ export interface SupplementNotificationService {
 }
 
 const isOurs = (request: Pick<NotificationRequest, 'kind'>): boolean => request.kind === 'supplement';
-const FAILED: SupplementNotificationResult = { status: 'failed', planned: 0, reason: 'unknown' };
+const SAVE_FAILED: SupplementNotificationResult = { status: 'failed', planned: 0, reason: 'unknown', saveFailed: true };
 
 export function createSerialQueue(): <T>(task: () => Promise<T>) => Promise<T> {
   let queue: Promise<unknown> = Promise.resolve();
@@ -68,8 +72,9 @@ export function createSupplementNotificationService(deps: SupplementNotification
   async function readPrefs(): Promise<SupplementNotificationPrefs> {
     try {
       return parseSupplementNotificationPrefs(await deps.settings.get('supplements.notificationPrefs'));
-    } catch {
-      return parseSupplementNotificationPrefs(null);
+    } catch (error) {
+      deps.log('supplement-prefs-read-failed');
+      throw error;
     }
   }
 
@@ -121,7 +126,7 @@ export function createSupplementNotificationService(deps: SupplementNotification
   return {
     replan: () => serial(() => pass(false)),
     readPrefs,
-    setPrefs: (prefs) => serial(async () => ((await savePrefs(prefs)) ? pass(false) : FAILED)),
-    requestPermissionAndReplan: (prefs) => serial(async () => ((await savePrefs(prefs)) ? pass(true) : FAILED)),
+    setPrefs: (prefs) => serial(async () => ((await savePrefs(prefs)) ? pass(false) : SAVE_FAILED)),
+    requestPermissionAndReplan: (prefs) => serial(async () => ((await savePrefs(prefs)) ? pass(true) : SAVE_FAILED)),
   };
 }
