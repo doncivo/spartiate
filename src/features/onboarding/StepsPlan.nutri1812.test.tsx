@@ -49,7 +49,13 @@ describe('NUTRI-1812 : repère de protéines de l’accueil (D-1340)', () => {
   it('en perte, masse maigre illisible : plafond sur le poids, et c’est dit', () => {
     show({ goal: 'fat-loss', weeklyRatePct: -0.5 }, { leanMassKg: null, leanMassUnreadable: true });
     expect(text()).toContain('128 à 208 g');
-    expect(text()).toContain('Masse maigre importée illisible');
+    // SUITES-0347 (D-1421) : ce qui est utilisé à la place, et le geste à faire.
+    expect(text()).toContain('Masse maigre importée illisible : le plafond de protéines se calcule sur ton poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.');
+  });
+
+  it('SUITES-0347 (D-1404) : 130 kg dont 55 kg maigres, 208 à 208 g, jamais « 208 à 170 g »', () => {
+    show({ goal: 'fat-loss', weeklyRatePct: -0.5, weightKg: 130 }, { leanMassKg: 55 });
+    expect(text()).toContain('Protéines : 208 à 208 g par jour');
   });
 
   it('hors perte : 2,2 g/kg inchangé, même avec une masse maigre', () => {
@@ -61,18 +67,23 @@ describe('NUTRI-1812 : repère de protéines de l’accueil (D-1340)', () => {
 });
 
 describe('NUTRI-1812 : l’assistant lit la dernière masse maigre importée (D-1340)', () => {
-  it('écran « Prêt » en perte, 60 kg de masse maigre en base : plafond 186 g', async () => {
+  // SUITES-0347 (D-1405) : la mesure sert 90 jours (15/08 au 13/11), plus au 91e.
+  it.each([
+    ['2026-11-10', '128 à 186 g'],
+    ['2026-08-15', '128 à 186 g'],
+    ['2026-08-14', '128 à 208 g'],
+  ])('écran « Prêt » en perte, 60 kg de masse maigre mesurés le %s : %s', async (measuredOn, range) => {
     const device = '60000000-0000-4000-8000-0000000000ea' as DeviceId;
     const db = await openBaseDb(device, '2026-11-13T09:00:00.000Z');
     try {
-      await (await db.data.repos.measurements()).save('2026-11-10' as LocalDate, 'health_lean_mass_kg', 60);
+      await (await db.data.repos.measurements()).save(measuredOn as LocalDate, 'health_lean_mass_kg', 60);
       await db.data.repos.settings.set('onboarding.draft', { ...emptyDraft(), step: 'result', weightKg: 80, goal: 'fat-loss', weeklyRatePct: -0.5 });
       render(
         <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: device }), data: db.data })}>
           <OnboardingFlow mode="first-launch" onClose={() => undefined} />
         </AppContainerProvider>,
       );
-      await waitFor(() => expect(text()).toContain('128 à 186 g'));
+      await waitFor(() => expect(text()).toContain(range));
       cleanup();
     } finally {
       await db.close();
