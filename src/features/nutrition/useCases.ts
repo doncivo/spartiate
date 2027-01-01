@@ -78,7 +78,7 @@ export interface NutritionSnapshot {
   readonly strengthDays?: ReadonlySet<LocalDate>;
   /** REPAS-029b : pas par jour des 28 derniers jours et du jour de référence (`pas.csv`, import Santé) ; `null` = lecture impossible ; absent : aucun. Affichage seul. */
   readonly stepsDays?: readonly StepsDay[] | null;
-  /** D-1340 : dernière masse maigre importée (kg, `health_lean_mass_kg`) ; `null` si aucune. */
+  /** D-1340 : dernière masse maigre importée (kg, `health_lean_mass_kg`), 90 jours au plus (D-1405) ; `null` si aucune ou trop ancienne. */
   readonly leanMassKg?: number | null;
   /** D-1340 : la lecture de la masse maigre a échoué (distinct de « aucune mesure ») ; le plafond protéines retombe sur le poids, et c'est dit. */
   readonly leanMassUnreadable?: boolean;
@@ -124,7 +124,7 @@ export async function loadNutritionSnapshot(access: DataAccess, today: LocalDate
   // PROG-01 : les séances closes ne servent qu'avec une cible de repos (aucune lecture de plus sinon).
   const strength = decisions.some((d) => d.restPlan !== null && d.restPlan !== undefined) ? await strengthDays(access) : new Set<LocalDate>();
   const todayEntries: TodayEntry[] = records.filter((r) => r.date === today).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)).map((r) => ({ time: r.time, name: r.foodName, kcal: r.kcal, source: r.source }));
-  return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference), ...(await readLeanMassKg(access)) };
+  return { today, reference, days, todayEntries, weighIns, trend: computeTrend(weighIns), tdee, prefs, goal: effectiveGoal(profile?.goal ?? null, prefs.goal, profile?.goalRateKg ?? null), profile, target: effective, targets: decisions, strengthDays: strength, stepsDays: await readStepsDays(access, reference), ...(await readLeanMassKg(access, today)) };
 }
 
 /** REPAS-029b : pas importés de `reference − 28` à `reference` (un total par jour, `startAt` = midi UTC) ; `null` si la lecture échoue (dit, jamais 0). */

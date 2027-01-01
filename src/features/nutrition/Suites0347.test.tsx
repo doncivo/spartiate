@@ -123,7 +123,7 @@ describe('D-1407 : Stratégie, maximum appliqué écrit sous le champ', () => {
   it('prise à 80 kg : 0,40 kg, rattaché au champ, qui accepte toujours 1 kg', async () => {
     await seed({ kind: 'gain', weeklyRateKg: 0.25 });
     const input = await field();
-    expect(input).toHaveAccessibleDescription('Maximum appliqué à ton poids (80,0 kg) : 0,40 kg par semaine.');
+    expect(input).toHaveAccessibleDescription('Maximum appliqué à ton poids (80 kg) : 0,40 kg par semaine.');
     fireEvent.change(input, { target: { value: '1' } });
     await waitFor(async () => expect(await db.data.repos.settings.get('nutrition.prefs')).toMatchObject({ goal: { kind: 'gain', weeklyRateKg: 1 } }));
     expect(input).not.toHaveAttribute('aria-invalid');
@@ -132,7 +132,7 @@ describe('D-1407 : Stratégie, maximum appliqué écrit sous le champ', () => {
 
   it('perte à 80 kg : 0,80 kg', async () => {
     await seed({ kind: 'loss', weeklyRateKg: 0.25 });
-    expect(await field()).toHaveAccessibleDescription('Maximum appliqué à ton poids (80,0 kg) : 0,80 kg par semaine.');
+    expect(await field()).toHaveAccessibleDescription('Maximum appliqué à ton poids (80 kg) : 0,80 kg par semaine.');
   });
 
   it('sans pesée : aucun maximum inventé', async () => {

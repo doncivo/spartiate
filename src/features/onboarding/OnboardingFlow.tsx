@@ -103,8 +103,8 @@ export function OnboardingFlow({ onClose, healthKit = platformHealthKit }: Onboa
   // D-1340 : dernière masse maigre importée, pour le repère de protéines en perte (échec journalisé et dit à l'écran « Prêt »).
   const [lean, setLean] = useState<Awaited<ReturnType<typeof readLeanMassKg>>>({ leanMassKg: null });
   useEffect(() => {
-    void readLeanMassKg(container.data).then(setLean);
-  }, [container]);
+    void readLeanMassKg(container.data, today).then(setLean);
+  }, [container, today]);
   const [startMeta, setStartMeta] = useState<{ readonly baseline: OnboardingDraft | null; readonly persist: boolean } | null>(null);
   /** Remplacements à confirmer avant l'écriture finale, et ceux que l'utilisateur refuse (décochés). */
   const [confirming, setConfirming] = useState<{ readonly changes: readonly OnboardingChange[]; readonly refused: ReadonlySet<ChangeField> } | null>(null);

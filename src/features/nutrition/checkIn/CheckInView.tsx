@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   leanMassCeilingKg,
   resolveCheckIn,
+  weeklyRateCapKg,
   type CheckInAlert,
   type CheckInWarning,
   type Clamp,
@@ -40,10 +41,14 @@ function goalText(goal: Goal): string {
   return tNutrition(goal.kind === 'loss' ? 'goalLossShort' : 'goalGainShort', { n: String(goal.weeklyRateKg).replace('.', ',') });
 }
 
-/** Objectif en une ligne du héros : « objectif maintien », « objectif −0,40 » (kg par semaine). */
-function heroGoalText(goal: Goal): string {
+/** Objectif en une ligne du héros : « objectif maintien », « objectif −0,40 » (kg par semaine) ; limité par le moteur : « objectif +1,00, limité à +0,40 » (D-1406). */
+function heroGoalText(goal: Goal, proposal: Proposal): string {
   if (goal.kind === 'maintain') return tNutrition('checkInGoalMaintain');
-  return tNutrition('checkInGoalRate', { n: formatKgDelta(goal.kind === 'loss' ? -goal.weeklyRateKg : goal.weeklyRateKg) });
+  const signed = (kg: number): string => formatKgDelta(goal.kind === 'loss' ? -kg : kg);
+  const limited = proposal.clampedBy.includes('max-loss-rate') || proposal.clampedBy.includes('max-gain-rate');
+  return limited
+    ? tNutrition('checkInGoalRateLimited', { n: signed(goal.weeklyRateKg), max: signed(weeklyRateCapKg(goal.kind, proposal.trace.weightKg)) })
+    : tNutrition('checkInGoalRate', { n: signed(goal.weeklyRateKg) });
 }
 
 function alertText(alert: CheckInAlert): string {
@@ -269,7 +274,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
         )}
         <p className="ct-nutrition__muted">
           {tNutrition('checkInHeroSub', {
-            goal: heroGoalText(goal),
+            goal: heroGoalText(goal, proposal),
             coverage: tNutrition(result.coverage?.sufficient ? 'checkInCoverageEnough' : 'checkInCoverageNot'),
           })}
         </p>
