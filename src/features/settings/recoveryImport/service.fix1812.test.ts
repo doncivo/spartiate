@@ -79,6 +79,9 @@ describe('FIX-1812 : jour d’une séance close plus tard à l’heure de sa der
     const open = await repo.getOpen();
     db.clock.set(LAST_ACTIVITY);
     for (const set of open?.sets ?? []) await repo.validateSet(set.id, { reps: 10, loadKg: 300 });
+    // RECUP-1812 (D-1336) : séries en « Dur », 48 h × 5/6 × 1,5 = 60 h pour les quadriceps ; à la fin du 10/12 (51 h après la séance), ils sont donc
+    // encore à 85 %. Sans « Dur », la durée est de 40 h (80 h avant D-1336) : 100 % le 10/12, à raison, et la ligne ne prouverait plus rien.
+    await repo.setDifficulty(w.id, 'squat-barbell', 'hard');
     // 09/12 et 10/12 : le 08/12 et le 09/12 sont calculés sans la séance, encore ouverte.
     await run('2026-12-09T08:00:00.000Z');
     await run('2026-12-10T08:00:00.000Z');

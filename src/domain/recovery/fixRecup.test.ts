@@ -19,21 +19,26 @@ describe('C-049 baseline : une aberrante est jugée contre la moyenne et le σ d
     expect([b.validNights, b.stats.excluded, b.stats.used, b.stats.mean]).toEqual([7, 1, 6, 50]);
     expect(b.stats.sd).toBeCloseTo(Math.sqrt(16 / 5), 6);
   });
-  it('nuit suivante HRV 30, FC 60 : score calculé (7 nuits valides), z HRV ≈ −11,18, brut borné à −2, score 0 (journée rouge)', () => {
+  it('nuit suivante HRV 30, FC 60 : score calculé (7 nuits valides, 200 exclu de la baseline et de la moyenne sur 7 jours), z HRV de la nuit ≈ −11,18, score 0 (journée rouge)', () => {
     const nights = [...seven.map((v, i) => night(dd(3, i + 1), v, i % 2 ? 62 : 58)), night('2026-03-10', 30, 60)];
     const r = recoveryScore({ today: '2026-03-10', nights, sleepRatio: 1 });
     expect(r.reason).toBeNull();
-    expect(r.zHrv as number).toBeCloseTo(-20 / Math.sqrt(16 / 5), 6);
+    // D-1334 : le z de la nuit seule reste exposé (valeurs inhabituelles). Le score prend la moyenne sur 7 jours du logarithme (nuits du 4 au 10 :
+    // 50, 48, 52, 30) ; D-1357 (Q-178 B) : 200, à plus de 2,5 σ au-dessus de la base, en est écarté ; brut borné à −2 (test réécrit).
+    expect(r.zHrvNight as number).toBeCloseTo(-20 / Math.sqrt(16 / 5), 6);
+    expect(r.zHrv as number).toBeLessThan(-2);
     expect([r.raw, r.score, r.excludedOutliers, r.baselineNights]).toEqual([-2, 0, 1, 7]);
   });
-  it('vecteur inchangé : 14 nuits HRV 45 / 55, rien d’exclu, moyenne 50, σ √(350/13) ; Recovery 67 (ratio 0,9) et 74 (ratio 1)', () => {
+  // D-1334 : fenêtre 45, 55, 45, 55, 45, 55, 55 → moyenne des ln 3,92133 ; base ln des 8 nuits avant la fenêtre (D-1365) μ 3,90699, σ 0,10726 → z 0,134 ;
+  // FC (60 − 58) / 2,0755 → z 0,964 ; raw 0,383 → 59,6 (recalculé à la main).
+  it('vecteur : 14 nuits HRV 45 / 55, rien d’exclu, moyenne 50, σ √(350/13) ; Recovery 54 (ratio 0,9) et 60 (ratio 1)', () => {
     const base14 = Array.from({ length: 14 }, (_, i) => night(dd(3, i + 1), i % 2 ? 55 : 45, i % 2 ? 62 : 58));
     const b = buildBaseline(base14, '2026-03-15', 'hrvMs');
     expect([b.validNights, b.stats.mean, b.stats.excluded]).toEqual([14, 50, 0]);
     expect(b.stats.sd).toBeCloseTo(Math.sqrt(350 / 13), 6);
     const nights = [...base14, night('2026-03-15', 55, 58)];
-    expect(recoveryScore({ today: '2026-03-15', nights, sleepRatio: 0.9 }).score).toBe(67);
-    expect(recoveryScore({ today: '2026-03-15', nights, sleepRatio: 1 }).score).toBe(74);
+    expect(recoveryScore({ today: '2026-03-15', nights, sleepRatio: 0.9 }).score).toBe(54);
+    expect(recoveryScore({ today: '2026-03-15', nights, sleepRatio: 1 }).score).toBe(60);
   });
   it('σ des autres valeurs nul (6 × 52 et un 53) : rien n’est exclu, jamais une baseline à σ = 0 fabriquée par l’exclusion', () => {
     const b = buildBaseline([52, 52, 52, 52, 52, 52, 53].map((v, i) => night(dd(3, i + 1), 50, v)), '2026-03-10', 'restingHr');

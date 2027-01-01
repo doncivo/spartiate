@@ -12,7 +12,8 @@ const [mode, ...args] = process.argv.slice(2);
 
 // CI-0311c (C-179, D-986, D-991) : plancher par libellé dans scripts/ci/test-counts-baseline.json (`minimums`) ; une baisse n'est
 // admise que si `baisses` porte une ligne {ticket, label, plancher, raison} dont le plancher couvre le nombre constaté.
-export function checkCounts(totals, baseline) {
+// AUDIT-CI (CI-3) : le plancher compte aussi les tests ignorés ; `ignoresMax` les borne donc par libellé (absent : aucun admis).
+export function checkCounts(totals, baseline, skipped = {}) {
   const errors = [];
   for (const [label, min] of Object.entries(baseline.minimums ?? {})) {
     const total = totals[label] ?? 0;
@@ -24,14 +25,18 @@ export function checkCounts(totals, baseline) {
       errors.push(`${label} : ${total} tests, plancher ${min}. Une baisse exige une ligne dans « baisses » de scripts/ci/test-counts-baseline.json (ticket, raison, plancher ≤ ${total}).`);
     }
   }
+  for (const [label, count] of Object.entries(skipped)) {
+    const max = baseline.ignoresMax?.[label] ?? 0;
+    if (count > max) errors.push(`${label} : ${count} tests ignorés, plafond ${max}. Un ignoré de plus se justifie dans le commit qui relève « ignoresMax » (scripts/ci/test-counts-baseline.json).`);
+  }
   return { ok: errors.length === 0, errors };
 }
 
-function totalsByLabel(dir) {
+function totalsByLabel(dir, field = 'total') {
   const totals = {};
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
     const r = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-    totals[r.label] = (totals[r.label] ?? 0) + (r.total ?? 0);
+    totals[r.label] = (totals[r.label] ?? 0) + (r[field] ?? 0);
   }
   return totals;
 }
@@ -81,10 +86,10 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   lines.push(`| **Total** | ${rows.reduce((n, [, t]) => n + t.shards, 0)} | **${sum('total')}** | ${sum('passed')} | ${sum('failed')} | ${sum('flaky')} | ${sum('skipped')} |`);
   process.stdout.write(lines.join('\n') + '\n');
 } else if (mode === 'check') {
-  const result = checkCounts(totalsByLabel(args[0]), JSON.parse(readFileSync(args[1], 'utf8')));
+  const result = checkCounts(totalsByLabel(args[0]), JSON.parse(readFileSync(args[1], 'utf8')), totalsByLabel(args[0], 'skipped'));
   for (const e of result.errors) process.stderr.write(`::error::${e}\n`);
   if (!result.ok) process.exit(1);
-  process.stdout.write('Nombre de tests : aucun libellé sous son plancher.\n');
+  process.stdout.write('Nombre de tests : aucun libellé sous son plancher ni au-dessus de son plafond d’ignorés.\n');
 } else {
   throw new Error('usage : write|summary|check');
 }

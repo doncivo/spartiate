@@ -16,10 +16,13 @@ export const importLog: ImportLog = (event, counts) =>
 /** Séances closes récentes du conteneur, en types minimaux du moteur (muscles résolus par le catalogue embarqué puis les exercices personnalisés). */
 export async function loadRecoveryWorkouts(container: AppContainer, sinceIso: string): Promise<readonly RecoveryWorkout[]> {
   const repos = container.data.repos;
-  const [workouts, exercises, content] = await Promise.all([
+  const [workouts, exercises, content, { volumeUnits }, { DEFAULT_PROGRESS_CONFIG }] = await Promise.all([
     repos.workouts(),
     repos.exercises(),
     import('../../training/content').then((m) => m.loadTrainingContent()),
+    // Même module à la demande que Progrès (hors du départ).
+    import('../../../domain/training/progressStats'),
+    import('../../../domain/training/config'),
   ]);
   const customs = await exercises.list();
   // BL-139 : poids de corps le plus récent (séries au poids du corps lesté ou assisté) ; inconnu : ces séries ne sont pas devinées.
@@ -29,6 +32,8 @@ export async function loadRecoveryWorkouts(container: AppContainer, sinceIso: st
   for (const workout of closed) {
     const full = await workouts.getClosed(workout.id);
     if (full === null || full.endedAt === null) continue;
+    // SI-1 : part de volume des mini-séries, règle unique de Progrès (D-1353, D-1354) ; absente du résultat = hors du compte. Série ordinaire : inchangée.
+    const units = new Map(volumeUnits(full.sets).map((u) => [u.set.id, u.units / DEFAULT_PROGRESS_CONFIG.techniqueVolume.perSet] as const));
     const sets: RecoverySet[] = full.sets.map((s) => {
       const resolved = resolveExercise({ id: s.exerciseId, frozenName: s.exerciseName }, content.catalog, customs);
       const exercise = resolved.exercise;
@@ -40,6 +45,7 @@ export async function loadRecoveryWorkouts(container: AppContainer, sinceIso: st
         reps: s.reps,
         durationSec: s.durationSec,
         ...body,
+        ...((s.techniqueParentId ?? null) === null ? {} : { volumeSets: units.get(s.id) ?? 0 }),
         difficulty: s.difficulty ?? null,
         isWarmup: s.setKind === 'warmup',
         completed: s.done,

@@ -12,6 +12,7 @@ import { snapshotPages } from '../../../../src/sync/snapshot';
 import { migrate } from '../../../../src/db/migrator';
 import { migrations } from '../../../../src/db/migrations';
 import { CAPTURE_TABLES_V10 } from '../../../../src/db/migrations/0010_recovery';
+import { RECOVERY_ENGINE_VERSION } from '../../../../src/db/repositories/recoveryRepository';
 import { reintegrateUnknownFields } from '../../../../src/db/repositories';
 import { carryKindText } from '../../../../src/features/sync/carryReportText';
 import vectors from '../../../fixtures/sync/vectors.json';
@@ -173,6 +174,27 @@ describe('(b) iPhone → PC', () => {
     expect(await recoveryOutbox(pc)).toEqual([]);
     expect(await pc.driver.select('SELECT 1 FROM sync_unknown')).toEqual([]);
     expect(await pc.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+  });
+
+  it('RECUP-1812 : iPhone au moteur suivant (mis à jour avant le PC) : la ligne arrive et se lit sur le PC, version comprise, rien de rangé inconnu', async () => {
+    const [iphone, pc] = await iphoneAndPc();
+    const newer = RECOVERY_ENGINE_VERSION + 1;
+    await (await iphone.data.repos.recovery()).saveDay(output());
+    await iphone.driver.execute(`UPDATE recovery_day SET engine_version = ${String(newer)}`);
+    await roundTrip();
+    const onPc = await (await pc.data.repos.recovery()).getDay(DAY);
+    expect(onPc?.engineVersion).toBe(newer);
+    expect(onPc?.summary).toEqual(output().summary);
+    expect(await recoveryOutbox(pc)).toEqual([]);
+    expect(await pc.driver.select('SELECT 1 FROM sync_unknown')).toEqual([]);
+    expect(await pc.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+  });
+
+  it('D-1367 : la clé « nuit écartée de la moyenne » publiée par l’iPhone se lit sur le PC, sans migration', async () => {
+    const [iphone, pc] = await iphoneAndPc();
+    await (await iphone.data.repos.recovery()).saveDay(output(DAY, { explanationKeys: ['hrv_night_excluded'] }));
+    await roundTrip();
+    expect((await (await pc.data.repos.recovery()).getDay(DAY))?.summary.explanationKeys).toEqual(['hrv_night_excluded']);
   });
 
   it('jour recalculé (muscle disparu), puis supprimé, puis rétabli sur l’iPhone : suivi sur le PC', async () => {

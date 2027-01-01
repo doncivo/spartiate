@@ -28,6 +28,8 @@ export type RecoveryExplanationKey =
   | 'sleep_short'
   | 'sleep_debt'
   | 'baseline_outliers_excluded'
+  /** D-1367 (Q-215 B) : une nuit à HRV très haute est écartée de la moyenne sur 7 jours ; dite dans l'ⓘ du score. */
+  | 'hrv_night_excluded'
   | 'level_b_absolute_thresholds';
 
 export interface TargetZone {
@@ -50,6 +52,11 @@ export interface RecoverySet {
   readonly loadSign?: 1 | -1;
   /** BL-139 : durée tenue (secondes) d'une série chronométrée ; absente ou nulle : série en répétitions. */
   readonly durationSec?: number | null;
+  /**
+   * SI-1 (D-1353, D-1354) : séries de volume d'une mini-série de myo-reps ou de rest-pause (part de `volumeUnits`, calculée par l'appelant ; 0 : hors
+   * du compte), pour la récupération par muscle seulement. Absent : série ordinaire, 1.
+   */
+  readonly volumeSets?: number;
   /** Muscles sollicités par l'exercice, poids 0 < w ≤ 1. */
   readonly muscles: readonly { readonly id: string; readonly weight: number }[];
 }
