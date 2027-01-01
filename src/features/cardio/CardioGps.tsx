@@ -45,13 +45,13 @@ function restoreTrack(draft: GpsDraft): TrackState {
   const replayed = draft.points.reduce(addTrackPoint, emptyTrack());
   return { ...replayed, distanceM: Math.max(replayed.distanceM, draft.distanceM), truncated: replayed.truncated || draft.truncated };
 }
-/** AUDIT-0.34 (UB-1) : suivi bloqué ; un brouillon qui porte un tracé est reproposé, jamais laissé à un nouveau suivi qui l'écraserait. */
 /** Suivi gardé après un refus : cause en bref, puis consigne. Clés écrites en entier, lues par `unusedKeys.test.ts`. */
 const REFUSED_TEXT = {
   gpsDenied: { short: 'gpsDeniedShort', kept: 'gpsDeniedKept' },
   gpsUnavailable: { short: 'gpsUnavailableShort', kept: 'gpsUnavailableKept' },
 } as const;
 
+/** AUDIT-0.34 (UB-1) : suivi bloqué ; un brouillon qui porte un tracé est reproposé, jamais laissé à un nouveau suivi qui l'écraserait. */
 function blockedState(reason: 'gpsDenied' | 'gpsUnavailable', known: GpsDraft | null): State {
   const draft = known ?? readGpsDraft();
   return draft !== null && (draft.points.length > 0 || draft.distanceM > 0) ? { kind: 'recovered', draft, refused: reason } : { kind: 'blocked', reason };

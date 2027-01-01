@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), relecture à froid approuvée (7a1f6dffa) ; relecture ergonomie refusée puis corrigée, ces corrections restent à relire ; CI à lire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé ; relectures à froid et ergonomie APPROUVÉES à 0fb6658bb ; petits correctifs demandés ensuite (dernière section), non relus ; CI à lire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 
 
 Tests : `SetRow.auditUi1`, `SessionDraftCancel.auditUi2`, `CardioGps.auditUb1`, `BodyScreen.auditSaisie`, `LeaveGuard.auditUi6` (training, nutrition), `VisbodySection.auditUi6`.
 
-Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), Q-241 (plusieurs pesées effacées en moins de 5 s), dans docs/decisions-a-prendre.md.
+Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), Q-241 (plusieurs pesées effacées en moins de 5 s), Q-243 (ligne d’une pesée effacée), dans docs/decisions-a-prendre.md.
 
 ## Relecture à froid (ce58b18dc refusé), rouge 2b0f17017, vert 1bda08b7a
 
@@ -51,3 +51,12 @@ Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236
 - Pesées non lues : échec et « Réessayer » dans la carte Poids, plus jamais « Aucune pesée enregistrée ».
 - GPS, suivi gardé après un refus : la cause en bref, puis une seule consigne (reporter, ou autoriser pour reprendre). Sans suivi gardé, texte inchangé.
 - Détails notés, non changés : la question de `LeaveGuard` a le même titre et le même bouton pour tous les travaux ; son bouton dit « Continuer la saisie », celui du retour de la routine « Continuer la modification ».
+
+## Après l'approbation de 0fb6658bb (à froid APPROUVÉE, ergonomie APPROUVÉE), rouge 3993bea80, vert d5fc926a9
+
+- Plus de 30 pesées : une pesée rétablie par « Annuler » quitte les lignes « effacée », même si elle n'est plus parmi les 30 dernières (elle n'est alors plus listée).
+- « Pesée enregistrée » s'efface avec la pesée enregistrée ; sa ligne reste, vide : la liste ne remonte pas sous le doigt.
+- Échec de lecture des pesées suivi à part de celui du profil : une pesée enregistrée puis relue le lève ; le profil non lu reste dit, son enregistrement bloqué.
+- `SettingsScreenPc.auditSaisie` : données d'entraînement lues une fois en `beforeAll`, aucun délai ajouté. Attente dépassée sous charge, non reproduite ici : pas de rouge. Cas mesuré à 3,1 et 2,2 s avant, 1,7 et 1,4 s après.
+- Run 53205680463 (0fb6658bb) rouge : `unusedKeys`, quatre clés GPS construites à l'exécution. Écrites en entier dans `CardioGps` (0afa9f21f), textes et garde inchangés.
+- Fusion de main (6bbf0d674) ; `tests/test-markers.json` réécrit par l'outil : deux plafonds de plus que main (les deux préchauffages décrits plus haut), aucun augmenté.

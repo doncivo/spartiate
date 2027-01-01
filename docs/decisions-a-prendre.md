@@ -42,7 +42,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-235 à Q-241). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-237 : A » (Q-235 à Q-241, Q-243). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-235 — Assiette en cours quand tu changes d'onglet (AUDIT-SAISIE, #387).** Tu as choisi des aliments sans les avoir encore notés, et tu touches un autre onglet.
 - **A (codé)** : l'app demande avant de quitter. Ce que ça change pour toi : rien n'est perdu par erreur, mais tu ne peux pas consulter un autre onglet sans abandonner l'assiette.
@@ -83,6 +83,11 @@ Réponse attendue sous la forme « Q-237 : A » (Q-235 à Q-241). Rien n'est cod
 - **A (codé)** : sur iPhone, « Annuler » ne rétablit que la dernière (sur PC, Ctrl+Z remonte les précédentes). Ce que ça change pour toi : une pesée effacée par erreur juste avant est à ressaisir.
 - **B** : après « Annuler », le bandeau repropose la précédente. Ce que ça change pour toi : tu les rétablis une par une, sans rien ressaisir ; un bandeau de plus à l'écran.
 - Recommandation : **B**.
+
+**Q-243 — Ligne d'une pesée effacée (D-1393, #387).** Après « × », la pesée est effacée et « Annuler » est proposé. Reste à choisir ce que devient sa ligne dans la liste des 5 dernières.
+- **A (codé)** : la ligne reste en place, marquée « effacée », jusqu'à ce que tu quittes l'écran. Ce que ça change pour toi : rien ne bouge sous ton doigt, un double appui n'efface pas la pesée suivante, mais tu ne lis plus que 4 pesées sur 5 jusqu'à la sortie de l'écran.
+- **B** : la ligne disparaît aussitôt et la suivante remonte. Ce que ça change pour toi : tu lis toujours 5 pesées, mais la liste bouge sous ton doigt ; le double appui devra être évité autrement.
+- Recommandation : **A**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
