@@ -59,6 +59,14 @@ interface Preview {
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string };
 
 const SETS_CSV_SCOPE = 'sets-csv-export';
+const EXPORT_REREAD_SCOPE = 'export-reread';
+/** DA-5 : refus de l'archive relue ; la donnée en cause est nommée comme dans le compte rendu de synchro (libellés chargés au besoin). */
+async function rereadRefusal(error: unknown): Promise<string> {
+  const table = error instanceof ArchiveError ? error.table : null;
+  if (table === null) return tExportImport('exportUnreadable');
+  const { carryKindText } = await import('../sync/carryReportText');
+  return tExportImport('exportInvalidRow', { kind: carryKindText(table) });
+}
 /** CSV-0340 : textes écrits dans le fichier des séries (en-têtes et types de série, D-1190), depuis le catalogue de l'écran. */
 const SETS_CSV_LABELS: SetsCsvLabels = {
   header: {
@@ -153,6 +161,14 @@ export function ExportImportScreen() {
       // FIX-EXPORT C-136 : jamais d'archive qu'on ne saurait pas réimporter.
       if (!exportFitsImportLimit(archive.bytes.length)) {
         setMessage({ kind: 'error', text: tExportImport('exportNotReimportable') });
+        return;
+      }
+      // DA-5 : relue par les règles de l'import avant d'être enregistrée : une sauvegarde inutilisable se découvre maintenant, pas le jour où elle sert.
+      try {
+        await parseExportArchive(archive.bytes, { currentSv: EXPORT_SV, currentYear: year });
+      } catch (error) {
+        logFailure(EXPORT_REREAD_SCOPE, error);
+        setMessage({ kind: 'error', text: await rereadRefusal(error) });
         return;
       }
       const result = await files.save({ suggestedName: archive.fileName, mime: 'application/zip', data: archive.bytes });

@@ -231,9 +231,21 @@ export type ArchiveErrorCode = 'not-zip' | 'corrupt' | 'missing-file' | 'bad-man
 export class ArchiveError extends Error {
   override readonly name = 'ArchiveError';
   readonly code: ArchiveErrorCode;
-  constructor(code: ArchiveErrorCode) {
-    super(`archive d'export : ${code}`);
+  /** DA-5 : table de la donnée refusée (`invalid-data`), jamais sa valeur ; null si le refus ne vient pas d'une ligne. */
+  readonly table: string | null;
+  constructor(code: ArchiveErrorCode, table: string | null = null) {
+    super(`archive d'export : ${code}${table === null ? '' : ` (${table})`}`);
     this.code = code;
+    this.table = table;
+  }
+}
+
+/** DA-5 : un refus levé par `read` porte la table lue. */
+function readingTable<T>(table: string, read: () => T): T {
+  try {
+    return read();
+  } catch (e) {
+    throw e instanceof ArchiveError && e.table === null ? new ArchiveError(e.code, table) : e;
   }
 }
 
@@ -618,7 +630,7 @@ function parseTraining(raw: unknown): TrainingExport {
     const t = trainingTable(name);
     const columns = trainingColumns(name);
     const seen = new Set<string>();
-    const rows = list.map((item): TrainingRow => {
+    const rows = readingTable(name, () => list.map((item): TrainingRow => {
       if (!isObject(item)) throw new ArchiveError('invalid-data');
       const later = (LATER_COLUMNS[name] ?? []).filter((col) => !Object.prototype.hasOwnProperty.call(item, col));
       const extras = ARCHIVE_EXTRA_COLUMNS[name] ?? [];
@@ -646,7 +658,7 @@ function parseTraining(raw: unknown): TrainingExport {
       }
       seen.add(id);
       return later.length > 0 ? { id, values, absent: later } : { id, values };
-    });
+    }));
     // REV-01 constat 1 (D-57) : une séance ouverte (ended_at nul) est une donnée de la sauvegarde ; elle n'est jamais publiée avant sa clôture (D-27).
     idsByTable.set(name, seen);
     out[name] = rows;
@@ -715,7 +727,7 @@ export function parseExportArchive(bytes: Uint8Array, options: { readonly curren
     }
     if (!isObject(raw) || !(exactKeys(raw, ['body_weight', 'profile', 'settings']) || exactKeys(raw, ['body_weight', 'profile', 'settings', 'training']) || exactKeys(raw, ['body_weight', 'engine_configs', 'profile', 'settings', 'training']))) throw new ArchiveError('invalid-data');
     expandSharedConfigs(raw);
-    const base = { profile: parseProfile(raw['profile'], options.currentYear), weights: parseWeights(raw['body_weight']), settings: parseSettings(raw['settings']) };
+    const base = { profile: readingTable('profile', () => parseProfile(raw['profile'], options.currentYear)), weights: readingTable('body_weight', () => parseWeights(raw['body_weight'])), settings: readingTable('settings', () => parseSettings(raw['settings'])) };
     const read: ExportData = 'training' in raw ? { ...base, training: parseTraining(raw['training']) } : base;
     const data: ExportData = { ...read, archiveSv: manifest.sv };
     return { manifest, data, dataSha256 };

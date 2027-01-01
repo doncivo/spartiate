@@ -42,7 +42,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
 - **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
@@ -68,6 +68,11 @@ Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240). Rien n'est cod
 - **A (codé)** : garder. Ce que ça change pour toi : dans ces cas, tu dois quitter l'écran et y revenir pour réessayer (sauf Blessures, qui a déjà le bouton).
 - **B** : corriger les cinq : « Réessayer » en 1, 2 et 3, interrupteurs sans état tant que le réglage n'est pas lu, un seul encadré en 4, échec en haut de la section en 5. Ce que ça change pour toi : tu réessaies sur place et tu vois l'échec tout de suite ; rien ne change quand tout se lit bien.
 - Recommandation : **B**.
+
+**Q-242 — Une seule donnée refusée et l'export complet (audit DA-5, #388).** Exemple inventé : un lien vidéo contient une espace.
+- **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
+- **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
+- Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 

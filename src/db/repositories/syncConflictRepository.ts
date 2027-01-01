@@ -28,6 +28,11 @@ export interface ConflictTarget {
   readonly rowId: string;
 }
 
+/** Champ d'une ligne (table et colonne du catalogue). */
+export interface ConflictFieldTarget extends ConflictTarget {
+  readonly column: SyncColumn;
+}
+
 /** Ce que l'écran montre d'un élément : son titre lu au moment de l'affichage (null : pas de titre propre) et son état. */
 export interface ConflictItemInfo {
   readonly state: ConflictRowState;
@@ -60,6 +65,10 @@ export interface SyncConflictRepository {
    * champ (base = horloge courante) et l'entrée de `sync_outbox`. Renvoie le hlc de l'écriture.
    */
   writeField(table: SyncTable, column: SyncColumn, rowId: string, value: SyncValue): Promise<Hlc>;
+  /** SY-1 : même écriture sur plusieurs lignes avec **un seul** tampon : un geste, un hlc (c'est ce qui permet de le reconnaître ensuite). */
+  writeFields(targets: readonly ConflictFieldTarget[], value: SyncValue): Promise<Hlc>;
+  /** SY-1 : lignes supprimées de `table` dont la colonne de clé étrangère `parentColumn` désigne `parentId`. */
+  deletedChildren(table: SyncTable, parentColumn: SyncColumn, parentId: string): Promise<string[]>;
   /** Y-04 : `restored = 1`, `resolved_at = at` ; `at` null : `restored = 0`, `resolved_at = NULL` (annulation). */
   markRestored(id: number, at: IsoDateTime | null): Promise<void>;
 }

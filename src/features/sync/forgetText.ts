@@ -23,6 +23,7 @@ export function forgetReason(code: string): string {
     case 'folder-unreachable':
     case 'not-local':
     case 'unsafe-folder':
+    case 'folder-record-invalid':
       return t('sync.forget.reasons.folderUnreachable');
     case 'vault-unavailable':
       return t('sync.forget.reasons.vaultUnavailable');

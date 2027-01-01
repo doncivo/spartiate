@@ -22,6 +22,7 @@ export const syncFolderFr = {
   forgetFolder: 'Oublier le dossier',
   forgetFolderAndKey: 'Oublier le dossier et la clé',
   errorUnsafe: 'Ce dossier ne peut pas servir à la synchronisation : choisis-en un autre',
+  errorRecord: 'Le réglage du dossier de synchro est abîmé sur cet appareil : choisis de nouveau le même dossier, celui de tes autres appareils',
   // Y-IOS-02 (audit des impasses) : erreur du dossier lié relue à la demande.
   retry: 'Réessayer',
   retryLabel: 'Relire l’état du dossier de synchronisation',
