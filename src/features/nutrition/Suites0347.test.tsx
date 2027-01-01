@@ -123,7 +123,7 @@ describe('D-1407 : Stratégie, maximum appliqué écrit sous le champ', () => {
   it('prise à 80 kg : 0,40 kg, rattaché au champ, qui accepte toujours 1 kg', async () => {
     await seed({ kind: 'gain', weeklyRateKg: 0.25 });
     const input = await field();
-    expect(input).toHaveAccessibleDescription('Maximum appliqué à ton poids (80 kg) : 0,40 kg par semaine.');
+    expect(input).toHaveAccessibleDescription('Maximum appliqué au poids de 80 kg : 0,40 kg par semaine.');
     fireEvent.change(input, { target: { value: '1' } });
     await waitFor(async () => expect(await db.data.repos.settings.get('nutrition.prefs')).toMatchObject({ goal: { kind: 'gain', weeklyRateKg: 1 } }));
     expect(input).not.toHaveAttribute('aria-invalid');
@@ -132,7 +132,7 @@ describe('D-1407 : Stratégie, maximum appliqué écrit sous le champ', () => {
 
   it('perte à 80 kg : 0,80 kg', async () => {
     await seed({ kind: 'loss', weeklyRateKg: 0.25 });
-    expect(await field()).toHaveAccessibleDescription('Maximum appliqué à ton poids (80 kg) : 0,80 kg par semaine.');
+    expect(await field()).toHaveAccessibleDescription('Maximum appliqué au poids de 80 kg : 0,80 kg par semaine.');
   });
 
   it('sans pesée : aucun maximum inventé', async () => {
@@ -147,6 +147,6 @@ describe('D-1421 : masse maigre illisible', () => {
     await seed({ kind: 'loss', weeklyRateKg: 0.3 });
     await proposalShown(unreadable());
     await openInfo('Pourquoi');
-    expect(tipText('Masse maigre importée illisible : le plafond de protéines se calcule sur ton poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.')).toBeInTheDocument();
+    expect(tipText('Masse maigre importée illisible : le plafond de protéines se calcule sur le poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.')).toBeInTheDocument();
   });
 });

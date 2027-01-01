@@ -50,12 +50,21 @@ describe('NUTRI-1812 : repère de protéines de l’accueil (D-1340)', () => {
     show({ goal: 'fat-loss', weeklyRatePct: -0.5 }, { leanMassKg: null, leanMassUnreadable: true });
     expect(text()).toContain('128 à 208 g');
     // SUITES-0347 (D-1421) : ce qui est utilisé à la place, et le geste à faire.
-    expect(text()).toContain('Masse maigre importée illisible : le plafond de protéines se calcule sur ton poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.');
+    expect(text()).toContain('Masse maigre importée illisible : le plafond de protéines se calcule sur le poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.');
   });
 
   it('SUITES-0347 (D-1404) : 130 kg dont 55 kg maigres, 208 à 208 g, jamais « 208 à 170 g »', () => {
     show({ goal: 'fat-loss', weeklyRatePct: -0.5, weightKg: 130 }, { leanMassKg: 55 });
     expect(text()).toContain('Protéines : 208 à 208 g par jour');
+  });
+
+  // Relecture à froid de #391 : l'accueil arrondissait au plus proche, le moteur au-dessus.
+  it('SUITES-0347 (D-1404) : en perte, même minimum que le check-in, arrondi au-dessus (81,3 kg : 131 g)', () => {
+    show({ goal: 'fat-loss', weeklyRatePct: -0.5, weightKg: 81.3 }, { leanMassKg: 40 });
+    expect(text()).toContain('Protéines : 131 à 131 g par jour');
+    cleanup();
+    show({ goal: 'fat-loss', weeklyRatePct: -0.5, weightKg: 81.3 });
+    expect(text()).toContain('Protéines : 131 à 211 g par jour');
   });
 
   it('hors perte : 2,2 g/kg inchangé, même avec une masse maigre', () => {
