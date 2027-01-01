@@ -70,7 +70,11 @@ Tests qui figeaient un défaut, réécrits : `y01_4_…_is_treated_as_not_config
   BL-367 et la question ci-dessous. Nouvelle relecture à faire, puis relecture à froid.
 - Périmètre ajouté : `src/db/repositories/sql/exportImportRepository.ts` (tampons de suppression), code et textes de SY-3.
 
-## Question à Ali (numéro à attribuer par le coordinateur)
+Relectures de a3f7af35c (01/01) : sync-icloud, code approuvé (10 scénarios, import « Remplacer », seuil d'une heure, SY-3) ; relecture à froid,
+aucun autre bloquant. Seul bloquant commun : `tests/unit/syncSeparation.test.ts` attendait 39 codes au lieu de 40, corrigé à la fusion de
+`main`. Installer PC et iPhone ensemble : un appareil resté en 0.34.6 peut rétablir le parent seul. Suites : BL-367, BL-370.
+
+## Question à Ali (Q-242)
 
 **DA-5 — Une seule ligne refusée bloque-t-elle aussi l'export complet (CSV et JSON) ?** L'export est relu avant d'être enregistré. Si une
 ligne ne respecte pas les règles de l'import, les deux boutons refusent aujourd'hui.

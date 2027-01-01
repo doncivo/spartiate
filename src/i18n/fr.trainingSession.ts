@@ -15,6 +15,8 @@ export const trainingSessionFr = {
   replaceAvoided: 'Exercices écartés à cause d’une gêne déclarée : {n}.',
   /** SEANCE-0292 (BL-121, relecture B) : lecture des gênes en échec, filtre non appliqué. */
   replaceInjuriesUnread: 'Gênes déclarées illisibles : les remplaçants proposés n’en tiennent pas compte.',
+  /** AUDIT-0.34 (SF-1) : lecture des exercices écartés en échec, filtre non appliqué. */
+  replaceExclusionsUnread: 'Exercices « ne plus proposer » illisibles : les remplaçants proposés n’en tiennent pas compte.',
   replaceSearch: 'Chercher dans la bibliothèque',
   replaceSearchClose: 'Fermer la recherche',
   replaceChosen: 'Par « {name} »',

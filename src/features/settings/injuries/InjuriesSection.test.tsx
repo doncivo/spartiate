@@ -45,7 +45,7 @@ describe('Profil › Blessures (BLESSURES-a)', () => {
   it('dit sans promesse ce que fait la déclaration, et rien à lister au départ', async () => {
     open();
     expect(await screen.findByText(tInjuries('notice'))).toBeTruthy();
-    expect(screen.getByText(tInjuries('empty'))).toBeTruthy();
+    expect(await screen.findByText(tInjuries('empty'))).toBeTruthy();
   });
 
   it('déclare une gêne (muscle, pattern, note), la liste active et la persiste dans la table publiée', async () => {

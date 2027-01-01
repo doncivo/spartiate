@@ -42,12 +42,37 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A ». Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
 - **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
 - **B** : une HRV de la nuit inhabituellement basse le repousse aussi, avec la raison. Ce que ça change pour toi : test repoussé plus souvent.
 - Recommandation : **A** (les très mauvaises nuits sont déjà couvertes par Q-228 B : sommeil sous 6 h, FC repos à plus de 8 %).
+
+**Q-238 — Date du résumé sur la carte Récupération (audit UI-3 et SF-4, #389).** La carte montre le dernier résumé connu. Ce n'est pas toujours celui du jour : le matin avant le premier import, ou sur PC avant la synchro. Un import raté est désormais dit, mais pas ces cas.
+- **A (codé)** : « Résumé du … » reste derrière ⓘ, et un avis s'affiche après 48 h. Ce que ça change pour toi : rien ; tu peux encore prendre le score d'hier pour celui du jour.
+- **B** : « Résumé du … » en clair sur la carte, seulement quand ce n'est pas celui du jour. Ce que ça change pour toi : une ligne de plus ces matins-là, rien les autres jours.
+- Recommandation : **B**.
+
+**Q-239 — Bouton vers Apple Santé quand l'import a raté (audit SF-4, #389).** La carte Récupération dit maintenant pourquoi l'import a raté. Le bouton vers Apple Santé, où l'on relance l'import, n'apparaît qu'après 48 h sans import.
+- **A (codé)** : garder. Ce que ça change pour toi : pour relancer un import raté le matin même, tu passes par Plus › Apple Santé.
+- **B** : montrer aussi le bouton sous la phrase d'échec. Ce que ça change pour toi : un appui au lieu de trois, et un bouton de plus sur la carte tant que l'échec dure.
+- Recommandation : **B**.
+
+**Q-240 — Messages de lecture en échec : cinq gênes d'ergonomie, une seule réponse (relecteur-ergonomie, #389).** Ces messages sont justes, mais certains n'aident pas à s'en sortir. Cas rares, aucune donnée perdue.
+  1. Apple Santé, « Sommeil et rappels » : réglages illisibles, pas de « Réessayer », et les interrupteurs inactifs ont l'air éteints alors que tes rappels sont gardés.
+  2. Séance proposée : gênes ou exercices « ne plus proposer » illisibles, la phrase ne propose aucun geste.
+  3. Remplacement d'un exercice : même cas, même manque.
+  4. Carte Récupération : après 48 h sans import, deux encadrés se suivent, l'échec puis l'ancienneté.
+  5. Profil › Blessures : l'échec de lecture s'affiche sous tout le formulaire, loin du haut de l'écran.
+- **A (codé)** : garder. Ce que ça change pour toi : dans ces cas, tu dois quitter l'écran et y revenir pour réessayer (sauf Blessures, qui a déjà le bouton).
+- **B** : corriger les cinq : « Réessayer » en 1, 2 et 3, interrupteurs sans état tant que le réglage n'est pas lu, un seul encadré en 4, échec en haut de la section en 5. Ce que ça change pour toi : tu réessaies sur place et tu vois l'échec tout de suite ; rien ne change quand tout se lit bien.
+- Recommandation : **B**.
+
+**Q-242 — Une seule donnée refusée et l'export complet (audit DA-5, #388).** Exemple inventé : un lien vidéo contient une espace.
+- **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
+- **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
+- Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 

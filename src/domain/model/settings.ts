@@ -157,6 +157,8 @@ export interface SettingsValues {
   'recovery.bedtimeProposal': unknown;
   /** I5-06 : version de la règle du sommeil avec laquelle les résumés des 30 derniers jours ont été calculés (null : jamais). Locale, jamais synchronisée. */
   'recovery.sleepRulesVersion': unknown;
+  /** AUDIT-0.34 (SF-4) : échec gardé du dernier import Raccourcis, effacé au succès. Valeur BRUTE lue par `parseImportTrouble` ; locale, jamais synchronisée. */
+  'recovery.importTrouble': unknown;
   /** I6-04 (D-113) : résumé du dernier import Renpho / Santé (date, comptes par fichier et pour la nutrition, jamais une valeur). Valeur BRUTE lue par `parseBodyImportSummary` ; locale, jamais synchronisée. */
   'healthBody.lastImport': unknown;
   /** FIX-0171 (D-121) : fiches de photos masquées sur cet appareil (« Masquer sur cet appareil »). Valeur BRUTE lue par `parseHiddenPhotoIds` ; locale, jamais synchronisée ni exportée. */
@@ -237,6 +239,7 @@ export const SETTINGS_DEFINITIONS: { readonly [K in SettingKey]: SettingDefiniti
   'supplements.notificationPrefs': { scope: 'local', defaultValue: null },
   'recovery.bedtimeProposal': { scope: 'local', defaultValue: null },
   'recovery.sleepRulesVersion': { scope: 'local', defaultValue: null },
+  'recovery.importTrouble': { scope: 'local', defaultValue: null },
   'healthBody.lastImport': { scope: 'local', defaultValue: null },
   'bodyProgress.hiddenPhotos': { scope: 'local', defaultValue: null },
   'bodyProgress.measurementRhythm': { scope: 'local', defaultValue: null },

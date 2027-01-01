@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { asEntityId, type DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -8,7 +8,12 @@ import { ShortcutFolderError, type ShortcutFileRead, type ShortcutFilesReader } 
 import { AppContainerProvider } from '../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../app/navigation';
+import { loadTrainingContent } from '../training/content';
 import { AppleHealthScreen } from './AppleHealthScreen';
+// Blocs que l'import charge à la demande (calcul, notifications) : aucun import froid pendant une attente d'une seconde.
+import '../../domain/training/config';
+import '../../domain/training/progressStats';
+import '../notifications';
 
 vi.mock('../../platform/desktop/log', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), logFailure: vi.fn() }));
 
@@ -20,6 +25,8 @@ const healthKit: HealthKit = {
   stepCountToday: vi.fn(async () => ({ state: 'empty' as const })),
   diagnostic: vi.fn(async () => ({ available: true, usageDescription: true, error: null })),
 };
+
+beforeAll(async () => void (await loadTrainingContent()));
 
 const HRV = '2026-10-01T03:12:00+01:00;48,5;ms\n2026-10-01T03:20:00;50\nabc;1\n';
 const reads = (hrv: ShortcutFileRead): ShortcutFileRead[] => [
