@@ -1,6 +1,8 @@
+// Préchargé : aucun import froid dans un test.
+import '../../../../content/exercises/muscles.json';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
 import { declareInjury } from '../../../domain/training/injuries';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -23,9 +25,6 @@ const EMPTY = 'Aucune gêne déclarée.';
 
 let db: TestDb;
 const fault = { injuries: false, measurements: false };
-beforeAll(async () => {
-  await import('../../../../content/exercises/muscles.json');
-}, 60_000);
 beforeEach(async () => {
   fault.injuries = false;
   fault.measurements = false;

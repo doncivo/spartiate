@@ -690,19 +690,19 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-298 | audit TE-7 (D-1370), mineur | L'étape CI « cargo test --lib » ne lance aucun test | à faire (0.36.x, qualité, S) ; lot fiabilité |
 | BL-299 | audit TE-2 (D-1370), mineur | Aucun test ne change de fuseau pour le jour d'une séance : après un voyage, une séance peut changer de semaine | à faire (0.36.x, qualité, S) ; lot fiabilité ; D-1372 |
 | BL-300 | audit TE-8 (D-1370), mineur | Deux tests instables connus restent ouverts | à faire (0.36.x, qualité, S) ; lot fiabilité |
-| BL-301 | audit UB-3 (D-1370), important | Blessures : « Ces informations restent sur cet appareil » est faux | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; texte : gênes synchronisées entre mes appareils, chiffrées, présentes dans l’export |
+| BL-301 | audit UB-3 (D-1370), important | Blessures : « Ces informations restent sur cet appareil » est faux | fait (AUDIT-INFO, #389) |
 | BL-302 | audit DT-2 (D-1370), important | Série de constance, adhérence et succès jugés avec le seul cycle en cours | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec la pause déclarée (D-1364) |
 | BL-303 | audit UI-5 (D-1370), important | Aujourd'hui : « Macros et dépense » ignore la cible du jour de repos | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-304 | audit CO-3 (D-1370), important | « Ressenti Dur la dernière fois » affiché sans ressenti Dur | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-305 | audit DT-1 (D-1370), important | La semaine de décharge d'un cycle clos n'est plus reconnue : le bilan peut conseiller d'ajouter des séries | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec SF-4 et SF-5 |
+| BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | fait (AUDIT-INFO, #389) |
+| BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | fait (AUDIT-INFO, #389) |
 | BL-308 | audit UI-1 (D-1370), important | Série : une charge remise à sa valeur d'origine revient à la valeur annulée | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-309 | audit CO-2 (D-1370), important | Couverture et onboarding : la dépense mesurée demande bien plus que ce qui est écrit | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec UI-3 et SF-5 |
+| BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | fait (AUDIT-INFO, #389) |
+| BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | fait (AUDIT-INFO, #389) |
 | BL-312 | audit CO-6 (D-1370), important | Décharge des cycles de 4 et 6 semaines annoncée « moitié des séries » | à faire (0.36.x, ui, M) ; lot fiabilité |
-| BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | fait (AUDIT-INFO, #389) |
 | BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-315 | audit UI-4 (D-1370), important | Cycle : l'écran Programme ouvert ne suit pas la synchro et peut défaire un geste fait sur l'autre appareil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
 | BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
@@ -713,8 +713,8 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-321 | audit UB-5 (D-1370), mineur | Import d'archive : le refus annonce « dépasse 2 Mo », la limite est 48 Mio | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-322 | audit CO-9 (D-1370), mineur | ⓘ Récupération : « Base incomplète » dit aussi quand la base est complète | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-323 | audit CO-13 (D-1370), mineur | Les textes envoient vers « Stratégie », la section s'appelle « Plan » | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-324 | audit SF-5 (D-1370), mineur | Plus › Apple Santé : « dernier import 07:12 » sans la date | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 ; avec SF-4 et UI-3 |
-| BL-325 | audit SF-6 (D-1370), mineur | Blessures : lecture en échec affichée « Aucune gêne déclarée » | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-324 | audit SF-5 (D-1370), mineur | Plus › Apple Santé : « dernier import 07:12 » sans la date | fait (AUDIT-INFO, #389) |
+| BL-325 | audit SF-6 (D-1370), mineur | Blessures : lecture en échec affichée « Aucune gêne déclarée » | fait (AUDIT-INFO, #389) |
 | BL-326 | audit CO-1 (D-1370), mineur | Premier check-in : la condition affichée n'est pas celle du calcul | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-327 | audit CO-4 (D-1370), mineur | Pourcentages écrits en dur alors qu'ils sont réglables par exercice | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-328 | audit CO-5 (D-1370), mineur | Réglages du moteur : « ne peut que rendre le moteur plus prudent » est faux | à faire (0.36.x, ui, S) ; lot fiabilité ; D-1371 |

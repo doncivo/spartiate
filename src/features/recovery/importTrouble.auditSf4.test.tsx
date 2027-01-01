@@ -32,7 +32,7 @@ const reader: ShortcutFilesReader = {
   automatic: true,
   read: async (names) => {
     const now = files;
-    if (now === null) throw new ShortcutFolderError('dossier');
+    if (now === null) throw new ShortcutFolderError('not-configured');
     return names.map((name) => {
       const text = now[name];
       return (text === undefined ? { name, state: 'absent' } : text === 'unreadable' ? { name, state: 'unreadable' } : { name, state: 'ok', text }) as ShortcutFileRead;
@@ -61,7 +61,7 @@ const summary = (day: string, recovery: number | null, patch: Partial<RecoveryDa
   computedAt: `${day}T07:00:00.000Z`,
   ...patch,
 });
-const save = async (s: RecoveryDaySummary): Promise<void> => (await db.data.repos.recovery()).saveDay({ summary: s, muscles: [] } as RecoveryDayOutput);
+const save = async (s: RecoveryDaySummary): Promise<void> => void (await (await db.data.repos.recovery()).saveDay({ summary: s, muscles: [] } as RecoveryDayOutput));
 const imported = async (at: string): Promise<void> =>
   (await db.data.repos.recoverySamples()).recordImport({ type: 'hrv', importedAt: at, newestSampleAt: null, added: 1, duplicates: 0, rejected: 0 });
 const show = (ui: JSX.Element) => render(<AppContainerProvider container={container}>{ui}</AppContainerProvider>);
