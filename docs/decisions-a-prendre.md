@@ -61,6 +61,11 @@ Réponse attendue sous la forme « Q-237 : A ». Rien n'est codé tant qu'elle n
 - **B** : même question que pour la routine, seulement si quelque chose a été saisi. Ce que ça change pour toi : 1 tap de plus si tu abandonnes vraiment ; aucun si tu n'as rien saisi.
 - Recommandation : **B** (même règle que Q-205).
 
+**Q-241 — Plusieurs pesées effacées en moins de 5 s.** Chaque effacement remplace le bandeau du précédent.
+- **A (codé)** : sur iPhone, « Annuler » ne rétablit que la dernière (sur PC, Ctrl+Z remonte les précédentes). Ce que ça change pour toi : une pesée effacée par erreur juste avant est à ressaisir.
+- **B** : après « Annuler », le bandeau repropose la précédente. Ce que ça change pour toi : tu les rétablis une par une, sans rien ressaisir ; un bandeau de plus à l'écran.
+- Recommandation : **B**.
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)

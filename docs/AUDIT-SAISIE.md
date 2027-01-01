@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), seconde relecture refusée puis corrigée, Q-203 B et Q-205 B codées ; CI et relecture de ces corrections à faire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), relecture à froid approuvée (7a1f6dffa) ; relecture ergonomie refusée puis corrigée, ces corrections restent à relire ; CI à lire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 
 
 Tests : `SetRow.auditUi1`, `SessionDraftCancel.auditUi2`, `CardioGps.auditUb1`, `BodyScreen.auditSaisie`, `LeaveGuard.auditUi6` (training, nutrition), `VisbodySection.auditUi6`.
 
-Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), dans docs/decisions-a-prendre.md.
+Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), Q-241 (plusieurs pesées effacées en moins de 5 s), dans docs/decisions-a-prendre.md.
 
 ## Relecture à froid (ce58b18dc refusé), rouge 2b0f17017, vert 1bda08b7a
 
@@ -42,3 +42,12 @@ Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236
 - Q-203 B (pesée seule) : « × » efface aussitôt, puis « Pesée du … effacée · Annuler » (bandeau commun `container.undo`, 5 s ou Ctrl+Z). « Annuler » est une nouvelle écriture (`restore`, rétablissement publié par les déclencheurs existants, aucun fichier de synchro touché) ; pesée changée depuis : rien n'est écrit et c'est dit. Les 5 dernières pesées dépliées, le reste derrière « › ».
 - Q-205 B : la garde de navigation ne couvrait pas « Annuler ». Même question désormais pour une recette, un exercice personnel et un profil de matériel (aussi en choisissant un autre profil), seulement si quelque chose a changé ; changer d'onglet demande aussi pour ces deux derniers.
 - Deux travaux sur le même écran (routine et matériel) : chacun est demandé ; la garde n'en retenait qu'un.
+
+## Relectures de 7a1f6dffa : à froid APPROUVÉE, ergonomie REFUSÉE ; rouge 3e2a20ed5, vert a2cceabf3
+
+- Plus sur PC : changer de ligne à gauche démonte le panneau sans passer par une route ; `confirmLeave` y est appelé aussi, sauf pour la ligne déjà ouverte.
+- Double appui sur « × » : la liste ne remonte plus. La ligne effacée reste en place, « effacée », sans bouton, jusqu'à la sortie de l'écran ; une autre pesée s'efface sans attendre, sans durée fixe. L'échec d'un effacement est dit sous la liste.
+- `restore` lève le signal de synchro comme les autres écritures.
+- Pesées non lues : échec et « Réessayer » dans la carte Poids, plus jamais « Aucune pesée enregistrée ».
+- GPS, suivi gardé après un refus : la cause en bref, puis une seule consigne (reporter, ou autoriser pour reprendre). Sans suivi gardé, texte inchangé.
+- Détails notés, non changés : la question de `LeaveGuard` a le même titre et le même bouton pour tous les travaux ; son bouton dit « Continuer la saisie », celui du retour de la routine « Continuer la modification ».
