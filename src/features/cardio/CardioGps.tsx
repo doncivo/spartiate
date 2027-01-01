@@ -108,7 +108,8 @@ export function CardioGps({
   const settle = (resume: GpsDraft | null): GpsDraft | null => {
     const s = latest.current;
     const now = clock.nowMs();
-    const moved = s.kind === 'running' && s.track.points.length > (resume?.points.length ?? 0);
+    // Lu sur l'instant du dernier point retenu : au plafond de points, la distance augmente sans que le nombre de points change.
+    const moved = s.kind === 'running' && s.track.last !== null && s.track.last.at > (resume?.points.at(-1)?.at ?? -Infinity);
     const draft = moved ? { startMs: s.startMs, savedMs: now, stoppedMs: null, distanceM: s.track.distanceM, truncated: s.track.truncated, points: s.track.points } : resume;
     if (draft !== null) setDraftFailed(!writeGpsDraft(draft));
     return draft;

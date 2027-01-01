@@ -142,6 +142,8 @@ export function VisbodySection() {
   }
 
   const submit = (): void => {
+    // Question de date ouverte (posée à la sortie du champ, juste avant l'appui sur « Enregistrer ») : rien n'est écrit à l'ancienne date.
+    if (askDate !== null) return;
     setStatus('idle');
     // Bilans non lus : rien n'est écrit (bouton bloqué, Entrée aussi).
     if (load.status !== 'ready' || (typedDate !== null && !changeDate(typedDate))) return;

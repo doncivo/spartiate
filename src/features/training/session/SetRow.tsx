@@ -33,9 +33,14 @@ interface Draft {
 }
 
 const text = (n: number | null): string => (n === null ? '' : formatNumber(n));
-const sameDraft = (x: Draft, y: Draft): boolean => x.load === y.load && x.reps === y.reps && x.duration === y.duration && x.rir === y.rir && x.distance === y.distance && x.left === y.left && x.right === y.right;
+/**
+ * AUDIT-0.34 (UI-1) : champs affichés, seuls comparés. Les autres gardent leur valeur de départ (`initialDraft` remplit aussi les côtés d'une série
+ * ordinaire) : les comparer rendrait différentes deux saisies identiques à l'écran.
+ */
+const shownFields = (timed: boolean, distance: boolean, sides: boolean): readonly (keyof Draft)[] => ['load', 'rir', ...(sides ? (['left', 'right'] as const) : [timed ? 'duration' : distance ? 'distance' : 'reps'] as const)];
+const sameText = (shown: readonly (keyof Draft)[], x: Draft, y: Draft): boolean => shown.every((k) => x[k] === y[k]);
 /** Mêmes valeurs, quelle que soit l'écriture (« 47,5 », « 47.50 »). */
-const sameValues = (x: Draft, y: Draft): boolean => (Object.keys(x) as (keyof Draft)[]).every((k) => x[k] === y[k] || (parseNumber(x[k]) !== null && parseNumber(x[k]) === parseNumber(y[k])));
+const sameNumbers = (shown: readonly (keyof Draft)[], x: Draft, y: Draft): boolean => shown.every((k) => x[k] === y[k] || (parseNumber(x[k]) !== null && parseNumber(x[k]) === parseNumber(y[k])));
 
 function initialDraft(set: WorkoutSet, timed: boolean, distance = false): Draft {
   const entry = defaultEntry(set);
@@ -162,6 +167,8 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
 export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini, minis = 0 }: SetRowProps) {
+  const shown = shownFields(timed, distance, sides);
+  const sameDraft = (x: Draft, y: Draft): boolean => sameText(shown, x, y);
   const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
@@ -190,7 +197,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
     setSynced({ key: stored, draft: next });
     setKeptAll([]);
     // Relecture partie avant la dernière écriture : elle rapporte une saisie déjà remplacée, jamais remise à l'écran.
-    const outdated = keptAll.slice(0, -1).some((d) => sameValues(d, next));
+    const outdated = keptAll.slice(0, -1).some((d) => sameNumbers(shown, d, next));
     // Une charge remise à sa valeur d'origine après une écriture est une saisie : elle l'emporte sur la valeur annulée relue en base.
     if (!set.done && sameDraft(draft, synced.draft) && !outdated && (kept === null || sameDraft(kept, draft))) setDraft(next);
   }
