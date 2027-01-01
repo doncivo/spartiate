@@ -170,7 +170,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
         : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${abstained(recovery.reason)} ${quality}.`;
 
-  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement.
+  // Explications derrière ⓘ « Récupération » : apprentissage, qualité, zone, raisons, avertissement.
   const info = [
     // D-1425 : le jour du résumé n'y est plus, il est en clair sous le titre.
     recovery.kind === 'learning' ? tRecovery('learningHint') : null,

@@ -105,7 +105,7 @@ export function RecoveryNotificationsSection() {
     read === 'ready' ? (
       <Switch checked={prefs[key]} label={label} disabled={busy} onChange={(value) => void change({ ...prefs, [key]: value })} />
     ) : (
-      <span className="ct-body__hint">{tRn(read === 'failed' ? 'prefUnread' : 'prefReading')}</span>
+      <span className="ct-body__hint ct-recnotif__unread">{tRn(read === 'failed' ? 'prefUnread' : 'prefReading')}</span>
     );
 
   return (
