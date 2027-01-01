@@ -47,8 +47,8 @@ import type * as MaxEffortModule from '../maxEffort/MaxEffortCard';
  * « Lancer la séance » est le refus. Recovery absente, nulle, illisible ou au-dessus du seuil : rien.
  */
 const SHOWN = 3;
-/** FIX-0243 (constat 7) : tables lues par la carte (séance, séries, cycle, routine, moteur, gênes de la séance effort maximal) ; un lot reçu qui en touche une la relit. */
-const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight', 'recovery_day', 'injury'] as const;
+/** FIX-0243 (constat 7) : tables lues par la carte (séance, séries, cycle, routine, moteur, gênes de la séance effort maximal) ; « recovery-import » : signal local de l'import Santé (`IMPORT_TROUBLE_SIGNAL`, D-1436) ; un lot reçu qui en touche une la relit. */
+const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight', 'recovery_day', 'injury', 'recovery-import'] as const;
 
 interface ProgramDay {
   readonly routineId: string;
@@ -243,7 +243,7 @@ export function TodaySessionCard() {
         .slice(0, pc ? chosen.exercises.length : SHOWN)
         .map((l) => l.id);
       // Semaine de deload du cycle : la séance lancée depuis la routine du cycle propose le deload par défaut (I3-02), l'aperçu aussi.
-      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan, cycle: cycle.state })).catch(() => null);
+      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan, cycle })).catch(() => null);
       // ALLEGER-0330 : Recovery du jour ; lecture impossible, absente, nulle ou au-dessus du seuil : aucune proposition.
       const recovery = await data.repos
         .recovery()

@@ -5,6 +5,7 @@ import { prescribe } from '../../../domain/training/prescribe';
 import { holdForDeclaredFatigue, type DeclaredFatigue } from '../../../domain/training/declaredFatigue';
 import { isAssistedEquipment } from '../../../domain/training/assisted';
 import { loadGrid } from '../../../domain/training/loadGrid';
+import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
 import { weekOneRir } from '../../../domain/training/mesocycle';
 import { prescriptionInputOf, type PrescriptionContext } from '../../../domain/training/prescriptionInput';
 import { revertForSession, revertProposal, type RevertTarget } from '../../../domain/training/revertPrescription';
@@ -91,7 +92,7 @@ interface Loaded {
   readonly cycleDeloadPlan: { readonly sets: number; readonly load: number } | null;
   /** I4-08 point 4 : RIR cible de la séance proposée pour cet exercice (semaine du cycle) ; null : aucun. */
   readonly targetRir: number | null;
-  /** MAX-0340 (D-1248) : RIR du cycle en semaine 1, pour la charge recalée par la séance effort maximal ; null : aucun. */
+  /** MAX-0340 (D-1248) : RIR de la semaine 1 du cycle, pour la charge recalée par la séance effort maximal ; null : aucun. */
   readonly weekOneRir: number | null;
   /** Rang de l'exercice dans la séance de référence (celle dont vient la charge) ; null : inconnu, aucune décote de position. */
   readonly lastPositionRank: number | null;
@@ -202,7 +203,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         if (!alive) return;
         const plan = cycleDeload ? cycle.state.plan : null;
         const cycleDeloadPlan = plan?.deloadSets !== undefined && plan.deloadLoad !== undefined ? { sets: plan.deloadSets, load: plan.deloadLoad } : null;
-        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), weekOneRir: ofCycle ? weekOneRir(cycle.state, exercise?.kind) : null, lastPositionRank, bodyweightKg, configOverrides });
+        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), weekOneRir: ofCycle ? weekOneRir(cycle.record, cycle.state, DEFAULT_GENERATION_CONFIG) : null, lastPositionRank, bodyweightKg, configOverrides });
       } catch {
         if (alive) setLoad({ status: 'error' });
       }

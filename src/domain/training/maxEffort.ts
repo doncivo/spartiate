@@ -1,11 +1,11 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, bodyLoadOf, current1rmFromSessions, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, bodyLoadOf, current1rmFromSessions, hasDoneWork, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown, snapDownBallast } from './loadGrid';
 import { maxEffortWeek, mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
-import type { PlannedSet } from './session';
+import type { PlannedSet, SetKind } from './session';
 import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
 import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
 
@@ -118,16 +118,19 @@ export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | n
   return snapTotal(anchor1rmKg / (1 + (repMax + r) / 30), loads, body);
 }
 
-/** Le repère vaut tant que la séance effort maximal est dans l'historique et qu'aucune séance ordinaire plus récente ne l'a suivie. */
+/**
+ * Le repère vaut tant que la séance effort maximal est dans l'historique et qu'aucune séance ordinaire plus récente n'a une série de travail faite de
+ * l'exercice (D-1434 : sauté ou échauffé seulement, le recalage vaut encore).
+ */
 export function maxEffortAnchorValid(
   workoutId: string | null,
-  sessions: readonly { readonly workoutId: string; readonly endedAt: string; readonly maxEffort?: boolean }[],
+  sessions: readonly { readonly workoutId: string; readonly endedAt: string; readonly maxEffort?: boolean; readonly sets: readonly { readonly setKind: SetKind; readonly done: boolean }[] }[],
 ): boolean {
   if (workoutId === null) return false;
   const anchor = sessions.find((s) => s.workoutId === workoutId);
   if (anchor === undefined) return false;
   const at = Date.parse(anchor.endedAt);
-  return !sessions.some((s) => s.maxEffort !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at);
+  return !sessions.some((s) => s.maxEffort !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at && hasDoneWork(s));
 }
 
 /** Séries d'un mouvement : rampe (`warmup`), puis l'AMRAP (série de travail, au moins 1 répétition, sans plafond, repos `MAX_EFFORT_REST_SEC`). */

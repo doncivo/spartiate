@@ -226,7 +226,7 @@ export function prescribe(raw: PrescribeInput): Prescription {
   // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire n'a suivi. Décharge, inactivité et récupération basse
   // la réduisent comme une décision (même chemin que BL-171) ; fatigue et stagnation ne s'appliquent pas. Assisté ou grille inconnue : rien.
   // Recalage relu dans l'historique (D-1343, `anchor1rm`). Lesté (Q-175 A, D-1355) : sur la charge totale, lest = total moins le corps.
-  // RIR : celui de la cible (séance proposée), sinon celui du cycle en semaine 1 (séance lancée depuis la routine) ; dit comme objectif.
+  // RIR : celui de la cible (séance proposée), sinon celui de la semaine 1 du cycle (séance lancée depuis la routine) ; dit comme objectif.
   const weekRir = target.rir ?? input.weekOneRir ?? null;
   const anchorKg = anchor1rm(estimates, input.history);
   const anchorLoads = anchorKg === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);

@@ -169,6 +169,9 @@ const fatigueMark = (session: ExerciseSession): { readonly fatigueChoice?: true 
 
 type EligibleSet = HistorySet & { loadKg: number; reps: number };
 
+/** D-1434 : au moins une série de travail faite (un échauffement seul ne compte pas). */
+export const hasDoneWork = (session: { readonly sets: readonly Pick<HistorySet, 'setKind' | 'done'>[] }): boolean => session.sets.some((s) => s.done && s.setKind === 'work');
+
 export function analyzeHistory(history: readonly ExerciseSession[], config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): HistoryAnalysis {
   const e1rm = (s: { readonly loadKg: number; readonly reps: number }): number => epley(totalLoad(s.loadKg, body), s.reps);
   const eligibleSet = (s: HistorySet): boolean => isEligibleSet(s, body);
@@ -206,7 +209,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     amrap === undefined ? null : boundedAmrap({ totalKg: totalLoad(amrap.loadKg ?? 0, body), reps: amrap.reps, done: amrap.done }, current, DEFAULT_PROGRESSION_CONFIG);
   for (const [index, session] of ordered.entries()) {
     const current = currentNow();
-    if (session.maxEffort !== true) ordinarySinceTop = true;
+    if (session.maxEffort !== true && hasDoneWork(session)) ordinarySinceTop = true;
     const work = workOf(session);
     if (work.length === 0) continue;
     const eligible = eligibleOf(session);

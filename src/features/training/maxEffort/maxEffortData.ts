@@ -5,6 +5,7 @@ import { loadGrid } from '../../../domain/training/loadGrid';
 import { ballastOf } from '../../../domain/training/exerciseSheet';
 import { maxEffortDoneDays, maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf } from '../../../domain/training/maxEffort';
 import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, type MaxEffortPostponement, type RecoveryDayView } from '../../../domain/training/maxEffortRecovery';
+import { parseImportTrouble } from '../../../domain/recovery/importTrouble';
 import { addDays } from '../../../domain/localDate';
 import type { PlannedSet } from '../../../domain/training/session';
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
@@ -36,8 +37,8 @@ export interface MaxEffortMovement {
 }
 
 export interface MaxEffortProposal {
-  /** `unreadable` (Q-228 bis B, D-1415) : récupération illisible, la séance n'est pas proposée et l'écran le dit. */
-  readonly kind: 'offer' | 'postponed' | 'unreadable';
+  /** Non proposée, et l'écran le dit : `unreadable` (D-1415) récupération illisible ; `importFailed` (D-1436) import Santé de l'iPhone en échec. */
+  readonly kind: 'offer' | 'postponed' | 'unreadable' | 'importFailed';
   readonly cycleId: string;
   readonly blockIndex: number;
   readonly routineId: string;
@@ -74,18 +75,38 @@ async function readRecoveryDays(access: DataAccess, today: LocalDate): Promise<r
 }
 
 /**
+ * D-1436 (Q-246 B) : échec gardé du dernier import Santé, tant que le fichier n'est pas lu (réglage LOCAL `recovery.importTrouble`, jamais connu du PC).
+ * Les pas n'entrent pas dans la récupération : leur fichier ne compte pas. Import jamais réussi et aucun résumé : import non utilisé, rien (même règle
+ * que la carte Récupération).
+ */
+async function healthImportFailed(access: DataAccess): Promise<boolean> {
+  const trouble = parseImportTrouble(await access.repos.settings.get('recovery.importTrouble'));
+  if (trouble === null || (trouble.whole === null && trouble.recomputeAt === null && !trouble.files.some((f) => f.type !== 'pas'))) return false;
+  if ((await (await access.repos.recoverySamples()).listImportStates()).length > 0) return true;
+  // Résumé présent mais illisible : il existe, l'échec compte.
+  return (await access.repos.recovery()).latestDay().then(
+    (latest) => latest !== null,
+    () => true,
+  );
+}
+
+/**
  * Proposition du jour pour le cycle `record` ; null : rien à proposer (hors fenêtre, refusée, faite, aucun mouvement testable). Gênes illisibles :
  * l'erreur remonte, rien n'est proposé (un mouvement évité ne serait plus reconnu) ; l'appelant journalise.
  */
 export async function loadMaxEffortProposal(access: DataAccess, record: MesocycleRecord, today: LocalDate): Promise<MaxEffortProposal | null> {
   const window = maxEffortWindow(record, today, DEFAULT_GENERATION_CONFIG);
   if (window === null) return null;
-  const [routine, closed, data, injuries, recoveryDays, bodyweightKg] = await Promise.all([
+  const [routine, closed, data, injuries, recoveryDays, importFailed, bodyweightKg] = await Promise.all([
     (await access.repos.trainingRoutines()).get(record.routineId),
     (await access.repos.workouts()).listClosed(50),
     readTrainingData(access),
     loadInjuries(access.repos),
     readRecoveryDays(access, today),
+    healthImportFailed(access).catch((error: unknown) => {
+      logFailure('training', error);
+      return true;
+    }),
     bodyweightNow(access),
   ]);
   if (routine === null) return null;
@@ -129,7 +150,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
   const day = routine.days.find((d) => d.id === offer.dayId) as RoutineDay;
   const chosen = plans.get(offer.dayId) as { readonly plan: PlannedSet[]; readonly movements: MaxEffortMovement[] };
   const lastDay = maxEffortWindow(record, addDays(today, 1), DEFAULT_GENERATION_CONFIG)?.blockIndex !== window.blockIndex;
-  return { kind: unreadable ? 'unreadable' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
+  return { kind: unreadable ? 'unreadable' : offer.kind === 'offer' && importFailed ? 'importFailed' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
 }
 
 /**
