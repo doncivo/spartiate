@@ -6,6 +6,7 @@ import { Button, HeroFigure, SegmentedControl } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { DisclosureRow } from '../../../ui/DisclosureRow';
+import { GuardedDisclosure } from '../../app/LeaveGuard';
 import { EmptyLine } from '../../../ui/EmptyLine';
 import { InfoTip } from '../../../ui/InfoTip';
 import { NumberField, parseNumber } from '../shared';
@@ -379,11 +380,11 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
             <WaterPlan />
           </Suspense>
         </DisclosureRow>
-        <DisclosureRow title={tNutrition('sectionRecipes')} defaultOpen={open === 'recipes'}>
+        <GuardedDisclosure title={tNutrition('sectionRecipes')} defaultOpen={open === 'recipes'}>
           <Suspense fallback={fallback}>
             <RecipesView today={snapshot.today} onChanged={onChanged} />
           </Suspense>
-        </DisclosureRow>
+        </GuardedDisclosure>
       </section>
     </div>
   );

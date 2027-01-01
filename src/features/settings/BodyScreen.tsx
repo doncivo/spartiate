@@ -220,6 +220,7 @@ export function BodyScreen() {
       container.undo.push({
         kind: 'delete',
         count: 1,
+        group: 'bodyWeight',
         label: tBody('weightDeleted', { date: formatDayLabel(weight.date) }),
         undo: async () => {
           const restored = await repos.bodyWeights();

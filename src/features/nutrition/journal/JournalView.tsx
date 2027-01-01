@@ -8,9 +8,8 @@ import type { MealEntryRecord } from '../../../db/repositories/mealEntryReposito
 import { formatTime } from '../../../i18n/format';
 import { formatDayLong, formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { Button, ConfirmDialog, SegmentedControl } from '../../../ui';
-import { LeaveGuard } from '../../app/LeaveGuard';
 import { ContextMenuZone } from '../../../ui/ContextMenu';
-import { useAppContainer } from '../../app/AppContainerContext';
+import { useAppContainer, useFeatureStore } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { QuickAddForm } from '../quickAdd/QuickAddForm';
 import { FoodSearchPanel } from '../search/FoodSearchPanel';
@@ -18,6 +17,7 @@ import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
 import { AddMenu } from './AddMenu';
+import { plateDraftStore } from './plateDraft';
 import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
@@ -71,18 +71,25 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const container = useAppContainer();
   const { data } = container;
   const navigate = useNavigationStore((s) => s.navigate);
+  // BL-117, D-1422 : l'assiette en cours est gardée quand la recherche se ferme et quand l'écran est quitté (rien n'est écrit avant « Ajouter l'assiette au journal »).
+  const draft = plateDraftStore.get(container);
+  const plate = useFeatureStore(plateDraftStore, (s) => s.plate);
+  // Retour avec une assiette : son jour et sa recherche reviennent (C-097, ni minuit ni l'aller-retour ne la déplacent), sauf ouverture demandée par une nouvelle route.
+  const [kept] = useState(() => {
+    const d = draft.getState();
+    const asked = (openSearch || openMeals || openQuick) && d.route !== useNavigationStore.getState().route;
+    return d.plate.length > 0 && d.date !== null && !asked ? { date: d.date, searching: d.searching } : null;
+  });
   // Jour choisi par Ali ; `null` = suit « aujourd'hui » (relu à minuit et au retour au premier plan, C-096).
-  const [picked, setPicked] = useState<LocalDate | null>(null);
+  const [picked, setPicked] = useState<LocalDate | null>(kept === null || kept.date === snapshot.today ? null : kept.date);
   // Entrées lues AVEC leur date : changer de jour ne montre jamais les entrées (ni leurs actions) d'un autre jour.
   const [loaded, setLoaded] = useState<{ readonly date: LocalDate; readonly list: readonly MealEntryRecord[]; readonly declaration: DayDeclaration | null } | null>(null);
   const [version, setVersion] = useState(0);
   // ERGO-01b P2 : ouvert depuis « Ajouter un repas » d'Aujourd'hui, la recherche est déjà ouverte (champ actif).
-  const [mode, setMode] = useState<Mode>(openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
+  const [mode, setMode] = useState<Mode>(kept !== null ? (kept.searching ? { kind: 'search', date: kept.date } : { kind: 'idle' }) : openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
   const date = mode.kind === 'idle' ? (picked ?? snapshot.today) : mode.date;
   const formOpen = mode.kind !== 'idle';
   const entries = loaded !== null && loaded.date === date ? loaded.list : null;
-  // BL-117 : l'assiette en cours est gardée quand la recherche se ferme (rien n'est écrit avant « Ajouter l'assiette au journal »).
-  const [plate, setPlate] = useState<Plate>([]);
   const [toDelete, setToDelete] = useState<MealEntryRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   // « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes.
@@ -91,6 +98,8 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const [wantedDecl, setWantedDecl] = useState<Readonly<Record<string, DeclarationChoice>>>({});
   const declWrite = useRef<{ running: boolean; wanted: Map<LocalDate, DeclarationChoice> }>({ running: false, wanted: new Map() });
   const isToday = date === snapshot.today;
+  const searching = mode.kind === 'search';
+  useEffect(() => draft.setState({ date, searching, route: useNavigationStore.getState().route }), [draft, date, searching]);
 
   useEffect(() => {
     let live = true;
@@ -269,7 +278,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       ) : null}
 
       {mode.kind === 'search' ? (
-        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={setPlate} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={(next: Plate) => draft.setState({ plate: next })} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (
@@ -330,8 +339,6 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         </ul>
       ) : null}
 
-      {/* AUDIT-0.34 (UI-6) : l'assiette n'est nulle part ailleurs qu'ici tant qu'elle n'est pas ajoutée au journal. */}
-      <LeaveGuard dirty={plate.length > 0} work="plate" />
       {toDelete ? (
         <ConfirmDialog
           title={tNutrition('deleteTitle', { name: toDelete.foodName })}

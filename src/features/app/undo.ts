@@ -35,6 +35,8 @@ export interface UndoableCommand {
   readonly labelKey?: MessageKey;
   /** Q-203 B : message déjà résolu, d'un écran à la demande dont les textes ne sont pas dans le catalogue de départ ; prime sur les deux autres. */
   readonly label?: string;
+  /** D-1428 : actions répétées (pesées effacées) ; après « Annuler », le bandeau repropose la précédente du même groupe qu'il avait remplacée. Absent : le bandeau se ferme. */
+  readonly group?: string;
   undo(): Promise<UndoOutcome | UndoStale>;
 }
 

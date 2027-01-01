@@ -1,7 +1,12 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactElement } from 'react';
 import { tLeaveGuard, type LeaveGuardWork } from '../../i18n/leaveGuardText';
 import { ConfirmDialog } from '../../ui';
+import { DisclosureRow, type DisclosureRowProps } from '../../ui/DisclosureRow';
 import { setLeaveGuard } from './navigation';
+
+type Guard = (leave: () => void) => void;
+/** Gardes posées sous une ligne repliable : la replier démonte ces travaux, et seulement ceux-là. */
+const DisclosureGuards = createContext<Set<Guard> | null>(null);
 
 /**
  * AUDIT-0.34 (UI-6, règle C-073 / D-356) et Q-205 B : posé par un écran qui porte un travail non enregistré. Tant que `dirty` est vrai, un changement
@@ -11,7 +16,17 @@ import { setLeaveGuard } from './navigation';
  */
 export function useLeaveGuard(dirty: boolean, work: LeaveGuardWork): { readonly guard: ReactElement | null; readonly ask: (leave: () => void) => void } {
   const [pending, setPending] = useState<{ readonly leave: () => void } | null>(null);
-  useEffect(() => (dirty ? setLeaveGuard((leave) => setPending({ leave })) : undefined), [dirty]);
+  const around = useContext(DisclosureGuards);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const ask: Guard = (leave) => setPending({ leave });
+    const remove = setLeaveGuard(ask);
+    around?.add(ask);
+    return () => {
+      remove();
+      around?.delete(ask);
+    };
+  }, [dirty, around]);
   const guard =
     pending === null ? null : (
       <ConfirmDialog
@@ -31,4 +46,23 @@ export function useLeaveGuard(dirty: boolean, work: LeaveGuardWork): { readonly 
 
 export function LeaveGuard({ dirty, work }: { readonly dirty: boolean; readonly work: LeaveGuardWork }) {
   return useLeaveGuard(dirty, work).guard;
+}
+
+/**
+ * D-1423 (Q-236 B) : `DisclosureRow` qui pose la même question avant de se replier sur un travail modifié. Avec `follow`, un
+ * `defaultOpen` qui change rouvre ou replie la ligne, sauf sous une saisie en cours.
+ */
+export function GuardedDisclosure({ children, defaultOpen = false, follow = false, ...row }: Omit<DisclosureRowProps, 'beforeClose' | 'onOpen'> & { readonly follow?: boolean }) {
+  const [guards] = useState(() => new Set<Guard>());
+  const [asked, setAsked] = useState(defaultOpen);
+  const [applied, setApplied] = useState(defaultOpen);
+  if (follow && asked !== defaultOpen) {
+    setAsked(defaultOpen);
+    if (guards.size === 0) setApplied(defaultOpen);
+  }
+  return (
+    <DisclosureRow key={applied ? 'open' : 'closed'} {...row} defaultOpen={applied} beforeClose={(close) => [...guards].reduce<() => void>((next, guard) => () => guard(next), close)()}>
+      <DisclosureGuards.Provider value={guards}>{children}</DisclosureGuards.Provider>
+    </DisclosureRow>
+  );
 }
