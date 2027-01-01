@@ -678,11 +678,11 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-286 | audit CI-5 (D-1370), mineur | content/README.md décrit un contenu sans image, alors que 102 images sont livrées | à faire (0.36.x, CI, S) ; lot fiabilité |
 | BL-287 | audit CI-1 (D-1370), mineur | La publication PC marque « latest » sans vérifier qu'une version plus récente existe déjà | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 |
 | BL-288 | audit CI-4 (D-1370), mineur | Secrets de signature et de publication non limités aux tags | à faire (0.34.x, CI, S) ; priorité, juste après la 0.34.6 ; réglages GitHub préparés pour Ali |
-| BL-289 | audit SY-1 (D-1370), important | « Restaurer » un conflit de suppression dit « restaurée » alors que la séance (ou l'aliment, la recette) reste supprimée ou incomplète | à faire (0.34.x, données et synchro, M) ; priorité, juste après la 0.34.6 |
+| BL-289 | audit SY-1 (D-1370), important | « Restaurer » un conflit de suppression dit « restaurée » alors que la séance (ou l'aliment, la recette) reste supprimée ou incomplète | fait (AUDIT-SYNC, #388), en revue |
 | BL-290 | audit SI-11 (D-1370), mineur | Avertissement hérité de CircleTasks, encore lu mais jamais écrit | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
-| BL-291 | audit SY-2 (D-1370), mineur | « À jour » affiché alors que le journal d'un autre appareil n'est plus lu (état `rollback`) | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-291 | audit SY-2 (D-1370), mineur | « À jour » affiché alors que le journal d'un autre appareil n'est plus lu (état `rollback`) | fait (AUDIT-SYNC, #388), en revue |
 | BL-292 | audit SI-3 (D-1370), mineur | Listes « clés d'identité » de la synchro : deux copies différentes, et des clés récentes absentes des deux | à faire (0.36.x, données et synchro, S) ; lot fiabilité |
-| BL-293 | audit SY-3 (D-1370), mineur | Fichier local `folder.json` illisible : la synchro s'arrête sans bandeau, comme si elle n'avait jamais été configurée | à faire (0.34.x, données et synchro, S) ; priorité, juste après la 0.34.6 |
+| BL-293 | audit SY-3 (D-1370), mineur | Fichier local `folder.json` illisible : la synchro s'arrête sans bandeau, comme si elle n'avait jamais été configurée | fait (AUDIT-SYNC, #388), en revue |
 | BL-294 | audit TE-1 (D-1370), important | Le code Swift qui écrit le journal de synchro de l'iPhone n'est exécuté par aucun test | à faire (0.36.x, qualité, M) ; lot fiabilité |
 | BL-295 | audit TE-3 (D-1370), mineur | La garde des délais de test ne voit pas 76 délais longs, ni un délai allongé | à faire (0.34.x, qualité, S) ; priorité, juste après la 0.34.6 |
 | BL-296 | audit TE-5 (D-1370), mineur | Un test de contraste a perdu sa vérification : son corps est vide | à faire (0.36.x, qualité, S) ; lot fiabilité |
@@ -731,7 +731,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-339 | audit CO-11 (D-1370), mineur | Onboarding : « pour estimer tes charges de départ » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-340 | audit SI-1 (D-1370), mineur | Récupération par muscle : chaque mini-série compte pour une série entière | fait en partie (RECUP-1812, #378 en revue) |
 | BL-341 | audit UI-12 (D-1370), mineur | Eau : réglage invisible sans message si sa lecture échoue | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-342 | audit UB-6 (D-1370), mineur | Import « Remplacer » : la liste de ce qui sera supprimé oublie des familles | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-342 | audit UB-6 (D-1370), mineur | Import « Remplacer » : la liste de ce qui sera supprimé oublie des familles | fait (AUDIT-SYNC, #388), en revue |
 | BL-343 | audit UB-9 (D-1370), mineur | Import Santé : « Jamais importé. » pour un fichier déjà importé | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-344 | audit UI-8 (D-1370), mineur | Double appui sur « Enregistrer » : complément ou gêne créés en double | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-345 | audit UI-13 (D-1370), mineur | Séance à cheval sur minuit : jour différent selon l'écran | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
@@ -741,7 +741,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-349 | audit UB-8 (D-1370), mineur | Recettes : une lecture de la base en échec est présentée comme « Ciqual indisponible », sans résultat | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-350 | audit SF-7 (D-1370), mineur | Séance allégée ou fatigue déclarée : choix illisible à la reprise, charges pleines sans le dire | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-351 | audit UB-10 (D-1370), mineur | Deux lectures en échec affichées comme un état normal (matériel, rappels de compléments) | à faire (0.36.x, ui, S) ; lot fiabilité |
-| BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 |
+| BL-352 | audit DA-5 (D-1370), mineur | L'export ne vérifie pas que son contenu sera accepté à l'import | fait (AUDIT-SYNC, #388), en revue |
 | BL-353 | audit SI-10 (D-1370), mineur | Jour d'entraînement : seules les 60 dernières séances sont connues, les jours plus anciens passent en « repos » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-354 | audit UI-14 (D-1370), mineur | Séance : une relecture ratée est annoncée comme un enregistrement raté | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-355 | RECUP-1812, relecture sync-icloud (#378), antérieur | Récupération : sur un iPhone réinstallé puis réassocié, sans mesures locales, le recalcul forcé réécrit sans score les jours reçus par la synchro, et le PC les reçoit (`recoveryImport/service.ts`) ; lu dans le code, non exécuté | à faire (0.36.x, récupération, S) ; lot fiabilité ; ne pas recalculer un jour stocké sans mesure locale |
