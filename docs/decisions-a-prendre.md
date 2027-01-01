@@ -42,7 +42,7 @@ Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-80
 
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242, Q-250 à Q-252). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
 - **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
@@ -73,6 +73,21 @@ Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'
 - **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
 - **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
 - Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
+
+**Q-250 — Plafond de protéines relevé au minimum, l'explication (suite de D-1404, #391).** Exemple inventé, en perte : 130 kg dont 55 maigres. La masse maigre donnerait 170 g, sous le minimum de 208 g : l'app écrit « 208 à 208 g », mais l'explication dit encore « jusqu'à 3,1 g/kg de masse maigre ». Trois endroits : accueil, « Pourquoi » et « Personnaliser » du check-in.
+- **A (codé)** : garder l'explication. Ce que ça change pour toi : la règle dite ne donne pas le nombre affiché, seulement dans ce cas rare.
+- **B** : dans ce cas, écrire aux trois endroits « Plafond relevé au minimum de 1,6 g/kg : la masse maigre donnerait moins. » Ce que ça change pour toi : tu comprends pourquoi les deux nombres sont égaux ; le calcul ne change pas.
+- Recommandation : **B**.
+
+**Q-251 — Masse maigre de plus de 90 jours (suite de D-1405, #391).** Exemple inventé, en perte : 80 kg dont 60 maigres. Au 91e jour, le plafond passe de 186 à 208 g.
+- **A (codé)** : rien n'est dit. Ce que ça change pour toi : le plafond change d'un jour à l'autre sans raison écrite.
+- **B** : ajouter « Masse maigre de plus de 90 jours : plafond calculé sur le poids. » Ce que ça change pour toi : tu sais pourquoi il a changé, et qu'une nouvelle mesure le recale.
+- Recommandation : **B**.
+
+**Q-252 — ⓘ « Type de série » : la même règle écrite deux fois (suite de D-1410, #391).** Les lignes Myo-reps et Rest-pause répètent la même règle (kg soulevés, 1RM, records, volume).
+- **A (codé)** : une explication complète par type. Ce que ça change pour toi : chaque ligne se lit seule, mais l'aide est longue entre deux séries.
+- **B** : une ligne courte par type, et la règle commune une seule fois en dessous. Ce que ça change pour toi : mêmes informations, aide plus courte.
+- Recommandation : **B**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
