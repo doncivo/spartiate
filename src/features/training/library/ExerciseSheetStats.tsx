@@ -8,6 +8,7 @@ import { HeroFigure, SectionTitle } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { exerciseRating } from '../../../domain/training/exerciseRating';
 import { InfoTip } from '../../../ui/InfoTip';
+import type { SheetBodyweight } from './useBodyweight';
 import { sheetStats, type SheetOneRm, type SheetSession, type SheetTrend } from '../../../domain/training/exerciseSheet';
 
 /**
@@ -24,6 +25,8 @@ interface StatsProps {
   readonly exercise: Exercise;
   readonly held: Held;
   readonly now: IsoDateTime;
+  /** Q-222 B (D-1408) : poids de corps d'un exercice lesté ; absent : aucun. */
+  readonly bodyweight?: SheetBodyweight;
 }
 
 const REASON_KEY: Readonly<Record<Extract<SheetOneRm, { kind: 'none' }>['reason'], TrainingPlainKey>> = {
@@ -135,9 +138,11 @@ function Rating({ history, now }: { readonly history: readonly ExerciseSession[]
   );
 }
 
+const tenth = (kg: number): string => formatNumber(Math.round(kg * 10) / 10);
+
 /** 1RM estimé (chiffre héros), record, 8 semaines. */
-export function SheetFigures({ history, exercise, held, now }: StatsProps) {
-  if (history === 'loading') return <Loading />;
+export function SheetFigures({ history, exercise, held, now, bodyweight = null }: StatsProps) {
+  if (history === 'loading' || bodyweight === 'loading') return <Loading />;
   if (history === 'error')
     return (
       <div className="ct-sheet__figures">
@@ -148,7 +153,7 @@ export function SheetFigures({ history, exercise, held, now }: StatsProps) {
         </div>
       </div>
     );
-  const stats = sheetStats(history, exercise, now);
+  const stats = sheetStats(history, exercise, now, bodyweight === 'error' ? null : bodyweight);
   const { oneRm, record, trend } = stats;
   const pair = held === 2;
   const deltaText =
@@ -168,12 +173,13 @@ export function SheetFigures({ history, exercise, held, now }: StatsProps) {
               <p className="ct-training__muted">
                 {tPlural(tTraining, oneRm.sessions, 'sheetOneRmMetaOne', 'sheetOneRmMeta', { percent: confidencePercent(oneRm.confidence) })}
               </p>
-              <Rating history={history} now={now} />
+              {/* Lesté : total et lest équivalent (D-1408) ; la note sur 10 se calcule sur la charge saisie seule, elle reste absente comme avant. */}
+              {oneRm.ballastKg === undefined ? <Rating history={history} now={now} /> : <p className="ct-training__muted">{tTraining('sheetOneRmBallast', { total: tenth(oneRm.kg), ballast: tenth(oneRm.ballastKg) })}</p>}
             </>
           ) : (
             <>
               <p className="ct-sheet__none">{tTraining('sheetNone')}</p>
-              <p className="ct-training__muted">{tTraining(REASON_KEY[oneRm.reason])}</p>
+              <p className="ct-training__muted">{tTraining(oneRm.reason === 'bodyweight' && bodyweight === 'error' ? 'sheetBodyweightError' : REASON_KEY[oneRm.reason])}</p>
             </>
           )}
         </div>

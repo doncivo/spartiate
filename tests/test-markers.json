@@ -4,8 +4,8 @@
     "skipProjet": 22,
     "skipCondition": 2,
     "pause": 16,
-    "plafond": 46,
-    "plafondArg": 172,
+    "plafond": 51,
+    "plafondArg": 176,
     "interdit": 0
   },
   "fichiers": {
@@ -366,9 +366,18 @@
       "plafond": [
         10000,
         10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
         10000
       ],
       "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
         30000,
         30000,
         30000,

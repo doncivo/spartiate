@@ -29,6 +29,7 @@ import { useAppContainer } from '../app/AppContainerContext';
 import { SheetFigures, SheetSessions, type SheetHistory } from './library/ExerciseSheetStats';
 import { LibraryBodyMap } from './library/LibraryBodyMap';
 import { RevertPrescription } from './library/RevertPrescription';
+import { useBodyweight } from './library/useBodyweight';
 import { heldFor } from './loadDisplay';
 import './library/Sheet.css';
 import { groupLabel, KIND_KEY, METRIC_KEY, PATTERN_KEY } from './labels';
@@ -239,7 +240,8 @@ function ExerciseDetail({ data, access, exercise, onBack, onOpen, onEdit, onDele
   const held = heldFor(exercise, data.active);
   const now = new Date(clock.nowMs()).toISOString() as IsoDateTime;
   const pc = layout === 'pc';
-  const stats = { history, exercise, held, now };
+  const bodyweight = useBodyweight(access, exercise);
+  const stats = { history, exercise, held, now, bodyweight };
   const curve = (
     <Suspense fallback={null}>
       <ExerciseCurve key={`curve-${exercise.id}`} access={access} exercise={exercise} held={held} today={todayLocal(clock)} />

@@ -740,8 +740,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       <header className="ct-session__head">
         <div>
           <h2 className="ct-session__title">{workout.name === '' ? tTraining('sessionFree') : workout.name}</h2>
-          {/* MAX-0340 (D-1247, D-1250) : séance effort maximal : marquée, consigne de l'AMRAP. */}
-          {workout.maxEffort === true ? <p className="ct-session__muted">{`${tMaxEffort('marker')}${SEP}${tMaxEffort('amrap')}`}</p> : null}
+          {/* MAX-0340 (D-1250) : séance effort maximal marquée ; la consigne est sur la ligne de la série au maximum (Q-230 B, D-1417). */}
+          {workout.maxEffort === true ? <p className="ct-session__muted">{tMaxEffort('marker')}</p> : null}
           <p className="ct-session__muted ct-session__num">
             <span role="timer" aria-live="off" aria-label={tTraining('sessionElapsed')}>
               {formatSessionClock(sessionClockMs(workout, now))}
@@ -827,6 +827,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         // ERGO-02 (D-261) : charge de deux haltères affichée « 2 × 26 kg » (cible, dernière fois, série faite, libellé du « − / + »).
         const held = heldFor(exercise, data.active);
         let rank = 0;
+        // Q-230 B (D-1417) : série au maximum : première série de travail de l'exercice, celle que le recalage lit (estimate1rm.ts).
+        const amrapId = workout.maxEffort === true ? block.sets.find((s) => s.setKind === 'work' && !isMiniSet(s))?.id : undefined;
         const circuit = circuits.find((c) => c.exerciseIds[0] === block.exerciseId);
         // GEST-0303 : unité de l'exercice (exercice libre ou groupe) ; « Monter » / « Descendre » sur le premier exercice de l'unité.
         const unitIndex = units.findIndex((x) => x.exerciseIds.includes(block.exerciseId));
@@ -954,6 +956,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                     <SetRow
                       key={set.id}
                       set={set}
+                      hint={set.id === amrapId ? tMaxEffort('amrap') : undefined}
                       number={rank}
                       current={set.id === currentSetId}
                       loads={loads}

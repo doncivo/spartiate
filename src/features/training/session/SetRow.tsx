@@ -91,6 +91,8 @@ function doneText(set: WorkoutSet, held: Held): string {
 
 export interface SetRowProps {
   readonly set: WorkoutSet;
+  /** MAX-0340 (Q-230 B, D-1417) : consigne propre à cette série, sous sa cible, tant qu'elle est à faire ; absent : aucune. */
+  readonly hint?: string | undefined;
   /** Rang parmi les séries hors échauffement de l'exercice (1, 2…). */
   readonly number: number;
   /** ERGO-01 : série en cours (première à faire de la séance), bloc central mis en avant et annoncé (`aria-current="step"`). */
@@ -159,7 +161,7 @@ function outlierText(outlier: OutlierAsk, held: Held): string {
 
 const LOAD_LABEL: Readonly<Record<LoadField, TrainingPlainKey>> = { load: 'sessionLoad', ballast: 'sessionLoadBallast', assistance: 'sessionLoadAssistance' };
 
-export function SetRow({ set, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini, minis = 0 }: SetRowProps) {
+export function SetRow({ set, hint, number, current = false, loads = null, held = null, loadField = 'load', timed, distance = false, source, busy, checkEntry, onValidate, onDraft, onUnvalidate, onKind, onRemove, gestures = null, onSwipeRemove, onPlates, sides = false, mini = null, onAddMini, minis = 0 }: SetRowProps) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(set, timed, distance));
   const [issue, setIssue] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ readonly entry: SetEntry; readonly outlier: OutlierAsk } | null>(null);
@@ -395,6 +397,7 @@ export function SetRow({ set, number, current = false, loads = null, held = null
           {tTraining(set.done ? 'sessionDone' : 'sessionTodo')}
         </span>
       </div>
+      {hint !== undefined && !set.done ? <p className="ct-session__muted">{hint}</p> : null}
       {set.done ? (
         <div className="ct-session__set-body">
           <span className="ct-session__done-value ct-session__num">{doneText(set, held)}</span>

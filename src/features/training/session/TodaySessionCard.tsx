@@ -287,7 +287,8 @@ export function TodaySessionCard() {
         proposal={proposal}
         pc={pc}
         onStarted={() => navigate({ tab: 'training', screen: 'session' })}
-        onIgnored={() => setAttempt((n) => n + 1)}
+        today={() => localDayOf(clock.nowMs())}
+        onChanged={() => setAttempt((n) => n + 1)}
         onOther={() => navigate({ tab: 'training', screen: 'session' })}
       />
     );

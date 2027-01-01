@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
-  CURVE_METRICS,
   CURVE_PERIODS,
   CURVE_SESSIONS_LOADED,
   DEFAULT_CURVE_PERIOD,
@@ -16,11 +15,13 @@ import type { Exercise, ExerciseSession } from '../../../domain/training/types';
 import type { IsoDateTime, LocalDate } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { tPlural } from '../../../i18n/plural';
+import { ballastOf } from '../../../domain/training/exerciseSheet';
 import { formatCurveNumber, tCurve } from '../../../i18n/trainingCurveText';
 import { formatExerciseLoad, formatShortDay } from '../../../i18n/trainingText';
 import { SectionTitle, SegmentedControl } from '../../../ui';
 import { periodCurveGeometry } from '../../bodyProgress/bodyZone';
 import type { Held } from '../loadDisplay';
+import { useBodyweight } from './useBodyweight';
 import './ExerciseCurve.css';
 
 /**
@@ -58,6 +59,13 @@ const UNAVAILABLE_KEY = { notLoad: 'unavailable_notLoad', bodyweight: 'unavailab
 function valueText(metric: CurveMetric, value: number, held: Held): string {
   if (metric === 'e1rm') return tCurve(held === 2 ? 'pairKg' : 'kg', { n: formatCurveNumber(Math.round(value)) });
   return tCurve('kg', { n: formatCurveNumber(value) });
+}
+
+/** Q-222 B (D-1408) : exercice lesté, « 133,3 kg au total, soit 53,3 kg de lest » ; sinon la valeur ordinaire. */
+function fullText(metric: CurveMetric, value: number, held: Held, baseKg: number | null): string {
+  if (metric !== 'e1rm' || baseKg === null) return valueText(metric, value, held);
+  const tenth = (kg: number) => formatCurveNumber(Math.round(kg * 10) / 10);
+  return tCurve('totalKg', { total: tenth(value), ballast: tenth(ballastOf(value, baseKg)) });
 }
 
 function useCurveHistory(access: DataAccess, exerciseId: string): HistoryState {
@@ -126,15 +134,19 @@ function Chart({ points, label, held, metric, endedAt }: { readonly points: read
   );
 }
 
-function Row({ session, held }: { readonly session: CurveSession; readonly held: Held }) {
+function Row({ session, held, baseKg }: { readonly session: CurveSession; readonly held: Held; readonly baseKg: number | null }) {
   const none = tCurve('none');
-  const first = session.excluded === 'deload' ? tCurve('deload') : session.excluded === 'noSet' ? tCurve('noSet') : session.e1rmKg === null ? tCurve('noE1rm') : valueText('e1rm', session.e1rmKg, held);
+  const first = session.excluded === 'deload' ? tCurve('deload') : session.excluded === 'noSet' ? tCurve('noSet') : session.e1rmKg === null ? tCurve('noE1rm') : fullText('e1rm', session.e1rmKg, held, baseKg);
   return (
     <tr>
       <td>{formatShortDay(session.endedAt)}</td>
       <td>{first}</td>
-      <td>{session.bestSet === null ? none : tCurve('setValue', { load: formatExerciseLoad(session.bestSet.loadKg, held), reps: session.bestSet.reps })}</td>
-      <td>{session.volumeKg === null ? none : valueText('volume', session.volumeKg, held)}</td>
+      {baseKg !== null ? null : (
+        <>
+          <td>{session.bestSet === null ? none : tCurve('setValue', { load: formatExerciseLoad(session.bestSet.loadKg, held), reps: session.bestSet.reps })}</td>
+          <td>{session.volumeKg === null ? none : valueText('volume', session.volumeKg, held)}</td>
+        </>
+      )}
       <td>{session.records.map((r) => tCurve(RECORD_KEY[r])).join(tCurve('recordJoin'))}</td>
     </tr>
   );
@@ -143,38 +155,41 @@ function Row({ session, held }: { readonly session: CurveSession; readonly held:
 export function ExerciseCurve({ access, exercise, held, today }: ExerciseCurveProps) {
   const titleId = useId();
   const history = useCurveHistory(access, exercise.id);
+  const bodyweight = useBodyweight(access, exercise);
+  const bodyweightKg = typeof bodyweight === 'number' ? bodyweight : null;
   const [metric, setMetric] = useState<CurveMetric>('e1rm');
   const [period, setPeriod] = useState<CurvePeriod>(DEFAULT_CURVE_PERIOD);
-  const curve = useMemo(() => (typeof history === 'string' ? null : exerciseCurve(history, exercise, localDay)), [history, exercise]);
+  const curve = useMemo(() => (typeof history === 'string' ? null : exerciseCurve(history, exercise, localDay, bodyweightKg)), [history, exercise, bodyweightKg]);
   const shown = useMemo(() => (curve?.kind === 'value' ? inCurvePeriod(curve.sessions, period, today) : []), [curve, period, today]);
   const points = useMemo(() => curvePoints(shown, metric), [shown, metric]);
 
   let body: React.ReactNode;
-  if (history === 'loading') body = <p className="ct-training__muted" role="status">{tCurve('loading')}</p>;
+  if (history === 'loading' || bodyweight === 'loading') body = <p className="ct-training__muted" role="status">{tCurve('loading')}</p>;
   else if (history === 'error') body = <p className="ct-training__muted" role="alert">{tCurve('readError')}</p>;
-  else if (curve === null || curve.kind === 'none') body = <p className="ct-training__muted">{tCurve(UNAVAILABLE_KEY[curve?.kind === 'none' ? curve.reason : 'notLoad'])}</p>;
+  else if (curve === null || curve.kind === 'none') body = <p className="ct-training__muted">{tCurve(bodyweight === 'error' ? 'unavailable_bodyweightError' : UNAVAILABLE_KEY[curve?.kind === 'none' ? curve.reason : 'notLoad'])}</p>;
   else if (curve.sessions.length === 0) body = <p className="ct-training__muted">{tCurve('noSession')}</p>;
   else {
     const endedAt = new Map(shown.map((s) => [s.workoutId, s.endedAt] as const));
     const first = points[0];
     const last = points.at(-1);
     const records = points.filter((p) => p.record).length;
+    const { metrics, baseKg } = curve;
     const label =
       first === undefined || last === undefined
         ? ''
         : tCurve('chartLabel', {
             metric: tCurve(METRIC_KEY[metric]),
             period: tCurve(PHRASE_KEY[period]),
-            first: valueText(metric, first.value, held),
+            first: fullText(metric, first.value, held, baseKg),
             firstDate: formatShortDay(endedAt.get(first.workoutId) ?? first.date),
-            last: valueText(metric, last.value, held),
+            last: fullText(metric, last.value, held, baseKg),
             lastDate: formatShortDay(endedAt.get(last.workoutId) ?? last.date),
             sessions: tPlural(tCurve, points.length, 'sessionsOne', 'sessionsMany'),
             records: records === 0 ? tCurve('recordsNone') : tPlural(tCurve, records, 'recordsOne', 'recordsMany'),
           });
     body = (
       <>
-        <SegmentedControl label={tCurve('metricLabel')} value={metric} onChange={setMetric} options={CURVE_METRICS.map((value) => ({ value, label: tCurve(METRIC_KEY[value]) }))} />
+        {metrics.length < 2 ? null : <SegmentedControl label={tCurve('metricLabel')} value={metric} onChange={setMetric} options={metrics.map((value) => ({ value, label: tCurve(METRIC_KEY[value]) }))} />}
         <SegmentedControl label={tCurve('periodLabel')} value={period} onChange={setPeriod} columns={2} options={CURVE_PERIODS.map((value) => ({ value, label: tCurve(PERIOD_KEY[value]) }))} />
         {points.length >= 2 ? (
           <figure className="ct-curve__box">
@@ -182,11 +197,11 @@ export function ExerciseCurve({ access, exercise, held, today }: ExerciseCurvePr
             <figcaption className="ct-training__muted">{tCurve('legend')}</figcaption>
           </figure>
         ) : first !== undefined ? (
-          <p className="ct-training__muted">{tCurve('singleValue', { value: valueText(metric, first.value, held), date: formatShortDay(endedAt.get(first.workoutId) ?? first.date) })}</p>
+          <p className="ct-training__muted">{tCurve('singleValue', { value: fullText(metric, first.value, held, baseKg), date: formatShortDay(endedAt.get(first.workoutId) ?? first.date) })}</p>
         ) : (
           <p className="ct-training__muted">{tCurve('emptyPeriod')}</p>
         )}
-        <p className="ct-training__muted">{tCurve('hint')}</p>
+        <p className="ct-training__muted">{tCurve(baseKg === null ? 'hint' : 'hintTotal')}</p>
         {shown.length > 0 ? (
           <div className="ct-curve__table-box">
             <table className="ct-curve__table" aria-label={tCurve('tableLabel')}>
@@ -194,14 +209,18 @@ export function ExerciseCurve({ access, exercise, held, today }: ExerciseCurvePr
                 <tr>
                   <th scope="col">{tCurve('colDate')}</th>
                   <th scope="col">{tCurve('colE1rm')}</th>
-                  <th scope="col">{tCurve('colBestSet')}</th>
-                  <th scope="col">{tCurve('colVolume')}</th>
+                  {baseKg !== null ? null : (
+                    <>
+                      <th scope="col">{tCurve('colBestSet')}</th>
+                      <th scope="col">{tCurve('colVolume')}</th>
+                    </>
+                  )}
                   <th scope="col">{tCurve('colRecord')}</th>
                 </tr>
               </thead>
               <tbody>
                 {[...shown].reverse().map((s) => (
-                  <Row key={s.workoutId} session={s} held={held} />
+                  <Row key={s.workoutId} session={s} held={held} baseKg={baseKg} />
                 ))}
               </tbody>
             </table>

@@ -97,7 +97,14 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const [pendingKeep, setPendingKeep] = useState<KeepChoice<MesocycleRecord> | null>(null);
   // MAX-0340 (D-1245) : séance effort maximal proposée dans le bilan (cycle fini), module chargé à la demande ; lecture impossible : aucun bouton, échec journalisé.
   const navigate = useNavigationStore((st) => st.navigate);
-  const [maxEffort, setMaxEffort] = useState<{ readonly cycleId: string; readonly title: string; readonly start: () => Promise<void> } | null>(null);
+  // Q-231 B (D-1418) : le bouton dit qu'il lance la séance ; reportée ou récupération illisible (D-1414, D-1415) : la raison à la place du bouton.
+  const [maxEffort, setMaxEffort] = useState<
+    | { readonly cycleId: string; readonly kind: 'offer'; readonly label: string; readonly gone: string; readonly start: () => Promise<boolean> }
+    | { readonly cycleId: string; readonly kind: 'postponed'; readonly title: string; readonly info: string }
+    | null
+  >(null);
+  const [maxEffortRead, setMaxEffortRead] = useState(0);
+  const [maxEffortGone, setMaxEffortGone] = useState<string | null>(null);
 
   const fetchCycle = useCallback(async () => {
     // TRAIN-0323 : lectures lancées ensemble, sans `await` dans la liste ; Promise.all les suit toutes, aucun refus orphelin quand
@@ -173,16 +180,26 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   useEffect(() => {
     let alive = true;
     if (finishedRecord === null) return;
-    void Promise.all([import('../maxEffort/maxEffortData'), import('../../../i18n/maxEffortText')])
-      .then(async ([m, text]) => {
-        const proposal = await m.loadMaxEffortProposal(access, finishedRecord, today());
-        if (alive && proposal !== null && proposal.kind === 'offer') setMaxEffort({ cycleId: finishedRecord.id, title: text.tMaxEffort('title'), start: () => m.startMaxEffort(access, proposal) });
+    void Promise.all([import('../maxEffort/maxEffortData'), import('../maxEffort/postponement'), import('../../../i18n/maxEffortText')])
+      .then(async ([m, { postponementText }, text]) => {
+        // Cycle relu en base : un refus reçu de l'autre appareil pendant que le bilan est ouvert compte.
+        const record = (await (await access.repos.mesocycles()).get(finishedRecord.id)) ?? null;
+        const proposal = record === null || record.status !== 'active' ? null : await m.loadMaxEffortProposal(access, record, today());
+        if (!alive) return;
+        const cycleId = finishedRecord.id;
+        const postponed = proposal === null ? null : postponementText(proposal);
+        if (proposal === null) setMaxEffort(null);
+        else if (postponed !== null) setMaxEffort({ cycleId, kind: 'postponed', ...postponed });
+        else setMaxEffort({ cycleId, kind: 'offer', label: text.tMaxEffort('launchFromReview'), gone: text.tMaxEffort('gone'), start: () => m.startMaxEffort(access, proposal, today()) });
       })
-      .catch((error: unknown) => logFailure('training', error));
+      .catch((error: unknown) => {
+        logFailure('training', error);
+        if (alive) setMaxEffort(null);
+      });
     return () => {
       alive = false;
     };
-  }, [access, finishedRecord, today]);
+  }, [access, finishedRecord, today, maxEffortRead]);
 
   /** Écriture puis relecture (la base fait foi) ; `null` : geste refusé par le domaine, dit comme une erreur (jamais un bouton sans effet). */
   async function write(work: ((repos: DataAccess['repos']) => Promise<void>) | null): Promise<void> {
@@ -350,14 +367,33 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               {tCycle('repeat')}
             </Button>
             <InfoTip subject={tCycle('repeat')} text={tCycle('repeatHint')} />
-            {maxEffort === null || maxEffort.cycleId !== finishedRecord?.id ? null : (
+            {maxEffortGone === null ? null : (
+              <p className="ct-training__muted" role="status">
+                {maxEffortGone}
+              </p>
+            )}
+            {maxEffort === null || maxEffort.cycleId !== finishedRecord?.id ? null : maxEffort.kind === 'postponed' ? (
+              <>
+                <p className="ct-training__muted">{maxEffort.title}</p>
+                <InfoTip subject={maxEffort.title} text={maxEffort.info} />
+              </>
+            ) : (
               <Button
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   setBusy(true);
                   maxEffort.start().then(
-                    () => navigate({ tab: 'training', screen: 'session' }),
+                    (started) => {
+                      if (started) {
+                        navigate({ tab: 'training', screen: 'session' });
+                        return;
+                      }
+                      setBusy(false);
+                      setMaxEffortGone(maxEffort.gone);
+                      setMaxEffort(null);
+                      setMaxEffortRead((n) => n + 1);
+                    },
                     (error: unknown) => {
                       logFailure('training', error);
                       setError(true);
@@ -366,7 +402,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
                   );
                 }}
               >
-                {maxEffort.title}
+                {maxEffort.label}
               </Button>
             )}
             <Button variant="secondary" disabled={busy} onClick={() => void write(chaining(record, 'regenerate', nextMesocycleSpec(record, 'regenerate', today(), CONFIG)))}>

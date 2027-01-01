@@ -123,7 +123,7 @@ describe('bilan de l’écran Cycle', () => {
     await waitFor(() => expect(within(region).queryByRole('button', { name: LAUNCH })).toBeNull());
     expect(within(region).getByText('La séance effort maximal n’est plus proposée : rien n’a été lancé.')).toBeInTheDocument();
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
-    expect(within(region).getByRole('button', { name: 'Répéter' })).toBeEnabled();
+    expect(within(region).getByRole('button', { name: 'Répéter le cycle' })).toBeEnabled();
   });
 });
 
