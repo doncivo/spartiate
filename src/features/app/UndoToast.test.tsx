@@ -115,6 +115,51 @@ describe('UndoToast global (T-13)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Impossible d’annuler cette action.');
   });
 
+  describe('D-1428 : actions d’un même groupe, à la suite', () => {
+    const weight = (title: string, undo?: UndoableCommand['undo']): UndoableCommand => ({ ...command(title, undo), group: 'bodyWeight' });
+    const undo = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Annuler' })));
+
+    it('« Annuler » repropose la précédente, une par une, 5 s chacune', async () => {
+      for (const title of ['Un', 'Deux', 'Trois']) {
+        push(weight(title));
+        act(() => void vi.advanceTimersByTime(3000));
+      }
+      await undo();
+      expect(screen.getByRole('status')).toHaveTextContent('« Deux »');
+      act(() => void vi.advanceTimersByTime(UNDO_TOAST_MS - 1));
+      await undo();
+      expect(screen.getByRole('status')).toHaveTextContent('« Un »');
+      act(() => void vi.advanceTimersByTime(UNDO_TOAST_MS - 1));
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      await undo();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('bandeau précédent déjà disparu, ou précédente d’une autre sorte : rien n’est reproposé', async () => {
+      push(weight('Ancienne'));
+      act(() => void vi.advanceTimersByTime(UNDO_TOAST_MS));
+      push(weight('Nouvelle'));
+      await undo();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      push(command('Autre'));
+      push(weight('Pesée'));
+      await undo();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('dernière impossible à annuler, ou en échec : c’est dit, et la précédente reste proposée', async () => {
+      for (const last of [async () => 'stale' as const, () => Promise.reject(new Error('boom'))]) {
+        push(weight('Un'));
+        push(weight('Deux', last));
+        await undo();
+        expect(screen.getByText(/^(Action impossible à annuler|Impossible d’annuler)/)).toBeInTheDocument();
+        expect(screen.getByText(/« Un »/)).toBeInTheDocument();
+        await undo();
+        expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
+      }
+    });
+  });
+
   it('pile vide : Ctrl+Z sans effet ni message', async () => {
     await pressCtrlZ();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

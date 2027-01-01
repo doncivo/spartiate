@@ -151,6 +151,33 @@ describe('AUDIT-0.34 UI-6 : Entraînement, travail en cours', () => {
   });
 });
 
+describe('D-1423 (Q-236 B) : « Retour » de l’import', () => {
+  it('rien de collé : aucune question ; texte collé, puis aperçu : question', async () => {
+    show('routines');
+    const start = async (): Promise<void> => void fireEvent.click(await screen.findByRole('button', { name: tTraining('importProgram') }));
+    const goBack = (): void => void fireEvent.click(screen.getByRole('button', { name: tImport('back') }));
+    const text = (): HTMLElement | null => screen.queryByLabelText(tImport('textLabel'));
+    await start();
+    await screen.findByRole('heading', { name: tImport('title') });
+    goBack();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await start();
+    await screen.findByRole('heading', { name: tImport('title') });
+    fireEvent.change(screen.getByLabelText(tImport('textLabel')), { target: { value: 'Jour A\nCurl marteau 3 x 12' } });
+    goBack();
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Continuer la saisie' }));
+    expect(text()).toHaveValue('Jour A\nCurl marteau 3 x 12');
+    fireEvent.click(screen.getByRole('button', { name: tImport('analyze') }));
+    const preview = (): HTMLElement | null => screen.queryByRole('heading', { name: tImport('previewTitle') });
+    expect(preview()).toBeInTheDocument();
+    await expectGuard(
+      goBack,
+      () => preview() === null && text() === null,
+      () => expect(preview()).toBeInTheDocument(),
+    );
+  });
+});
+
 describe('Q-205 B : « Annuler » d’un exercice personnel ou d’un profil de matériel', () => {
   const answer = async (name: 'Continuer la saisie' | 'Quitter sans enregistrer'): Promise<void> => {
     fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Quitter sans enregistrer ?' })).getByRole('button', { name }));
@@ -206,6 +233,33 @@ describe('Q-205 B : « Annuler » d’un exercice personnel ou d’un profil de 
     await answer('Quitter sans enregistrer');
     expect(screen.queryByLabelText(tTraining('profileName'))).toBeNull();
     expect(other).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('D-1423, replier « Matériel » : question seulement après une saisie ; une routine modifiée à côté n’est pas concernée', async () => {
+    show('equipment');
+    const fold = (): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${tTraining('sectionEquipment')}`) });
+    const folded = (): boolean => fold().getAttribute('aria-expanded') === 'false';
+    fireEvent.click(await screen.findByRole('button', { name: /^Haut \/ Bas/ }));
+    await screen.findByRole('group', { name: 'Haut A' });
+    fireEvent.change(screen.getByLabelText(tTraining('routineName')), { target: { value: 'Autre nom' } });
+    await editProfile();
+    fireEvent.click(fold());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(folded()).toBe(true);
+    fireEvent.click(fold());
+    fireEvent.change(await editProfile(), { target: { value: 'Salle inventée' } });
+    // Programme déjà affiché : la route `routines` ne replie pas la ligne sous une saisie.
+    act(() => nav().navigate({ tab: 'training', screen: 'routines' }));
+    expect(profileName()).toHaveValue('Salle inventée');
+    fireEvent.click(fold());
+    expect(await screen.findByText('Les changements faits dans ce profil de matériel seront perdus.')).toBeInTheDocument();
+    await answer('Continuer la saisie');
+    expect(profileName()).toHaveValue('Salle inventée');
+    fireEvent.click(fold());
+    await answer('Quitter sans enregistrer');
+    expect(folded()).toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom');
   });
 
   it('routine et profil modifiés ensemble (même écran) : chacun est demandé ; l’un enregistré ou abandonné, l’autre reste protégé', async () => {

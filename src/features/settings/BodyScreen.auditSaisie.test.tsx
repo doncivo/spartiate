@@ -189,6 +189,22 @@ describe('AUDIT-0.34 UI-9, Q-203 B : pesée effacée aussitôt, puis « Annuler 
     expect(message.textContent).toBe('\u00a0');
   });
 
+  it('D-1428 : deux pesées effacées à la suite, « Annuler » repropose la précédente ; les deux sont rétablies', async () => {
+    await weigh(DAY, 81.2);
+    await weigh('2026-12-20' as LocalDate, 82);
+    open();
+    await removeIt();
+    fireEvent.click(screen.getByRole('button', { name: /^Supprimer la pesée du 2026-12-20/ }));
+    await screen.findByText(`Pesée du ${formatDayLabel('2026-12-20')} effacée`);
+    fireEvent.click(undo());
+    expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
+    fireEvent.click(undo());
+    expect(await weights().findByText('81,2 kg')).toBeInTheDocument();
+    expect(weights().getByText('82 kg')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+    expect(await db.driver.select('SELECT COUNT(*) AS n FROM body_weight WHERE deleted_at IS NULL')).toEqual([{ n: 2 }]);
+  });
+
   it('pesée ressaisie entre-temps : « Annuler » n’écrase rien et le dit', async () => {
     await weigh(DAY, 81.2);
     open();

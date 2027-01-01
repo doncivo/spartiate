@@ -10,7 +10,7 @@ import { createAppContainer } from '../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../app/navigation';
 import { NutritionScreen } from './NutritionScreen';
 
-/** AUDIT-0.34, UI-6 : changer d'onglet ou de section avec une assiette ou une recette en cours demande d'abord. Valeurs inventées. */
+/** AUDIT-0.34, UI-6 : changer d'onglet ou de section avec une recette en cours demande d'abord ; une assiette se garde sans question (D-1422). Valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005b6' as DeviceId;
 let db: TestDb;
 
@@ -40,12 +40,6 @@ afterEach(async () => {
   await db.close();
 });
 
-async function seedFoods(): Promise<void> {
-  const foods = await db.data.repos.foods();
-  await foods.create({ source: 'custom', barcode: null, name: 'Riz test', brand: null, per100g: { kcal: 130, proteinG: 2.7, fatG: 0.3, carbG: 28, fiberG: 0.4 }, fetchedAt: null });
-  await foods.create({ source: 'custom', barcode: null, name: 'Sauce test', brand: null, per100g: { kcal: 100, proteinG: 1, fatG: 8, carbG: 6, fiberG: null }, fetchedAt: null });
-}
-
 /** Demande de quitter l'écran (barre d'onglets, Ctrl+1 à 5, ou section) : question, « Continuer » garde tout, « Quitter » change d'écran. */
 async function expectGuard(leave: () => void, left: () => boolean, kept: () => void): Promise<void> {
   act(leave);
@@ -63,28 +57,6 @@ async function expectGuard(leave: () => void, left: () => boolean, kept: () => v
 const nav = () => useNavigationStore.getState();
 
 describe('AUDIT-0.34 UI-6 : Nutrition, travail en cours', () => {
-  it('assiette non vide : autre section et autre onglet demandent ; l’assiette est gardée', async () => {
-    await seedFoods();
-    open('journal');
-    await region();
-    await chooseAdd('Rechercher un aliment');
-    fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'riz test' } });
-    fireEvent.click(await screen.findByRole('button', { name: /Riz test/ }));
-    fireEvent.change(await screen.findByRole('textbox', { name: tNutrition('quantityLabel') }), { target: { value: '150' } });
-    fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
-    await screen.findByRole('region', { name: tNutrition('plateTitle') });
-    // Journal déjà affiché (route sans écran, ou nommé) : aucune question.
-    for (const route of [{ tab: 'nutrition' }, { tab: 'nutrition', screen: 'journal' }] as const) act(() => nav().navigate(route));
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    act(() => nav().navigate({ tab: 'nutrition', screen: 'strategy' }));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Continuer la saisie' }));
-    await expectGuard(
-      () => nav().goToTab('today'),
-      () => nav().route.tab === 'today',
-      () => expect(within(screen.getByRole('region', { name: tNutrition('plateTitle') })).getByText('Riz test')).toBeInTheDocument(),
-    );
-  });
-
   it('« Annuler » d’une recette (Q-205 B) : question seulement si quelque chose a changé', async () => {
     open('recipes');
     const r = await region();
@@ -119,6 +91,27 @@ describe('AUDIT-0.34 UI-6 : Nutrition, travail en cours', () => {
       () => nav().goToTab('today'),
       () => nav().route.tab === 'today',
       () => expect(screen.getByRole('searchbox', { name: 'Chercher un ingrédient' })).toBeInTheDocument(),
+    );
+  });
+});
+
+describe('D-1423 : replier « Mes recettes » pendant une saisie', () => {
+  it('recette intacte : repliée sans question ; modifiée : question, « Continuer » garde tout, « Quitter » replie', async () => {
+    open('recipes');
+    const r = await region();
+    const fold = () => within(r).getByRole('button', { name: /^Mes recettes/ });
+    fireEvent.click(await within(r).findByRole('button', { name: 'Nouvelle recette' }));
+    fireEvent.click(fold());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(fold()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(fold());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    fireEvent.click(await within(r).findByRole('button', { name: 'Nouvelle recette' }));
+    fireEvent.change(await within(r).findByLabelText('Nom de la recette'), { target: { value: 'Bol' } });
+    await expectGuard(
+      () => void fireEvent.click(fold()),
+      () => fold().getAttribute('aria-expanded') === 'false',
+      () => expect(within(r).getByLabelText('Nom de la recette')).toHaveValue('Bol'),
     );
   });
 });
