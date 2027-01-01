@@ -75,6 +75,8 @@ export function errorText(code: string | null | undefined, platform: 'windows' |
       return t('sync.status.errorCloud');
     case 'unsafe-folder':
       return t('sync.status.errorUnsafeFolder');
+    case 'folder-record-invalid':
+      return t('sync.status.errorFolderRecord');
     case 'folder-too-large':
       return t('sync.status.errorFolderTooLarge');
     case 'vault-unavailable':

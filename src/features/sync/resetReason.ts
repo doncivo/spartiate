@@ -20,6 +20,7 @@ export function resetReason(code: string): string {
     case 'folder-unreachable':
     case 'not-local':
     case 'unsafe-folder':
+    case 'folder-record-invalid':
     case 'not-configured':
       return t('sync.reset.reasons.folderUnreachable');
     case 'key-exhausted':

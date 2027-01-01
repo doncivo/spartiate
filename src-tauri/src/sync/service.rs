@@ -622,7 +622,7 @@ impl SyncCore {
         // SY-3 : contenu invalide : ce choix le remplace. Lecture refusée (`io`) : arrêt avant toute suppression, le dossier déjà lié est
         // peut-être le même (`own.json`, registre des oublis et réinitialisation gardés).
         match self.ensure_loaded(&mut inner) {
-            Err(error) if error.code == SyncCode::UnsafeFolder => {}
+            Err(error) if error.code == SyncCode::FolderRecordInvalid => {}
             other => other?,
         }
         let folder_id = checked.folder_id();
