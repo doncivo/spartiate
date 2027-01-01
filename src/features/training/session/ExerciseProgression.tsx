@@ -176,7 +176,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
       try {
         const repo = await access.repos.progression();
         const [history, reference, own, profile, cycle, rawLink, configOverrides] = await Promise.all([
-          repo.history(exerciseId),
+          repo.history(exerciseId, undefined, reportUnreadable),
           // I4-08 : décision illisible ignorée par le repository, journalisée par son nom d'événement fixe (jamais son contenu).
           repo.lastDecision(exerciseId, reportUnreadable),
           repo.decisionFor(workout.id, exerciseId, reportUnreadable),

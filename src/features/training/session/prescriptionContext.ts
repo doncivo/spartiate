@@ -65,7 +65,7 @@ export async function configOverridesOf(access: DataAccess, exerciseId: string):
 
 export async function loadPrescriptionContext(access: DataAccess, exerciseId: string, exercise: Exercise | undefined, musclesOf: ((id: string) => readonly MuscleWeight[]) | undefined): Promise<PrescriptionContext> {
   const repo = await access.repos.progression();
-  const [history, reference, profile, configOverrides] = await Promise.all([repo.history(exerciseId), repo.lastDecision(exerciseId, reportUnreadableDecision), repo.getProfile(exerciseId), configOverridesOf(access, exerciseId)]);
+  const [history, reference, profile, configOverrides] = await Promise.all([repo.history(exerciseId, undefined, reportUnreadableDecision), repo.lastDecision(exerciseId, reportUnreadableDecision), repo.getProfile(exerciseId), configOverridesOf(access, exerciseId)]);
   const lastPositionRank = await referencePositionRank(access, history, exerciseId, musclesOf);
   const bodyweightKg = exercise?.bodyweightFraction ? await bodyweightNow(access) : null;
   return { history, reference, profile, lastPositionRank, bodyweightKg, configOverrides };

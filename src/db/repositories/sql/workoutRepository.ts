@@ -47,6 +47,7 @@ import type { SqlDriver, SqlExecutor, SqlRow } from '../../driver';
 import { RepositoryError } from '../common';
 import type { RestTimer, WorkoutRepository } from '../workoutRepository';
 import { parseCorrectedFrom, serializeCorrectedFrom } from '../../parse/correctedFromJson';
+import { parseMaxEffortExercises, serializeMaxEffortExercises } from '../../parse/maxEffortExercisesJson';
 import { readSyncMeta, type SyncRow } from './sqlHelpers';
 import { isRetainedDeload, isRevertRow } from './progressionRepository';
 import { createTrainingRoutineRepository } from './trainingRoutineRepository';
@@ -66,6 +67,7 @@ interface WorkoutRow extends SqlRow, SyncRow {
   readonly paused_at?: string | null;
   readonly paused_ms?: number | null;
   readonly max_effort?: number | null;
+  readonly max_effort_exercises?: string | null;
 }
 interface SetRow extends SqlRow, SyncRow {
   readonly workout_id: string;
@@ -113,6 +115,11 @@ interface RoutineLineRow extends SqlRow {
   readonly circuit_rest_sec?: number | null;
 }
 
+/** D-1435 : exercices prévus d'une séance marquée ; liste inconnue : absente (signalée par la lecture de l'historique). */
+const plannedOf = (row: WorkoutRow): Pick<Workout, 'maxEffortExercises'> => {
+  const exerciseIds = row.max_effort === 1 ? parseMaxEffortExercises(row.max_effort_exercises) : null;
+  return exerciseIds === null ? {} : { maxEffortExercises: exerciseIds };
+};
 const rowToWorkout = (row: WorkoutRow): Workout => ({
   id: row.id,
   routineId: row.routine_id,
@@ -127,6 +134,7 @@ const rowToWorkout = (row: WorkoutRow): Workout => ({
   notes: row.notes,
   ...(row.paused_ms === undefined ? {} : { pausedAt: (row.paused_at ?? null) as IsoDateTime | null, pausedMs: row.paused_ms ?? 0 }),
   ...(row.max_effort === 1 ? { maxEffort: true } : {}),
+  ...plannedOf(row),
   ...readSyncMeta(row),
 });
 const rowToSet = (row: SetRow): WorkoutSet => ({
@@ -505,15 +513,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if ((await db.select('SELECT 1 FROM workout WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout', id);
       const max = input.maxEffortPlan;
       if (max !== undefined && (input.source !== 'routine' || max.length === 0)) invalid('workout', id);
+      // D-1435 : exercices prévus, écrits au lancement et jamais touchés ensuite (ajout, retrait ou remplacement d'exercice compris).
+      const tested = max === undefined ? null : (serializeMaxEffortExercises(max.map((s) => s.exerciseId)) ?? invalid('workout', id));
       const planned = await planFor(input);
       const { name, routineId, dayId, copyFromId } = planned;
       const plan = max ?? planned.plan;
       const stamp = stamper.next();
-      // MAX-0340 : la colonne de la 0031 n'est écrite que pour une séance effort maximal (nulle sinon).
+      // MAX-0340 : les colonnes de la 0031 ne sont écrites que pour une séance effort maximal (nulles sinon).
       await db.execute(
-        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc${max === undefined ? '' : ', max_effort'})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${max === undefined ? '' : ', 1'})`,
-        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
+        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc${tested === null ? '' : ', max_effort, max_effort_exercises'})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${tested === null ? '' : ', 1, ?'})`,
+        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, ...(tested === null ? [] : [tested])],
       );
       // Rejeu (I6-03) : chaque groupe de la source reçoit un identifiant neuf, la source n'est jamais modifiée ni partagée.
       const circuitIds = new Map<string, string>();

@@ -198,6 +198,7 @@ Séances, terminées ou ouvertes (`ended_at` vide = séance ouverte).
 | `paused_at` | datetime | — | oui | début de la pause en cours (vide hors pause) |
 | `paused_ms` | int | ms | oui | temps de pause cumulé, retiré de la durée (vide = 0) |
 | `max_effort` | int | — | oui | 1 : séance effort maximal (AMRAP de fin de cycle) ; 0 ou vide : séance ordinaire |
+| `max_effort_exercises` | text | — | oui | exercices prévus par la séance effort maximal (tableau JSON d'identifiants), seuls à recaler leur 1RM ; vide : séance ordinaire |
 
 ### `csv/workout_set.csv`
 

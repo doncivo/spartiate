@@ -429,6 +429,9 @@ const WORKOUT_TABLE = table(
     c('paused_ms', 'int', true, hidden),
     // MAX-0340 (migration 0031, D-1250) : séance effort maximal (1) ; publiée avec la séance close, masquée (aucun déclencheur).
     c('max_effort', 'int', true, { values: [0, 1], ...hidden }),
+    // D-1435 (0031) : exercices prévus par le test, publiés avec la séance close, même règle ; `text` et non `json` : un texte illisible ne fait
+    // jamais refuser la séance (lu comme une liste inconnue, aucun recalage).
+    c('max_effort_exercises', 'text', true, { max: 4096, ...hidden }),
   ],
   { local: ['rest_timer_end_at', 'rest_timer_seconds'], publishWhen: { notNull: 'ended_at' }, titleSource: { kind: 'own', column: 'name' } },
 );

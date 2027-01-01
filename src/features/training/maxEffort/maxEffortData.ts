@@ -132,7 +132,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
       const line = day.exercises.find((l) => l.exerciseId === id);
       if (e === undefined || line === undefined) continue;
       // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout ; lesté : charge totale moins le corps (Q-175 A, D-1355).
-      const p = maxEffortPlanFor(await progression.history(id), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, e, bodyweightKg);
+      const p = maxEffortPlanFor(await progression.history(id, undefined, (event) => logFailure('training', event)), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, e, bodyweightKg);
       if (p === null) continue;
       plan.push(...maxEffortPlannedSets(id, line.exerciseName, p));
       movements.push({ exerciseId: id, name: line.exerciseName, loadKg: p.amrap.loadKg, held: heldFor(e, data.active), ballast: (e.bodyweightFraction ?? 0) > 0 });
@@ -177,7 +177,7 @@ export async function loadRecalibrations(access: DataAccess, workout: WorkoutWit
     [...names].map(async ([exerciseId, exerciseName]): Promise<RecalibrationLine[]> => {
       const e = data.content.catalog.get(exerciseId) ?? data.allCustoms.find((c) => c.id === exerciseId);
       const body = e === undefined ? null : bodyLoadOf({ bodyweightFraction: e.bodyweightFraction, assisted: isAssistedEquipment(e.equipment) }, weight === 'unreadable' ? null : weight);
-      const found = recalibrationOf(await progression.history(exerciseId), workout.id, DEFAULT_PROGRESSION_CONFIG, body);
+      const found = recalibrationOf(await progression.history(exerciseId, undefined, (event) => logFailure('training', event)), workout.id, DEFAULT_PROGRESSION_CONFIG, body);
       if (found === null) return [];
       if (body === null && (e?.bodyweightFraction ?? 0) > 0) return [{ exerciseId, exerciseName, kind: weight === 'unreadable' ? 'weightUnreadable' : 'noWeight' }];
       return [{ exerciseId, exerciseName, kind: 'value', ...found, ballastKg: body === null ? null : ballastOf(found.toKg, body.baseKg) }];

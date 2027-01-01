@@ -100,7 +100,7 @@ const DATA0293_COLUMNS: Readonly<Record<string, readonly string[]>> = { workout_
 /** EQUIP-0302 (schéma 25) : `equipment_profile` sans poids du gilet, pour toute base avant la 0025. */
 /** RECUP-0311 (schéma 26) : `profile` sans rythme de perte ou de prise, pour toute base avant la 0026. */
 /** MAX-0340 (schéma 31) : colonnes ajoutées par la migration 0031 ; toute base avant la 0031. */
-const MAX0340_COLUMNS: Readonly<Record<string, readonly string[]>> = { mesocycle: ['max_effort_ignored_block'], workout: ['max_effort'], progression_profile: ['max_effort_1rm_kg', 'max_effort_workout_id'] };
+const MAX0340_COLUMNS: Readonly<Record<string, readonly string[]>> = { mesocycle: ['max_effort_ignored_block'], workout: ['max_effort', 'max_effort_exercises'], progression_profile: ['max_effort_1rm_kg', 'max_effort_workout_id'] };
 const beforeMax0340 = (tables: readonly (typeof SYNC_CATALOGUE.tables)[number][]) => tables.map((t) => (MAX0340_COLUMNS[t.name] ? { ...t, columns: t.columns.filter((c) => !(MAX0340_COLUMNS[t.name] ?? []).includes(c.name)) } : t));
 /** MYO-0340 (schéma 30) : `workout_set` sans technique ni côtés, pour toute base avant la 0030. */
 const MYO0340_COLUMNS: readonly string[] = ['technique', 'technique_parent_id', 'side_left', 'side_right'];

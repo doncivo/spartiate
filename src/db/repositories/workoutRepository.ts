@@ -29,7 +29,8 @@ export interface StartWorkoutInput {
   readonly copyFromId?: string;
   /**
    * MAX-0340 (D-1246, D-1247, D-1250) : séance effort maximal d'un jour de routine (`source = 'routine'` obligatoire) : ces séries (rampe puis AMRAP,
-   * `maxEffortPlannedSets`) remplacent celles du jour, et la séance est marquée (`workout.max_effort = 1`, publiée avec la séance close). Vide : refusé.
+   * `maxEffortPlannedSets`) remplacent celles du jour, et la séance est marquée (`workout.max_effort = 1`, publiée avec la séance close).
+   * Ses exercices sont enregistrés (`max_effort_exercises`, D-1435) : eux seuls recalent leur 1RM. Vide : refusé.
    */
   readonly maxEffortPlan?: readonly PlannedSet[];
 }

@@ -3,6 +3,7 @@ import type { WriteStamper } from '../../../domain/hlc';
 import { DEFAULT_PROGRESSION_CONFIG, ENGINE_VERSION, HISTORY_SESSIONS_LOADED } from '../../../domain/training/config';
 import { anchorOf } from '../../../domain/training/maxEffort';
 import { parseConfigOverrides, serializeConfigOverrides } from '../../parse/configOverridesJson';
+import { parseMaxEffortExercises } from '../../parse/maxEffortExercisesJson';
 import type { SetKind, SetTechnique } from '../../../domain/training/session';
 import { weakSideValues } from '../../../domain/training/setTechnique';
 import { isProgressionExerciseId, progressionId } from '../../../domain/sync/naturalIds';
@@ -13,6 +14,7 @@ import type { SqlExecutor, SqlRow } from '../../driver';
 import { RepositoryError } from '../common';
 import {
   DECISION_UNREADABLE,
+  MAX_EFFORT_EXERCISES_UNREADABLE,
   type DecisionReadReporter,
   type ProgressionProfileInput,
   type ProgressionProfileRecord,
@@ -28,6 +30,7 @@ interface HistoryRow extends SqlRow {
   readonly workout_id: string;
   readonly ended_at: string;
   readonly max_effort?: number | null;
+  readonly max_effort_exercises?: string | null;
   readonly position: number;
   readonly set_kind: string;
   readonly done: number;
@@ -199,14 +202,14 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
     (await db.select<ProfileRow>('SELECT * FROM progression_profile WHERE id = ?', [progressionProfileId(exerciseId)]))[0];
 
   const repository: ProgressionRepository = {
-    async history(exerciseId, limit = HISTORY_SESSIONS_LOADED) {
+    async history(exerciseId, limit = HISTORY_SESSIONS_LOADED, report) {
       const rows = await db.select<HistoryRow>(
         `WITH recent AS (
-           SELECT w.id, w.ended_at, w.max_effort FROM workout w
+           SELECT w.id, w.ended_at, w.max_effort, w.max_effort_exercises FROM workout w
            WHERE w.ended_at IS NOT NULL AND w.deleted_at IS NULL
              AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_id = w.id AND s.exercise_id = ? AND s.deleted_at IS NULL)
            ORDER BY w.ended_at DESC, w.id DESC LIMIT ?)
-         SELECT s.*, r.id AS workout_id, r.ended_at, r.max_effort
+         SELECT s.*, r.id AS workout_id, r.ended_at, r.max_effort, r.max_effort_exercises
          FROM recent r JOIN workout_set s ON s.workout_id = r.id AND s.exercise_id = ? AND s.deleted_at IS NULL
          ORDER BY r.ended_at DESC, r.id DESC, s.position, s.id`,
         [exerciseId, Math.max(0, Math.floor(limit)), exerciseId],
@@ -215,7 +218,10 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
       for (const row of rows) {
         let current = sessions[sessions.length - 1];
         if (current?.workoutId !== row.workout_id) {
-          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: row.max_effort === 1 };
+          // D-1435 : seuls les exercices prévus par le test sont marqués ; liste inconnue : aucun (jamais de recalage inventé), signalée.
+          const planned = row.max_effort === 1 ? parseMaxEffortExercises(row.max_effort_exercises) : [];
+          if (planned === null) report?.(MAX_EFFORT_EXERCISES_UNREADABLE);
+          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: planned?.includes(exerciseId) === true };
           sessions.push(current);
         }
         // Relecture #354 (1, 3) : côtés portés (volume de la courbe), répétitions = côté le plus faible recalculé à la lecture.
@@ -411,7 +417,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
     },
 
     async applyClosedWorkout(workoutId, report, bodyLoads) {
-      const workout = (await db.select<{ ended_at: string | null; deleted_at: string | null; max_effort?: number | null } & SqlRow>('SELECT ended_at, deleted_at, max_effort FROM workout WHERE id = ?', [workoutId]))[0];
+      const workout = (await db.select<{ ended_at: string | null; deleted_at: string | null; max_effort?: number | null; max_effort_exercises?: string | null } & SqlRow>('SELECT ended_at, deleted_at, max_effort, max_effort_exercises FROM workout WHERE id = ?', [workoutId]))[0];
       if (!workout || workout.deleted_at !== null) throw new RepositoryError('not-found', 'workout', workoutId);
       if (workout.ended_at === null) invalid('workout', workoutId);
       const rows = await db.select<DecisionRow>('SELECT * FROM recommendation_decision WHERE workout_id = ? AND deleted_at IS NULL ORDER BY exercise_id, decided_at DESC, id DESC', [workoutId]);
@@ -437,14 +443,19 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
         }
       }
       // MAX-0340 (D-1248) : séance effort maximal close : repère du 1RM recalé par l'AMRAP, par exercice ; AMRAP raté ou 1RM d'avant inconnu :
-      // rien n'est écrit (rien ne change). Aucune série n'est réécrite.
+      // rien n'est écrit (rien ne change). Aucune série n'est réécrite. D-1435 : exercices prévus seulement ; liste inconnue : aucun, signalée.
       if (workout.max_effort !== 1) return;
+      const planned = parseMaxEffortExercises(workout.max_effort_exercises);
+      if (planned === null) {
+        report?.(MAX_EFFORT_EXERCISES_UNREADABLE);
+        return;
+      }
       const tested = await db.select<{ exercise_id: string } & SqlRow>(
         "SELECT DISTINCT exercise_id FROM workout_set WHERE workout_id = ? AND set_kind = 'work' AND deleted_at IS NULL ORDER BY exercise_id",
         [workoutId],
       );
       for (const { exercise_id: exerciseId } of tested) {
-        if (!isProgressionExerciseId(exerciseId)) continue;
+        if (!planned.includes(exerciseId) || !isProgressionExerciseId(exerciseId)) continue;
         const anchor = anchorOf(await repository.history(exerciseId), workoutId, DEFAULT_PROGRESSION_CONFIG, bodyLoads?.get(exerciseId) ?? null);
         if (anchor === null) continue;
         try {

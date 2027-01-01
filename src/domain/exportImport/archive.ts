@@ -111,7 +111,7 @@ const LATER_COLUMNS: Readonly<Partial<Record<string, readonly string[]>>> = {
   // MAX-0340 (schéma 31, D-1245, D-1248, D-1250) : refus du cycle, séance marquée, repère du 1RM (archives sv 30 et avant) : lus nuls.
   progression_profile: ['config_overrides', 'max_effort_1rm_kg', 'max_effort_workout_id'],
   // SESS-0302 (schéma 24, D-658) : `workout` sans pause en cours ni cumul (archives sv 23 et avant) ; cumul nul, lu 0 par le domaine.
-  workout: ['paused_at', 'paused_ms', 'max_effort'],
+  workout: ['paused_at', 'paused_ms', 'max_effort', 'max_effort_exercises'],
   // EQUIP-0302 (schéma 25, D-674) : `equipment_profile` sans poids du gilet (archives sv 24 et avant) : lu nul (non renseigné).
   equipment_profile: ['vest_kg'],
   routine_exercise: ['circuit_id', 'circuit_rest_sec'],
@@ -523,8 +523,8 @@ function rowBoundsOk(table: TrainingTable, id: string, v: Readonly<Record<string
       return nullablePositive(v['vest_kg'], 60);
     case 'workout':
       // SESS-0302 : CHECK de la migration 0024 (cumul des pauses nul ou entier >= 0).
-      // MAX-0340 : CHECK de la migration 0031 (séance marquée : nulle, 0 ou 1).
-      return nullableIntIn(v['paused_ms'], 0, Number.MAX_SAFE_INTEGER) && nullableIntIn(v['max_effort'], 0, 1);
+      // MAX-0340 : CHECK de la migration 0031 (séance marquée : nulle, 0 ou 1 ; exercices prévus : nuls ou 1 à 4 096 caractères, D-1435).
+      return nullableIntIn(v['paused_ms'], 0, Number.MAX_SAFE_INTEGER) && nullableIntIn(v['max_effort'], 0, 1) && (v['max_effort_exercises'] === null || v['max_effort_exercises'] === undefined || textLength(v['max_effort_exercises'], 1, 4096));
     case 'mesocycle':
       // MAX-0340 : CHECK de la migration 0031 (bloc refusé : nul ou entier de 0 à 10 000).
       return nullableIntIn(v['max_effort_ignored_block'], 0, 10000);

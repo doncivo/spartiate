@@ -73,12 +73,15 @@ export interface RecommendationDecisionRecord extends DecisionReference {
 
 /** I4-08 : nom d'événement FIXE d'une décision tracée illisible (JSON altéré, autre version) ; jamais son contenu ni une valeur. */
 export const DECISION_UNREADABLE = 'progression-decision-unreadable';
-export type DecisionReadEvent = typeof DECISION_UNREADABLE;
+/** MAX-0340 (D-1435) : séance effort maximal dont la liste des exercices prévus manque ou est illisible : aucun 1RM recalé, comptée comme une séance ordinaire. */
+export const MAX_EFFORT_EXERCISES_UNREADABLE = 'max-effort-exercises-unreadable';
+export type DecisionReadEvent = typeof DECISION_UNREADABLE | typeof MAX_EFFORT_EXERCISES_UNREADABLE;
 /** Rapporteur facultatif des lectures (journal technique côté écran : `logFailure('training', event)`). */
 export type DecisionReadReporter = (event: DecisionReadEvent) => void;
 
 export interface ProgressionRepository {
-  history(exerciseId: string, limit?: number): Promise<ExerciseSession[]>;
+  /** MAX-0340 (D-1435) : `maxEffort` seulement si l'exercice est dans la liste prévue de la séance ; liste manquante ou illisible : non marqué, signalé à `report`. */
+  history(exerciseId: string, limit?: number, report?: DecisionReadReporter): Promise<ExerciseSession[]>;
   getProfile(exerciseId: string): Promise<ProgressionProfileRecord | null>;
   saveProfile(input: ProgressionProfileInput): Promise<ProgressionProfileRecord>;
   /** DATA-0293 (§ 11, D-510) : surcharges valides de l'exercice (illisible, absent : objet vide). */

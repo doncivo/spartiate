@@ -833,7 +833,9 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         const held = heldFor(exercise, data.active);
         let rank = 0;
         // Q-230 B (D-1417) : série au maximum : première série de travail de l'exercice, celle que le recalage lit (estimate1rm.ts).
-        const amrapId = workout.maxEffort === true ? block.sets.find((s) => s.setKind === 'work' && !isMiniSet(s))?.id : undefined;
+        // D-1435 : exercices prévus par le test seulement ; un exercice ajouté se fait comme en séance ordinaire (proposition, aucune consigne).
+        const tested = workout.maxEffort === true && workout.maxEffortExercises?.includes(block.exerciseId) === true;
+        const amrapId = tested ? block.sets.find((s) => s.setKind === 'work' && !isMiniSet(s))?.id : undefined;
         const circuit = circuits.find((c) => c.exerciseIds[0] === block.exerciseId);
         // GEST-0303 : unité de l'exercice (exercice libre ou groupe) ; « Monter » / « Descendre » sur le premier exercice de l'unité.
         const unitIndex = units.findIndex((x) => x.exerciseIds.includes(block.exerciseId));
@@ -943,7 +945,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                 </Suspense>
               )}
               <Suspense fallback={null}>
-                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} proposal={workout.maxEffort !== true} />
+                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} proposal={!tested} />
               </Suspense>
               {todo ? (
                 <div className="ct-session__sets-head">

@@ -9,6 +9,8 @@ import type { Migration } from '../migrator';
  * - `workout.max_effort` : 1 = séance effort maximal (marquée dans le journal, jamais référence de la double progression, D-1250) ; nul ou 0 :
  *   séance ordinaire. PUBLIÉE avec la séance close, AUCUN déclencheur (modèle de la 0024 : écrite à la création d'une séance ouverte, la clôture
  *   met la ligne entière en file).
+ * - `workout.max_effort_exercises` (D-1435) : exercices prévus par le test (tableau JSON d'identifiants, écrit au lancement, `src/db/parse/maxEffortExercisesJson.ts`) ;
+ *   eux seuls recalent leur 1RM. Nul sur une séance ordinaire. PUBLIÉE avec la séance close, AUCUN déclencheur, comme `max_effort`.
  * - `progression_profile.max_effort_1rm_kg` et `max_effort_workout_id` : repère du 1RM recalé par l'AMRAP et séance qui l'a établi (référence
  *   LOGIQUE) ; nuls : aucun repère. PUBLIÉES, déclencheur PROPRE (modèle de la 0023). Aucune série n'est réécrite (D-1248).
  *
@@ -48,6 +50,7 @@ export const migration0031MaxEffort: Migration = {
   statements: [
     "ALTER TABLE mesocycle ADD COLUMN max_effort_ignored_block INTEGER CHECK (max_effort_ignored_block IS NULL OR (typeof(max_effort_ignored_block) = 'integer' AND max_effort_ignored_block BETWEEN 0 AND 10000))",
     'ALTER TABLE workout ADD COLUMN max_effort INTEGER CHECK (max_effort IS NULL OR max_effort IN (0, 1))',
+    'ALTER TABLE workout ADD COLUMN max_effort_exercises TEXT CHECK (max_effort_exercises IS NULL OR length(max_effort_exercises) BETWEEN 1 AND 4096)',
     'ALTER TABLE progression_profile ADD COLUMN max_effort_1rm_kg REAL CHECK (max_effort_1rm_kg IS NULL OR (max_effort_1rm_kg > 0 AND max_effort_1rm_kg <= 1000))',
     'ALTER TABLE progression_profile ADD COLUMN max_effort_workout_id TEXT CHECK (max_effort_workout_id IS NULL OR length(max_effort_workout_id) BETWEEN 1 AND 128)',
     ownTrigger('sync_mesocycle_max_effort_au', 'mesocycle', ['max_effort_ignored_block']),
