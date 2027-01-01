@@ -40,39 +40,32 @@ Q-184 à Q-212, Q-217 à Q-234 et Q-228 bis tranchées par Ali le 01/01 : B part
 
 Choix prudents : 20 questions CP-1 à CP-20 dans docs/choix-prudents-20.md (D-808, Q-46 A), tranchées par Ali le 29/11 (D-945 à D-964) ; les autres sont acceptés par Ali le 28/11.
 
+Q-235 à Q-243 et Q-250 à Q-252 tranchées par Ali le 01/01 : B partout sauf Q-237 A et Q-243 A (D-1422 à D-1433 ; Q-235, Q-236, Q-241 et Q-243 posées dans #387, Q-250 à Q-252 dans la session).
+
 ## Questions ouvertes (01/01)
 
-Réponse attendue sous la forme « Q-237 : A » (Q-237 à Q-240, Q-242). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-244 : A » (Q-244 à Q-246 et Q-253 ; Q-247 à Q-249 à venir). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
-**Q-237 — Une seule mauvaise nuit de HRV et la séance effort maximal (D-1249, D-1334, #358).** Depuis #378, le score suit la moyenne de la HRV sur 7 jours. Exemple inventé (base 45/55 ms) : après une seule nuit à 35 ms, le score passait à 0 ; il est maintenant à 39, et la séance est proposée.
-- **A (codé)** : seul le score du jour compte, donc surtout la tendance sur 7 jours. Ce que ça change pour toi : une seule nuit à HRV basse ne repousse pas le test.
-- **B** : une HRV de la nuit inhabituellement basse le repousse aussi, avec la raison. Ce que ça change pour toi : test repoussé plus souvent.
-- Recommandation : **A** (les très mauvaises nuits sont déjà couvertes par Q-228 B : sommeil sous 6 h, FC repos à plus de 8 %).
+**Q-244 — Un exercice sauté dans la première séance après le test annule-t-il le recalage ? (D-1248, #358)** Exemple inventé, 3 répétitions en réserve demandées en semaine 1 : développé couché 75 kg × 10 d'habitude, test 85 kg × 10, 1RM 110 kg. La semaine suivante, tu sautes l'exercice (aucune série faite).
+- **A (codé)** : oui. Ce que ça change pour toi : le 1RM revient à 105,3 kg et l'app propose 77,5 kg × 8 ; une partie du test est perdue.
+- **B** : non, le recalage vaut jusqu'à la première série de travail faite. Ce que ça change pour toi : 1RM 110 kg et 75 kg × 10 restent proposés.
+- Recommandation : **B** (une séance sans série n'apprend rien sur ta force).
 
-**Q-238 — Date du résumé sur la carte Récupération (audit UI-3 et SF-4, #389).** La carte montre le dernier résumé connu. Ce n'est pas toujours celui du jour : le matin avant le premier import, ou sur PC avant la synchro. Un import raté est désormais dit, mais pas ces cas.
-- **A (codé)** : « Résumé du … » reste derrière ⓘ, et un avis s'affiche après 48 h. Ce que ça change pour toi : rien ; tu peux encore prendre le score d'hier pour celui du jour.
-- **B** : « Résumé du … » en clair sur la carte, seulement quand ce n'est pas celui du jour. Ce que ça change pour toi : une ligne de plus ces matins-là, rien les autres jours.
+**Q-245 — Un exercice ajouté à la main dans la séance effort maximal recale-t-il son 1RM ? (D-1248, #358)** Exemple inventé : rowing 60 kg × 10 d'habitude (1RM 80 kg), ajouté au test, fait à 50 kg × 10 puis deux fois 60 kg × 10.
+- **A (codé)** : oui, sur sa première série. Ce que ça change pour toi : 1RM 72 kg, puis 50 kg proposés, alors que tu n'as rien testé.
+- **B** : non, il compte comme en séance ordinaire. Ce que ça change pour toi : 1RM 80 kg et 60 kg proposés.
+- **C** : non, et il ne compte ni dans le 1RM ni dans la charge suivante. Ce que ça change pour toi : 62,5 kg proposés, comme si tu ne l'avais pas fait.
+- Recommandation : **B** (une série ordinaire n'est pas un test).
+
+**Q-246 — Proposer la séance effort maximal quand la nuit n'a pas pu être vérifiée ? (D-1415, #389, #358)** Exemple : le fichier de sommeil du matin est illisible, ou, sur PC, le résumé du jour n'est pas encore arrivé de l'iPhone.
+- **A (codé)** : oui. Ce que ça change pour toi : le test est proposé sans que ta nuit soit vérifiée, et rien ne le dit.
+- **B** : non sur l'iPhone, tant que le fichier n'est pas lu, et l'app dit pourquoi. Ce que ça change pour toi : pas de test après une nuit non vérifiée sur l'iPhone ; le PC ne connaît pas cet échec et le proposerait encore.
+- Recommandation : **B** (même logique que D-1415).
+
+**Q-253 — Apple Santé débloqué par un compte développeur : que devient l'import par Raccourcis ? (audit UB-4, #392)** À trancher seulement si tu prends le compte développeur (point du 4 janvier, D-652).
+- **A (codé)** : une fois l'accès direct obtenu, la carte « Pesées depuis Raccourcis » disparaît et la ligne de Plus dit « lecture seule ». Ce que ça change pour toi : écran plus court ; tu ne vois plus la date du dernier import par Raccourcis.
+- **B** : garder la carte et cette date. Ce que ça change pour toi : tu peux encore importer par Raccourcis si l'accès direct échoue.
 - Recommandation : **B**.
-
-**Q-239 — Bouton vers Apple Santé quand l'import a raté (audit SF-4, #389).** La carte Récupération dit maintenant pourquoi l'import a raté. Le bouton vers Apple Santé, où l'on relance l'import, n'apparaît qu'après 48 h sans import.
-- **A (codé)** : garder. Ce que ça change pour toi : pour relancer un import raté le matin même, tu passes par Plus › Apple Santé.
-- **B** : montrer aussi le bouton sous la phrase d'échec. Ce que ça change pour toi : un appui au lieu de trois, et un bouton de plus sur la carte tant que l'échec dure.
-- Recommandation : **B**.
-
-**Q-240 — Messages de lecture en échec : cinq gênes d'ergonomie, une seule réponse (relecteur-ergonomie, #389).** Ces messages sont justes, mais certains n'aident pas à s'en sortir. Cas rares, aucune donnée perdue.
-  1. Apple Santé, « Sommeil et rappels » : réglages illisibles, pas de « Réessayer », et les interrupteurs inactifs ont l'air éteints alors que tes rappels sont gardés.
-  2. Séance proposée : gênes ou exercices « ne plus proposer » illisibles, la phrase ne propose aucun geste.
-  3. Remplacement d'un exercice : même cas, même manque.
-  4. Carte Récupération : après 48 h sans import, deux encadrés se suivent, l'échec puis l'ancienneté.
-  5. Profil › Blessures : l'échec de lecture s'affiche sous tout le formulaire, loin du haut de l'écran.
-- **A (codé)** : garder. Ce que ça change pour toi : dans ces cas, tu dois quitter l'écran et y revenir pour réessayer (sauf Blessures, qui a déjà le bouton).
-- **B** : corriger les cinq : « Réessayer » en 1, 2 et 3, interrupteurs sans état tant que le réglage n'est pas lu, un seul encadré en 4, échec en haut de la section en 5. Ce que ça change pour toi : tu réessaies sur place et tu vois l'échec tout de suite ; rien ne change quand tout se lit bien.
-- Recommandation : **B**.
-
-**Q-242 — Une seule donnée refusée et l'export complet (audit DA-5, #388).** Exemple inventé : un lien vidéo contient une espace.
-- **A (codé)** : les deux exports sont refusés, le type de donnée est nommé. Ce que ça change pour toi : aucun fichier tant que la donnée n'est pas corrigée.
-- **B** : « Exporter mes données » reste refusé ; « Export complet » est enregistré avec un avertissement : il ne pourra pas être réimporté. Ce que ça change pour toi : tu gardes toujours une copie lisible.
-- Recommandation : **B** (l'export complet sert à lire tes données sans l'app).
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
