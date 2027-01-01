@@ -388,8 +388,16 @@ mod persisted {
             // SY-3 (audit 0.34) : ce test figeait « non configurée », état sans bandeau : la synchro s'arrêtait en silence.
             let core = core_on(base.path());
             let shown = String::from_utf8_lossy(content);
-            assert_eq!(code(core.folder_info()), SyncCode::UnsafeFolder, "{shown:?}");
-            assert_eq!(code(core.scan(&[])), SyncCode::UnsafeFolder, "scan : {shown:?}");
+            assert_eq!(
+                code(core.folder_info()),
+                SyncCode::UnsafeFolder,
+                "{shown:?}"
+            );
+            assert_eq!(
+                code(core.scan(&[])),
+                SyncCode::UnsafeFolder,
+                "scan : {shown:?}"
+            );
             // Rien n'est effacé ni réécrit ; choisir le dossier répare, dans la même session.
             assert_eq!(std::fs::read(dir.join("folder.json")).unwrap(), content);
             assert!(core.choose_folder(&folder).unwrap().configured, "{shown:?}");

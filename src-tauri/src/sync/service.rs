@@ -22,6 +22,7 @@ use super::folder::{
     config_dir,
     is_circletasks_folder_name,
     read_config_file,
+    read_folder_record,
     remove_config_file,
     write_config_file,
     CheckedFolder,
@@ -425,24 +426,29 @@ impl SyncCore {
     // Dossier
     // --------------------------------------------------------------------------------------------------------------------------
 
-    fn ensure_loaded(&self, inner: &mut Inner) {
+    /// SY-3 (audit 0.34) : `folder.json` présent mais illisible = erreur rendue à l'appelant, jamais « non configurée » ; `loaded` reste
+    /// faux, donc le fichier est relu à l'appel suivant.
+    fn ensure_loaded(&self, inner: &mut Inner) -> SyncResult<()> {
         if inner.loaded {
-            return;
+            return Ok(());
         }
-        inner.loaded = true;
-        inner.record = match read_config_file::<FolderRecord>(&self.path(FOLDER_FILE)) {
-            Ok(record) => record,
-            Err(()) => {
-                log::event("folder-file-unreadable", "ignored");
-                None
+        match read_folder_record(&self.path(FOLDER_FILE)) {
+            Ok(record) => {
+                inner.record = record;
+                inner.loaded = true;
+                Ok(())
             }
-        };
+            Err(error) => {
+                log::event("folder-file-unreadable", error.code.as_str());
+                Err(error)
+            }
+        }
     }
 
     /// Dossier lié, revalidé au premier chargement (et tant qu'il échoue) ; erreur du contrôle sinon (`folder-unreachable`,
     /// `unsafe-folder`, `not-local`), `not-configured` sans dossier.
     fn require_folder<'a>(&self, inner: &'a mut Inner) -> SyncResult<&'a Bound> {
-        self.ensure_loaded(inner);
+        self.ensure_loaded(inner)?;
         if inner.folder.is_none() {
             let Some(record) = &inner.record else {
                 return fail(SyncCode::NotConfigured);
@@ -528,7 +534,7 @@ impl SyncCore {
     /// `sync_folder_info`.
     pub fn folder_info(&self) -> SyncResult<FolderInfo> {
         let mut inner = self.lock();
-        self.ensure_loaded(&mut inner);
+        self.ensure_loaded(&mut inner)?;
         if inner.record.is_none() {
             return Ok(FolderInfo {
                 configured: false,
@@ -613,7 +619,12 @@ impl SyncCore {
         inner.snapshot_cache = None;
         inner.snapshot_ends.clear();
         inner.next = None;
-        self.ensure_loaded(&mut inner);
+        // SY-3 : contenu invalide : ce choix le remplace. Lecture refusée (`io`) : arrêt avant toute suppression, le dossier déjà lié est
+        // peut-être le même (`own.json`, registre des oublis et réinitialisation gardés).
+        match self.ensure_loaded(&mut inner) {
+            Err(error) if error.code == SyncCode::UnsafeFolder => {}
+            other => other?,
+        }
         let folder_id = checked.folder_id();
         let previous_id = inner.record.as_ref().map(|r| {
             CheckedFolder {
@@ -645,6 +656,7 @@ impl SyncCore {
         )?;
         let fs = self.backend.open_record(&checked, &record);
         inner.record = Some(record);
+        inner.loaded = true;
         inner.folder = Some(Bound {
             checked,
             fs: Box::new(DevicesOnly::new(fs)),
@@ -843,10 +855,11 @@ impl SyncCore {
         }
     }
 
-    /// Identifiant du dossier lié d'après `folder.json` (sans contrôle du dossier) ; `None` sans dossier.
+    /// Identifiant du dossier lié d'après `folder.json` (sans contrôle du dossier) ; `None` sans dossier ou si le
+    /// fichier est illisible (journalisé ; l'erreur visible vient de `folder_info`).
     fn recorded_folder_id(&self) -> Option<String> {
         let mut inner = self.lock();
-        self.ensure_loaded(&mut inner);
+        self.ensure_loaded(&mut inner).ok()?;
         if let Some(bound) = &inner.folder {
             return Some(bound.folder_id.clone());
         }
@@ -1270,8 +1283,10 @@ impl SyncCore {
     pub fn paired_with_self(&self, scan: &FolderScan) -> Vec<String> {
         let self_id = {
             let mut inner = self.lock();
-            self.ensure_loaded(&mut inner);
-            Self::bound_device(&inner)
+            // Illisible : journalisé, et le scan reçu n'aurait pas abouti.
+            self.ensure_loaded(&mut inner)
+                .ok()
+                .and_then(|()| Self::bound_device(&inner))
         };
         let Some(self_id) = self_id else {
             return Vec::new();

@@ -106,6 +106,18 @@ pub fn read_config_file<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Opt
     }
 }
 
+/// SY-3 (audit 0.34) : `folder.json`. `Ok(None)` seulement s'il manque (« non configurée »). Présent mais sans contenu valide :
+/// `unsafe-folder` (dossier à choisir de nouveau) ; lecture refusée, peut-être un instant : `io` (nouvel essai au cycle suivant).
+pub fn read_folder_record(path: &Path) -> SyncResult<Option<FolderRecord>> {
+    match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|_| super::SyncError::new(SyncCode::UnsafeFolder)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => fail(SyncCode::Io),
+    }
+}
+
 pub fn remove_config_file(path: &Path) -> SyncResult<()> {
     match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
