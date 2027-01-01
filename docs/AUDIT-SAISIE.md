@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; CI et seconde relecture à faire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), seconde relecture à froid à faire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -23,3 +23,9 @@ Reste ouvert (question, non codé) : « Annuler » d'une recette, « Retour » d
 - UB-1 : stockage plein, le suivi en mémoire est proposé ; l'attente avant une reprise ratée n'entre pas dans la durée.
 - VISBODY : lecture en échec, enregistrement bloqué et « Réessayer » ; seuls les champs modifiés sont écrits ou retirés ; question de date à la sortie du champ ou à l'enregistrement.
 - Voulu : une notification touchée avec une saisie en cours pose la question.
+
+## CI
+
+- Run 51107846564 (f9048a2fe) : un seul job rouge, « Vitest node (5/5) », deux gardes : `testMarkers` (3 écarts) et `waitCeilings` (pause non inscrite).
+- Pause : le faux GPS de `CardioGps.auditUb1` attendait 20 ms avant d'échouer. Supprimée : le test attend l'affichage du suivi, puis déclenche l'échec (`failWatch`). Rien d'inscrit dans `waitCeilings`.
+- Plafonds : `tests/test-markers.json` réécrit par l'outil pour les deux nouveaux `beforeAll` de préchauffage (60 s, comme les autres suites qui appellent `warmTraining`) : `LeaveGuard.auditUi6` d'Entraînement et `SessionDraftCancel.auditUi2`. Ils bornent des importations à froid, pas une attente à l'écran ; aucun délai existant allongé.

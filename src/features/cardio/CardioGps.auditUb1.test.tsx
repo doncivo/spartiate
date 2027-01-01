@@ -23,25 +23,29 @@ interface FakeGps {
   readonly mode: { permission: 'granted' | 'denied'; watchFails: boolean };
   readonly calls: { watching: number; stopped: number };
   emit(event: GeoEvent): void;
+  /** Rejette le `watch` en attente (`mode.watchFails`). */
+  failWatch(): void;
 }
 function fakeGps(): FakeGps {
   let listener: ((e: GeoEvent) => void) | null = null;
+  let rejectWatch: ((error: Error) => void) | null = null;
   const calls = { watching: 0, stopped: 0 };
   const mode: FakeGps['mode'] = { permission: 'granted', watchFails: false };
   return {
     mode,
     calls,
     emit: (e) => act(() => listener?.(e)),
+    failWatch: () => {
+      if (rejectWatch === null) throw new Error('aucun suivi en attente');
+      rejectWatch(new Error('indisponible'));
+    },
     geo: {
       available: true,
       permission: async () => mode.permission,
       request: async () => 'granted',
       watch: async (cb) => {
-        if (mode.watchFails) {
-          // Échec après l'affichage du suivi, comme le plugin.
-          await new Promise((resolve) => setTimeout(resolve, 20));
-          throw new Error('indisponible');
-        }
+        // Échec après l'affichage du suivi, comme le plugin : déclenché par le test (`failWatch`), jamais par une durée.
+        if (mode.watchFails) return new Promise((_, reject) => (rejectWatch = reject));
         calls.watching += 1;
         listener = cb;
         return async () => {
@@ -153,6 +157,8 @@ describe('AUDIT-0.34 UB-1 : suivi gardé après un refus de localisation', () =>
     const gpsRegion = await trackThenRelaunch(gps);
     gps.mode.watchFails = true;
     fireEvent.click(within(gpsRegion).getByRole('button', { name: 'Reprendre le suivi' }));
+    await screen.findByRole('list', { name: 'Suivi en cours' });
+    gps.failWatch();
     expect(await screen.findByRole('alert')).toHaveTextContent('GPS indisponible');
     await expectOffered();
     // L'attente avant la reprise ratée n'entre pas dans la durée.
