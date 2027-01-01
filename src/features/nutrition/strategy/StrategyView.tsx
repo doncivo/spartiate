@@ -173,7 +173,7 @@ export function StrategyView({ snapshot, onChanged, open }: StrategyViewProps) {
       setError(tNutrition('writeError'));
     }
   }
-  // D-1407 : maximum appliqué au même poids de tendance que le check-in ; sans pesée, aucun maximum à dire (le check-in est suspendu).
+  // D-1407 : maximum appliqué au même poids de tendance que le check-in ; sans pesée avant la fin de sa semaine, aucun maximum à dire (le check-in est suspendu).
   const weightKg = useMemo(() => tdeeAt(snapshot, checkInPeriod(snapshot.today, prefs.checkInWeekday).weekEnd).weightKg, [snapshot, prefs.checkInWeekday]);
   const capId = useId();
   const rateParsed = parseNumber(rate);

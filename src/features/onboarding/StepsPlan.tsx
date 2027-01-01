@@ -179,13 +179,16 @@ export function StepResult({ draft, issues, today, texts, setText, content, layo
   // D-1340 : en perte, même plafond que le check-in ; les autres objectifs gardent le repère d'avant.
   const goalKind = nutritionGoalOf(draft)?.kind;
   const lean = leanMassCeilingKg(goalKind, leanMassKg);
+  // D-1404 : en perte, minimum compris, pour ne jamais montrer un minimum sous celui du check-in.
   const protein =
     draft.weightKg === null
       ? null
-      : {
-          min: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMinPerKg),
-          max: goalKind === 'loss' ? proteinRange(draft.weightKg, goalKind, leanMassKg).max : Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMaxPerKg),
-        };
+      : goalKind === 'loss'
+        ? proteinRange(draft.weightKg, goalKind, leanMassKg)
+        : {
+            min: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMinPerKg),
+            max: Math.round(draft.weightKg * NUTRITION_CONFIG.proteinMaxPerKg),
+          };
   return (
     <>
       <section className="ct-onb__card" aria-label={tOnboarding('firstSession')}>
