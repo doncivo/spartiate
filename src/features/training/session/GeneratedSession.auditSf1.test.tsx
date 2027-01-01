@@ -124,18 +124,71 @@ describe('D-1427 : « Réessayer » dans la séance proposée et au remplacement
     expect(within(region).getByRole('heading', { level: 4, name: BENCH })).toBeInTheDocument();
     injuries.state.broken = false;
     fireEvent.click(within(region).getByRole('button', { name: 'Réessayer' }));
-    await waitFor(() => expect(within(region).queryByText(INJURIES_UNREAD)).toBeNull());
-    // La gêne relue est appliquée ; l'autre lecture, toujours en échec, reste dite avec son bouton.
-    expect(within(region).queryByRole('heading', { level: 4, name: BENCH })).toBeNull();
-    expect(within(region).getByText(EXCLUSIONS_UNREAD)).toBeInTheDocument();
+    // La gêne relue est appliquée ; l'autre lecture, toujours en échec, est dite de nouveau avec son bouton.
+    await waitFor(() => expect(within(region).queryByRole('heading', { level: 4, name: BENCH })).toBeNull());
+    expect(await within(region).findByText(EXCLUSIONS_UNREAD)).toBeInTheDocument();
+    expect(within(region).queryByText(INJURIES_UNREAD)).toBeNull();
     expect(within(region).getByRole('radio', { name: '45 min' })).toBeChecked();
     const injuryReads = injuries.state.calls;
     exclusions.state.broken = false;
     fireEvent.click(within(region).getByRole('button', { name: 'Réessayer' }));
-    await waitFor(() => expect(within(region).queryByText(EXCLUSIONS_UNREAD)).toBeNull());
-    expect(within(region).queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    await waitFor(() => expect(within(region).queryByRole('button', { name: 'Réessayer' })).toBeNull());
+    expect(within(region).queryByText(EXCLUSIONS_UNREAD)).toBeNull();
     // Ce qui était déjà lu n'est pas relu.
     expect(injuries.state.calls).toBe(injuryReads);
+  });
+
+  /** Lecture en échec à l'ouverture, puis retenue jusqu'à `fail()`. */
+  const held = () => {
+    const state: { calls: number; fail: () => void; hold: boolean } = { calls: 0, fail: () => undefined, hold: false };
+    const read = () => {
+      state.calls += 1;
+      return state.hold ? new Promise<never>((_resolve, reject) => void (state.fail = () => reject(new Error('lecture impossible')))) : unreadable();
+    };
+    return { state, read };
+  };
+  /** D-1444 (Q-257 B) : pendant l'essai « Lecture… » annoncé, bouton gardé mais sans effet ; puis l'échec de nouveau, annoncé. */
+  const retryFailsAgain = async (area: HTMLElement, reads: readonly ReturnType<typeof held>[], phrases: readonly string[]) => {
+    for (const phrase of phrases) await within(area).findByText(phrase);
+    for (const { state } of reads) state.hold = true;
+    const before = reads.map(({ state }) => state.calls);
+    const button = within(area).getByRole('button', { name: 'Réessayer' });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect((await within(area).findByText('Lecture…')).closest('[role="status"]')).not.toBeNull();
+    for (const phrase of phrases) expect(within(area).queryByText(phrase)).toBeNull();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(reads.map(({ state }) => state.calls)).toEqual(before.map((n) => n + 1));
+    await act(async () => reads.forEach(({ state }) => state.fail()));
+    for (const phrase of phrases) expect(await within(area).findByText(phrase)).toHaveAttribute('role', 'alert');
+    expect(within(area).queryByText('Lecture…')).toBeNull();
+    expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+  };
+
+  it('D-1444, séance proposée : « Lecture… » pendant l’essai, puis l’échec de nouveau ; réglages gardés', async () => {
+    const injuries = held();
+    const exclusions = held();
+    const region = await proposal({ injuries: injuries.read, exerciseExclusions: exclusions.read });
+    fireEvent.click(within(region).getByRole('radio', { name: '45 min' }));
+    await retryFailsAgain(region, [injuries, exclusions], [INJURIES_UNREAD, EXCLUSIONS_UNREAD]);
+    expect(within(region).getByRole('radio', { name: '45 min' })).toBeChecked();
+  });
+
+  it('D-1444, remplacement : « Lecture… » pendant l’essai, puis l’échec de nouveau ; exercice choisi gardé', async () => {
+    const injuries = held();
+    const exclusions = held();
+    open({ injuries: injuries.read, exerciseExclusions: exclusions.read });
+    fireEvent.click(await screen.findByRole('button', { name: /^Démarrer « Haut A »/ }));
+    await screen.findByRole('region', { name: BENCH });
+    await exerciseAction(BENCH, tSession('replace'));
+    const sheet = await screen.findByRole('region', { name: tSession('replaceTitle', { name: BENCH }) });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Développé couché aux haltères' }));
+    await retryFailsAgain(sheet, [injuries, exclusions], [tSession('replaceInjuriesUnread'), tSession('replaceExclusionsUnread')]);
+    expect(within(sheet).getByRole('group', { name: 'Par « Développé couché aux haltères »' })).toBeInTheDocument();
   });
 
   it('remplacement : relu sur place, l’exercice choisi et la case « routine » restent', async () => {
@@ -153,8 +206,8 @@ describe('D-1427 : « Réessayer » dans la séance proposée et au remplacement
     injuries.state.broken = false;
     exclusions.state.broken = false;
     fireEvent.click(within(sheet).getByRole('button', { name: 'Réessayer' }));
-    await waitFor(() => expect(within(sheet).queryByText(/illisibles/)).toBeNull());
-    expect(within(sheet).queryByRole('button', { name: 'Réessayer' })).toBeNull();
+    await waitFor(() => expect(within(sheet).queryByRole('button', { name: 'Réessayer' })).toBeNull());
+    expect(within(sheet).queryByText(/illisibles/)).toBeNull();
     expect(within(sheet).getByRole('group', { name: 'Par « Développé couché aux haltères »' })).toBeInTheDocument();
     expect(within(sheet).getByRole('checkbox', { name: tSession('replaceRoutine') })).toBeChecked();
   });
