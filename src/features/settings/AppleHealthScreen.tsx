@@ -96,6 +96,11 @@ export function AppleHealthScreen({
       setDiagnostic(detail);
       return setPhase('requestError');
     }
+    // AUDIT-UB4 : demande terminée sans erreur, la capacité n'est plus absente ; le blocage gardé est oublié.
+    if (knownBlocked) {
+      setKnownBlocked(false);
+      void settings.set('healthkit.entitlementMissing', false).catch((error: unknown) => logFailure('healthkit', error));
+    }
     // 'unknown' ou 'granted' : la lecture tranche (une demande terminée ne prouve pas l'accès).
     await read();
   }
@@ -111,8 +116,11 @@ export function AppleHealthScreen({
   }
 
   const anyEmpty = reads !== null && (reads.mass.state === 'empty' || reads.steps.state === 'empty');
-  // 0.1.4 (6) : entitlement absent (compte Apple gratuit) : définitif, le bouton n'a plus d'objet.
-  const blocked = knownBlocked || (phase === 'requestError' && diagnostic !== null && isMissingHealthKitEntitlement(diagnostic.error));
+  // 0.1.4 (6) : entitlement absent (compte Apple gratuit), « Autoriser l'accès » n'a plus d'objet. AUDIT-UB4 : l'état est gardé, mais l'app peut
+  // être re-signée avec la capacité : « Réessayer » refait la demande, sur un geste seulement.
+  const missingNow = phase === 'requestError' && diagnostic !== null && isMissingHealthKitEntitlement(diagnostic.error);
+  const blocked = knownBlocked || missingNow;
+  const otherFailure = phase === 'requestError' && !missingNow;
   const canAsk = availability === 'available' && phase !== 'asking' && !blocked;
 
   return (
@@ -146,8 +154,13 @@ export function AppleHealthScreen({
           )}
           {(phase === 'requestError' || blocked) && (
             <p className="ct-body__message" role="alert">
-              {tHealth(blocked ? 'sideStoreBlocked' : 'requestError')}
+              {tHealth(otherFailure ? 'requestError' : 'sideStoreBlocked')}
             </p>
+          )}
+          {blocked && availability === 'available' && (
+            <Button variant="secondary" disabled={phase === 'asking'} onClick={() => void authorize()}>
+              {tHealth('retry')}
+            </Button>
           )}
           {phase === 'requestError' && diagnostic && <TechnicalDetail diagnostic={diagnostic} />}
           {phase === 'read' && <p className="ct-body__hint">{tHealth('askedNote')}</p>}

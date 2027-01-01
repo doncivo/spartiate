@@ -450,6 +450,15 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
       expect(await screen.findByRole('button', { name: 'Apple Santé : lecture seule' })).toBeInTheDocument();
     });
 
+    it('oubli du blocage impossible à enregistrer : consigné au journal technique, les lectures restent affichées', async () => {
+      vi.mocked(logFailure).mockClear();
+      vi.spyOn(container.data.repos.settings, 'set').mockRejectedValue(new Error('disque'));
+      renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await retry();
+      expect(await screen.findByText('82,4 kg')).toBeInTheDocument();
+      await waitFor(() => expect(logFailure).toHaveBeenCalledWith('healthkit', expect.objectContaining({ message: 'disque' })));
+    });
+
     it('capacité toujours absente : une seule demande, même message, détail technique, blocage gardé, nouvel essai possible', async () => {
       const { healthKit, calls } = fakeHealthKit(BLOCKED);
       renderHealth(healthKit);
