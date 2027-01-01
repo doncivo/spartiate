@@ -59,10 +59,16 @@ describe('AUDIT-0.34 UI-7 : profil non lu', () => {
   it('lecture en échec : échec de LECTURE dit, enregistrement bloqué ; « Réessayer » rend le profil, puis seule la taille change', async () => {
     await seed();
     open(failingOnce());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de lire le profil');
+    const profile = within(await screen.findByRole('region', { name: 'PROFIL' }));
+    expect(await profile.findByRole('alert')).toHaveTextContent('Impossible de lire le profil');
+    // Carte Poids : l'échec est dit, jamais « aucune pesée ».
+    const weight = within(screen.getByRole('region', { name: 'POIDS' }));
+    expect(weight.getByRole('alert')).toHaveTextContent('Impossible de lire les pesées');
+    expect(weight.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(weight.queryByText(/Aucune pesée|en apprentissage/)).toBeNull();
     const save = screen.getByRole('button', { name: 'Enregistrer le profil' });
     expect(save).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(profile.getByRole('button', { name: 'Réessayer' }));
     await waitFor(() => expect(screen.getByLabelText('Année de naissance')).toHaveValue('1990'));
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.change(screen.getByLabelText('Taille (cm)'), { target: { value: '181' } });
@@ -112,6 +118,27 @@ describe('AUDIT-0.34 UI-9, Q-203 B : pesée effacée aussitôt, puis « Annuler 
     // Nouvelle écriture, plus récente que l'effacement, et rétablissement (« + ») à publier : l'autre appareil la retrouve aussi.
     expect(String(back?.hlc) > String(gone?.hlc)).toBe(true);
     expect(await db.driver.select("SELECT field FROM sync_outbox WHERE table_name = 'body_weight' AND field IN ('+', 'deleted_at') ORDER BY field")).toEqual([{ field: '+' }, { field: 'deleted_at' }]);
+  });
+
+  it('double appui sur « × » : la pesée qui suit n’est pas effacée ; une autre pesée s’efface aussitôt', async () => {
+    for (const day of ['19', '20', '21']) await weigh(`2026-12-${day}` as LocalDate, 60 + Number(day));
+    open();
+    await weights().findByText('81 kg');
+    /** Appui au même endroit de l'écran : le « × » de la première ligne, s'il y en a un. */
+    const tapFirst = (): void => {
+      const button = within(weights().getAllByRole('listitem')[0] as HTMLElement).queryByRole('button');
+      if (button !== null) fireEvent.click(button);
+    };
+    const kept = async () => (await db.driver.select('SELECT date FROM body_weight WHERE deleted_at IS NULL ORDER BY date')).map((r) => r.date);
+    tapFirst();
+    tapFirst();
+    await screen.findByText(MESSAGE);
+    await waitFor(() => expect(weights().queryByText('81 kg')).toBeNull());
+    tapFirst();
+    // Effacement voulu de la suivante, sans attente ; son annonce prouve que l'appui précédent n'a rien écrit entre les deux.
+    fireEvent.click(screen.getByRole('button', { name: /^Supprimer la pesée du 2026-12-19/ }));
+    await screen.findByText(`Pesée du ${formatDayLabel('2026-12-19')} effacée`);
+    expect(await kept()).toEqual(['2026-12-20']);
   });
 
   it('pesée ressaisie entre-temps : « Annuler » n’écrase rien et le dit', async () => {

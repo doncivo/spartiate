@@ -98,8 +98,10 @@ afterEach(async () => {
 });
 
 const DENIED = /Localisation refusée/;
-const KEPT = 'Le suivi déjà fait est gardé : reprends-le ou reporte ce qui a été suivi.';
+const KEPT = /^Le suivi déjà fait est gardé/;
 async function expectOffered(): Promise<void> {
+  // Un suivi est gardé : aucune consigne de saisie à la main à côté.
+  expect(screen.queryByText(/à la main/)).toBeNull();
   expect(await screen.findByRole('button', { name: 'Reprendre le suivi' })).toBeInTheDocument();
   expect(within(await region()).getByText('0,22')).toBeInTheDocument();
   expect(screen.getByText(KEPT)).toBeInTheDocument();
