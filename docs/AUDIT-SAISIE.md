@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), seconde relecture à froid à faire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé, corrigé après relecture ; échec de garde de la CI corrigé (voir « CI »), seconde relecture refusée puis corrigée, Q-203 B et Q-205 B codées ; CI et relecture de ces corrections à faire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -8,12 +8,12 @@ Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 
 | UI-2 | oui | 28023b640 | 68d8ef47f | « Annuler », Échap et ajout refusé (exercice déjà présent) relisent la séance une fois les brouillons écrits ; séries bloquées pendant la relecture ; échec dit à l'écran. |
 | UB-1 | oui | 7401605f8 | 2d05cac68 | Après un refus ou un GPS indisponible, le brouillon qui porte un tracé est reproposé avec le message de refus. Derniers points écrits avant. |
 | UI-7 | oui | 7401605f8 | 2d05cac68 | Lecture jamais réussie : message de lecture, « Réessayer », enregistrement bloqué. Seuls les champs modifiés partent. |
-| UI-9 | oui | 7401605f8 | 2d05cac68 | Même `ConfirmDialog` que les mesures. |
+| UI-9 | oui | 7401605f8, a7eb01778 | 2d05cac68, 3eef2a6fd | Q-203 B (Ali, 01/01) remplace la confirmation : voir « Réponses d'Ali ». |
 | UI-6 | oui | a43cc1ec5, c9c3b9779 | 814927bbc | Garde commune (`setLeaveGuard` dans `navigation.ts`, `LeaveGuard` à la demande) : routine, import de programme, assiette, recette, VISBODY. Date VISBODY : saisie neuve gardée ; question si un bilan existe à la date voulue ou si la saisie corrige un bilan existant. |
 
 Tests : `SetRow.auditUi1`, `SessionDraftCancel.auditUi2`, `CardioGps.auditUb1`, `BodyScreen.auditSaisie`, `LeaveGuard.auditUi6` (training, nutrition), `VisbodySection.auditUi6`.
 
-Reste ouvert (question, non codé) : « Annuler » d'une recette, « Retour » de l'import et repli de la ligne « Mes recettes » perdent encore la saisie sans question (Q-236).
+Questions ouvertes, non codées : Q-235 (assiette au changement d'onglet), Q-236 (« Retour » de l'import, repli de « Mes recettes » et de « Matériel »), dans docs/decisions-a-prendre.md.
 
 ## Relecture à froid (ce58b18dc refusé), rouge 2b0f17017, vert 1bda08b7a
 
@@ -29,3 +29,16 @@ Reste ouvert (question, non codé) : « Annuler » d'une recette, « Retour » d
 - Run 51107846564 (f9048a2fe) : un seul job rouge, « Vitest node (5/5) », deux gardes : `testMarkers` (3 écarts) et `waitCeilings` (pause non inscrite).
 - Pause : le faux GPS de `CardioGps.auditUb1` attendait 20 ms avant d'échouer. Supprimée : le test attend l'affichage du suivi, puis déclenche l'échec (`failWatch`). Rien d'inscrit dans `waitCeilings`.
 - Plafonds : `tests/test-markers.json` réécrit par l'outil pour les deux nouveaux `beforeAll` de préchauffage (60 s, comme les autres suites qui appellent `warmTraining`) : `LeaveGuard.auditUi6` d'Entraînement et `SessionDraftCancel.auditUi2`. Ils bornent des importations à froid, pas une attente à l'écran ; aucun délai existant allongé.
+
+## Seconde relecture à froid (5e1ecb411 refusé), rouge 7fa699400, vert 8fad34850
+
+- UI-1 : `SetRow` ne compare plus que les champs affichés. Une série ordinaire gardait ses côtés de départ, une série par côté ses répétitions de départ : une relecture dépassée n'était pas reconnue. Reproduit pour les répétitions, la durée, l'unilatéral et l'unilatéral en durée ; la distance était juste (test gardé). Même cause : 9 gardé puis relu, le champ ne suivait plus une valeur reçue ensuite.
+- UB-1 : `settle` lit l'instant du dernier point retenu, pas le nombre de points. La distance seule (piste du relecteur) n'est pas sûre : rejouée sur des points arrondis, elle peut dépasser la distance gardée et ajouter l'attente à la durée (test).
+- VISBODY : oui, on pouvait enregistrer à l'ancienne date pendant la question de date. L'envoi est bloqué tant qu'elle est ouverte.
+- Limite connue, déjà vraie pour la charge : une proposition acceptée égale à une valeur tapée puis remplacée depuis la dernière lecture passe pour une relecture dépassée ; l'écran garde la saisie.
+
+## Réponses d'Ali du 01/01, rouge a7eb01778, vert 3eef2a6fd
+
+- Q-203 B (pesée seule) : « × » efface aussitôt, puis « Pesée du … effacée · Annuler » (bandeau commun `container.undo`, 5 s ou Ctrl+Z). « Annuler » est une nouvelle écriture (`restore`, rétablissement publié par les déclencheurs existants, aucun fichier de synchro touché) ; pesée changée depuis : rien n'est écrit et c'est dit. Les 5 dernières pesées dépliées, le reste derrière « › ».
+- Q-205 B : la garde de navigation ne couvrait pas « Annuler ». Même question désormais pour une recette, un exercice personnel et un profil de matériel (aussi en choisissant un autre profil), seulement si quelque chose a changé ; changer d'onglet demande aussi pour ces deux derniers.
+- Deux travaux sur le même écran (routine et matériel) : chacun est demandé ; la garde n'en retenait qu'un.

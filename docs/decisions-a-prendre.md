@@ -335,8 +335,8 @@ Exemple commun : développé couché 3 × 8–10 une fois par semaine, pas de 2,
 - **B** : aucune question ; l'assiette reste en mémoire jusqu'à la fermeture de l'app. Ce que ça change pour toi : tu consultes un autre onglet et retrouves ton assiette ; une fermeture de l'app la perd.
 - Recommandation : **B**.
 
-**Q-236 — Quitter l'import de programme ou replier « Mes recettes ».** « Retour » dans l'import, ou replier « Mes recettes » pendant que tu écris une recette, efface la saisie sans question (vu dans le code, non testé). « Annuler » d'une recette n'est plus dans cette question : il relève de Q-205.
-- **A (codé)** : inchangé. Ce que ça change pour toi : un mauvais toucher perd le texte collé ou la recette.
+**Q-236 — Quitter l'import de programme, replier « Mes recettes » ou « Matériel ».** « Retour » dans l'import, ou replier la ligne « Mes recettes » ou « Matériel » pendant que tu modifies une recette ou un profil, efface la saisie sans question (vu dans le code, non testé). « Annuler » d'une recette n'est plus dans cette question : il relève de Q-205.
+- **A (codé)** : inchangé. Ce que ça change pour toi : un mauvais toucher perd le texte collé, la recette ou le profil.
 - **B** : même question que pour la routine, seulement si quelque chose a été saisi. Ce que ça change pour toi : 1 tap de plus si tu abandonnes vraiment ; aucun si tu n'as rien saisi.
 - Recommandation : **B** (même règle que Q-205).
 
