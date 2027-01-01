@@ -44,7 +44,8 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
   const [busy, setBusy] = useState(false);
   /** SF-4 : échec gardé du dernier import (automatique ou non), dit jusqu'au succès. */
   const [trouble, setTrouble] = useState<ImportTrouble | null>(null);
-  const synced = useSyncedData(['recovery-import']);
+  // UI-3 : import automatique pendant que l'écran est ouvert (échec gardé changé, ou fichiers importés) : dates, comptes et échec sont relus.
+  const synced = useSyncedData(['recovery-import', 'recovery_day']);
   const live = useRef(true);
   const messageRef = useRef<HTMLParagraphElement>(null);
   const pc = container.platform.os !== 'ios' || container.platform.runtime !== 'tauri';
@@ -63,7 +64,9 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
     if (!pc) {
       void container.data.repos.recoverySamples().then((repo) => repo.listImportStates()).then(
         (list) => {
-          if (live.current) setStates(list);
+          if (!live.current) return;
+          setStates(list);
+          setRun((now) => service.lastRun() ?? now);
         },
         () => undefined,
       );
@@ -71,7 +74,7 @@ export function RecoveryImportSection({ reader, fallback }: { readonly reader?: 
     return () => {
       live.current = false;
     };
-  }, [pc, container]);
+  }, [pc, container, service, synced]);
 
   useEffect(() => {
     if (pc) return undefined;

@@ -6,14 +6,25 @@ import { importTroubleFr } from './fr.importTrouble';
 
 const tImportTrouble = catalogText(importTroubleFr);
 
-/** Phrases de l'échec gardé (jour et heure locale 24 h de l'essai), une par cause. */
+/** Phrases de l'échec gardé, une par cause et par essai, avec le jour et l'heure locale (24 h) de cette cause. */
 export function importTroubleLines(trouble: ImportTrouble | null, timeZone: string): readonly string[] {
   if (trouble === null) return [];
-  const local = utcToLocal(trouble.at, timeZone);
-  const when = `${formatDayLabel(local.date)}, ${local.time.slice(0, 5)}`;
+  const instants = [trouble.whole?.at, trouble.recomputeAt, ...trouble.files.map((f) => f.at)].filter((at) => typeof at === 'string');
+  const latest = Math.max(...instants.map((at) => Date.parse(at)));
+  const when = (at: string): string => {
+    const local = utcToLocal(at, timeZone);
+    return `${formatDayLabel(local.date)}, ${local.time.slice(0, 5)}`;
+  };
+  const params = (at: string) => ({ import: tImportTrouble(Date.parse(at) === latest ? 'latest' : 'earlier'), when: when(at) });
+  const groups = new Map<string, { readonly cause: 'unread' | 'absent'; readonly at: string; readonly names: string[] }>();
+  for (const { type, cause, at } of trouble.files) {
+    const group = groups.get(`${cause} ${at}`) ?? { cause, at, names: [] };
+    group.names.push(tImportTrouble(`type_${type}`));
+    groups.set(`${cause} ${at}`, group);
+  }
   return [
-    ...(trouble.whole === null ? [] : [tImportTrouble(trouble.whole, { when })]),
-    ...(trouble.files.length === 0 ? [] : [tImportTrouble('files', { when, files: trouble.files.map((type) => tImportTrouble(`type_${type}`)).join(', ') })]),
-    ...(trouble.recompute ? [tImportTrouble('recompute', { when })] : []),
+    ...(trouble.whole === null ? [] : [tImportTrouble(trouble.whole.cause, params(trouble.whole.at))]),
+    ...[...groups.values()].map((g) => tImportTrouble(g.cause, { ...params(g.at), files: g.names.join(', ') })),
+    ...(trouble.recomputeAt === null ? [] : [tImportTrouble('recompute', { when: when(trouble.recomputeAt) })]),
   ];
 }

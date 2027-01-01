@@ -19,6 +19,8 @@ function dateText(iso: string): string {
   return tHealth('bodyLast', { date: `${d}/${m}/${y}`, time: local.time });
 }
 
+const FOLDER_FAILURE_KEY = { folder: 'bodyFolderUnavailable', none: 'bodyDoneNone', unreadable: 'bodyDoneUnreadable' } as const;
+
 /** Phrase française de l'issue d'un lancement : aucun statut n'est silencieux, aucune valeur, seulement des comptes. */
 export function bodyImportStatusMessage(result: BodyImportResult): string {
   switch (result.status) {
@@ -58,14 +60,8 @@ export function HealthBodyImportSection({ reader, fallback }: { readonly reader?
   const live = useRef(true);
   const pc = container.platform.os !== 'ios' || container.platform.runtime !== 'tauri';
 
-  const refresh = async (): Promise<void> => {
-    try {
-      const value = parseBodyImportSummary(await container.data.repos.settings.get('healthBody.lastImport'));
-      if (live.current) setSummary(value);
-    } catch {
-      /* l'état affiché reste « jamais importé » : l'import réessaie */
-    }
-  };
+  /** Résumé gardé, relu ; réglage illisible : celui déjà affiché reste. */
+  const stored = (): Promise<BodyImportSummary | null> => container.data.repos.settings.get('healthBody.lastImport').then(parseBodyImportSummary, () => summary);
 
   useEffect(() => {
     live.current = true;
@@ -92,16 +88,17 @@ export function HealthBodyImportSection({ reader, fallback }: { readonly reader?
       bodyImportLog('body-import-failed', {});
       return setMessage(tHealth('bodyFailed'));
     }
-    if (result.status === 'done' || result.status === 'failed') {
-      setRun(result.status === 'done' ? result : null);
-      await refresh();
-    }
+    // SF-4 : un dossier inaccessible est gardé aussi, l'écran ouvert le relit ; affiché d'un seul coup avec la phrase du lancement.
+    const next = await stored();
+    if (!live.current) return;
+    if (result.status === 'done' || result.status === 'failed') setRun(result.status === 'done' ? result : null);
+    setSummary(next);
     setMessage(bodyImportStatusMessage(result));
   }
 
-  // SF-4 : dit jusqu'au succès ; la phrase du lancement en cours, identique, n'est pas répétée.
-  const folderFailedLast = summary?.folderFailedAt !== undefined && message !== tHealth('bodyFolderUnavailable');
-  const failedLast = summary?.failed === true && run === null && summary.folderFailedAt === undefined;
+  // SF-4 : dit jusqu'à un import réussi ; la phrase du lancement en cours, identique, n'est pas répétée.
+  const folderFailure = summary?.folderFailedAt === undefined ? null : tHealth(FOLDER_FAILURE_KEY[summary.folderCause ?? 'folder']);
+  const failure = folderFailure ?? (summary?.failed === true && message !== tHealth('bodyFailed') ? tHealth('bodyFailedLast') : null);
 
   return (
     <section className="ct-body__card ct-flat" aria-label={tHealth('bodyTitle')}>
@@ -112,14 +109,9 @@ export function HealthBodyImportSection({ reader, fallback }: { readonly reader?
         <>
           <p className="ct-body__hint">{tHealth('bodyHint')}</p>
           <p className="ct-body__hint">{tHealth('bodyRule')}</p>
-          {folderFailedLast && (
+          {failure !== null && failure !== message && (
             <p className="ct-body__message" role="alert">
-              {tHealth('bodyFolderUnavailable')}
-            </p>
-          )}
-          {failedLast && (
-            <p className="ct-body__message" role="alert">
-              {tHealth('bodyFailedLast')}
+              {failure}
             </p>
           )}
           {BODY_FILE_NAMES.map((name) => (

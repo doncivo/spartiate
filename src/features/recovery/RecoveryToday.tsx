@@ -150,7 +150,7 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
   const staleKey = isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
-  const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.includes(type) === true;
+  const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.some((f) => f.type === type) === true;
   const abstained = (reason: AbstainReason): string => {
     const missing = UNREAD[reason];
     return tRecovery(missing !== undefined && unread(missing.type) ? missing.key : `abstain_${reason}`);

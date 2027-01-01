@@ -45,6 +45,15 @@ export function TodayCheckin() {
   const synced = useSyncedData(['measurement', 'recovery_factor', 'injury']);
   const reread = useCallback(() => setVersion((n) => n + 1), []);
 
+  // SF-6 : au repli, le résumé est relu (une lecture réussie entre-temps lève « illisible »).
+  const toggle = useCallback(
+    (next: boolean) => {
+      setOpen(next);
+      if (!next) reread();
+    },
+    [reread],
+  );
+
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -80,7 +89,7 @@ export function TodayCheckin() {
 
   return (
     <section className="ct-today__card ct-checkin" aria-label={tToday('checkinTitle')}>
-      <DisclosureRow title={tToday('checkinTitle')} onToggle={setOpen}>
+      <DisclosureRow title={tToday('checkinTitle')} onToggle={toggle}>
         <TodayCheckinBody onChanged={reread} />
       </DisclosureRow>
       {open || summary === null ? null : summary === 'failed' ? (
