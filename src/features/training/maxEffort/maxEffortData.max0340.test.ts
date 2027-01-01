@@ -1,10 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { declareInjury } from '../../../domain/training/injuries';
 import { createMesocycleSpec } from '../../../domain/training/mesocycle';
+import type { RecoveryDayOutput } from '../../../domain/recovery';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId, LocalDate } from '../../../domain/types';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
+import { saveInjuries } from '../../settings/injuries/injuriesStore';
+import { postponementText } from './postponement';
 import { ignoreMaxEffort, loadMaxEffortProposal, startMaxEffort } from './maxEffortData';
 
 /** MAX-0340 (relecture à froid) : séance faite jamais reproposée après une pause ; gênes illisibles : aucune proposition. Valeurs inventées. */
@@ -43,7 +47,7 @@ describe('proposition de la séance effort maximal', () => {
     db.clock.set(noon(11, 10));
     const offer = await loadMaxEffortProposal(db.data, cycle, day('2026-11-10'));
     if (offer === null) throw new Error('proposition');
-    expect(await startMaxEffort(db.data, offer, day('2026-11-10'))).toBe(true);
+    expect(await startMaxEffort(db.data, offer, day('2026-11-10'))).toBe('started');
     const repo = await db.data.repos.workouts();
     const open = await repo.getOpen();
     if (open === null) throw new Error('séance');
@@ -68,14 +72,14 @@ describe('proposition de la séance effort maximal', () => {
       if (offer?.kind !== 'offer') throw new Error('proposition');
       return offer;
     };
-    const refused = async (offer: Awaited<ReturnType<typeof shown>>, today = TODAY) => {
-      expect(await startMaxEffort(db.data, offer, today)).toBe(false);
+    const refused = async (offer: Awaited<ReturnType<typeof shown>>, today = TODAY, why: Awaited<ReturnType<typeof startMaxEffort>> = 'gone') => {
+      expect(await startMaxEffort(db.data, offer, today)).toBe(why);
       expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
     };
 
     it('déjà faite : pas de seconde séance', async () => {
       const offer = await shown();
-      expect(await startMaxEffort(db.data, offer, TODAY)).toBe(true);
+      expect(await startMaxEffort(db.data, offer, TODAY)).toBe('started');
       const repo = await db.data.repos.workouts();
       const open = await repo.getOpen();
       if (open === null) throw new Error('séance');
@@ -110,6 +114,84 @@ describe('proposition de la séance effort maximal', () => {
       await db.driver.execute("UPDATE mesocycle SET status = 'completed', outcome = 'repeat', ended_on = '2026-11-10'");
       await refused(offer);
     });
+
+    it('gêne déclarée depuis l’affichage : le mouvement évité n’est jamais lancé, l’ancien plan non plus', async () => {
+      await db.data.transaction(async (r) =>
+        (await r.trainingRoutines()).addExercise(u(2), { id: u(4), exerciseId: 'squat-barbell', exerciseName: 'Squat', sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 1 }),
+      );
+      const repo = await db.data.repos.workouts();
+      const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+      for (const s of w.sets) await repo.validateSet(s.id, { reps: 8, loadKg: 75 });
+      await repo.close(w.id);
+      const offer = await shown();
+      expect(offer.movements.map((m) => m.exerciseId)).toEqual(['bench-press-barbell', 'squat-barbell']);
+      const before = await (await db.data.repos.injuries()).read();
+      const declared = declareInjury(before, { id: u(90), muscleId: null, patterns: ['push-horizontal'], startedOn: TODAY, note: null }, TODAY);
+      if (!declared.ok) throw new Error(declared.issue);
+      await saveInjuries(db.data.repos, before, declared.value);
+      await refused(offer, TODAY, 'changed');
+      const again = await shown();
+      expect(again.movements.map((m) => m.exerciseId)).toEqual(['squat-barbell']);
+      expect(await startMaxEffort(db.data, again, TODAY)).toBe('started');
+      expect((await repo.getOpen())?.sets.every((s) => s.exerciseId === 'squat-barbell')).toBe(true);
+    });
+
+    it('séance déjà ouverte : dit comme tel, l’autre séance reste intacte', async () => {
+      const offer = await shown();
+      const repo = await db.data.repos.workouts();
+      const other = await repo.start({ source: 'empty', name: 'Libre' });
+      expect(await startMaxEffort(db.data, offer, TODAY)).toBe('open');
+      expect((await repo.getOpen())?.id).toBe(other.id);
+    });
+  });
+
+  describe('récupération : une ligne ancienne illisible ne bloque pas la séance (D-1414, D-1415)', () => {
+    const TODAY = day('2026-11-10');
+    const save = async (d: string, over: Partial<RecoveryDayOutput['summary']> = {}) =>
+      (await db.data.repos.recovery()).saveDay({
+        summary: {
+          day: d, level: 'C', recovery: 80, abstainReason: null, quality: 'good', exertion: 2, exertionPrevDay: 3, sleepMinutes: 450, sleepNeedMinutes: 450, sleepScore: null,
+          bedtimeSigmaMinutes: null, targetZone: null, hrvMs: 50, restingHr: 50, learningNights: 14, contributors: [], explanationKeys: [], computedAt: new Date(db.clock.nowMs()).toISOString(), ...over,
+        },
+        muscles: [],
+      });
+    const breakDay = (d: string) => db.driver.execute("UPDATE recovery_day SET contributors = '[1]' WHERE date = ?", [d]);
+    const proposed = () => loadMaxEffortProposal(db.data, cycle, TODAY);
+    beforeEach(async () => {
+      db.clock.set(noon(11, 10));
+      for (let d = 1; d <= 9; d += 1) await save(`2026-11-0${String(d)}`);
+    });
+
+    it('jour même lisible et bon : proposée', async () => {
+      await save(TODAY);
+      await breakDay('2026-11-01');
+      expect((await proposed())?.kind).toBe('offer');
+    });
+
+    it('jour même lisible : score et sommeil reportent encore ; la FC, sans base calculable, ne reporte rien', async () => {
+      await save(TODAY, { recovery: 20, sleepMinutes: 310, restingHr: 70 });
+      await breakDay('2026-11-01');
+      expect((await proposed())?.postponements.map((p) => p.kind)).toEqual(['recovery', 'sleep']);
+    });
+
+    it('jour même illisible : non proposée, raison dite', async () => {
+      await save(TODAY);
+      await breakDay(TODAY);
+      expect((await proposed())?.kind).toBe('unreadable');
+    });
+  });
+
+  it('dernier jour de la fenêtre : jamais « reproposée demain » ni « la séance reviendra » ; la veille, si', async () => {
+    const at = async (d: string) => {
+      const p = await loadMaxEffortProposal(db.data, cycle, day(d));
+      if (p === null) throw new Error('proposition');
+      const low = { ...p, kind: 'postponed' as const, postponements: [{ kind: 'recovery' as const, score: 20 }] };
+      return [postponementText(low)?.info, postponementText({ ...p, kind: 'unreadable' })?.info];
+    };
+    const [low, unreadable] = await at('2026-11-21');
+    expect(low).toBe('Recovery du jour : 20 ; seuil : 33. Elle sera reproposée demain.');
+    expect(unreadable).toMatch(/La séance reviendra quand elle sera lisible\.$/);
+    expect(await at('2026-11-22')).toEqual(['Recovery du jour : 20 ; seuil : 33.', 'Ta récupération n’a pas pu être lue : impossible de vérifier que tu es prêt pour un test.']);
   });
 
   it('gênes illisibles : aucune proposition, l’erreur remonte à l’écran qui la journalise', async () => {

@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RecoveryDayOutput } from '../../../domain/recovery';
 import { createHlcClock } from '../../../domain/hlc';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { declareInjury } from '../../../domain/training/injuries';
 import { createMesocycleSpec } from '../../../domain/training/mesocycle';
 import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -10,6 +11,8 @@ import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup'
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
+import { saveInjuries } from '../../settings/injuries/injuriesStore';
+import { announceLocalChanges } from '../../sync/remoteChanges';
 import { localDayOf } from '../cycle/currentCycle';
 import { TodaySessionCard } from '../session/TodaySessionCard';
 
@@ -154,5 +157,30 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     fireEvent.click(launch);
     expect(await screen.findByText(/Séance effort maximal reportée : récupération basse/, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+  }, 30_000);
+
+  it('gêne déclarée sur l’autre appareil : la carte ouverte se relit, le mouvement évité disparaît', async () => {
+    mountCard();
+    await screen.findByText('Développé couché à la barre', {}, { timeout: 10_000 });
+    const before = await (await db.data.repos.injuries()).read();
+    const today = localDayOf(db.clock.nowMs());
+    const declared = declareInjury(before, { id: u(90), muscleId: null, patterns: ['push-horizontal'], startedOn: today, note: null }, today);
+    if (!declared.ok) throw new Error(declared.issue);
+    await saveInjuries(db.data.repos, before, declared.value);
+    act(() => announceLocalChanges(['injury']));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
+  }, 30_000);
+
+  it('charge du test changée depuis l’affichage : rien ne démarre, c’est dit, la carte montre la nouvelle charge et se relance', async () => {
+    mountCard();
+    const launch = await screen.findByRole('button', { name: 'Saisir la séance ici' }, { timeout: 10_000 });
+    await db.driver.execute("UPDATE workout_set SET reps = 2 WHERE set_kind = 'work'");
+    fireEvent.click(launch);
+    expect(await screen.findByText('La séance effort maximal a changé depuis l’affichage : rien n’a été lancé. Tu peux la relancer.')).toBeInTheDocument();
+    expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+    // 75 × 2 : 1RM 80 kg, 85 % = 68 kg, vers le bas 67,5 kg.
+    await waitFor(() => expect(screen.getByText('Développé couché à la barre').closest('li')).toHaveTextContent('67,5 kg'));
+    fireEvent.click(screen.getByRole('button', { name: 'Saisir la séance ici' }));
+    await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.sets.find((s) => s.setKind === 'work')?.targetLoadKg).toBe(67.5));
   }, 30_000);
 });

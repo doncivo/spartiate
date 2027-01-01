@@ -11,6 +11,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { closeWorkout } from '../session/closeWorkout';
+import * as redDayState from '../session/redDayState';
 import { WorkoutSummary } from '../session/WorkoutSummary';
 import { TrainingScreen } from '../TrainingScreen';
 import { warmTraining } from '../warmTraining';
@@ -125,6 +126,18 @@ describe('bilan de l’écran Cycle', () => {
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
     expect(within(region).getByRole('button', { name: 'Répéter le cycle' })).toBeEnabled();
   });
+
+  it('séance déjà ouverte : rien ne démarre, la raison dite est la séance ouverte, le bouton reste', async () => {
+    await finishedCycle();
+    const other = await (await db.data.repos.workouts()).start({ source: 'empty', name: 'Libre' });
+    open('cycle');
+    const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
+    fireEvent.click(await within(region).findByRole('button', { name: LAUNCH }));
+    expect(await within(region).findByText('Une séance est déjà ouverte : termine-la ou abandonne-la d’abord. Rien n’a été lancé.')).toBeInTheDocument();
+    expect(within(region).queryByRole('alert')).toBeNull();
+    expect((await (await db.data.repos.workouts()).getOpen())?.id).toBe(other.id);
+    expect(await within(region).findByRole('button', { name: LAUNCH })).toBeEnabled();
+  });
 });
 
 /** Relecture à froid de 5fce350b0 : la séance effort maximal ne retient qu'un exercice par mouvement ; jamais un écart de routine. */
@@ -162,6 +175,32 @@ describe('routine intacte après la séance effort maximal', () => {
 });
 
 describe('en séance et au journal', () => {
+  it('journée rouge (D-1249 : séance commencée jamais modifiée) : ni allègement ni fatigue déclarée, sans effet ici ; une séance ordinaire les garde', async () => {
+    const FATIGUE = 'Fatigue déclarée (facultatif)';
+    await (await db.data.repos.recovery()).saveDay({
+      summary: {
+        day: '2026-11-12', level: 'C', recovery: 20, abstainReason: null, quality: 'good', exertion: 2, exertionPrevDay: 3, sleepMinutes: 450, sleepNeedMinutes: 450, sleepScore: null,
+        bedtimeSigmaMinutes: null, targetZone: null, hrvMs: 50, restingHr: 50, learningNights: 14, contributors: [], explanationKeys: [], computedAt: new Date(db.clock.nowMs()).toISOString(),
+      },
+      muscles: [],
+    });
+    const redDay = vi.spyOn(redDayState, 'loadRedDay');
+    const plain = await (await db.data.repos.workouts()).start({ source: 'routine', routineId: u(1), dayId: u(2) });
+    const { unmount } = open('session');
+    expect(await screen.findByRole('region', { name: 'Journée rouge' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: FATIGUE })).toBeInTheDocument();
+    unmount();
+    await (await db.data.repos.workouts()).discard(plain.id);
+    redDay.mockClear();
+    await startMax();
+    open('session');
+    await screen.findByRole('group', { name: 'Ressenti de l’exercice' });
+    await waitFor(() => expect(redDay).toHaveBeenCalled());
+    await act(async () => void (await redDay.mock.results[0]?.value));
+    expect(screen.queryByRole('region', { name: 'Journée rouge' })).toBeNull();
+    expect(screen.queryByRole('group', { name: FATIGUE })).toBeNull();
+  });
+
   it('séance marquée : aucune proposition ordinaire à côté de la cible (ni « Accepter » ni deload) ; le ressenti reste', async () => {
     await startMax();
     open('session');
@@ -237,6 +276,46 @@ describe('résumé de séance : 1RM recalé (Q-115 A, D-1250)', () => {
     summary(closed);
     await waitFor(() => expect(logFailure).toHaveBeenCalledWith('training', failure));
     expect(screen.queryByText(/1RM recalé/)).toBeNull();
+  });
+
+  describe('mouvement lesté : total et lest équivalent, comme la fiche (D-1408)', () => {
+    const PULL = 'Tractions lestées';
+    const weigh = async () => void (await (await db.data.repos.bodyWeights()).saveManual({ date: '2026-11-12' as LocalDate, kg: 80, timezone: 'Europe/Paris' }, '2026-11-12' as LocalDate));
+    /** 1RM d'avant : corps 80 + lest 20, 10 répétitions ; test : lest 32, 6 répétitions. */
+    const closePullUps = async () => {
+      await db.data.transaction(async (r) => (await r.trainingRoutines()).addExercise(u(2), { id: u(5), exerciseId: 'pull-up-weighted', exerciseName: PULL, sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 1 }));
+      const repo = await db.data.repos.workouts();
+      const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+      for (const s of w.sets) await repo.validateSet(s.id, { reps: 10, loadKg: s.exerciseId === 'pull-up-weighted' ? 20 : 75 });
+      await closeWorkout(db.data, w.id);
+      db.clock.advance(3_600_000);
+      const max = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2), maxEffortPlan: [{ exerciseId: 'pull-up-weighted', exerciseName: PULL, setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 32, targetRestSec: 180 }] });
+      for (const s of max.sets) await repo.validateSet(s.id, { reps: 6, loadKg: 32 });
+      return closeWorkout(db.data, max.id);
+    };
+
+    it('corps 80 kg : « 133,3 → 134,4 kg au total, soit 54,4 kg de lest »', async () => {
+      await weigh();
+      summary(await closePullUps());
+      expect(await screen.findByText('1RM recalé : 133,3 → 134,4 kg au total, soit 54,4 kg de lest')).toBeInTheDocument();
+    });
+
+    it('sans pesée : aucun 1RM, et la raison de la fiche', async () => {
+      summary(await closePullUps());
+      expect(await screen.findByText('Pas de 1RM : sans pesée, la charge totale (corps + lest) est inconnue.')).toBeInTheDocument();
+      expect(screen.queryByText(/1RM recalé/)).toBeNull();
+    });
+
+    it('poids illisible : aucun 1RM, dit comme tel et journalisé, jamais « sans pesée »', async () => {
+      await weigh();
+      const closed = await closePullUps();
+      const failure = new Error('poids illisible');
+      vi.spyOn(db.data.repos, 'bodyWeights').mockRejectedValue(failure);
+      summary(closed);
+      expect(await screen.findByText('Pas de 1RM : ton poids est illisible pour l’instant.')).toBeInTheDocument();
+      expect(logFailure).toHaveBeenCalledWith('training', failure);
+      expect(screen.queryByText(/1RM recalé/)).toBeNull();
+    });
   });
 });
 
