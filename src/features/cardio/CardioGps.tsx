@@ -46,6 +46,12 @@ function restoreTrack(draft: GpsDraft): TrackState {
   return { ...replayed, distanceM: Math.max(replayed.distanceM, draft.distanceM), truncated: replayed.truncated || draft.truncated };
 }
 /** AUDIT-0.34 (UB-1) : suivi bloqué ; un brouillon qui porte un tracé est reproposé, jamais laissé à un nouveau suivi qui l'écraserait. */
+/** Suivi gardé après un refus : cause en bref, puis consigne. Clés écrites en entier, lues par `unusedKeys.test.ts`. */
+const REFUSED_TEXT = {
+  gpsDenied: { short: 'gpsDeniedShort', kept: 'gpsDeniedKept' },
+  gpsUnavailable: { short: 'gpsUnavailableShort', kept: 'gpsUnavailableKept' },
+} as const;
+
 function blockedState(reason: 'gpsDenied' | 'gpsUnavailable', known: GpsDraft | null): State {
   const draft = known ?? readGpsDraft();
   return draft !== null && (draft.points.length > 0 || draft.distanceM > 0) ? { kind: 'recovered', draft, refused: reason } : { kind: 'blocked', reason };
@@ -321,10 +327,10 @@ export function CardioGps({
           <HeroFigure className="ct-cardio__gps-hero" value={kmValue(state.draft.distanceM)} unit={tCardio('kmUnit')} />
           {state.refused === undefined ? null : (
             <p className="ct-cardio__message" role="alert">
-              {line(`${state.refused}Short`)}
+              {line(REFUSED_TEXT[state.refused].short)}
             </p>
           )}
-          <p className="ct-cardio__message">{line(state.draft.stoppedMs !== null ? 'gpsRecoveredStopped' : state.refused === undefined ? 'gpsRecovered' : `${state.refused}Kept`)}</p>
+          <p className="ct-cardio__message">{line(state.draft.stoppedMs !== null ? 'gpsRecoveredStopped' : state.refused === undefined ? 'gpsRecovered' : REFUSED_TEXT[state.refused].kept)}</p>
           <div className="ct-cardio__gps-actions">
             <Button variant="secondary" onClick={() => setConfirmCancel(true)}>
               {tCardio('gpsCancel')}
