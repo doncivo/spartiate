@@ -5,7 +5,7 @@ import type { RoutineInput } from '../../../domain/training';
 import type { DeviceId, LocalDate } from '../../../domain/types';
 import type { MesocycleRecord } from '../../../db/repositories/mesocycleRepository';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
-import { loadMaxEffortProposal, startMaxEffort } from './maxEffortData';
+import { ignoreMaxEffort, loadMaxEffortProposal, startMaxEffort } from './maxEffortData';
 
 /** MAX-0340 (relecture à froid) : séance faite jamais reproposée après une pause ; gênes illisibles : aucune proposition. Valeurs inventées. */
 const u = (n: number): string => `3b100000-0000-4000-8000-${String(n + 360).padStart(12, '0')}`;
@@ -43,7 +43,7 @@ describe('proposition de la séance effort maximal', () => {
     db.clock.set(noon(11, 10));
     const offer = await loadMaxEffortProposal(db.data, cycle, day('2026-11-10'));
     if (offer === null) throw new Error('proposition');
-    await startMaxEffort(db.data, offer);
+    expect(await startMaxEffort(db.data, offer, day('2026-11-10'))).toBe(true);
     const repo = await db.data.repos.workouts();
     const open = await repo.getOpen();
     if (open === null) throw new Error('séance');
@@ -58,6 +58,58 @@ describe('proposition de la séance effort maximal', () => {
     db.clock.set(noon(11, 30));
     const paused = { ...cycle, pauses: [{ from: day('2026-11-11'), to: day('2026-11-25'), lightWeek: false }] };
     expect((await loadMaxEffortProposal(db.data, paused, day('2026-11-30')))?.kind).toBe('offer');
+  });
+
+  describe('lancement depuis un écran resté ouvert : la proposition est revérifiée, rien n’est écrit si elle ne vaut plus', () => {
+    const TODAY = day('2026-11-10');
+    const shown = async () => {
+      db.clock.set(noon(11, 10));
+      const offer = await loadMaxEffortProposal(db.data, cycle, TODAY);
+      if (offer?.kind !== 'offer') throw new Error('proposition');
+      return offer;
+    };
+    const refused = async (offer: Awaited<ReturnType<typeof shown>>, today = TODAY) => {
+      expect(await startMaxEffort(db.data, offer, today)).toBe(false);
+      expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+    };
+
+    it('déjà faite : pas de seconde séance', async () => {
+      const offer = await shown();
+      expect(await startMaxEffort(db.data, offer, TODAY)).toBe(true);
+      const repo = await db.data.repos.workouts();
+      const open = await repo.getOpen();
+      if (open === null) throw new Error('séance');
+      for (const s of open.sets) await repo.validateSet(s.id, { reps: 6, loadKg: s.targetLoadKg ?? 20 });
+      await repo.close(open.id);
+      await refused(offer);
+    });
+
+    it('refusée depuis (ici ou sur l’autre appareil)', async () => {
+      const offer = await shown();
+      await ignoreMaxEffort(db.data, offer);
+      await refused(offer);
+    });
+
+    it('récupération devenue basse, puis illisible', async () => {
+      const offer = await shown();
+      await (await db.data.repos.recovery()).saveDay({
+        summary: {
+          day: TODAY, level: 'C', recovery: 20, abstainReason: null, quality: 'good', exertion: 2, exertionPrevDay: 3, sleepMinutes: null, sleepNeedMinutes: 450, sleepScore: null,
+          bedtimeSigmaMinutes: null, targetZone: null, hrvMs: null, restingHr: null, learningNights: 14, contributors: [], explanationKeys: [], computedAt: new Date(db.clock.nowMs()).toISOString(),
+        },
+        muscles: [],
+      });
+      await refused(offer);
+      await db.driver.execute('DROP TABLE recovery_day');
+      await refused(offer);
+    });
+
+    it('fenêtre passée (écran ouvert depuis 14 jours), ou cycle clos par le bilan', async () => {
+      const offer = await shown();
+      await refused(offer, day('2026-11-23'));
+      await db.driver.execute("UPDATE mesocycle SET status = 'completed', outcome = 'repeat', ended_on = '2026-11-10'");
+      await refused(offer);
+    });
   });
 
   it('gênes illisibles : aucune proposition, l’erreur remonte à l’écran qui la journalise', async () => {

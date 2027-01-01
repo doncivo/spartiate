@@ -28,6 +28,7 @@ const ROUTINE: RoutineInput = {
   days: [{ id: u(2), name: 'Haut A', dayOrder: 1, exercises: [{ id: u(3), exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché à la barre', sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }],
 };
 const TITLE = 'Séance effort maximal';
+const MENU = 'Plus d’actions : Séance effort maximal';
 let db: TestDb;
 const mountCard = () =>
   render(
@@ -47,14 +48,14 @@ async function finishedCycleWithHistory(): Promise<void> {
   if (spec === null) throw new Error('spec');
   await db.data.transaction(async (repos) => (await repos.mesocycles()).start(spec, { today: localDayOf(db.clock.nowMs()) }));
 }
-async function seedRecovery(recovery: number): Promise<void> {
-  const day = localDayOf(db.clock.nowMs());
+async function seedRecovery(recovery: number | null, over: Partial<RecoveryDayOutput['summary']> = {}): Promise<void> {
+  const day = over.day ?? localDayOf(db.clock.nowMs());
   const now = new Date(db.clock.nowMs()).toISOString();
   const output: RecoveryDayOutput = {
     summary: {
       day, level: 'C', recovery, abstainReason: null, quality: 'good',
       exertion: 2, exertionPrevDay: 3, sleepMinutes: null, sleepNeedMinutes: 450, sleepScore: null, bedtimeSigmaMinutes: null, targetZone: null, hrvMs: null, restingHr: null,
-      learningNights: 14, contributors: [], explanationKeys: [], computedAt: now,
+      learningNights: 14, contributors: [], explanationKeys: [], computedAt: now, ...over,
     },
     muscles: [],
   };
@@ -84,8 +85,13 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     expect(screen.getByText(/Fin de cycle : séries progressives puis une série au maximum de répétitions par mouvement principal\. Facultatif\./)).toBeInTheDocument();
     expect(screen.getByText('Développé couché à la barre')).toBeInTheDocument();
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
-    // Rien ne disparaît : une autre séance reste à un geste.
-    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+    // Q-229 B (D-1416) : charge du test sur la ligne du mouvement ; 85 % de 95 kg, arrondi vers le bas : 80 kg.
+    expect(screen.getByText('Développé couché à la barre').closest('li')).toHaveTextContent('80 kg');
+    // Q-229 B : un seul bouton pleine largeur ; les choix secondaires dans le menu ⋯, rien ne disparaît.
+    expect(screen.queryByRole('button', { name: 'Ignorer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Commencer une séance' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: MENU }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Commencer une séance', 'Ignorer']);
     fireEvent.click(screen.getByRole('button', { name: 'Saisir la séance ici' }));
     await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true));
     const open = await (await db.data.repos.workouts()).getOpen();
@@ -99,7 +105,8 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
 
   it('« Ignorer » : refus publié sur le cycle (bloc 0), la carte d\'avant revient', async () => {
     mountCard();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ignorer' }, { timeout: 10_000 }));
+    fireEvent.click(await screen.findByRole('button', { name: MENU }, { timeout: 10_000 }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ignorer' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
     expect(await db.driver.select('SELECT max_effort_ignored_block FROM mesocycle')).toEqual([{ max_effort_ignored_block: 0 }]);
     expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
@@ -113,5 +120,39 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     expect(screen.queryByRole('button', { name: 'Alléger la séance' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Explication : Séance effort maximal reportée/ }));
     expect(await screen.findByText(/Recovery du jour : 20 ; seuil : 33/)).toBeInTheDocument();
+  }, 30_000);
+
+  it('Q-228 B (D-1414) : nuit de 5 h 10 au score normal : reportée, durée et seuil dans l’ⓘ', async () => {
+    await seedRecovery(60, { sleepMinutes: 310 });
+    mountCard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Explication : Séance effort maximal reportée : sommeil sous 6 h' }, { timeout: 10_000 }));
+    expect(await screen.findByText(/Sommeil de la nuit : 5 h 10 ; seuil : 6 h\. Elle sera reproposée demain\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Saisir la séance ici' })).toBeNull();
+  }, 30_000);
+
+  it('Q-228 B (D-1414) : FC de repos 55 pour une base de 50 : reportée, écart et seuil dans l’ⓘ', async () => {
+    for (let d = 5; d <= 11; d += 1) await seedRecovery(60, { day: `2026-11-${String(d).padStart(2, '0')}`, sleepMinutes: 450, restingHr: 50 });
+    await seedRecovery(60, { sleepMinutes: 450, restingHr: 55 });
+    mountCard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Explication : Séance effort maximal reportée : FC de repos élevée' }, { timeout: 10_000 }));
+    expect(await screen.findByText(/FC de repos : 55 bpm, 10 % au-dessus de ta base \(50 bpm\) ; seuil : 8 %\./)).toBeInTheDocument();
+  }, 30_000);
+
+  it('Q-228 bis B (D-1415) : récupération illisible : non proposée, l’app dit pourquoi, « Commencer une séance » reste', async () => {
+    await db.driver.execute('DROP TABLE recovery_day');
+    mountCard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Explication : Séance effort maximal non proposée : récupération illisible' }, { timeout: 10_000 }));
+    expect(await screen.findByText(/Ta récupération n’a pas pu être lue/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Saisir la séance ici' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+  }, 30_000);
+
+  it('récupération devenue basse pendant que la carte est ouverte : rien ne démarre, la carte dit la raison', async () => {
+    mountCard();
+    const launch = await screen.findByRole('button', { name: 'Saisir la séance ici' }, { timeout: 10_000 });
+    await seedRecovery(20);
+    fireEvent.click(launch);
+    expect(await screen.findByText(/Séance effort maximal reportée : récupération basse/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
   }, 30_000);
 });

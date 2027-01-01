@@ -30,6 +30,7 @@ const ROUTINE: RoutineInput = {
   mode: 'programme',
   days: [{ id: u(2), name: 'Haut A', dayOrder: 1, exercises: [{ id: u(3), exerciseId: 'bench-press-barbell', exerciseName: BENCH, sets: 3, repMin: 6, repMax: 10, rir: null, restSec: 150, position: 0 }] }],
 };
+const LAUNCH = 'Lancer la séance effort maximal';
 let db: TestDb;
 const open = (target: 'cycle' | 'history' | 'session') => {
   act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: target } as Route));
@@ -83,11 +84,11 @@ async function finishedCycle(): Promise<void> {
 }
 
 describe('bilan de l’écran Cycle', () => {
-  it('« Séance effort maximal » à côté de « Répéter » : un geste lance la séance marquée et ouvre l’écran de séance', async () => {
+  it('« Lancer la séance effort maximal » (Q-231 B, D-1418) à côté de « Répéter » : un geste lance la séance marquée et ouvre l’écran de séance', async () => {
     await finishedCycle();
     open('cycle');
     const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
-    fireEvent.click(await within(region).findByRole('button', { name: 'Séance effort maximal' }));
+    fireEvent.click(await within(region).findByRole('button', { name: LAUNCH }));
     await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true));
     await waitFor(() => expect(useNavigationStore.getState().route).toMatchObject({ tab: 'training', screen: 'session' }));
   });
@@ -99,8 +100,30 @@ describe('bilan de l’écran Cycle', () => {
     open('cycle');
     const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
     await waitFor(() => expect(logFailure).toHaveBeenCalledWith('training', failure));
-    expect(within(region).queryByRole('button', { name: 'Séance effort maximal' })).toBeNull();
+    expect(within(region).queryByRole('button', { name: LAUNCH })).toBeNull();
     expect(within(region).getByRole('heading', { name: /Bilan/ })).toBeInTheDocument();
+  });
+
+  it('récupération illisible (D-1415) : aucun bouton, le bilan dit pourquoi', async () => {
+    await finishedCycle();
+    await db.driver.execute('DROP TABLE recovery_day');
+    open('cycle');
+    const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
+    expect(await within(region).findByText('Séance effort maximal non proposée : récupération illisible')).toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: LAUNCH })).toBeNull();
+  });
+
+  it('refusée ailleurs pendant que le bilan est ouvert : rien ne démarre, le bouton s’efface et c’est dit', async () => {
+    await finishedCycle();
+    open('cycle');
+    const region = await screen.findByRole('region', { name: 'Cycle d’entraînement' });
+    const launch = await within(region).findByRole('button', { name: LAUNCH });
+    await db.driver.execute('UPDATE mesocycle SET max_effort_ignored_block = 0');
+    fireEvent.click(launch);
+    await waitFor(() => expect(within(region).queryByRole('button', { name: LAUNCH })).toBeNull());
+    expect(within(region).getByText('La séance effort maximal n’est plus proposée : rien n’a été lancé.')).toBeInTheDocument();
+    expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+    expect(within(region).getByRole('button', { name: 'Répéter' })).toBeEnabled();
   });
 });
 
@@ -149,10 +172,22 @@ describe('en séance et au journal', () => {
   });
 
 
-  it('séance ouverte : marque et consigne de l’AMRAP sous le titre', async () => {
-    await startMax();
+  it('séance ouverte : marque sous le titre ; consigne sur la ligne de la série au maximum, jamais en tête ni à l’échauffement (Q-230 B, D-1417)', async () => {
+    const AMRAP = 'Max de répétitions : arrête-toi à la dernière répétition propre';
+    const plan = (setKind: 'warmup' | 'work', kg: number) => ({ exerciseId: 'bench-press-barbell', exerciseName: BENCH, setKind, targetRepsMin: setKind === 'work' ? 1 : 5, targetRepsMax: setKind === 'work' ? null : 5, targetLoadKg: kg, targetRestSec: null });
+    const repo = await db.data.repos.workouts();
+    const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2), maxEffortPlan: [plan('warmup', 50), plan('work', 85)] });
+    const { unmount } = open('session');
+    expect(await screen.findByText('Effort maximal')).toBeInTheDocument();
+    const hints = screen.getAllByText(AMRAP);
+    expect(hints).toHaveLength(1);
+    expect(within(screen.getByRole('group', { name: 'Série 1' })).getByText(AMRAP)).toBe(hints[0]);
+    unmount();
+    // Série ajoutée à la main : pas une série au maximum, aucune consigne sur elle.
+    await repo.addSet(w.id, 'bench-press-barbell', { setKind: 'work' });
     open('session');
-    expect(await screen.findByText(/Effort maximal.*Max de répétitions : arrête-toi à la dernière répétition propre/)).toBeInTheDocument();
+    await screen.findByRole('group', { name: 'Série 2' });
+    expect(screen.getAllByText(AMRAP)).toHaveLength(1);
   });
 
   it('journal : « Effort maximal » sur la ligne et dans le détail, jamais sur la séance ordinaire', async () => {

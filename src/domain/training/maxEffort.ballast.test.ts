@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SALLE_COMPLETE, input, session, target } from '../../../tests/fixtures/training/progression';
 import { DEFAULT_PROGRESSION_CONFIG as PROG } from './config';
 import { epley } from './estimate1rm';
+import { exerciseCurve } from './exerciseCurve';
+import { sheetStats } from './exerciseSheet';
 import { anchorOf, maxEffortPlanFor, weekOneLoad } from './maxEffort';
 import { prescribe } from './prescribe';
 import type { ExerciseSession, PrescribeInput, ProgressionEquipment } from './types';
@@ -80,5 +82,55 @@ describe('lesté : repère et AMRAP suivant sur la charge totale (Q-175 A, D-135
 
   it('AMRAP suivant sous le poids du corps (1RM 93,33) : corps seul, lest 0', () => {
     expect(maxEffortPlanFor(ordinary(0, 5), LOADS, PROG, PULL_UP, 80)).toMatchObject({ warmup: [], amrap: { loadKg: 0 } });
+  });
+});
+
+/** Q-222 B (D-1408) : fiche et courbe d'un lesté en charge totale, lest équivalent ; sans pesée, aucun 1RM et la raison. */
+describe('lesté : 1RM de la fiche et de la courbe (Q-222 B, D-1408)', () => {
+  const NOW_ISO = input().now;
+  const max = top(20, 10);
+  const history = [...ordinary(20, 10), max];
+  const dayOf = (iso: string) => iso.slice(0, 10) as never;
+
+  it('corps 80 kg, lest 20 kg × 10 : 133,33 kg au total, soit 53,33 kg de lest ; même 1RM que la prescription', () => {
+    const { oneRm, trend } = sheetStats(history, PULL_UP, NOW_ISO, 80);
+    expect(oneRm).toMatchObject({ kind: 'value', sessions: 4 });
+    if (oneRm.kind !== 'value') throw new Error('1RM');
+    expect(oneRm.kg).toBeCloseTo(TOTAL, 1);
+    expect(oneRm.ballastKg).toBeCloseTo(TOTAL - 80, 1);
+    expect(weekOne(history).estimated1rmKg).toBeCloseTo(oneRm.kg, 6);
+    expect(trend?.values).toHaveLength(4);
+    expect(trend?.values[0]).toBeCloseTo(epley(100, 10), 6);
+  });
+
+  it('1RM recalé sous le poids du corps : lest équivalent 0, jamais négatif', () => {
+    const { oneRm } = sheetStats([...ordinary(0, 1)], PULL_UP, NOW_ISO, 80);
+    expect(oneRm.kind === 'value' ? oneRm.ballastKg : null).toBeGreaterThanOrEqual(0);
+    const low = sheetStats([...ordinary(0, 1), top(0, 1), session(4, 0, [1], { maxEffort: true })], PULL_UP, NOW_ISO, 80).oneRm;
+    expect(low.kind === 'value' ? low.ballastKg : null).toBeGreaterThanOrEqual(0);
+  });
+
+  it('sans pesée : aucun 1RM ni courbe, raison « bodyweight »', () => {
+    expect(sheetStats(history, PULL_UP, NOW_ISO, null).oneRm).toEqual({ kind: 'none', reason: 'bodyweight' });
+    expect(exerciseCurve(history, PULL_UP, dayOf, null)).toEqual({ kind: 'none', reason: 'bodyweight' });
+  });
+
+  it('courbe : 1RM en charge totale seulement (meilleure série et volume du lest seul non tracés), séance sans lest comprise', () => {
+    const free = session(30, 0, [10, 10, 10]);
+    const curve = exerciseCurve([free, ...history], PULL_UP, dayOf, 80);
+    if (curve.kind !== 'value') throw new Error('courbe');
+    expect(curve.metrics).toEqual(['e1rm']);
+    expect(curve.baseKg).toBe(80);
+    expect(curve.sessions[0]).toMatchObject({ workoutId: free.workoutId, excluded: null, bestSet: null, volumeKg: null });
+    expect(curve.sessions[0]?.e1rmKg).toBeCloseTo(epley(80, 10), 6);
+    expect(curve.sessions[1]?.records).toEqual(['e1rm']);
+    expect(curve.sessions.at(-1)?.e1rmKg).toBeCloseTo(TOTAL, 1);
+  });
+
+  it('exercice ordinaire : inchangé, trois courbes, aucun lest équivalent', () => {
+    const LOAD = { metric: 'load-reps', bodyweightFraction: null, equipment: ['barbell'] } as const;
+    const plain = exerciseCurve([session(5, 75, [10])], LOAD, dayOf, 80);
+    expect(plain.kind === 'value' ? [plain.metrics, plain.baseKg] : null).toEqual([['e1rm', 'bestSet', 'volume'], null]);
+    expect(sheetStats([session(5, 75, [10])], LOAD, NOW_ISO, 80).oneRm).not.toHaveProperty('ballastKg');
   });
 });

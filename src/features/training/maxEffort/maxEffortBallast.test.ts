@@ -47,7 +47,7 @@ it('AMRAP proposé à 85 % du total moins le corps ; repère de clôture sur le 
   expect(proposal?.plan.filter((s) => s.setKind === 'work').map((s) => s.targetLoadKg)).toEqual([32]);
   if (proposal === null) throw new Error('proposition');
   clock.advance(3_600_000);
-  await startMaxEffort(data, proposal);
+  await startMaxEffort(data, proposal, today);
   const open = await workouts.getOpen();
   if (open === null) throw new Error('séance');
   for (const s of open.sets) await workouts.validateSet(s.id, { reps: s.setKind === 'work' ? 6 : 2, loadKg: s.targetLoadKg ?? 0 });

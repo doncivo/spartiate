@@ -148,6 +148,9 @@ describe('bloc seul : lecture, limite, exercice sans courbe', () => {
     const access = { repos: { progression: async () => ({ history: async (...args: unknown[]) => (calls.push(args), history()) }) } } as unknown as DataAccess;
     return { access, calls };
   };
+  /** Même accès, avec des pesées (exercice lesté, D-1408). */
+  const withWeights = (access: DataAccess, listRecent: () => Promise<readonly { date: string; kg: number }[]>): DataAccess =>
+    ({ repos: { ...access.repos, bodyWeights: async () => ({ listRecent }) } }) as unknown as DataAccess;
 
   it('lit toute la lecture de la courbe (pas les 12 séances de la fiche)', async () => {
     const { access, calls } = accessWith(async () => []);
@@ -179,11 +182,28 @@ describe('bloc seul : lecture, limite, exercice sans courbe', () => {
 
   it('exercice au poids du corps, assisté ou sans charge : pas de courbe, raison dite', async () => {
     const { access } = accessWith(async () => []);
-    const { unmount } = render(<ExerciseCurve access={access} exercise={{ ...EXERCISE, bodyweightFraction: 1 } as Exercise} held={1} today={TODAY} />);
-    expect(await screen.findByText('Pas de courbe : exercice au poids du corps.')).toBeInTheDocument();
+    const weighed = withWeights(access, async () => []);
+    const { unmount } = render(<ExerciseCurve access={weighed} exercise={{ ...EXERCISE, bodyweightFraction: 1 } as Exercise} held={null} today={TODAY} />);
+    expect(await screen.findByText('Pas de courbe : sans pesée, la charge totale (corps + lest) est inconnue.')).toBeInTheDocument();
     unmount();
     render(<ExerciseCurve access={access} exercise={{ ...EXERCISE, metric: 'time' } as Exercise} held={1} today={TODAY} />);
     expect(await screen.findByText('Pas de courbe : exercice sans charge (chrono ou distance).')).toBeInTheDocument();
+  });
+
+  it('exercice lesté (Q-222 B, D-1408) : 1RM en charge totale avec le lest équivalent, une seule courbe ; poids illisible : dit', async () => {
+    const history = async (): Promise<ExerciseSession[]> => [
+      { workoutId: 'a', endedAt: '2026-12-01T18:00:00.000Z' as IsoDateTime, difficulty: null, sets: [{ position: 1, setKind: 'work', done: true, reps: 10, loadKg: 20, rir: null }] },
+    ];
+    const exercise = { ...EXERCISE, bodyweightFraction: 1, equipment: ['pull-up-bar'] } as Exercise;
+    const { access } = accessWith(history);
+    const { unmount } = render(<ExerciseCurve access={withWeights(access, async () => [{ date: '2026-12-01', kg: 80 }])} exercise={exercise} held={null} today={TODAY} />);
+    const table = await screen.findByRole('table', { name: 'Séances de l’exercice sur la période' });
+    expect(within(table).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Séance', '1RM estimé', 'Record']);
+    expect(norm(within(table).getAllByRole('cell')[1]?.textContent ?? '')).toBe('133,3 kg au total, soit 53,3 kg de lest');
+    expect(screen.queryByText('Meilleure série')).toBeNull();
+    unmount();
+    render(<ExerciseCurve access={withWeights(access, () => Promise.reject(new Error('illisible')))} exercise={exercise} held={null} today={TODAY} />);
+    expect(await screen.findByText('Pas de courbe : ton poids est illisible pour l’instant.')).toBeInTheDocument();
   });
 
   it('paire d’haltères : 1RM et charge de la meilleure série en « 2 × … »', async () => {

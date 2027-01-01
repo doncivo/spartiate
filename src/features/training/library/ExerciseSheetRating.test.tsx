@@ -41,4 +41,19 @@ describe('fiche — note de l’exercice', () => {
     render(<SheetFigures history={[session('2026-11-10', 75)]} exercise={exercise({ bodyweightFraction: 1, equipment: [] })} held={null} now={NOW} />);
     expect(screen.queryByRole('button', { name: `Explication : ${tTraining('sheetRating')}` })).toBeNull();
   });
+
+  it('exercice lesté (Q-222 B, D-1408) : total et lest équivalent ; sans pesée ou poids illisible : aucun 1RM, raison dite ; jamais de note', () => {
+    const PULL_UP = exercise({ bodyweightFraction: 1, equipment: ['pull-up-bar'] });
+    const history = [session('2026-11-10', 20), session('2026-11-20', 20), session('2026-12-01', 20)];
+    const reps = history[0]?.sets[0]?.reps ?? 0;
+    const kg = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
+    const total = 100 * (1 + reps / 30);
+    const { rerender } = render(<SheetFigures history={history} exercise={PULL_UP} held={null} now={NOW} bodyweight={80} />);
+    expect(screen.getByText(`${kg(total)} kg au total, soit ${kg(total - 80)} kg de lest`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `Explication : ${tTraining('sheetRating')}` })).toBeNull();
+    rerender(<SheetFigures history={history} exercise={PULL_UP} held={null} now={NOW} bodyweight={null} />);
+    expect(screen.getByText('Pas de 1RM : sans pesée, la charge totale (corps + lest) est inconnue.')).toBeInTheDocument();
+    rerender(<SheetFigures history={history} exercise={PULL_UP} held={null} now={NOW} bodyweight="error" />);
+    expect(screen.getByText('Pas de 1RM : ton poids est illisible pour l’instant.')).toBeInTheDocument();
+  });
 });
