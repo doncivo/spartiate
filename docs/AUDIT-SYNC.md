@@ -25,7 +25,7 @@ porte la table lue, jamais la valeur ; règles d'import inchangées).
 | Constat | Rouge | Vert | Tests |
 | --- | --- | --- | --- |
 | SY-1 | 7c446c627, corrigé par 785ad9fff | 3f49d17b7 | `tests/unit/sync/conflicts/cascadeRestore.test.ts` |
-| SY-2 | 5f18d090b | 97e9753bc | `tests/unit/sync/partialRead.test.ts`, `src/features/sync/partialRead.test.tsx` |
+| SY-2 | 5f18d090b | 97e9753bc (typage corrigé ensuite, deux identifiants dans `engine.ts`) | `tests/unit/sync/partialRead.test.ts`, `src/features/sync/partialRead.test.tsx` |
 | SY-3 | 91b638a43, 4a9c3ffbc (codes typés) | 401715fb3 | `src-tauri/tests/desktop/sync_qa_folder.rs` (`sy_3_*`) |
 | DA-5, UB-6 | 60fff5cb7 | 64b47ea9b | `src/features/settings/exportReread.test.tsx` |
 

@@ -1304,7 +1304,7 @@ async function cycleSteps(deps: SyncDeps, baseHooks: CycleHooks, options: CycleO
     const advanced = publishError === null && !readFailed && pending.size === 0;
     // SY-2 (ADR 0011 §31) : appareil dont l'état publié est refusé (ancien état relivré, état illisible) : absent de `accepted`, donc jamais lu.
     // Dit « lecture partielle » ; `allRead`, qui règle l'entretien (instantané, purge), n'est pas touché.
-    const refused = (await repos.sync.getStates()).some((row) => row.deviceId !== self && scan.devices.some((d) => d.deviceId === row.deviceId) && !accepted.has(row.deviceId) && !forgetView.done.has(row.deviceId) && (row.status === 'rollback' || row.status === 'corrupt'));
+    const refused = (await repos.sync.getStates()).some((row) => row.deviceId !== self && scan.devices.some((d) => d.deviceId === row.deviceId) && !accepted.has(row.deviceId as DeviceId) && !forgetView.done.has(row.deviceId as DeviceId) && (row.status === 'rollback' || row.status === 'corrupt'));
     const fullyRead = allRead && !refused;
     // SYNC-0302 (D-673, option C) : l'heure avance même si un appareil n'a pas été lu en entier (`fullyRead` faux) ; la mention « lecture
     // partielle » suit cette heure (`sync_meta.partialRead`, local, jamais publié) et disparaît au premier cycle complet. Moteur de lecture inchangé.
