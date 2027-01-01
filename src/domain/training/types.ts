@@ -373,6 +373,11 @@ export interface PrescribeInput {
   /** Null : aucun profil de matériel (pas d'arrondi connu). */
   readonly equipment: ProgressionEquipment | null;
   readonly target: RepTarget;
+  /**
+   * MAX-0340 (D-1248) : RIR du cycle en semaine 1 (`weekOneRir`), lu seulement par la charge recalée d'une séance effort maximal quand la cible n'a
+   * pas de RIR ; absent ou nul : aucun. Aucune autre prescription n'en dépend.
+   */
+  readonly weekOneRir?: number | null;
   readonly config: ProgressionConfig;
   /** Instant de calcul, injecté (aucune lecture d'horloge dans le moteur). */
   readonly now: IsoDateTime;

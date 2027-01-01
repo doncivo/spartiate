@@ -25,6 +25,8 @@ export interface PrescriptionInputArgs {
   readonly context: PrescriptionContext;
   readonly equipment: ProgressionEquipment | null;
   readonly target: RepTarget;
+  /** MAX-0340 (D-1248) : RIR du cycle en semaine 1 (`weekOneRir`) ; absent ou nul : aucun. */
+  readonly weekOneRir?: number | null;
   readonly now: IsoDateTime;
   readonly recovery: RecoverySnapshot | null;
   readonly deload: boolean;
@@ -56,6 +58,7 @@ export function prescriptionInputOf(a: PrescriptionInputArgs): PrescribeInput {
     profile: a.context.profile,
     equipment: a.equipment,
     target: a.target,
+    ...(a.weekOneRir == null ? {} : { weekOneRir: a.weekOneRir }),
     config: DEFAULT_PROGRESSION_CONFIG,
     now: a.now,
     recovery: a.recovery,

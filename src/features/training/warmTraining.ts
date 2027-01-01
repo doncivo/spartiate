@@ -32,6 +32,7 @@ export async function warmTraining(db: TestDb): Promise<void> {
     import('./library/ExerciseCurve'),
     import('./maxEffort/MaxEffortCard'),
     import('./maxEffort/maxEffortData'),
+    import('./maxEffort/postponement'),
     import('../../i18n/maxEffortText'),
     import('./plates/PlateCalculator'),
     import('./session/CircuitUi'),

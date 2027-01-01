@@ -2,6 +2,7 @@ import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig } from './config';
 import type { GenerationWeek } from './generationTypes';
 import { daysBetween, isLightWeekOn, openPause, pausedDaysUntil } from './programPause';
+import type { ExerciseKind } from './types';
 
 /**
  * Mésocycle (PRD § 12.2, § 12.5 ; I3-02 ; D-73 points 3 et 8 ; choix prudents consignés dans docs/I3-02.md). Module pur, sans horloge : la
@@ -317,6 +318,15 @@ export function mesocycleState(spec: MesocycleSpec, today: LocalDate, config: Ge
  */
 export const maxEffortWeek = (unlimited: boolean, state: Pick<MesocycleState, 'phase' | 'blockWeek' | 'blockIndex'>): boolean =>
   unlimited ? state.phase === 'active' && state.blockWeek === 1 && state.blockIndex >= 1 : state.phase === 'finished';
+
+/**
+ * MAX-0340 (D-1248) : RIR de la semaine 1 de travail du cycle (ou du bloc), pour la charge recalée par la séance effort maximal d'une séance lancée
+ * depuis la routine ; `null` hors de cette semaine : aucune autre séance n'en dépend.
+ */
+export function weekOneRir(state: Pick<MesocycleState, 'phase' | 'kind' | 'blockWeek' | 'plan'>, kind: ExerciseKind | undefined): number | null {
+  if (state.phase !== 'active' || state.kind !== 'work' || state.blockWeek !== 1 || state.plan === null) return null;
+  return kind === 'isolation' ? (state.plan.isolationRir ?? state.plan.rir) : state.plan.rir;
+}
 
 /** Semaine du générateur (interface I3-01) ; `null` hors d'un cycle actif : la routine s'applique telle quelle. */
 export function generationWeekOf(state: MesocycleState): GenerationWeek | null {

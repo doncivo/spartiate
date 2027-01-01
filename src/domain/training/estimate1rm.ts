@@ -181,9 +181,16 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   // Lest nul ou absent d'une série éligible (poids de corps connu) : lu comme 0.
   const eligibleOf = (session: ExerciseSession): EligibleSet[] => workOf(session).filter(eligibleSet).map((s) => ({ ...s, loadKg: s.loadKg ?? 0 })) as EligibleSet[];
   const isPartial = (session: ExerciseSession): boolean => eligibleOf(session).length < config.minCompletedFraction * workOf(session).length;
+  // D-1248 : premier travail (AMRAP) d'une séance effort maximal raté ou non validé : rien ne change, les séries ajoutées après lui comprises (ni
+  // estimation, ni confirmation d'une aberrante) ; elles restent dans l'historique brut.
+  const amrapOf = (session: ExerciseSession): HistorySet | undefined => [...workOf(session)].sort((a, b) => a.position - b.position)[0];
+  const failedTest = (session: ExerciseSession): boolean => {
+    const amrap = session.maxEffort === true ? amrapOf(session) : undefined;
+    return amrap !== undefined && !eligibleSet(amrap);
+  };
   // Séance complète hors décharge : seule capable de confirmer une aberrante antérieure (C-028). Meilleur e1RM éligible, 0 sinon.
   const confirmingBest = ordered.map((session) => {
-    if (session.deload === true || workOf(session).length === 0 || isPartial(session)) return 0;
+    if (session.deload === true || workOf(session).length === 0 || isPartial(session) || failedTest(session)) return 0;
     const values = eligibleOf(session).map(e1rm);
     return values.length > 0 ? Math.max(...values) : 0;
   });
@@ -214,10 +221,10 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     }
     const kept = eligible.filter((s) => !outlier(s));
     latest = { workoutId: session.workoutId, partial: false, outliers: eligible.length - kept.length };
-    if (kept.length === 0) continue;
+    if (kept.length === 0 || failedTest(session)) continue;
     const sets = [...kept].sort((a, b) => a.position - b.position);
     if (session.maxEffort === true) {
-      const amrap = [...work].sort((a, b) => a.position - b.position)[0];
+      const amrap = amrapOf(session);
       const recalibrated = recalibratedAmrap(amrap, current);
       if (recalibrated !== null && amrap !== undefined) {
         valid.unshift({

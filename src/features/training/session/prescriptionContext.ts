@@ -33,11 +33,16 @@ export async function referencePositionRank(access: DataAccess, history: readonl
   }
 }
 
-/** Poids de corps actuel (tendance des pesées récentes) ; null si illisible ou sans pesée. */
+/** Poids de corps actuel (tendance des pesées récentes) ; null sans pesée ; illisible : l'erreur remonte. */
+export async function readBodyweight(access: DataAccess): Promise<number | null> {
+  const recent = await (await access.repos.bodyWeights()).listRecent(400);
+  return currentBodyweightKg(recent.map((w) => ({ date: w.date, kg: w.kg })));
+}
+
+/** Poids de corps actuel ; null si illisible (journalisé) ou sans pesée. */
 export async function bodyweightNow(access: DataAccess): Promise<number | null> {
   try {
-    const recent = await (await access.repos.bodyWeights()).listRecent(400);
-    return currentBodyweightKg(recent.map((w) => ({ date: w.date, kg: w.kg })));
+    return await readBodyweight(access);
   } catch (error) {
     logFailure('training', error);
     return null;

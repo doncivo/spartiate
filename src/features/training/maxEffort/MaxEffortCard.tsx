@@ -43,9 +43,12 @@ export function MaxEffortCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Plan changé au moment du geste : rien n'est lancé, c'est dit sous la séance relue. */
+  const [changed, setChanged] = useState(false);
   const run = async (action: () => Promise<() => void>): Promise<void> => {
     setBusy(true);
     setFailed(false);
+    setChanged(false);
     try {
       (await action())();
       setBusy(false);
@@ -55,7 +58,13 @@ export function MaxEffortCard({
       setBusy(false);
     }
   };
-  const launch = () => run(async () => ((await startMaxEffort(access, proposal, today())) ? onStarted : onChanged));
+  // Séance déjà ouverte ou plus proposée : la carte relue le montre (« Reprendre la séance », raison du report).
+  const launch = () =>
+    run(async () => {
+      const result = await startMaxEffort(access, proposal, today());
+      if (result === 'changed') setChanged(true);
+      return result === 'started' ? onStarted : onChanged;
+    });
   const ignore = () =>
     run(async () => {
       await ignoreMaxEffort(access, proposal);
@@ -104,6 +113,11 @@ export function MaxEffortCard({
               ))}
             </ul>
           </div>
+          {changed ? (
+            <p className="ct-today__muted" role="status">
+              {tMaxEffort('changed')}
+            </p>
+          ) : null}
           {failed ? (
             <p className="ct-training__error" role="alert">
               {tMaxEffort('error')}

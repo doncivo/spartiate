@@ -2,8 +2,9 @@ import { DEFAULT_GENERATION_CONFIG, DEFAULT_PROGRESSION_CONFIG } from '../../../
 import { bodyLoadOf, type BodyLoad } from '../../../domain/training/estimate1rm';
 import { injuryAvoidance } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
+import { ballastOf } from '../../../domain/training/exerciseSheet';
 import { maxEffortDoneDays, maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf } from '../../../domain/training/maxEffort';
-import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, type MaxEffortPostponement } from '../../../domain/training/maxEffortRecovery';
+import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, type MaxEffortPostponement, type RecoveryDayView } from '../../../domain/training/maxEffortRecovery';
 import { addDays } from '../../../domain/localDate';
 import type { PlannedSet } from '../../../domain/training/session';
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
@@ -15,7 +16,7 @@ import type { WorkoutWithSets } from '../../../domain/training';
 import { logFailure } from '../../../platform/desktop/log';
 import { loadInjuries } from '../../settings/injuries/injuriesStore';
 import { heldFor, type Held } from '../loadDisplay';
-import { bodyweightNow } from '../session/prescriptionContext';
+import { bodyweightNow, readBodyweight } from '../session/prescriptionContext';
 import { readTrainingData } from '../trainingState';
 import { localDayOf } from '../cycle/currentCycle';
 
@@ -48,6 +49,28 @@ export interface MaxEffortProposal {
   readonly movements: readonly MaxEffortMovement[];
   /** Raisons du report (D-1249, D-1414) ; vide si proposée ou récupération illisible. */
   readonly postponements: readonly MaxEffortPostponement[];
+  /** Dernier jour de la fenêtre (D-1244) : rien ne sera reproposé demain. */
+  readonly lastDay: boolean;
+}
+
+/**
+ * Récupération du jour et des jours de la base de FC. Un jour ancien illisible : le jour même suffit au score et au sommeil, la base de FC vaut alors
+ * comme insuffisante (elle ne reporte rien, D-1414). Jour même illisible : `unreadable` (D-1415). Chaque échec est journalisé.
+ */
+async function readRecoveryDays(access: DataAccess, today: LocalDate): Promise<readonly RecoveryDayView[] | 'unreadable'> {
+  try {
+    const repo = await access.repos.recovery();
+    try {
+      return (await repo.listDays(addDays(today, -RESTING_HR_WINDOW_DAYS), today)).map((d) => d.summary);
+    } catch (error) {
+      const now = await repo.getDay(today);
+      logFailure('training', error);
+      return now === null ? [] : [now.summary];
+    }
+  } catch (error) {
+    logFailure('training', error);
+    return 'unreadable';
+  }
 }
 
 /**
@@ -62,14 +85,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
     (await access.repos.workouts()).listClosed(50),
     readTrainingData(access),
     loadInjuries(access.repos),
-    access.repos
-      .recovery()
-      .then((repo) => repo.listDays(addDays(today, -RESTING_HR_WINDOW_DAYS), today))
-      .then((days) => days.map((d) => d.summary))
-      .catch((error: unknown) => {
-        logFailure('training', error);
-        return 'unreadable' as const;
-      }),
+    readRecoveryDays(access, today),
     bodyweightNow(access),
   ]);
   if (routine === null) return null;
@@ -112,26 +128,38 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
   if (offer.kind === 'none') return null;
   const day = routine.days.find((d) => d.id === offer.dayId) as RoutineDay;
   const chosen = plans.get(offer.dayId) as { readonly plan: PlannedSet[]; readonly movements: MaxEffortMovement[] };
-  return { kind: unreadable ? 'unreadable' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements };
+  const lastDay = maxEffortWindow(record, addDays(today, 1), DEFAULT_GENERATION_CONFIG)?.blockIndex !== window.blockIndex;
+  return { kind: unreadable ? 'unreadable' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
 }
 
-/** 1RM recalé d'un mouvement testé, pour le résumé de la séance. */
-export interface RecalibrationLine {
-  readonly exerciseId: string;
-  readonly exerciseName: string;
-  readonly fromKg: number;
-  readonly toKg: number;
-  readonly bounded: 'up' | 'down' | null;
-}
+/**
+ * 1RM recalé d'un mouvement testé, pour le résumé de la séance. Lesté (D-1408) : charge totale et lest équivalent (`ballastKg`, null : exercice
+ * ordinaire) ; poids de corps inconnu (`noWeight`) ou illisible : aucun 1RM, la raison.
+ */
+export type RecalibrationLine = { readonly exerciseId: string; readonly exerciseName: string } & (
+  | { readonly kind: 'value'; readonly fromKg: number; readonly toKg: number; readonly bounded: 'up' | 'down' | null; readonly ballastKg: number | null }
+  | { readonly kind: 'noWeight' | 'weightUnreadable' }
+);
 
 /** 1RM recalés par une séance effort maximal close, dans l'ordre des mouvements ; AMRAP raté ou sans 1RM d'avant : pas de ligne. */
 export async function loadRecalibrations(access: DataAccess, workout: WorkoutWithSets): Promise<RecalibrationLine[]> {
   const names = new Map(workout.sets.filter((s) => s.setKind === 'work').map((s) => [s.exerciseId, s.exerciseName]));
-  const [progression, bodyLoads] = await Promise.all([access.repos.progression(), maxEffortBodyLoads(access, [...names.keys()])]);
+  const [progression, data, weight] = await Promise.all([
+    access.repos.progression(),
+    readTrainingData(access),
+    readBodyweight(access).catch((error: unknown) => {
+      logFailure('training', error);
+      return 'unreadable' as const;
+    }),
+  ]);
   const lines = await Promise.all(
-    [...names].map(async ([exerciseId, exerciseName]) => {
-      const found = recalibrationOf(await progression.history(exerciseId), workout.id, DEFAULT_PROGRESSION_CONFIG, bodyLoads.get(exerciseId) ?? null);
-      return found === null ? [] : [{ exerciseId, exerciseName, ...found }];
+    [...names].map(async ([exerciseId, exerciseName]): Promise<RecalibrationLine[]> => {
+      const e = data.content.catalog.get(exerciseId) ?? data.allCustoms.find((c) => c.id === exerciseId);
+      const body = e === undefined ? null : bodyLoadOf({ bodyweightFraction: e.bodyweightFraction, assisted: isAssistedEquipment(e.equipment) }, weight === 'unreadable' ? null : weight);
+      const found = recalibrationOf(await progression.history(exerciseId), workout.id, DEFAULT_PROGRESSION_CONFIG, body);
+      if (found === null) return [];
+      if (body === null && (e?.bodyweightFraction ?? 0) > 0) return [{ exerciseId, exerciseName, kind: weight === 'unreadable' ? 'weightUnreadable' : 'noWeight' }];
+      return [{ exerciseId, exerciseName, kind: 'value', ...found, ballastKg: body === null ? null : ballastOf(found.toKg, body.baseKg) }];
     }),
   );
   return lines.flat();
@@ -150,17 +178,26 @@ export async function maxEffortBodyLoads(access: DataAccess, exerciseIds: readon
 }
 
 /**
- * Lance la séance effort maximal du jour proposé (séries de la proposition, séance marquée). La proposition est relue dans la transaction : un écran
- * resté ouvert ne lance jamais une séance déjà faite, refusée, reportée, hors fenêtre ou d'un cycle clos ; faux : rien n'est écrit.
+ * Issue du lancement ; hors `started`, rien n'est écrit : `open` (une séance est déjà ouverte), `changed` (autre jour, mouvements ou charges que ceux
+ * affichés), `gone` (faite, refusée, reportée, hors fenêtre ou cycle clos).
  */
-export async function startMaxEffort(access: DataAccess, proposal: MaxEffortProposal, today: LocalDate): Promise<boolean> {
+export type MaxEffortStart = 'started' | 'open' | 'changed' | 'gone';
+
+/**
+ * Lance la séance effort maximal du jour proposé (séries de la proposition, séance marquée). La proposition est relue dans la transaction : un écran
+ * resté ouvert ne lance jamais une séance qui ne vaut plus, ni un plan d'avant une gêne déclarée ou un 1RM changé.
+ */
+export async function startMaxEffort(access: DataAccess, proposal: MaxEffortProposal, today: LocalDate): Promise<MaxEffortStart> {
   return access.transaction(async (repos) => {
+    const workouts = await repos.workouts();
+    if ((await workouts.getOpen()) !== null) return 'open';
     const record = await (await repos.mesocycles()).get(proposal.cycleId);
-    if (record === null || record.status !== 'active') return false;
+    if (record === null || record.status !== 'active') return 'gone';
     const now = await loadMaxEffortProposal({ ...access, repos }, record, today);
-    if (now === null || now.kind !== 'offer' || now.blockIndex !== proposal.blockIndex || now.dayId !== proposal.dayId) return false;
-    await (await repos.workouts()).start({ source: 'routine', routineId: proposal.routineId, dayId: proposal.dayId, maxEffortPlan: proposal.plan });
-    return true;
+    if (now === null || now.kind !== 'offer' || now.blockIndex !== proposal.blockIndex) return 'gone';
+    if (now.dayId !== proposal.dayId || JSON.stringify(now.plan) !== JSON.stringify(proposal.plan)) return 'changed';
+    await workouts.start({ source: 'routine', routineId: proposal.routineId, dayId: proposal.dayId, maxEffortPlan: now.plan });
+    return 'started';
   });
 }
 

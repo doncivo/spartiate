@@ -788,7 +788,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         </div>
       </header>
 
-      <DeclaredFatigueBar level={declaredFatigue} busy={busy} onChange={(level) => void declareFatigue(level)} />
+      {/* MAX-0340 (D-1249) : une séance effort maximal n'est jamais modifiée par la fatigue déclarée ni la journée rouge : réglages sans effet, non montrés. */}
+      {workout.maxEffort === true ? null : <DeclaredFatigueBar level={declaredFatigue} busy={busy} onChange={(level) => void declareFatigue(level)} />}
 
       <p className="ct-session__record ct-session__num" role="status">
         {liveRecord}
@@ -800,7 +801,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         </p>
       )}
 
-      {redDay !== null && redDay.offer && (
+      {redDay !== null && redDay.offer && workout.maxEffort !== true && (
         <Suspense fallback={null}>
           <RedDayBanner access={access} workoutId={workout.id} state={redDay} onState={setRedDay} />
         </Suspense>

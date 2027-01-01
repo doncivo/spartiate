@@ -9,7 +9,8 @@ const tenth = (n: number): number => Math.round(n * 10) / 10;
 /** MAX-0340 (D-1249, D-1414, D-1415) : phrase « reportée » ou « non proposée » et son ⓘ (mesures et seuils) ; null : la séance est proposée. */
 export function postponementText(proposal: MaxEffortProposal): { readonly title: string; readonly info: string } | null {
   if (proposal.kind === 'offer') return null;
-  if (proposal.kind === 'unreadable') return { title: tMaxEffort('unreadable'), info: tMaxEffort('unreadableInfo') };
+  // Dernier jour de la fenêtre : la séance ne reviendra pas, rien ne le promet.
+  if (proposal.kind === 'unreadable') return { title: tMaxEffort('unreadable'), info: [tMaxEffort('unreadableInfo'), ...(proposal.lastDay ? [] : [tMaxEffort('unreadableLater')])].join(' ') };
   const { lowRecovery, lowSleepHours, highRestingHrDelta } = DEFAULT_PROGRESSION_CONFIG;
   const parts = proposal.postponements.map((p) => {
     if (p.kind === 'recovery') return { reason: tMaxEffort('reasonRecovery'), detail: tMaxEffort('postponedInfo', { score: Math.round(p.score), threshold: lowRecovery }) };
@@ -24,5 +25,5 @@ export function postponementText(proposal: MaxEffortProposal): { readonly title:
       }),
     };
   });
-  return { title: tMaxEffort('postponed', { reasons: parts.map((p) => p.reason).join(tMaxEffort('reasonJoin')) }), info: [...parts.map((p) => p.detail), tMaxEffort('tomorrow')].join(' ') };
+  return { title: tMaxEffort('postponed', { reasons: parts.map((p) => p.reason).join(tMaxEffort('reasonJoin')) }), info: [...parts.map((p) => p.detail), ...(proposal.lastDay ? [] : [tMaxEffort('tomorrow')])].join(' ') };
 }

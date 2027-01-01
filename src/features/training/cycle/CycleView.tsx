@@ -99,7 +99,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
   const navigate = useNavigationStore((st) => st.navigate);
   // Q-231 B (D-1418) : le bouton dit qu'il lance la séance ; reportée ou récupération illisible (D-1414, D-1415) : la raison à la place du bouton.
   const [maxEffort, setMaxEffort] = useState<
-    | { readonly cycleId: string; readonly kind: 'offer'; readonly label: string; readonly gone: string; readonly start: () => Promise<boolean> }
+    | { readonly cycleId: string; readonly kind: 'offer'; readonly label: string; readonly reasons: Readonly<Record<'open' | 'changed' | 'gone', string>>; readonly start: () => Promise<'started' | 'open' | 'changed' | 'gone'> }
     | { readonly cycleId: string; readonly kind: 'postponed'; readonly title: string; readonly info: string }
     | null
   >(null);
@@ -190,7 +190,7 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
         const postponed = proposal === null ? null : postponementText(proposal);
         if (proposal === null) setMaxEffort(null);
         else if (postponed !== null) setMaxEffort({ cycleId, kind: 'postponed', ...postponed });
-        else setMaxEffort({ cycleId, kind: 'offer', label: text.tMaxEffort('launchFromReview'), gone: text.tMaxEffort('gone'), start: () => m.startMaxEffort(access, proposal, today()) });
+        else setMaxEffort({ cycleId, kind: 'offer', label: text.tMaxEffort('launchFromReview'), reasons: { open: text.tMaxEffort('openWorkout'), changed: text.tMaxEffort('changed'), gone: text.tMaxEffort('gone') }, start: () => m.startMaxEffort(access, proposal, today()) });
       })
       .catch((error: unknown) => {
         logFailure('training', error);
@@ -383,14 +383,15 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
                 disabled={busy}
                 onClick={() => {
                   setBusy(true);
+                  setMaxEffortGone(null);
                   maxEffort.start().then(
-                    (started) => {
-                      if (started) {
+                    (result) => {
+                      if (result === 'started') {
                         navigate({ tab: 'training', screen: 'session' });
                         return;
                       }
                       setBusy(false);
-                      setMaxEffortGone(maxEffort.gone);
+                      setMaxEffortGone(maxEffort.reasons[result]);
                       setMaxEffort(null);
                       setMaxEffortRead((n) => n + 1);
                     },
