@@ -328,6 +328,18 @@ Exemple commun : développé couché 3 × 8–10 une fois par semaine, pas de 2,
 - **B** : ajouter ce que l'app utilise à la place et le geste à faire (réimporter depuis Santé). Ce que ça change pour toi : une phrase de plus, seulement dans ce cas rare.
 - Recommandation : **B**.
 
+### Saisies en cours (AUDIT-SAISIE, #387, 01/01)
+
+**Q-235 — Assiette en cours quand tu changes d'onglet.** Tu as choisi des aliments sans les avoir encore notés, et tu touches un autre onglet.
+- **A (codé)** : l'app demande avant de quitter. Ce que ça change pour toi : rien n'est perdu par erreur, mais tu ne peux pas consulter un autre onglet sans abandonner l'assiette.
+- **B** : aucune question ; l'assiette reste en mémoire jusqu'à la fermeture de l'app. Ce que ça change pour toi : tu consultes un autre onglet et retrouves ton assiette ; une fermeture de l'app la perd.
+- Recommandation : **B**.
+
+**Q-236 — Quitter l'import de programme ou replier « Mes recettes ».** « Retour » dans l'import, ou replier « Mes recettes » pendant que tu écris une recette, efface la saisie sans question (vu dans le code, non testé). « Annuler » d'une recette n'est plus dans cette question : il relève de Q-205.
+- **A (codé)** : inchangé. Ce que ça change pour toi : un mauvais toucher perd le texte collé ou la recette.
+- **B** : même question que pour la routine, seulement si quelque chose a été saisi. Ce que ça change pour toi : 1 tap de plus si tu abandonnes vraiment ; aucun si tu n'as rien saisi.
+- Recommandation : **B** (même règle que Q-205).
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
