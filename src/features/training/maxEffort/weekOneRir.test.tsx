@@ -96,6 +96,19 @@ describe('semaine 1 après la séance effort maximal, depuis « Séance du jour 
     expect(await within(proposal).findByText('75 kg × 10 · 10 · 10')).toBeInTheDocument();
   });
 
+  it('exercice sauté la première fois, repris en semaine 2 (D-1434) : encore 75 kg × 10 sur la carte et en séance', async () => {
+    await db.data.transaction(async (r) =>
+      (await r.trainingRoutines()).addExercise(u(2), { id: u(4), exerciseId: 'squat-barbell', exerciseName: 'Squat', sets: 2, repMin: 8, repMax: 10, rir: null, restSec: 150, position: 1 }),
+    );
+    const repo = await db.data.repos.workouts();
+    const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+    for (const s of w.sets.filter((x) => x.exerciseId === 'squat-barbell')) await repo.validateSet(s.id, { reps: 8, loadKg: 60 });
+    await closeWorkout(db.data, w.id);
+    db.clock.advance(8 * DAY);
+    await launchFromCard('75 kg');
+    expect(await screen.findByText('75 kg × 10 · 10 · 10')).toBeInTheDocument();
+  });
+
   it('séance suivante, une fois une séance ordinaire faite : double progression sans RIR, comme avant', async () => {
     const repo = await db.data.repos.workouts();
     const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });

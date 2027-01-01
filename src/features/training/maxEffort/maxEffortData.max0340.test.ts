@@ -174,6 +174,39 @@ describe('proposition de la séance effort maximal', () => {
       expect((await proposed())?.postponements.map((p) => p.kind)).toEqual(['recovery', 'sleep']);
     });
 
+    /** D-1436 (Q-246 B) : échec gardé du dernier import Santé, réglage local de l'iPhone. */
+    const trouble = (value: unknown) => db.data.repos.settings.set('recovery.importTrouble', value);
+    const unread = (type: string) => ({ v: 1, whole: null, files: [{ type, cause: 'unread', at: '2026-11-10T06:00:00.000Z' }], recomputeAt: null });
+
+    it('import Santé en échec : non proposée, lancement refusé, raison dite ; levé dès que le fichier est lu', async () => {
+      const offer = await proposed();
+      if (offer?.kind !== 'offer') throw new Error('proposition');
+      for (const value of [unread('sommeil'), unread('hrv'), unread('fc-repos'), { v: 1, whole: { cause: 'folder', at: '2026-11-10T06:00:00.000Z' }, files: [], recomputeAt: null }, { v: 1, whole: null, files: [], recomputeAt: '2026-11-10T06:00:00.000Z' }]) {
+        await trouble(value);
+        const p = await proposed();
+        expect(p?.kind).toBe('importFailed');
+        expect(p === null ? null : postponementText(p)?.title).toBe('Séance effort maximal non proposée : import Santé en échec');
+        expect(await startMaxEffort(db.data, offer, TODAY)).toBe('gone');
+      }
+      expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+      await trouble(null);
+      expect(await startMaxEffort(db.data, offer, TODAY)).toBe('started');
+    });
+
+    it('fichier de pas non lu : sans effet (les pas n’entrent pas dans la récupération) ; mesure basse lue : la raison mesurée d’abord', async () => {
+      await trouble(unread('pas'));
+      expect((await proposed())?.kind).toBe('offer');
+      await trouble(unread('hrv'));
+      await save(TODAY, { sleepMinutes: 310 });
+      expect((await proposed())?.kind).toBe('postponed');
+    });
+
+    it('import jamais réussi et aucun résumé (import non utilisé) : sans effet, comme la carte Récupération', async () => {
+      await db.driver.execute('DELETE FROM recovery_day');
+      await trouble({ v: 1, whole: { cause: 'folder', at: '2026-11-10T06:00:00.000Z' }, files: [], recomputeAt: null });
+      expect((await proposed())?.kind).toBe('offer');
+    });
+
     it('jour même illisible : non proposée, raison dite', async () => {
       await save(TODAY);
       await breakDay(TODAY);

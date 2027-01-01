@@ -12,6 +12,7 @@ import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
 import { saveInjuries } from '../../settings/injuries/injuriesStore';
+import { IMPORT_TROUBLE_SIGNAL } from '../../settings/recoveryImport/trackImport';
 import { announceLocalChanges } from '../../sync/remoteChanges';
 import { localDayOf } from '../cycle/currentCycle';
 import { TodaySessionCard } from '../session/TodaySessionCard';
@@ -169,6 +170,20 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     await saveInjuries(db.data.repos, before, declared.value);
     act(() => announceLocalChanges(['injury']));
     await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
+  }, 30_000);
+
+  it('import Santé en échec pendant que la carte est ouverte (D-1436) : raison dite ; lu ensuite : proposée', async () => {
+    await seedRecovery(60);
+    mountCard();
+    await screen.findByRole('button', { name: 'Saisir la séance ici' }, { timeout: 10_000 });
+    await db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: null, files: [{ type: 'sommeil', cause: 'unread', at: '2026-11-12T06:00:00.000Z' }], recomputeAt: null });
+    act(() => announceLocalChanges([IMPORT_TROUBLE_SIGNAL]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Explication : Séance effort maximal non proposée : import Santé en échec' }));
+    expect(await screen.findByText(/ta nuit n’a pas pu être vérifiée/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Saisir la séance ici' })).toBeNull();
+    await db.data.repos.settings.set('recovery.importTrouble', null);
+    act(() => announceLocalChanges([IMPORT_TROUBLE_SIGNAL]));
+    expect(await screen.findByRole('button', { name: 'Saisir la séance ici' })).toBeInTheDocument();
   }, 30_000);
 
   it('charge du test changée depuis l’affichage : rien ne démarre, c’est dit, la carte montre la nouvelle charge et se relance', async () => {

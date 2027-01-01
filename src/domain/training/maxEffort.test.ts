@@ -202,10 +202,10 @@ describe('charge de la semaine 1 suivante (D-1248)', () => {
 });
 
 describe('validité du repère (D-1248, D-1250)', () => {
-  const sessions = [
-    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z', maxEffort: false },
-    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z', maxEffort: true },
-    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z', maxEffort: false },
+  const sessions: Parameters<typeof maxEffortAnchorValid>[1] = [
+    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z', maxEffort: false, sets: [{ setKind: 'work', done: true }] },
+    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z', maxEffort: true, sets: [{ setKind: 'work', done: true }] },
+    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z', maxEffort: false, sets: [{ setKind: 'work', done: true }] },
   ];
   it('valide tant qu\'aucune séance ordinaire de l\'exercice n\'a suivi la séance effort maximal', () => {
     expect(maxEffortAnchorValid('max', sessions.slice(1))).toBe(true);
