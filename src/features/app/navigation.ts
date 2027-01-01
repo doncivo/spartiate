@@ -106,18 +106,18 @@ export const INITIAL_NAVIGATION: NavigationData = {
 
 /**
  * AUDIT-0.34 (UI-6) : garde posée par un écran qui porte un travail non enregistré (`LeaveGuard`, à la demande) : elle reçoit la navigation demandée
- * et ne la lance qu'après l'accord d'Ali. Une seule à la fois ; renvoie le retrait.
+ * et ne la lance qu'après l'accord d'Ali. Plusieurs travaux sur un même écran (routine et matériel) : chacun est demandé. Renvoie le retrait.
  */
 type LeaveGuardFn = (leave: () => void) => void;
-let leaveGuard: LeaveGuardFn | null = null;
+let leaveGuards: readonly LeaveGuardFn[] = [];
 export function setLeaveGuard(guard: LeaveGuardFn): () => void {
-  leaveGuard = guard;
+  leaveGuards = [...leaveGuards, guard];
   return () => {
-    if (leaveGuard === guard) leaveGuard = null;
+    leaveGuards = leaveGuards.filter((g) => g !== guard);
   };
 }
 /** Demande avant de quitter l'écran, s'il porte un travail en cours. Une action qui écrit puis navigue passe par là AVANT d'écrire. */
-export const confirmLeave = (leave: () => void): void => (leaveGuard === null ? leave() : leaveGuard(leave));
+export const confirmLeave = (leave: () => void): void => leaveGuards.reduce<() => void>((next, guard) => () => guard(next), leave)();
 /** `stays` : l'écran en cours reste affiché, rien à demander. */
 const guarded = (stays: boolean, leave: () => void): void => (stays ? leave() : confirmLeave(leave));
 /** Écrans qui s'affichent dans le même onglet (TrainingScreen `tabOf`, NutritionScreen `current`) : en changer ne démonte rien. */

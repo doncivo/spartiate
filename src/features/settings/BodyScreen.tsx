@@ -19,11 +19,12 @@ import {
 import type { LocalDate } from '../../domain/types';
 import { formatDayLabel } from '../../i18n/format';
 import { formatKg, tBody, type BodyTextKey } from '../../i18n/bodyText';
-import { Button, ConfirmDialog, Icon, SegmentedControl, useLayout } from '../../ui';
+import { Button, Icon, SegmentedControl, useLayout } from '../../ui';
+import { DisclosureRow } from '../../ui/DisclosureRow';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useAppStore } from '../app/appStore';
 import { useNavigationStore } from '../app/navigation';
-import { useSyncedData } from '../sync/remoteChanges';
+import { announceLocalChanges, useSyncedData } from '../sync/remoteChanges';
 import './BodyScreen.css';
 
 /** BLESSURES-a : section chargée à la demande avec ses textes et le catalogue des muscles (hors du départ). */
@@ -32,6 +33,9 @@ const InjuriesSection = lazy(() => import('./injuries/InjuriesSection').then((m)
 const SEX_KEY = { male: 'sexMale', female: 'sexFemale' } as const satisfies Record<Sex, BodyTextKey>;
 const GOAL_KEY = { gain: 'goalGain', loss: 'goalLoss', maintain: 'goalMaintain' } as const satisfies Record<BodyGoal, BodyTextKey>;
 const EXPERIENCE_KEY = { beginner: 'experienceBeginner', intermediate: 'experienceIntermediate', advanced: 'experienceAdvanced' } as const satisfies Record<Experience, BodyTextKey>;
+
+/** Q-203 B : pesées dépliées ; les suivantes sont derrière « › ». */
+const WEIGHTS_SHOWN = 5;
 
 /** Profil jamais lu ou absent : champs vides. */
 const EMPTY_PROFILE = { sex: '', goal: '', experience: '', birthYear: '', height: '' };
@@ -89,7 +93,6 @@ export function BodyScreen() {
   // AUDIT-0.34 (UI-7) : profil jamais lu et lecture en échec : enregistrement bloqué, « Réessayer » relit.
   const [read, setRead] = useState<{ readonly done: boolean; readonly failed: boolean }>({ done: false, failed: false });
   const [attempt, setAttempt] = useState(0);
-  const [toDelete, setToDelete] = useState<BodyWeight | null>(null);
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -191,18 +194,52 @@ export function BodyScreen() {
     }
   }
 
+  /** Q-203 B : effacée aussitôt, puis « Pesée du … effacée · Annuler » (bandeau commun, 5 s ou Ctrl+Z). */
+  const removing = useRef(new Set<string>());
   async function removeWeight(weight: BodyWeight): Promise<void> {
+    // Double appui avant la relecture : un seul effacement.
+    if (removing.current.has(weight.id)) return;
+    removing.current.add(weight.id);
     try {
       const bodyWeights = await repos.bodyWeights();
-      await bodyWeights.softDelete(weight.date, weight.source);
+      const deletedHlc = await bodyWeights.softDelete(weight.date, weight.source);
+      container.undo.push({
+        kind: 'delete',
+        count: 1,
+        label: tBody('weightDeleted', { date: formatDayLabel(weight.date) }),
+        undo: async () => {
+          if (!(await (await repos.bodyWeights()).restore(weight.date, weight.source, deletedHlc))) return { status: 'stale', message: tBody('weightUndoStale') };
+          // L'écran affiché à ce moment, celui-ci ou un autre, relit ses pesées.
+          announceLocalChanges(['body_weight']);
+          return 'undone';
+        },
+      });
+      setWeightMessage(null);
       setWeights(await bodyWeights.listRecent(30));
     } catch {
       setWeightMessage({ kind: 'error', text: tBody('errorSave') });
+    } finally {
+      removing.current.delete(weight.id);
     }
   }
 
   const latest = weights[0];
   const WEIGHTS_FOR_TREND = 14;
+  const older = weights.slice(WEIGHTS_SHOWN);
+  const weightList = (items: readonly BodyWeight[]) => (
+    <ul className="ct-body__list">
+      {items.map((weight) => (
+        <li key={weight.id} className="ct-body__item">
+          <span className="ct-body__itemDate">{formatDayLabel(weight.date)}</span>
+          <span className="ct-body__itemKg">{tBody('weightLine', { kg: formatKg(weight.kg) })}</span>
+          <span className="ct-body__badge">{tBody(weight.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual')}</span>
+          <button type="button" className="ct-body__delete" aria-label={tBody('weightDelete', { date: weight.date })} onClick={() => void removeWeight(weight)}>
+            ×
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   const trendText = weights.length < WEIGHTS_FOR_TREND ? tBody('weightTrendLearning', { n: weights.length, need: WEIGHTS_FOR_TREND }) : tBody('weightTrendCount', { n: weights.length });
 
   return (
@@ -262,18 +299,14 @@ export function BodyScreen() {
             {weights.length === 0 ? (
               <p className="ct-body__hint">{tBody('weightEmpty')}</p>
             ) : (
-              <ul className="ct-body__list">
-                {weights.map((weight) => (
-                  <li key={weight.id} className="ct-body__item">
-                    <span className="ct-body__itemDate">{formatDayLabel(weight.date)}</span>
-                    <span className="ct-body__itemKg">{tBody('weightLine', { kg: formatKg(weight.kg) })}</span>
-                    <span className="ct-body__badge">{tBody(weight.source === 'health' ? 'weightSourceHealth' : 'weightSourceManual')}</span>
-                    <button type="button" className="ct-body__delete" aria-label={tBody('weightDelete', { date: weight.date })} onClick={() => setToDelete(weight)}>
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                {weightList(weights.slice(0, WEIGHTS_SHOWN))}
+                {older.length === 0 ? null : (
+                  <DisclosureRow title={tBody('weightOlder')} summary={String(older.length)}>
+                    {weightList(older)}
+                  </DisclosureRow>
+                )}
+              </>
             )}
           </section>
 
@@ -327,18 +360,6 @@ export function BodyScreen() {
             </Button>
           </section>
         </div>
-        {toDelete && (
-          <ConfirmDialog
-            title={tBody('weightDeleteTitle', { date: formatDayLabel(toDelete.date) })}
-            description={tBody('weightDeleteHint')}
-            confirmLabel={tBody('weightDeleteConfirm')}
-            onCancel={() => setToDelete(null)}
-            onConfirm={() => {
-              setToDelete(null);
-              void removeWeight(toDelete);
-            }}
-          />
-        )}
         <Suspense fallback={null}>
           <InjuriesSection />
         </Suspense>
