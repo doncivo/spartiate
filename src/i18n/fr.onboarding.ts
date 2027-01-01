@@ -144,6 +144,9 @@ export const onboardingFr = {
   proteinNote: 'Repère de 1,6 à 2,2 g par kilo de poids de corps.',
   proteinNoteLoss: 'Repère de 1,6 à 2,6 g par kilo de poids de corps en perte.',
   proteinNoteLean: 'Repère en perte : à partir de 1,6 g par kilo de poids de corps et jusqu’à 3,1 g/kg de masse maigre ({n} kg).',
+  /** D-1431 (Q-250 B) : plafond relevé au minimum. D-1432 (Q-251 B) : mesure écartée par son âge. */
+  proteinNoteRaised: 'Repère en perte : 1,6 g par kilo de poids de corps. Plafond relevé au minimum de 1,6 g/kg : la masse maigre ({n} kg) donnerait moins.',
+  proteinLeanOutdated: 'Masse maigre de plus de 90 jours : plafond calculé sur le poids.',
   proteinLeanUnreadable: 'Masse maigre importée illisible : le plafond de protéines se calcule sur le poids (2,6 g/kg). Réimporte-la sur l’iPhone : Plus → Apple Santé.',
   targetsMissing: 'Cibles indisponibles tant que le poids et la dépense ne sont pas renseignés.',
   targetsNote: 'Ces repères ne sont pas enregistrés comme cible : le premier check-in de nutrition propose la cible, à accepter ou à modifier.',

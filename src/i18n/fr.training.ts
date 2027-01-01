@@ -368,7 +368,7 @@ export const trainingFr = {
   sessionWarmupSet: 'Série d’échauffement',
   sessionWarmupMark: 'É',
   sessionSetKind: 'Type de série',
-  sessionKindHelp: 'Normale : comptée dans le volume et les records.\nÉchec : normale menée à l’échec (RIR 0).\nÉchauffement : ni volume ni records.\nDégressive : comptée comme série, hors volume et records.\nPartielle : comptée comme série, hors volume et records.',
+  sessionKindHelp: 'Normale : comptée dans le volume et les records.\n\nÉchec : normale menée à l’échec (RIR 0).\n\nÉchauffement : ni volume ni records.\n\nDégressive : comptée comme série, hors volume et records.\n\nPartielle : comptée comme série, hors volume et records.',
   kindWork: 'Normale',
   kindWarmup: 'Échauffement',
   kindDrop: 'Dégressive',

@@ -114,14 +114,14 @@ describe('D-1431 : plafond relevé au minimum, dit dans le check-in', () => {
     await seed({ kind: 'loss', weeklyRateKg: 0.3 }, { proteinG: 128 });
     await saveLean(d(-3), 30);
     const r = await proposalShown();
-    fireEvent.click(within(r).getByRole('button', { name: 'Personnaliser' }));
-    fireEvent.change(within(r).getByLabelText('Protéines (g)'), { target: { value: '200' } });
-    const warning = (await within(r).findByText(/conservées telles quelles/)).textContent ?? '';
-    expect(warning).toBe(`Protéines hors du repère de 1,6 g/kg : conservées telles quelles. ${RAISED}`);
     await openInfo('Pourquoi');
     const tip = tipText(RAISED).textContent ?? '';
     expect(tip).toContain('lipides au moins 0,6 g/kg ; l’énergie passe par les glucides.');
     expect(tip).not.toContain('3,1');
+    fireEvent.click(within(r).getByRole('button', { name: 'Personnaliser' }));
+    fireEvent.change(within(r).getByLabelText('Protéines (g)'), { target: { value: '200' } });
+    const warning = (await within(r).findByText(/conservées telles quelles/)).textContent ?? '';
+    expect(warning).toBe(`Protéines hors du repère de 1,6 g/kg : conservées telles quelles. ${RAISED}`);
   });
 });
 

@@ -1,6 +1,7 @@
 import { tPlural } from '../../../i18n/plural';
 import { useMemo, useState } from 'react';
 import {
+  isProteinCeilingRaised,
   leanMassCeilingKg,
   resolveCheckIn,
   weeklyRateCapKg,
@@ -250,13 +251,16 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
   if (proposal === null) return null;
   // D-1340 : quand le plafond vient de la masse maigre, les textes le disent.
   const lean = leanMassCeilingKg(goal.kind, snapshot.leanMassKg);
+  // D-1431 : plafond relevé au minimum (D-1404), dit à la place de « jusqu'à 3,1 g/kg de masse maigre ».
+  const raised = lean !== null && isProteinCeilingRaised(proposal.trace.weightKg, goal.kind, lean) ? tNutrition('proteinCeilingRaised', { n: formatTenth(lean) }) : null;
   const whyItems = [
     tNutrition('whyTdee', { n: formatInt(proposal.trace.tdee) }),
     tNutrition('whyGoal', { goal: goalText(goal) }),
     tNutrition('whyDesired', { n: formatInt(proposal.trace.desiredKcal) }),
     ...proposal.clampedBy.map((clamp) => tNutrition(CLAMP_KEY[clamp])),
-    lean !== null ? tNutrition('whyMacrosLossLean', { n: formatTenth(lean) }) : tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
+    raised !== null ? `${tNutrition('whyMacrosLossRaised')} ${raised}` : lean !== null ? tNutrition('whyMacrosLossLean', { n: formatTenth(lean) }) : tNutrition(goal.kind === 'loss' ? 'whyMacrosLoss' : 'whyMacros'),
     ...(goal.kind === 'loss' && snapshot.leanMassUnreadable === true ? [tNutrition('whyLeanMassUnreadable')] : []),
+    ...(goal.kind === 'loss' && snapshot.leanMassOutdated === true ? [tNutrition('whyLeanMassOutdated')] : []),
   ];
   return (
     <section className="ct-nutrition__card ct-nutrition__checkin ct-flat" aria-label={tNutrition('checkInTitle')}>
@@ -326,7 +330,7 @@ export function CheckInView({ snapshot, onChanged }: CheckInViewProps) {
             <ul className="ct-nutrition__list ct-nutrition__warning" role="status">
               {customWarnings.map((warning) => (
                 <li key={warning}>
-                  {warning === 'protein-out-of-range' && lean !== null ? tNutrition('warnProteinLossLean', { n: formatTenth(lean) }) : tNutrition(warning === 'protein-out-of-range' && goal.kind === 'loss' ? 'warnProteinLoss' : WARNING_KEY[warning])}
+                  {warning === 'protein-out-of-range' && raised !== null ? `${tNutrition('warnProteinLossRaised')} ${raised}` : warning === 'protein-out-of-range' && lean !== null ? tNutrition('warnProteinLossLean', { n: formatTenth(lean) }) : tNutrition(warning === 'protein-out-of-range' && goal.kind === 'loss' ? 'warnProteinLoss' : WARNING_KEY[warning])}
                 </li>
               ))}
             </ul>

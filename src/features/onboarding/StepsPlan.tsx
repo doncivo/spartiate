@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cycleMuscle, nutritionGoalOf, startingExpenditure } from '../../domain/onboarding';
-import { leanMassCeilingKg, proteinRange } from '../../domain/nutrition/checkIn';
+import { isProteinCeilingRaised, leanMassCeilingKg, proteinRange } from '../../domain/nutrition/checkIn';
 import { NUTRITION_CONFIG } from '../../domain/nutrition/config';
 import { EXERCISE_PATTERNS, type ExercisePattern, type SplitKind, type VarietyLevel } from '../../domain/training';
 import { tGeneration, type TrainingGenerationTextKey } from '../../i18n/trainingGenerationText';
@@ -169,9 +169,11 @@ export interface StepResultProps extends StepProps {
   /** D-1340 : dernière masse maigre importée de Santé (kg) ; `null` ou absente : plafond sur le poids. */
   readonly leanMassKg?: number | null | undefined;
   readonly leanMassUnreadable?: boolean | undefined;
+  /** D-1432 : dernière mesure de plus de 90 jours, écartée. */
+  readonly leanMassOutdated?: boolean | undefined;
 }
 
-export function StepResult({ draft, issues, today, texts, setText, content, layout, leanMassKg, leanMassUnreadable }: StepResultProps) {
+export function StepResult({ draft, issues, today, texts, setText, content, layout, leanMassKg, leanMassUnreadable, leanMassOutdated }: StepResultProps) {
   const estimate = startingExpenditure({ sex: draft.sex, birthYear: draft.birthYear, heightCm: draft.heightCm, weightKg: draft.weightKg, activity: draft.activity, onDate: today });
   const edited = draft.expenditureKcal !== null || texts.expenditureKcal !== '';
   const shown = edited ? texts.expenditureKcal : estimate.kcal === null ? '' : String(estimate.kcal);
@@ -180,6 +182,7 @@ export function StepResult({ draft, issues, today, texts, setText, content, layo
   const goalKind = nutritionGoalOf(draft)?.kind;
   const lean = leanMassCeilingKg(goalKind, leanMassKg);
   // D-1404 : en perte, minimum compris, pour ne jamais montrer un minimum sous celui du check-in.
+  const raised = draft.weightKg !== null && isProteinCeilingRaised(draft.weightKg, goalKind, lean);
   const protein =
     draft.weightKg === null
       ? null
@@ -236,8 +239,9 @@ export function StepResult({ draft, issues, today, texts, setText, content, layo
         {protein !== null ? (
           <>
             <p>{tOnboarding('proteinRange', { min: formatInt(protein.min), max: formatInt(protein.max) })}</p>
-            <p className="ct-onb__muted">{lean !== null ? tOnboarding('proteinNoteLean', { n: formatDecimal(Math.round(lean * 10) / 10) }) : tOnboarding(goalKind === 'loss' ? 'proteinNoteLoss' : 'proteinNote')}</p>
+            <p className="ct-onb__muted">{lean !== null ? tOnboarding(raised ? 'proteinNoteRaised' : 'proteinNoteLean', { n: formatDecimal(Math.round(lean * 10) / 10) }) : tOnboarding(goalKind === 'loss' ? 'proteinNoteLoss' : 'proteinNote')}</p>
             {goalKind === 'loss' && leanMassUnreadable === true ? <p className="ct-onb__muted">{tOnboarding('proteinLeanUnreadable')}</p> : null}
+            {goalKind === 'loss' && leanMassOutdated === true ? <p className="ct-onb__muted">{tOnboarding('proteinLeanOutdated')}</p> : null}
           </>
         ) : (
           <p className="ct-onb__muted">{tOnboarding('targetsMissing')}</p>

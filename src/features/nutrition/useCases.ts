@@ -82,6 +82,8 @@ export interface NutritionSnapshot {
   readonly leanMassKg?: number | null;
   /** D-1340 : la lecture de la masse maigre a échoué (distinct de « aucune mesure ») ; le plafond protéines retombe sur le poids, et c'est dit. */
   readonly leanMassUnreadable?: boolean;
+  /** D-1432 : la dernière mesure a plus de 90 jours, elle ne sert plus ; dit en perte seulement. */
+  readonly leanMassOutdated?: boolean;
   /** Cible en vigueur à `today` ; `null` tant qu'aucune n'est acceptée. */
   readonly target: NutritionTargetRecord | null;
   /** Toutes les décisions, de la plus récente à la plus ancienne. */

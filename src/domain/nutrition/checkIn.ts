@@ -95,6 +95,10 @@ export const leanMassCeilingKg = (goalKind?: Goal['kind'], leanMassKg?: number |
 export const leanMassInForceKg = (measure: { readonly date: LocalDate; readonly kg: number } | null, today: LocalDate): number | null =>
   measure !== null && Number.isFinite(measure.kg) && measure.kg > 0 && measure.date >= addDays(today, -NUTRITION_CONFIG.leanMassMaxAgeDays) ? measure.kg : null;
 
+/** D-1432 : mesure exploitable mais écartée par son âge (plus de 90 jours). */
+export const isLeanMassOutdated = (measure: { readonly date: LocalDate; readonly kg: number } | null, today: LocalDate): boolean =>
+  measure !== null && Number.isFinite(measure.kg) && measure.kg > 0 && leanMassInForceKg(measure, today) === null;
+
 /** D-1340 : en perte, plafond 3,1 g/kg de masse maigre si elle est connue, sinon 2,6 g/kg du poids ; autres objectifs 2,2 g/kg. D-1404 : jamais sous le minimum. */
 export const proteinRange = (kg: number, goalKind?: Goal['kind'], leanMassKg?: number | null): { min: number; max: number } => {
   const cfg = NUTRITION_CONFIG;
@@ -102,6 +106,11 @@ export const proteinRange = (kg: number, goalKind?: Goal['kind'], leanMassKg?: n
   const max = lean !== null ? cfg.proteinMaxPerKgLeanMass * lean : (goalKind === 'loss' ? cfg.proteinMaxPerKgLoss : cfg.proteinMaxPerKg) * kg;
   const min = ceilEps(cfg.proteinMinPerKg * kg);
   return { min, max: Math.max(min, floorEps(max)) };
+};
+/** D-1431 : en perte, la masse maigre donnerait un plafond sous le minimum ; il est relevé au minimum (D-1404), et l'explication le dit. */
+export const isProteinCeilingRaised = (kg: number, goalKind?: Goal['kind'], leanMassKg?: number | null): boolean => {
+  const lean = leanMassCeilingKg(goalKind, leanMassKg);
+  return lean !== null && floorEps(NUTRITION_CONFIG.proteinMaxPerKgLeanMass * lean) < ceilEps(NUTRITION_CONFIG.proteinMinPerKg * kg);
 };
 /**
  * D-1339, D-1407 : rythme maximal appliqué au poids (kg par semaine), au centième comme l'accueil l'enregistre et jamais au-delà du maximum du
