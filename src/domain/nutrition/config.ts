@@ -5,7 +5,7 @@
 
 import type { Weekday } from '../types';
 
-export const NUTRITION_ENGINE_VERSION = 2;
+export const NUTRITION_ENGINE_VERSION = 3;
 
 /** Niveaux d'activité DÉCLARÉS par Ali (D-74 a) ; jamais déduits des pas. */
 export const ACTIVITY_LEVELS = ['sedentary', 'light', 'moderate', 'active'] as const;
@@ -59,6 +59,8 @@ export const NUTRITION_CONFIG = {
   /** D-1340 (Q-162 B ; Helms 2014) : en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue. */
   proteinMaxPerKgLoss: 2.6,
   proteinMaxPerKgLeanMass: 3.1,
+  /** D-1405 (Q-219 B) : âge maximal (jours) de la masse maigre importée ; au-delà, plafond de 2,6 g/kg du poids. */
+  leanMassMaxAgeDays: 90,
   proteinStepG: 2,
   fatMinPerKg: 0.6,
   /** D-74 point 5 : valeurs initiales quand aucune cible n'existe. */

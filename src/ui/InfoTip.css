@@ -49,6 +49,7 @@
 
 .ct-info-tip__text {
   margin: 0;
+  white-space: pre-line;
   color: var(--ct-color-text);
   font-family: var(--ct-font-text);
   font-size: var(--ct-font-size-text-sm);

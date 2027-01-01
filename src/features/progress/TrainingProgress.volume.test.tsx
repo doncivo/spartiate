@@ -77,5 +77,7 @@ describe('Progrès › Volume par muscle', () => {
     fireEvent.click(screen.getByRole('button', { name: `Explication : ${tTrainingProgress('volumeTitle')}` }));
     expect(screen.getByText(tTrainingProgress('volumeRangeRule', { min: 10, max: 20 }), { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/séries difficiles par muscle et par semaine : de 10 à 20 /)).toBeInTheDocument();
+    // SUITES-0347 (D-1411, Q-225 B) : d'où viennent 1,7 ou 2,3 séries.
+    expect(screen.getByText(/Myo-reps et rest-pause : 1 série, plus ⅔ par mini-série, 3 au plus\./)).toBeInTheDocument();
   });
 });

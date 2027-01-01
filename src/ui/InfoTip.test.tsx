@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createUser } from './testing/user';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InfoTip } from './InfoTip';
@@ -72,4 +74,10 @@ describe('InfoTip : particularités PC', () => {
     await user.click(screen.getByText('Dehors'));
     expect(screen.queryByText('Séries × reps × charge.')).not.toBeInTheDocument();
   });
+});
+
+// SUITES-0347 (D-1410) : une explication peut tenir en plusieurs lignes ; jsdom ne met pas en page, la règle est donc lue dans la feuille de style.
+it('InfoTip : les retours à la ligne du texte sont rendus', () => {
+  const css = readFileSync(resolve(__dirname, 'InfoTip.css'), 'utf8');
+  expect(/\.ct-info-tip__text \{[^}]*\}/.exec(css)?.[0]).toContain('white-space: pre-line;');
 });
