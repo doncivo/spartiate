@@ -321,10 +321,10 @@ export function CardioGps({
           <HeroFigure className="ct-cardio__gps-hero" value={kmValue(state.draft.distanceM)} unit={tCardio('kmUnit')} />
           {state.refused === undefined ? null : (
             <p className="ct-cardio__message" role="alert">
-              {line(state.refused)}
+              {line(`${state.refused}Short`)}
             </p>
           )}
-          <p className="ct-cardio__message">{line(state.draft.stoppedMs !== null ? 'gpsRecoveredStopped' : state.refused === undefined ? 'gpsRecovered' : 'gpsKept')}</p>
+          <p className="ct-cardio__message">{line(state.draft.stoppedMs !== null ? 'gpsRecoveredStopped' : state.refused === undefined ? 'gpsRecovered' : `${state.refused}Kept`)}</p>
           <div className="ct-cardio__gps-actions">
             <Button variant="secondary" onClick={() => setConfirmCancel(true)}>
               {tCardio('gpsCancel')}

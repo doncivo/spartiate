@@ -44,6 +44,8 @@ export const bodyFr = {
   weightDelete: 'Supprimer la pesée du {date}',
   weightDeleted: 'Pesée du {date} effacée',
   weightUndoStale: 'Action impossible à annuler : cette pesée a changé.',
+  weightGone: 'effacée',
+  weightReadFailed: 'Impossible de lire les pesées.',
   weightOlder: 'Pesées plus anciennes',
   waitingFirstSync: 'En attente de la première synchronisation',
   waitingHint: 'Ce profil peut déjà exister sur un autre appareil : il s’affichera ici dès que la synchronisation aura eu lieu.',

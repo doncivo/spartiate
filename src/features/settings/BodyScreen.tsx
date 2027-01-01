@@ -196,6 +196,12 @@ export function BodyScreen() {
 
   /** Q-203 B : effacée aussitôt, puis « Pesée du … effacée · Annuler » (bandeau commun, 5 s ou Ctrl+Z). */
   const removing = useRef(new Set<string>());
+  /**
+   * Pesées effacées ici : leur ligne reste en place, sans « × », jusqu'à la sortie de l'écran. Rien ne remonte sous le doigt : le second appui d'un
+   * double appui tombe sur une ligne sans bouton, et une autre pesée s'efface sans attendre.
+   */
+  const [gone, setGone] = useState<readonly BodyWeight[]>([]);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   async function removeWeight(weight: BodyWeight): Promise<void> {
     // Double appui avant la relecture : un seul effacement.
     if (removing.current.has(weight.id)) return;
@@ -214,10 +220,13 @@ export function BodyScreen() {
           return 'undone';
         },
       });
-      setWeightMessage(null);
+      setDeleteFailed(false);
+      setGone((all) => [...all.filter((w) => w.id !== weight.id), weight]);
+      setWeights((all) => all.filter((w) => w.id !== weight.id));
       setWeights(await bodyWeights.listRecent(30));
     } catch {
-      setWeightMessage({ kind: 'error', text: tBody('errorSave') });
+      // Dit sous la liste : au-dessus, il la ferait descendre sous le doigt.
+      setDeleteFailed(true);
     } finally {
       removing.current.delete(weight.id);
     }
@@ -225,10 +234,18 @@ export function BodyScreen() {
 
   const latest = weights[0];
   const WEIGHTS_FOR_TREND = 14;
-  const older = weights.slice(WEIGHTS_SHOWN);
+  const unread = read.failed && !read.done;
+  // Une pesée rétablie ou ressaisie reprend sa ligne. Même ordre que `listRecent`.
+  const rows = [...weights, ...gone.filter((g) => !weights.some((w) => w.id === g.id))].sort((a, b) => b.date.localeCompare(a.date) || (b.measuredAt ?? '').localeCompare(a.measuredAt ?? '') || a.source.localeCompare(b.source));
+  const older = rows.slice(WEIGHTS_SHOWN);
   const weightList = (items: readonly BodyWeight[]) => (
     <ul className="ct-body__list">
-      {items.map((weight) => (
+      {items.map((weight) => !weights.includes(weight) ? (
+        <li key={weight.id} className="ct-body__item">
+          <span className="ct-body__itemDate">{formatDayLabel(weight.date)}</span>
+          <span className="ct-body__hint">{tBody('weightGone')}</span>
+        </li>
+      ) : (
         <li key={weight.id} className="ct-body__item">
           <span className="ct-body__itemDate">{formatDayLabel(weight.date)}</span>
           <span className="ct-body__itemKg">{tBody('weightLine', { kg: formatKg(weight.kg) })}</span>
@@ -269,13 +286,15 @@ export function BodyScreen() {
                     <span className="ct-body__unit ct-hero__unit">{tBody('weightUnit')}</span>
                     <span className="ct-body__hint">{tBody('weightLatestLabel', { date: formatDayLabel(latest.date) })}</span>
                   </>
-                ) : (
+                ) : unread ? null : (
                   <span className="ct-body__hint">{tBody('weightLatestNone')}</span>
                 )}
               </div>
               <div className="ct-body__trend">
-                <span className="ct-body__hint">{trendText}</span>
+                {unread ? null : <span className="ct-body__hint">{trendText}</span>}
                 <WeightSparkline weights={weights} label={tBody('weightChart')} />
+                {/* Courbe disparue avec l'avant-dernière pesée : sa place est gardée, la liste ne bouge pas. */}
+                {weights.length < 2 && gone.length > 0 ? <div className="ct-body__spark" aria-hidden="true" /> : null}
               </div>
             </div>
             <div className="ct-body__entry">
@@ -296,17 +315,31 @@ export function BodyScreen() {
                 {weightMessage.text}
               </p>
             )}
-            {weights.length === 0 ? (
-              <p className="ct-body__hint">{tBody('weightEmpty')}</p>
-            ) : (
+            {read.failed && (
+              <div className="ct-body__field">
+                <p className="ct-body__message" role="alert">
+                  {tBody('weightReadFailed')}
+                </p>
+                <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                  {tBody('retry')}
+                </Button>
+              </div>
+            )}
+            {rows.length === 0 ? null : (
               <>
-                {weightList(weights.slice(0, WEIGHTS_SHOWN))}
+                {weightList(rows.slice(0, WEIGHTS_SHOWN))}
                 {older.length === 0 ? null : (
                   <DisclosureRow title={tBody('weightOlder')} summary={String(older.length)}>
                     {weightList(older)}
                   </DisclosureRow>
                 )}
               </>
+            )}
+            {weights.length === 0 && !unread ? <p className="ct-body__hint">{tBody('weightEmpty')}</p> : null}
+            {deleteFailed && (
+              <p className="ct-body__message" role="alert">
+                {tBody('errorSave')}
+              </p>
             )}
           </section>
 

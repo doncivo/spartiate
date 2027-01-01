@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmLeave } from '../app/navigation';
 import { PlusHome } from './PlusHome';
 import { PlusNavContext, type PlusScreenId } from './PlusNav';
 import { PlusScreenContent } from './PlusSections';
@@ -31,9 +32,13 @@ const ROOT: Readonly<Partial<Record<PlusScreenId, PlusScreenId>>> = { health: 's
  */
 export function SettingsScreenPc() {
   const [selected, setSelected] = useState<PlusScreenId>('profile');
+  // Q-205 B : changer de panneau démonte l'écran ouvert ; un travail en cours est demandé d'abord, comme pour une route.
+  const open = (id: PlusScreenId): void => {
+    if (id !== selected) confirmLeave(() => setSelected(id));
+  };
   const active = ROOT[selected] ?? selected;
   return (
-    <PlusNavContext.Provider value={setSelected}>
+    <PlusNavContext.Provider value={open}>
       <div className="ct-settings ct-settings--pc">
         <aside
           className="ct-settings__list"

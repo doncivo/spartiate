@@ -72,7 +72,11 @@ export const cardioFr = {
   gpsCancelKeep: 'Continuer le suivi',
   /** SEANCE-0307 (C-067) : suivi retrouvé après une fermeture de l'app ; brouillon non gardé. */
   gpsRecovered: 'Suivi interrompu par la fermeture de l’app : reprends-le ou reporte ce qui a été suivi.',
-  gpsKept: 'Le suivi déjà fait est gardé : reprends-le ou reporte ce qui a été suivi.',
+  /** Suivi gardé après un refus : la cause en bref, puis une seule consigne (jamais « saisis à la main » à côté). */
+  gpsDeniedShort: 'Localisation refusée.',
+  gpsUnavailableShort: 'GPS indisponible pour l’instant.',
+  gpsDeniedKept: 'Le suivi déjà fait est gardé : reporte-le, ou autorise Spartiate dans Réglages › Confidentialité › Service de localisation pour le reprendre.',
+  gpsUnavailableKept: 'Le suivi déjà fait est gardé : reporte-le, ou reprends-le plus tard.',
   gpsRecoveredStopped: 'Suivi arrêté, pas encore enregistré : reporte-le dans le formulaire.',
   gpsResume: 'Reprendre le suivi',
   gpsDraftFailed: 'Suivi non gardé sur l’appareil : une fermeture de l’app le perdrait.',
