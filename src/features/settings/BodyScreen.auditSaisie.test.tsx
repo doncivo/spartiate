@@ -77,6 +77,21 @@ describe('AUDIT-0.34 UI-7 : profil non lu', () => {
     expect(await stored()).toEqual([{ sex: 'male', goal: 'loss', birth_year: 1990, height_cm: 181, goal_rate_kg: 0.5 }]);
   });
 
+  it('lecture en échec puis pesée enregistrée et relue : l’échec des pesées n’est plus dit ; celui du profil reste, enregistrement bloqué', async () => {
+    await seed();
+    open(failingOnce());
+    const weight = within(await screen.findByRole('region', { name: 'POIDS' }));
+    expect(await weight.findByRole('alert')).toHaveTextContent('Impossible de lire les pesées');
+    fireEvent.change(weight.getByLabelText('Poids (kg)'), { target: { value: '81,2' } });
+    fireEvent.click(weight.getByRole('button', { name: 'Enregistrer la pesée' }));
+    expect(await weight.findByText('Pesée enregistrée')).toBeInTheDocument();
+    expect(weight.getByText('81,2 kg')).toBeInTheDocument();
+    expect(weight.queryByRole('alert')).toBeNull();
+    expect(weight.getByText(/en apprentissage/)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'PROFIL' })).getByRole('alert')).toHaveTextContent('Impossible de lire le profil');
+    expect(screen.getByRole('button', { name: 'Enregistrer le profil' })).toBeDisabled();
+  });
+
   it('seuls les champs modifiés sont envoyés : une valeur changée ailleurs depuis la lecture est gardée', async () => {
     await seed();
     open();
@@ -139,6 +154,39 @@ describe('AUDIT-0.34 UI-9, Q-203 B : pesée effacée aussitôt, puis « Annuler 
     fireEvent.click(screen.getByRole('button', { name: /^Supprimer la pesée du 2026-12-19/ }));
     await screen.findByText(`Pesée du ${formatDayLabel('2026-12-19')} effacée`);
     expect(await kept()).toEqual(['2026-12-20']);
+  });
+
+  it('plus de 30 pesées : une pesée rétablie qui n’est plus parmi les 30 dernières n’est plus dite « effacée »', async () => {
+    for (let day = 1; day <= 30; day += 1) await weigh(`2026-11-${String(day).padStart(2, '0')}` as LocalDate, 60 + day);
+    open();
+    fireEvent.click(await weights().findByRole('button', { name: /^Pesées plus anciennes/ }));
+    fireEvent.click(weights().getByRole('button', { name: /^Supprimer la pesée du 2026-11-01/ }));
+    await screen.findByText(`Pesée du ${formatDayLabel('2026-11-01')} effacée`);
+    expect(await weights().findByText('effacée')).toBeInTheDocument();
+    // Une pesée plus récente, saisie avant « Annuler », fait passer la pesée rétablie au 31e rang.
+    fireEvent.change(weights().getByLabelText('Poids (kg)'), { target: { value: '95' } });
+    fireEvent.click(weights().getByRole('button', { name: 'Enregistrer la pesée' }));
+    await weights().findByText('95 kg');
+    fireEvent.click(undo());
+    await waitFor(() => expect(weights().queryByText('effacée')).toBeNull());
+    expect(await db.driver.select("SELECT deleted_at FROM body_weight WHERE date = '2026-11-01'")).toEqual([{ deleted_at: null }]);
+  });
+
+  it('« Pesée enregistrée » s’efface avec la pesée enregistrée, sa place est gardée ; une autre pesée effacée n’y change rien', async () => {
+    await weigh(DAY, 81.2);
+    open();
+    await weights().findByText('81,2 kg');
+    fireEvent.change(weights().getByLabelText('Poids (kg)'), { target: { value: '80' } });
+    fireEvent.click(weights().getByRole('button', { name: 'Enregistrer la pesée' }));
+    const message = await weights().findByText('Pesée enregistrée');
+    await removeIt();
+    expect(message).toHaveTextContent('Pesée enregistrée');
+    fireEvent.click(weights().getByRole('button', { name: /^Supprimer la pesée du 2026-12-22/ }));
+    await screen.findByText(`Pesée du ${formatDayLabel(TODAY)} effacée`);
+    await waitFor(() => expect(weights().queryByText('Pesée enregistrée')).toBeNull());
+    // Même ligne, non vide (espace insécable) : la liste ne remonte pas sous le doigt.
+    expect(message).toBeInTheDocument();
+    expect(message.textContent).toBe('\u00a0');
   });
 
   it('pesée ressaisie entre-temps : « Annuler » n’écrase rien et le dit', async () => {
