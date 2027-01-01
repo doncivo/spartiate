@@ -504,6 +504,30 @@
       "old": "| Tendance de pas (iPhone) accélère les mises à jour | opt-in |",
       "new": "| Tendance de pas (iPhone) accélère les mises à jour. Énergie par pas = 0,5 kcal/kg/km × poids de tendance × longueur de pas (0,75 m pour tous, D-1356) ; affichage seul, ni la dépense mesurée ni les cibles ne changent (D-1341, Q-163 B ; équation de marche ACSM) | opt-in |",
       "why": "Q-163 B (Ali, 18/12) : énergie par pas selon le poids de tendance, affichage seul (NUTRI-1812)."
+    },
+    {
+      "id": "suites0347-15-masse-maigre-90-jours",
+      "decision": "D-1405",
+      "section": "15",
+      "old": "si elle est connue (D-1340, Q-162 B ; Helms 2014) ;",
+      "new": "si elle est connue et mesurée depuis 90 jours au plus (D-1340, Q-162 B ; Helms 2014 ; D-1405, Q-219 B) ;",
+      "why": "Q-219 B (Ali, 01/01) : masse maigre valable 90 jours, puis 2,6 g/kg du poids (SUITES-0347)."
+    },
+    {
+      "id": "suites0347-15-plafond-minimum",
+      "decision": "D-1404",
+      "section": "15",
+      "old": "D-1405, Q-219 B) ;",
+      "new": "D-1405, Q-219 B), jamais sous le minimum de 1,6 g/kg (D-1404, Q-218 B) ;",
+      "why": "Q-218 B (Ali, 01/01) : le plafond de protéines ne descend jamais sous le minimum (SUITES-0347)."
+    },
+    {
+      "id": "suites0347-16-un-seul-info",
+      "decision": "D-1412",
+      "section": "16",
+      "old": "ⓘ près du score (D-1334,",
+      "new": "méthode dite à la suite de l'ⓘ de l'en-tête de la carte, seul ⓘ du score (D-1412, Q-226 B) (D-1334,",
+      "why": "Q-226 B (Ali, 01/01) : un seul ⓘ dans la carte de récupération, méthode à la suite (SUITES-0347)."
     }
   ]
 }

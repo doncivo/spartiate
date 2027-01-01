@@ -80,8 +80,8 @@
   {
     "id": "plus.accueil-iphone.groupe-sources.apple-sante-valeur",
     "mut": "src/features/settings/PlusSections.tsx",
-    "from": "if (!blocked) return healthFr.rowValue;",
-    "to": "if (!blocked) return '';"
+    "from": "healthFr.rowValue;",
+    "to": "'';"
   },
   {
     "id": "plus.accueil-iphone.groupe-sources.apple-sante-valeur-raccourcis",

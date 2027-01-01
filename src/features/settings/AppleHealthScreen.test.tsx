@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../domain/hlc';
 import { asEntityId, type DeviceId } from '../../domain/types';
@@ -401,6 +401,188 @@ describe('Apple Santé (finitions 0.1.2 d)', () => {
       // Import automatique (retour au premier plan) : aucun nouvel échantillon, mais un nouvel instant d'import.
       await samples.recordImport({ type: 'hrv', importedAt: '2026-10-01T17:40:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
       expect(await screen.findByRole('button', { name: 'Apple Santé : via Raccourcis · dernier import 19:40' })).toBeInTheDocument();
+    });
+  });
+
+  describe('blocage « compte gratuit » gardé : « Réessayer » refait l’essai à la demande (AUDIT-UB4)', () => {
+    const NO_ENTITLEMENT = { domain: 'com.apple.healthkit', code: 4, description: 'Missing com.apple.developer.healthkit entitlement.' };
+    const BLOCKED: Plan = { ...GRANTED, permission: 'error', diagnostic: { available: true, usageDescription: true, error: NO_ENTITLEMENT } };
+    const SIDESTORE = /n’est pas accessible avec une app installée par SideStore/;
+    const stored = () => container.data.repos.settings.get('healthkit.entitlementMissing');
+    const retry = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    };
+
+    beforeEach(async () => {
+      await container.data.repos.settings.set('healthkit.entitlementMissing', true);
+    });
+
+    it('à l’ouverture : message, « Réessayer » et import Raccourcis, aucune demande d’accès ni lecture sans geste', async () => {
+      const { healthKit, calls } = fakeHealthKit(GRANTED);
+      renderHealth(healthKit);
+      expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(screen.getByText(SIDESTORE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeInTheDocument();
+      expect(calls).toEqual(['availability']);
+    });
+
+    it('demande acceptée (app re-signée avec la capacité) : une seule demande, lectures affichées, blocage oublié à la réouverture et dans Plus', async () => {
+      const { healthKit, calls } = fakeHealthKit(GRANTED);
+      const first = renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('82,4 kg')).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      expect(calls.filter((call) => call === 'authorize')).toHaveLength(1);
+      await waitFor(async () => expect(await stored()).toBe(false));
+      first.unmount();
+
+      const second = renderHealth(fakeHealthKit(GRANTED).healthKit);
+      expect(await screen.findByRole('button', { name: 'Autoriser l’accès' })).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      second.unmount();
+
+      useNavigationStore.getState().navigate({ tab: 'more', screen: 'sources' });
+      render(
+        <AppContainerProvider container={container}>
+          <SettingsScreen />
+        </AppContainerProvider>,
+      );
+      expect(await screen.findByRole('button', { name: 'Apple Santé : lecture seule' })).toBeInTheDocument();
+    });
+
+    it('oubli du blocage impossible à enregistrer : consigné au journal technique, les lectures restent affichées', async () => {
+      vi.mocked(logFailure).mockClear();
+      vi.spyOn(container.data.repos.settings, 'set').mockRejectedValue(new Error('disque'));
+      renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await retry();
+      expect(await screen.findByText('82,4 kg')).toBeInTheDocument();
+      await waitFor(() => expect(logFailure).toHaveBeenCalledWith('healthkit', expect.objectContaining({ message: 'disque' })));
+    });
+
+    it('capacité toujours absente : une seule demande, même message, détail technique, blocage gardé, nouvel essai possible', async () => {
+      const { healthKit, calls } = fakeHealthKit(BLOCKED);
+      renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('Détail technique')).toBeInTheDocument();
+      expect(screen.getByText(SIDESTORE)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(calls.filter((call) => call === 'authorize')).toHaveLength(1);
+      expect(calls).not.toContain('bodyMass');
+      expect(await stored()).toBe(true);
+    });
+
+    it('autre erreur native : l’échec est dit tel quel, sans accuser SideStore ; rien ne prouve l’accès, le blocage est gardé', async () => {
+      const { healthKit } = fakeHealthKit({ ...BLOCKED, diagnostic: { available: true, usageDescription: true, error: { domain: 'x', code: 9, description: 'Autre' } } });
+      renderHealth(healthKit);
+      await retry();
+      expect(await screen.findByText('La demande d’accès à Santé a échoué. Réessaie.')).toBeInTheDocument();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeInTheDocument();
+      expect(await stored()).toBe(true);
+    });
+
+    it('D-1437 : accès débloqué, la carte « Pesées depuis Raccourcis » reste, tout de suite et à la réouverture', async () => {
+      const first = renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await retry();
+      await screen.findByText('82,4 kg');
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeEnabled();
+      await waitFor(async () => expect(await stored()).toBe(false));
+      first.unmount();
+      renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await screen.findByRole('button', { name: 'Autoriser l’accès' });
+      expect(screen.getByRole('button', { name: 'Importer le fichier du raccourci' })).toBeEnabled();
+    });
+
+    it('D-1437 : accès débloqué, la ligne de Plus garde la date du dernier import Raccourcis', async () => {
+      useAppStore.setState({ timeZone: 'Europe/Paris' });
+      await container.data.repos.settings.set('healthkit.entitlementMissing', false);
+      const samples = await container.data.repos.recoverySamples();
+      await samples.recordImport({ type: 'sommeil', importedAt: '2026-10-01T06:15:00.000Z', newestSampleAt: null, added: 0, duplicates: 0, rejected: 0 });
+      useNavigationStore.getState().navigate({ tab: 'more', screen: 'sources' });
+      render(
+        <AppContainerProvider container={container}>
+          <SettingsScreen />
+        </AppContainerProvider>,
+      );
+      expect(await screen.findByRole('button', { name: 'Apple Santé : via Raccourcis · dernier import 08:15' })).toBeInTheDocument();
+    });
+
+    it('D-1437 : la même pesée lue dans Santé puis importée par Raccourcis reste une seule pesée', async () => {
+      const day = new Date(db.clock.nowMs()).toISOString().slice(0, 10);
+      const at = `${day}T00:10:00Z`;
+      const { createMemoryFiles } = await import('../../platform/files');
+      const files = createMemoryFiles();
+      files.setPick({ name: 'spartiate-poids.csv', text: `date;kg\n${at};82,4\n` });
+      container = createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data, platform: { runtime: 'tauri', os: 'ios' }, files });
+      renderHealth(fakeHealthKit({ ...GRANTED, mass: { state: 'granted', value: { ...MASS, measuredAt: at } } }).healthKit);
+      await retry();
+      fireEvent.click(await screen.findByRole('button', { name: 'Utiliser cette pesée' }));
+      await screen.findByText(/Pesée enregistrée/);
+      fireEvent.click(screen.getByRole('button', { name: 'Importer le fichier du raccourci' }));
+      await screen.findByText(/1 pesée importée/);
+      const recent = await (await db.data.repos.bodyWeights()).listRecent(5);
+      expect(recent.map((w) => [w.kg, w.source])).toEqual([[82.4, 'health']]);
+    });
+
+    it('réglage illisible à l’ouverture : une demande acceptée écrit quand même l’oubli du blocage', async () => {
+      const get = vi.spyOn(container.data.repos.settings, 'get').mockRejectedValue(new Error('disque'));
+      renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await authorize();
+      await screen.findByText('82,4 kg');
+      get.mockRestore();
+      await waitFor(async () => expect(await stored()).toBe(false));
+    });
+
+    it('réglage lu après la demande acceptée : le blocage ne revient pas', async () => {
+      let answer: (value: boolean) => void = () => undefined;
+      const get = vi.spyOn(container.data.repos.settings, 'get').mockImplementation((() => new Promise<boolean>((resolve) => (answer = resolve))) as never);
+      renderHealth(fakeHealthKit(GRANTED).healthKit);
+      await authorize();
+      await screen.findByText('82,4 kg');
+      get.mockRestore();
+      await act(async () => answer(true));
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+      await waitFor(async () => expect(await stored()).toBe(false));
+    });
+
+    it('nouvel essai après une autre erreur : le message SideStore ne revient pas pendant la demande', async () => {
+      const { healthKit } = fakeHealthKit({ ...BLOCKED, diagnostic: { available: true, usageDescription: true, error: { domain: 'x', code: 9, description: 'Autre' } } });
+      renderHealth(healthKit);
+      await retry();
+      await screen.findByText('La demande d’accès à Santé a échoué. Réessaie.');
+      vi.mocked(healthKit.requestAuthorization).mockImplementation(() => new Promise(() => undefined));
+      await retry();
+      expect(screen.getByRole('button', { name: 'Réessayer' })).toBeDisabled();
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+    });
+
+    it('deuxième autre erreur de suite : le message SideStore ne revient pas pendant la lecture du diagnostic', async () => {
+      const { healthKit } = fakeHealthKit({ ...BLOCKED, diagnostic: { available: true, usageDescription: true, error: { domain: 'x', code: 9, description: 'Autre' } } });
+      renderHealth(healthKit);
+      await retry();
+      await screen.findByText('La demande d’accès à Santé a échoué. Réessaie.');
+      const read = vi.mocked(healthKit.diagnostic);
+      read.mockClear();
+      read.mockImplementation(() => new Promise(() => undefined));
+      await retry();
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+      expect(screen.queryByText(SIDESTORE)).toBeNull();
+    });
+
+    it('double appui pendant une demande en attente : une seule demande', async () => {
+      const { healthKit } = fakeHealthKit(GRANTED);
+      let finish: (value: 'unknown') => void = () => undefined;
+      vi.mocked(healthKit.requestAuthorization).mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+      renderHealth(healthKit);
+      const button = await screen.findByRole('button', { name: 'Réessayer' });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(button).toBeDisabled();
+      await act(async () => finish('unknown'));
+      expect(await screen.findByText('82,4 kg')).toBeInTheDocument();
+      expect(healthKit.requestAuthorization).toHaveBeenCalledTimes(1);
     });
   });
 });

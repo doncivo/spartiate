@@ -63,6 +63,11 @@ Réponse attendue sous la forme « Q-247 : A » (Q-247 à Q-249). Rien n'est cod
 - **B** : garder « Ignorer » dans le menu ⋯. Ce que ça change pour toi : tu refuses le test tout de suite et ta carte habituelle revient.
 - Recommandation : **B**.
 
+**Q-254 — Premier check-in en perte : limiter aussi les protéines proposées au plafond ? (D-1404, relecture de #391)** Exemple inventé : 130 kg dont 55 kg maigres, en perte, aucun objectif encore enregistré. Plafond : 208 g.
+- **A (codé)** : non. Ce que ça change pour toi : le premier check-in propose 247 g (1,9 g/kg), au-dessus du plafond que « Pourquoi » annonce.
+- **B** : oui. Ce que ça change pour toi : il propose 208 g, comme « Pourquoi » ; les calories ne changent pas, les glucides montent d'autant. Sans effet si un objectif est déjà enregistré.
+- Recommandation : **B** (le nombre proposé doit suivre la règle affichée).
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
