@@ -17,7 +17,7 @@ La dépense est **mesurée** depuis les apports loggés et la tendance de poids 
 | Couverture | ≥ 4 jours complets / 7 et ≥ 2 pesées / 7 j sur 2 semaines, sinon aucun ajustement | `minLoggedDays: 4`, `minWeighIns: 2` |
 | Jour complet | Déclaré ou déduit (≥ 3 entrées sur ≥ 8 h) ; sinon `partial` / `unknown` | — |
 | Amplitude | ≤ ± 150 kcal / semaine ; semaines indépendantes | `maxWeeklyDelta: 150` |
-| Macros | Protéines 1,6–2,2 g/kg (± 2 g par check-in) ; en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue (D-1340, Q-162 B ; Helms 2014) ; lipides ≥ 0,6 g/kg ; ajustement sur glucides | — |
+| Macros | Protéines 1,6–2,2 g/kg (± 2 g par check-in) ; en objectif de perte, plafond de 2,6 g/kg du poids, ou 3,1 g/kg de masse maigre si elle est connue et mesurée depuis 90 jours au plus (D-1340, Q-162 B ; Helms 2014 ; D-1405, Q-219 B), jamais sous le minimum de 1,6 g/kg (D-1404, Q-218 B) ; lipides ≥ 0,6 g/kg ; ajustement sur glucides | — |
 | Check-in | Jour configurable ; accepter / refuser / personnaliser ; relançable ; sur PC ou iPhone | `checkInWeekday` |
 | Bornes | Plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine avec le repère « rythme plafonné » comme pour la perte (D-1339, Q-161 B ; Iraki 2019) ; > ±25 % du TDEE → alerte et révision manuelle | — |
 | Styles | Guidé / Collaboratif / Manuel | — |

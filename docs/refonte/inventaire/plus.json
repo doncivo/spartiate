@@ -263,7 +263,7 @@
       "bloc": "Groupe SOURCES",
       "sous_ecran_actuel": "Plus (accueil iPhone)",
       "type": "donnee",
-      "description": "Valeur de la ligne Apple Santé quand Santé est accessible — « lecture seule »",
+      "description": "Valeur de la ligne Apple Santé quand Santé est accessible et sans import Raccourcis — « lecture seule »",
       "cle": "fr.health#rowValue",
       "selecteur": null,
       "condition": "healthkit.entitlementMissing faux",

@@ -968,7 +968,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
               </Suspense>
               {todo ? (
                 <div className="ct-session__sets-head">
-                  <InfoTip subject={tTraining('sessionSetKind')} text={`${tTraining('sessionKindHelp')} ${tSession('kindHelpTechnique')}`} />
+                  <InfoTip subject={tTraining('sessionSetKind')} text={`${tTraining('sessionKindHelp')}\n\n${tSession('kindHelpTechnique')}`} />
                 </div>
               ) : null}
               <ol className="ct-session__sets">

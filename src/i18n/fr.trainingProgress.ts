@@ -14,7 +14,7 @@ export const trainingProgressFr = {
   volumeRangeBelow: 'Semaine dernière : {n}, sous la plage cible',
   volumeRangeWithin: 'Semaine dernière : {n}, dans la plage cible',
   volumeRangeAbove: 'Semaine dernière : {n}, au-dessus de la plage cible',
-  volumeRangeRule: 'Plage cible de séries difficiles par muscle et par semaine : de {min} à {max} (séries de travail et chronométrées validées, part de chaque muscle comprise), comparée à la dernière semaine complète.',
+  volumeRangeRule: 'Plage cible de séries difficiles par muscle et par semaine : de {min} à {max} (séries de travail et chronométrées validées, part de chaque muscle comprise), comparée à la dernière semaine complète. Myo-reps et rest-pause : 1 série, plus ⅔ par mini-série, 3 au plus.',
   constancyTitle: 'Constance',
   streakOne: 'Série : {n} semaine',
   streak: 'Série : {n} semaines',

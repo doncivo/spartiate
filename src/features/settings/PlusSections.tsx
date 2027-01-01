@@ -89,7 +89,7 @@ function lastImportValue(isoUtc: string, nowMs: number, timeZone: string | null)
   return (date === today ? healthFr.rowValueViaShortcutsAt : healthFr.rowValueViaShortcutsOn.replace('{day}', formatDayLabel(date))).replace('{time}', time.slice(0, 5));
 }
 
-/** Valeur de la ligne Apple Santé : accès bloqué (entitlement absent) = dernier import Raccourcis ; sinon la valeur d'accès (comme avant la refonte). */
+/** Valeur de la ligne Apple Santé : dernier import Raccourcis s'il y en a un, accès bloqué ou non (D-1437) ; sinon « via Raccourcis » (bloqué) ou la valeur d'accès. */
 function useHealthValue(enabled: boolean): string {
   const container = useAppContainer();
   const timeZone = useAppStore((s) => s.timeZone);
@@ -123,8 +123,8 @@ function useHealthValue(enabled: boolean): string {
       stop();
     };
   }, [container, enabled]);
-  if (!blocked) return healthFr.rowValue;
-  return lastImport === null ? healthFr.rowValueViaShortcuts : lastImportValue(lastImport, container.clock.nowMs(), timeZone);
+  if (lastImport !== null) return lastImportValue(lastImport, container.clock.nowMs(), timeZone);
+  return blocked ? healthFr.rowValueViaShortcuts : healthFr.rowValue;
 }
 
 function SourcesSection() {

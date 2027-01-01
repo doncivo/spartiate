@@ -48,6 +48,11 @@ Q-244 à Q-246 et Q-253 tranchées par Ali le 02/01 : B partout (D-1434 à D-143
 
 Q-247 à Q-249 (séance effort maximal) : texte sur la branche MAX-0340 (#358), même fichier.
 
+**Q-254 — Premier check-in en perte : limiter aussi les protéines proposées au plafond ? (D-1404, relecture de #391)** Exemple inventé : 130 kg dont 55 kg maigres, en perte, aucun objectif encore enregistré. Plafond : 208 g.
+- **A (codé)** : non. Ce que ça change pour toi : le premier check-in propose 247 g (1,9 g/kg), au-dessus du plafond que « Pourquoi » annonce.
+- **B** : oui. Ce que ça change pour toi : il propose 208 g, comme « Pourquoi » ; les calories ne changent pas, les glucides montent d'autant. Sans effet si un objectif est déjà enregistré.
+- Recommandation : **B** (le nombre proposé doit suivre la règle affichée).
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
