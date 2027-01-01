@@ -104,7 +104,51 @@ describe('bilan de l’écran Cycle', () => {
   });
 });
 
+/** Relecture à froid de 5fce350b0 : la séance effort maximal ne retient qu'un exercice par mouvement ; jamais un écart de routine. */
+describe('routine intacte après la séance effort maximal', () => {
+  const routineNow = async () => (await (await db.data.repos.trainingRoutines()).get(u(1)))?.days[0]?.exercises.map((e) => `${e.exerciseName} × ${String(e.sets)}`);
+  const WHOLE = [`${BENCH} × 3`, 'Curl × 2'];
+  beforeEach(async () => {
+    await db.data.transaction(async (r) => (await r.trainingRoutines()).addExercise(u(2), { id: u(4), exerciseId: 'biceps-curl-dumbbell', exerciseName: 'Curl', sets: 2, repMin: 8, repMax: 12, rir: null, restSec: 90, position: 1 }));
+  });
+
+  it('clôture : aucun écart, aucune question en attente, rien à « Oui »', async () => {
+    const closed = await closeMax(6);
+    expect(closed.routineDiff).toEqual({ added: [], removed: [], setsChanged: [], hasChanges: false });
+    expect(await db.data.repos.settings.get('training.routineUpdateAsk')).toBeNull();
+    render(<WorkoutSummary access={db.data} closed={closed} onClose={vi.fn()} onJournal={vi.fn()} />);
+    await screen.findByText('1RM recalé : 100 → 102 kg');
+    expect(screen.queryByRole('button', { name: 'Oui' })).toBeNull();
+  });
+
+  it('applyRoutineUpdate appelé quand même : aucune écriture, la routine garde ses exercices', async () => {
+    const closed = await closeMax(6);
+    const diff = await (await db.data.repos.workouts()).applyRoutineUpdate(closed.workout.id);
+    expect(diff.hasChanges).toBe(false);
+    expect(await routineNow()).toEqual(WHOLE);
+  });
+
+  it('question restée en attente (version d’avant) : effacée à l’ouverture de la séance, jamais posée', async () => {
+    const closed = await closeMax(6);
+    await db.data.repos.settings.set('training.routineUpdateAsk', closed.workout.id);
+    open('session');
+    await waitFor(async () => expect(await db.data.repos.settings.get('training.routineUpdateAsk')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Oui' })).toBeNull();
+    expect(await routineNow()).toEqual(WHOLE);
+  });
+});
+
 describe('en séance et au journal', () => {
+  it('séance marquée : aucune proposition ordinaire à côté de la cible (ni « Accepter » ni deload) ; le ressenti reste', async () => {
+    await startMax();
+    open('session');
+    expect(await screen.findByRole('group', { name: 'Ressenti de l’exercice' })).toBeInTheDocument();
+    expect(screen.getByText('Cible : 85 kg')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Proposition' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Accepter' })).toBeNull();
+  });
+
+
   it('séance ouverte : marque et consigne de l’AMRAP sous le titre', async () => {
     await startMax();
     open('session');

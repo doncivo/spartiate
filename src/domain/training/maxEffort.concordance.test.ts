@@ -143,3 +143,23 @@ describe('sens de la borne du recalage, sans tolérance (D-1343)', () => {
     expect(anchorOf([...base(), max], max.workoutId, DEFAULT_PROGRESSION_CONFIG)).toEqual({ e1rmKg: 110, bounded: 'up' });
   });
 });
+
+/** Relecture à froid de 5fce350b0 : la « Hausse maximale par séance » réglée pour un exercice ne change jamais la borne du recalage (D-1248). */
+describe('borne du recalage : configuration par défaut, jamais le réglage de l’exercice (D-1248, D-1343)', () => {
+  const tuned = (history: readonly ExerciseSession[], maxGainPerSession: number) => {
+    const base5 = input({ history, target: { ...target(8, 10), rir: 2 } });
+    return prescribe({ ...base5, exercise: { ...base5.exercise, configOverrides: { maxGainPerSession } } });
+  };
+  it('hausse réglée à 5 % : 1RM 110 et 77,5 kg en semaine 1, comme la fiche (et non 105 et 75 kg)', () => {
+    const history = [...base(), amrap()];
+    const p = tuned(history, 0.05);
+    expect(p.estimated1rmKg).toBeCloseTo(110, 6);
+    expect(p.loadKg).toBe(77.5);
+    expect(sheetKg(history)).toBeCloseTo(110, 6);
+  });
+  it('AMRAP bas (70 × 1) : plancher à 90 avec la hausse réglée à 1 %, comme la fiche', () => {
+    const history = [...base(), session(5, 70, [1], { maxEffort: true })];
+    expect(tuned(history, 0.01).estimated1rmKg).toBeCloseTo(90, 6);
+    expect(sheetKg(history)).toBeCloseTo(90, 6);
+  });
+});
