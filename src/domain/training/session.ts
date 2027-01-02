@@ -69,7 +69,7 @@ export interface Workout extends RowMeta {
   readonly pausedMs?: number;
   /** MAX-0340 (migration 0031, D-1250) : séance effort maximal ; absent : séance ordinaire. */
   readonly maxEffort?: boolean;
-  /** MAX-0340 (D-1435) : exercices prévus par le test, seuls à recaler leur 1RM ; absent : séance ordinaire, ou liste illisible (aucun recalage). */
+  /** MAX-0340 (D-1435) : exercices prévus par le test, seuls à recaler leur 1RM ; absent : séance ordinaire, ou liste illisible (aucun recalage) ; vide : plus aucun mouvement testé. */
   readonly maxEffortExercises?: readonly string[];
 }
 

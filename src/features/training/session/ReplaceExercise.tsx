@@ -118,6 +118,25 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
     };
   }, []);
 
+  /** MAX-0340 (D-1442) : test du remplaçant ; gênes ou 1RM illisibles : `no`, jamais un test sans vérification. */
+  async function readTest(exercise: Exercise): Promise<ReplacementTest> {
+    if (workout.maxEffort !== true) return null;
+    try {
+      return await (await import('../maxEffort/maxEffortData')).replacementTest(access, workout, block.exerciseId, exercise);
+    } catch (error) {
+      logFailure('training', error);
+      return 'no';
+    }
+  }
+
+  // Gênes relues après « Réessayer » : le test de l'exercice déjà choisi est recalculé sans nouvel appui.
+  useEffect(() => {
+    if (injuriesAttempt === 0 || injuriesRead !== 'ok' || chosen === null || test !== 'no') return;
+    void readTest(chosen).then((tested) => {
+      if (live.current && latest.current === chosen.id) setTest(tested);
+    });
+  }, [injuriesRead]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la relecture réussit
+
   async function choose(exercise: Exercise): Promise<void> {
     setError(null);
     setSearching(false);
@@ -129,16 +148,7 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
     latest.current = exercise.id;
     setEstimate({ kind: 'reading' });
     setTest(null);
-    let tested: ReplacementTest = null;
-    if (workout.maxEffort === true) {
-      try {
-        tested = await (await import('../maxEffort/maxEffortData')).replacementTest(access, workout, block.exerciseId, exercise);
-      } catch (error) {
-        // Gênes ou 1RM illisibles : jamais un test sans vérification.
-        logFailure('training', error);
-        tested = 'no';
-      }
-    }
+    const tested = await readTest(exercise);
     let next: Estimate;
     try {
       const history = await (await access.repos.progression()).history(exercise.id, undefined, reportRead);
@@ -303,11 +313,14 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
           {test === 'no' ? <p className="ct-session__muted">{tMaxEffort('replaceNotTested')}</p> : null}
           {workout.routineDayId !== null && (
             <div className="ct-session__check">
-              <input id={routineId} type="checkbox" checked={alsoRoutine} disabled={busy} onChange={(e) => setAlsoRoutine(e.target.checked)} aria-describedby={`${routineId}-hint`} />
+              <input id={routineId} type="checkbox" checked={alsoRoutine} disabled={busy} onChange={(e) => setAlsoRoutine(e.target.checked)} aria-describedby={workout.maxEffort === true ? undefined : `${routineId}-hint`} />
               <label htmlFor={routineId}>{tSession('replaceRoutine')}</label>
-              <span id={`${routineId}-hint`} className="ct-session__hint">
-                {tSession('replaceRoutineHint')}
-              </span>
+              {/* Un test ne pose jamais la question de fin de séance (`routineDiff`). */}
+              {workout.maxEffort === true ? null : (
+                <span id={`${routineId}-hint`} className="ct-session__hint">
+                  {tSession('replaceRoutineHint')}
+                </span>
+              )}
             </div>
           )}
         </div>

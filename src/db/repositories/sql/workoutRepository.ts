@@ -502,6 +502,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     if (patch.distanceM !== undefined && patch.distanceM !== (row.distance_m ?? null)) await requireOpen(row.workout_id);
   };
 
+  /** MAX-0340 (D-1435, D-1442) : mouvements testés de la séance OUVERTE ; séance ordinaire, liste illisible ou inchangée : rien n'est écrit. */
+  const writeTested = async (workoutId: string, change: (list: readonly string[]) => readonly string[]): Promise<void> => {
+    const list = (await loadOrThrow(workoutId)).maxEffortExercises;
+    if (list === undefined) return;
+    const next = change(list);
+    if (next.length === list.length && next.every((id, i) => id === list[i])) return;
+    const text = serializeMaxEffortExercises(next) ?? invalid('workout', workoutId);
+    const stamp = stamper.next();
+    await db.execute('UPDATE workout SET max_effort_exercises = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [text, stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
+  };
+
   return {
     async start(input) {
       // Séances ouvertes abandonnées depuis plus de 30 jours : jamais publiées (aucune file, aucune trace), effacées physiquement.
@@ -514,7 +525,7 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if ((await db.select('SELECT 1 FROM workout WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout', id);
       const max = input.maxEffortPlan;
       if (max !== undefined && (input.source !== 'routine' || max.length === 0)) invalid('workout', id);
-      // D-1435 : exercices prévus, écrits au lancement ; seul un remplacement testé (D-1442) les change, séance ouverte.
+      // D-1435 : exercices prévus, écrits au lancement ; seuls un remplacement ou un retour (`writeTested`) les changent, séance ouverte.
       const tested = max === undefined ? null : (serializeMaxEffortExercises(max.map((s) => s.exerciseId)) ?? invalid('workout', id));
       const planned = await planFor(input);
       const { name, routineId, dayId, copyFromId } = planned;
@@ -581,6 +592,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     },
 
     async addExercise(workoutId, input) {
+      const inTx = atomic((tx) => tx.addExercise(workoutId, input));
+      if (inTx) return inTx;
       await requireOpen(workoutId);
       const count = input.sets ?? 1;
       const min = input.targetRepsMin ?? null;
@@ -600,6 +613,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       }
       const existing = await rawSets(workoutId);
       if (existing.some((s) => s.exercise_id === input.exerciseId)) throw new RepositoryError('conflict', 'workout_set', input.exerciseId);
+      // D-1435 : mouvement testé retiré ou remplacé puis ajouté à la main : exercice ordinaire.
+      await writeTested(workoutId, (list) => list.filter((id) => id !== input.exerciseId));
       for (let i = 0; i < count; i++) {
         await insertSet(workoutId, ids.next(), existing.length + i, {
           exerciseId: input.exerciseId,
@@ -656,13 +671,16 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       const pending = own.filter((s) => s.done === 0);
       if (!pending.some((s) => s.set_kind !== 'warmup')) invalid('workout_set', fromExerciseId);
       // D-1442 : liste mise à jour pendant que la séance est ouverte seulement (aucun déclencheur : publiée entière à la clôture).
-      if (input.maxEffort === true) {
-        const open = await loadOrThrow(workoutId);
-        if (!maxEffortSeatFree(open, fromExerciseId, input.exerciseId)) invalid('workout', workoutId);
-        const list = serializeMaxEffortExercises((open.maxEffortExercises ?? []).map((id) => (id === fromExerciseId ? input.exerciseId : id))) ?? invalid('workout', workoutId);
-        const stamp = stamper.next();
-        await db.execute('UPDATE workout SET max_effort_exercises = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [list, stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
-      }
+      // Testé : il reprend sa propre place s'il en a une (celle du remplacé reste), sinon celle du remplacé. Non testé : il n'en garde aucune (D-1246).
+      const open = await loadOrThrow(workoutId);
+      if (input.maxEffort === true && !maxEffortSeatFree(open, fromExerciseId, input.exerciseId)) invalid('workout', workoutId);
+      await writeTested(workoutId, (list) =>
+        input.maxEffort !== true
+          ? list.filter((id) => id !== input.exerciseId)
+          : list.includes(input.exerciseId)
+            ? list
+            : list.map((id) => (id === fromExerciseId ? input.exerciseId : id)),
+      );
       for (const row of pending) {
         if (row.set_kind === 'warmup') {
           await markSetDeleted(row.id);
@@ -672,8 +690,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         const stamp = stamper.next();
         // Ressenti effacé seulement s'il est posé (colonne de la 0006) : la ligne s'écrit sinon comme avant.
         const clearDifficulty = row.difficulty !== undefined && row.difficulty !== null;
+        // D-1247 : cible de la série au maximum (1 répétition au moins, sans plafond) ; non testé, elle laisse la plage ordinaire de l'exercice.
+        const isAmrap = open.maxEffort === true && row.target_reps_min === 1 && row.target_reps_max === null;
+        const range = input.maxEffort === true ? ', target_reps_min = 1, target_reps_max = NULL' : isAmrap ? ', target_reps_min = NULL' : '';
         await db.execute(
-          `UPDATE workout_set SET exercise_id = ?, exercise_name = ?, set_kind = ?, target_load_kg = ?, reps = NULL, load_kg = NULL, duration_sec = NULL, rir = NULL${clearDifficulty ? ', difficulty = NULL' : ''},
+          `UPDATE workout_set SET exercise_id = ?, exercise_name = ?, set_kind = ?, target_load_kg = ?, reps = NULL, load_kg = NULL, duration_sec = NULL, rir = NULL${clearDifficulty ? ', difficulty = NULL' : ''}${range},
              updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
           [input.exerciseId, name, kind, load, stamp.at, stamp.deviceId, stamp.hlc, row.id],
         );

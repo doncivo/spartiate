@@ -303,8 +303,8 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     expect(await p.maxEffortAnchor('squat-barbell')).toBeNull();
     const next = await proposed('squat-barbell');
     expect(next.headline).not.toBe('max-effort');
-    // La séance ordinaire du jour est la référence.
-    expect(next.reference).toMatchObject({ loadKg: 77.5, reps: [8] });
+    // La séance ordinaire du jour est la référence (complétée aux 3 séries de la cible).
+    expect(next.reference).toMatchObject({ loadKg: 77.5, reps: [8, 8, 8] });
     expect((await r.getClosed(W_MAX))?.maxEffort).toBe(true);
   });
 

@@ -37,38 +37,38 @@ export function MaxEffortCard({
   readonly onOther: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'errorLaunch' | 'errorIgnore' | null>(null);
   /** Plan changé au moment du geste : rien n'est lancé, c'est dit sous la séance relue. */
   const [changed, setChanged] = useState(false);
-  const run = async (action: () => Promise<() => void>): Promise<void> => {
+  const run = async (onError: 'errorLaunch' | 'errorIgnore', action: () => Promise<() => void>): Promise<void> => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     setChanged(false);
     try {
       (await action())();
       setBusy(false);
     } catch (error) {
       logFailure('training', error);
-      setFailed(true);
+      setFailed(onError);
       setBusy(false);
     }
   };
   // Séance déjà ouverte ou plus proposée : la carte relue le montre (« Reprendre la séance », raison du report).
   const launch = () =>
-    run(async () => {
+    run('errorLaunch', async () => {
       const result = await startMaxEffort(access, proposal, today());
       if (result === 'changed') setChanged(true);
       return result === 'started' ? onStarted : onChanged;
     });
   const ignore = () =>
-    run(async () => {
+    run('errorIgnore', async () => {
       await ignoreMaxEffort(access, proposal);
       return onChanged;
     });
   const postponed = postponementText(proposal);
-  const failure = failed ? (
+  const failure = failed !== null ? (
     <p className="ct-training__error" role="alert">
-      {tMaxEffort('error')}
+      {tMaxEffort(failed)}
     </p>
   ) : null;
   const launchLabel = pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch');

@@ -41,5 +41,6 @@ export const maxEffortFr = {
   capped: 'hausse limitée à 10 %',
   marker: 'Effort maximal',
   exercises: 'Mouvements testés',
-  error: 'La séance effort maximal n’a pas pu être lancée ni ignorée. Réessaie.',
+  errorLaunch: 'La séance effort maximal n’a pas pu être lancée. Réessaie.',
+  errorIgnore: 'La séance effort maximal n’a pas pu être ignorée. Réessaie.',
 } as const;

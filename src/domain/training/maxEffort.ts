@@ -105,7 +105,8 @@ export function maxEffortReplaces(candidate: Omit<MaxEffortLine, 'position'>, ot
 
 /**
  * D-1442 : `exerciseId` est prévu par le test de cette séance et sa série au maximum (première série de travail) reste à faire : sa place peut être
- * reprise. `returningId` : mouvement prévu qui revient à la place d'un remplaçant non testable ; sa place est libre s'il n'est plus dans la séance.
+ * reprise. `returningId` : mouvement prévu qui revient à la place d'un remplaçant non testable ; sa place est libre s'il n'est plus dans la séance,
+ * même si la série au maximum du remplacé est faite.
  */
 export function maxEffortSeatFree(
   workout: { readonly maxEffort?: boolean; readonly maxEffortExercises?: readonly string[]; readonly sets: readonly (Pick<WorkoutSet, 'exerciseId' | 'setKind' | 'position' | 'done' | 'techniqueParentId'>)[] },

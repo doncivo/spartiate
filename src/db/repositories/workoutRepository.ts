@@ -57,6 +57,7 @@ export interface ReplaceExerciseInput {
   /**
    * MAX-0340 (D-1442) : le remplaçant prend la place du mouvement prévu dans `max_effort_exercises` et recalera son 1RM. À l'appelant : il respecte
    * D-1246 et a un 1RM connu. Place déjà prise (`maxEffortSeatFree` : série au maximum faite, mouvement non prévu) : `'invalid'`, rien n'est écrit.
+   * Revenu alors qu'il est encore dans la liste : il reprend sa place, celle du remplacé reste. Absent : le remplaçant sort de la liste (ordinaire).
    */
   readonly maxEffort?: true;
 }
