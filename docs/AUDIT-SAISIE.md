@@ -86,3 +86,12 @@ Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-24
 - D-1449 : aliment ou recette en cours, quantité ou portions, heure tapée, nom de recette non enregistré et quantité illisible de l'assiette sont gardés avec le jour, en mémoire seulement. « Choisir un autre aliment », « Annuler » et Échap oublient l'aliment en cours. L'ajout direct lent suit la même règle que l'assiette : une seule écriture, échec dit au retour. Un seul aliment choisi, sans assiette, attend sous la même ligne.
 - D-1450 : heure du premier aliment, proposée à tous. Une heure choisie pour un aliment l'emporte, y compris dans l'étape de quantité (elle y était perdue). Assiette commencée pour un autre jour que celui en cours : 12:00, règle d'avant gardée.
 - Non gardés, hors D-1449 : texte de recherche et formulaire de création de fiche.
+
+## Relectures de 1b9aaf0f3 : ergonomie APPROUVÉE ; nutrition et à froid REFUSÉES ; rouge 0c7bcb394, vert f51ba8c2d
+
+- Heure (D-1450) : l'heure affichée dans l'étape de quantité est l'heure écrite. Le premier aliment donne à l'assiette l'heure affichée quand il a été choisi, même repris plus tard ou le lendemain ; les suivants proposent celle de l'assiette.
+- Échec d'un ajout, recherche fermée ou autre jour affiché : dit dans le Journal (`writeError`), la saisie reste entière. Étape déjà remplacée par un autre aliment : dit aussi.
+- Fin d'écriture d'un aliment : ne touche que sa propre étape (`id`), jamais la suivante.
+- Aliment retiré pendant l'écriture (« Vider » ou un seul) puis remis : nouvelle saisie, gardée (`writing`).
+- Création d'une fiche aliment : « Reprendre » est caché, et la fin d'une écriture ne ferme plus le formulaire.
+- En attente d'Ali, non codées : Q-268 à Q-271, Q-273, Q-274.
