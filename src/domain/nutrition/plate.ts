@@ -67,6 +67,16 @@ export function plateToRecipeDraft(plate: Plate, name: string): RecipeDraft | nu
 
 export const removeFromPlate = (plate: Plate, ref: string): Plate => plate.filter((i) => i.food.ref !== ref);
 
+/** Reste à écrire après l'ajout au journal de `written` : aliments et grammes ajoutés pendant l'écriture ; tout ce qui est écrit sort de l'assiette. */
+export function unwrittenPlate(plate: Plate, written: Plate): Plate {
+  return plate.flatMap((item) => {
+    const done = written.find((i) => i.food.ref === item.food.ref);
+    if (done === undefined) return [item];
+    const grams = tenth(item.grams - done.grams);
+    return grams > 0 ? [{ ...item, grams }] : [];
+  });
+}
+
 /** Totaux de l'assiette ; `null` par nutriment si l'assiette est vide ou si un aliment l'ignore. */
 export function plateTotals(plate: Plate): Totals {
   const sum = (pick: (t: Totals) => number | null): number | null => {

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEven
 import { InfoTip } from '../../../ui/InfoTip';
 import { addDays } from '../../../domain/localDate';
 import { todayLocal } from '../../../domain/clock';
-import { GO_TO_WINDOW_DAYS, addToPlate, computeTotals, goTos, plateEntries, plateToRecipeDraft, removeFromPlate, setPlateGrams, setPlateTime, type GoTo, type Plate, isFavorite, parseRecipeFoodId, resolveFavorites, toggleFavorite, validateMealEntry, type Favorite, type Recipe, type RecipeSearchable, type SearchProvenance } from '../../../domain/nutrition';
+import { GO_TO_WINDOW_DAYS, addToPlate, computeTotals, goTos, removeFromPlate, setPlateGrams, setPlateTime, type GoTo, type Plate, isFavorite, parseRecipeFoodId, resolveFavorites, toggleFavorite, validateMealEntry, type Favorite, type MealEntryDraft, type RecipeSearchable, type SearchProvenance } from '../../../domain/nutrition';
 import type { SearchableFood } from '../../../domain/nutrition/foodSearch';
 import { missingNutrients } from '../../../domain/nutrition/offProduct';
 import type { IsoDateTime, LocalDate, LocalTime } from '../../../domain/types';
@@ -11,12 +11,13 @@ import type { PortionRecord } from '../../../db/repositories/foodRepository';
 import { formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { resolveBarcodeScanner } from '../../../platform/barcode';
 import { Button, SegmentedControl, useLayout } from '../../../ui';
-import { useAppContainer } from '../../app/AppContainerContext';
+import { useAppContainer, useFeatureStore } from '../../app/AppContainerContext';
 import { canOpenAppSettings, openAppSettingsAction } from '../../security/systemSettingsAction';
 import type { ScanOutcome } from '../scan/scanBarcode';
 import { MacroLine, NumberField, parseNumber, ProvenanceBadge, revealAfterKeyboard, TimeField } from '../shared';
 import { entryFromFood } from '../useCases';
 import { searchCatalogue, toSearchable, type CatalogueSearchResult } from './catalogueSearch';
+import { changeDay, changePlate, commitPlate, commitStep, EMPTY_DAY, plateDraftStore, savePlateRecipe, type FoodStep, type RecipeStep, type Written } from '../journal/plateDraft';
 import { PlateCard } from './PlateCard';
 import { CustomFoodForm } from './CustomFoodForm';
 import { chooseOnline, resolveBarcode, searchOnline, type OffDeps, type OffFailure, type OnlineItem, type OnlineSearch } from './offLookup';
@@ -35,16 +36,8 @@ type Filter = 'all' | 'recipe' | SearchProvenance;
 
 type RecipeSearchState = { readonly query: string; readonly hits: readonly RecipeSearchable[]; readonly failed: boolean };
 
-interface Selection {
-  readonly food: SearchableFood;
-  readonly grams: string;
-  /** Fiche Open Food Facts périmée proposée faute de réseau : cause dite. */
-  readonly staleCause?: string;
-  /** Calories recalculées depuis les kJ d'Open Food Facts (D-342). */
-  readonly energyFromKj?: boolean;
-  /** C-100 : « scan » quand le code vient de la caméra. */
-  readonly method?: 'scan';
-}
+/** Aliment choisi ; l'heure et l'état d'ajout sont posés à l'ouverture de l'étape. */
+type Selection = Omit<FoodStep, 'kind' | 'id' | 'time' | 'openedAt' | 'saving'>;
 
 /** Résultat d'une saisie ou d'un scan de code, rendu sous le champ. */
 type LookupState = { readonly status: 'busy' } | { readonly status: 'message'; readonly text: string; readonly createCode?: string };
@@ -55,12 +48,13 @@ type OnlineState = { readonly query: string; readonly status: 'busy' } | { reado
 
 export interface FoodSearchPanelProps {
   readonly date: LocalDate;
-  readonly defaultTime: string;
-  readonly onSaved: () => void;
+  /** Heure proposée, lue au moment du geste (D-1450). */
+  readonly timeNow: () => string;
+  /** Écriture lancée ici : suivie par le journal, elle survit à la fermeture de la recherche. */
+  readonly onWrite: (write: Promise<Written>) => void;
+  /** Création d'une fiche ouverte ou refermée : le journal ne la ferme pas et cache « Reprendre ». */
+  readonly onCreating: (on: boolean) => void;
   readonly onClose: () => void;
-  /** BL-117 : l'assiette appartient au journal (gardée quand la recherche se ferme). */
-  readonly plate: Plate;
-  readonly onPlateChange: (plate: Plate) => void;
   /** NUTRI-0322 : « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes. */
   readonly initialFilter?: 'all' | 'recipe';
 }
@@ -70,10 +64,27 @@ export interface FoodSearchPanelProps {
  * est affichée sur chaque ligne. Choisir un aliment ouvre la quantité (grammes ou portions de la fiche), les totaux sont recalculés et
  * corrigeables ; rien n'est enregistré avant « Ajouter au journal ».
  */
-export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, onPlateChange, initialFilter = 'all' }: FoodSearchPanelProps) {
+export function FoodSearchPanel({ date, timeNow, onWrite, onCreating, onClose, initialFilter = 'all' }: FoodSearchPanelProps) {
   const container = useAppContainer();
   const layout = useLayout();
   const { data } = container;
+  // BL-117, D-1449 : assiette et aliment en cours de ce jour, gardés hors de l'écran.
+  const { plate, time: plateTime, saving: plateState, step, recipeName, typed } = useFeatureStore(plateDraftStore, (s) => s.days[date] ?? EMPTY_DAY);
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const setStep = (next: FoodStep | RecipeStep | null): void => changeDay(container, date, () => ({ step: next }));
+  /** Résultat tardif d'une recherche quittée : ignoré. */
+  const setSelection = (next: Selection): void => {
+    // Heure actuelle, même si une assiette attend : c'est celle d'un ajout direct au journal (D-1450 ne vise que l'assiette).
+    const time = timeNow();
+    if (live.current) setStep({ kind: 'food', id: Symbol('étape'), ...next, time, openedAt: time, saving: 'idle' });
+  };
+  const setPlate = (change: (plate: Plate) => Plate): void => changePlate(container, date, change);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>(initialFilter);
   const [found, setFound] = useState<{ readonly query: string; readonly provenance: SearchProvenance | undefined; readonly failed?: boolean; readonly result: CatalogueSearchResult } | null>(null);
@@ -85,13 +96,13 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
   const [searchTry, setSearchTry] = useState(0);
   // Favoris (D-79) : liste conservée (sans les aliments disparus) et aliments retrouvés, dans le même ordre.
   const [favorites, setFavorites] = useState<{ readonly status: 'loading' | 'ready' | 'failed'; readonly kept: readonly Favorite[]; readonly foods: readonly SearchableFood[]; readonly gone: readonly string[] }>({ status: 'loading', kept: [], foods: [], gone: [] });
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const committingPlate = useRef(false);
-  const [plateState, setPlateState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [recipeSearch, setRecipeSearch] = useState<RecipeSearchState | null>(null);
-  const [recipeSelection, setRecipeSelection] = useState<Recipe | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [creating, setCreating] = useState<{ readonly name: string; readonly barcode?: string } | null>(null);
+  const [creating, setForm] = useState<{ readonly name: string; readonly barcode?: string } | null>(null);
+  const setCreating = (next: typeof creating): void => {
+    setForm(next);
+    onCreating(next !== null);
+  };
   const [code, setCode] = useState('');
   const [lookup, setLookup] = useState<LookupState | null>(null);
   const [online, setOnline] = useState<OnlineState | null>(null);
@@ -332,7 +343,7 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
       }
       setNotice(null);
       supersedeLookup();
-      setRecipeSelection(recipe);
+      if (live.current) setStep({ kind: 'recipe', id: Symbol('étape'), recipe, mode: 'servings', amount: '1', time: timeNow(), saving: 'idle' });
     } catch {
       setNotice(tNutrition('loadError'));
     }
@@ -365,33 +376,6 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
     const next = event.key === 'ArrowDown' ? (index + 1) % hits.length : (index <= 0 ? hits.length : index) - 1;
     hits[next]?.focus();
   };
-
-  async function commitPlate(): Promise<void> {
-    const drafts = plateEntries(plate, { date, time: defaultTime as LocalTime });
-    if (drafts === null || committingPlate.current) return;
-    committingPlate.current = true;
-    setPlateState('busy');
-    try {
-      await (await data.repos.mealEntries()).createMany(drafts);
-      onPlateChange([]);
-      onSaved();
-    } catch {
-      setPlateState('failed');
-    } finally {
-      committingPlate.current = false;
-    }
-  }
-
-  async function saveAsRecipe(name: string): Promise<'saved' | 'invalid' | 'error'> {
-    const draft = plateToRecipeDraft(plate, name);
-    if (draft === null) return 'invalid';
-    try {
-      await (await data.repos.recipes()).create(draft);
-      return 'saved';
-    } catch {
-      return 'error';
-    }
-  }
 
   /** « Habituels » (go-tos, BL-117) : rouvre la quantité d'un aliment pris souvent, avec sa dernière quantité. */
   // `lastTime` : `pickRecent` attend un `RecentFood` complet ; seuls l'identifiant, le nom, la provenance et la quantité servent (l'heure n'est pas lue).
@@ -428,9 +412,9 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
     );
   }
 
-  if (recipeSelection) {
+  if (step?.kind === 'recipe') {
     return (
-      <div className="ct-nutrition__panel ct-flat" onKeyDown={backOnEscape(() => setRecipeSelection(null))}>
+      <div className="ct-nutrition__panel ct-flat" onKeyDown={backOnEscape(() => setStep(null))}>
         <Suspense
           fallback={
             <p role="status" className="ct-nutrition__muted">
@@ -438,33 +422,44 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
             </p>
           }
         >
-          <RecipeQuantityStep recipe={recipeSelection} date={date} defaultTime={defaultTime} onBack={() => setRecipeSelection(null)} onSaved={onSaved} />
+          <RecipeQuantityStep
+            recipe={step.recipe}
+            date={date}
+            defaultTime={step.time}
+            kept={{ step, onChange: (change) => setStep({ ...step, ...change }), onAdd: (entry) => onWrite(commitStep(container, date, entry)) }}
+            onBack={() => setStep(null)}
+          />
         </Suspense>
       </div>
     );
   }
 
-  if (selection) {
+  if (step) {
     return (
-      <div className="ct-nutrition__panel ct-flat" onKeyDown={backOnEscape(() => setSelection(null))}>
+      <div className="ct-nutrition__panel ct-flat" onKeyDown={backOnEscape(() => setStep(null))}>
         <QuantityStep
-          food={selection.food}
-          staleCause={selection.staleCause}
-          energyFromKj={selection.energyFromKj === true}
-          method={selection.method ?? 'search'}
-          favorite={isFavorite(favorites.kept, selection.food.ref)}
+          step={step}
+          favorite={isFavorite(favorites.kept, step.food.ref)}
           favoritesStatus={favorites.status}
           onToggleFavorite={onToggleFavorite}
-          initialGrams={selection.grams}
           date={date}
-          defaultTime={defaultTime}
-          onBack={() => setSelection(null)}
-          onAddToPlate={(food, grams, method) => {
-            onPlateChange(addToPlate(plate, food, grams, method));
-            setSelection(null);
+          onChange={(change) => setStep({ ...step, ...change })}
+          onAdd={(entry) => onWrite(commitStep(container, date, entry))}
+          onBack={() => setStep(null)}
+          onAddToPlate={(grams) => {
+            const { food, time, openedAt, method } = step;
+            // D-1450 : une heure choisie ici reste à cet aliment ; sinon celle de l'assiette, ou celle affichée si elle la commence.
+            const add = (now: Plate): Plate => {
+              const next = addToPlate(now, food, grams, method ?? 'search');
+              return time === openedAt || next === now ? next : setPlateTime(next, food.ref, time as LocalTime);
+            };
+            changePlate(container, date, add, openedAt);
+            setStep(null);
           }}
-          onSaved={onSaved}
-          onClose={onClose}
+          onClose={() => {
+            setStep(null);
+            onClose();
+          }}
         />
       </div>
     );
@@ -500,13 +495,15 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
           plate={plate}
           busy={plateState === 'busy'}
           failed={plateState === 'failed'}
-          defaultTime={defaultTime}
-          onRemove={(ref) => onPlateChange(removeFromPlate(plate, ref))}
-          onClear={() => onPlateChange([])}
-          onCommit={() => void commitPlate()}
-          onGrams={(ref, grams) => onPlateChange(setPlateGrams(plate, ref, grams))}
-          onTime={(ref, time) => onPlateChange(setPlateTime(plate, ref, time))}
-          onSaveRecipe={saveAsRecipe}
+          defaultTime={plateTime ?? timeNow()}
+          kept={{ recipeName, typed }}
+          onKeep={(change) => changeDay(container, date, () => change)}
+          onRemove={(ref) => setPlate((now) => removeFromPlate(now, ref))}
+          onClear={() => setPlate(() => [])}
+          onCommit={() => onWrite(commitPlate(container, date))}
+          onGrams={(ref, grams) => setPlate((now) => setPlateGrams(now, ref, grams))}
+          onTime={(ref, time) => setPlate((now) => setPlateTime(now, ref, time))}
+          onSaveRecipe={(name) => savePlateRecipe(container, date, name)}
         />
       )}
       <SegmentedControl
@@ -808,31 +805,27 @@ function OnlineResults({ query, result, onPick }: OnlineResultsProps) {
 }
 
 interface QuantityStepProps {
-  readonly food: SearchableFood;
-  readonly staleCause?: string | undefined;
-  readonly energyFromKj?: boolean;
-  readonly method: 'search' | 'scan';
+  readonly step: FoodStep;
   readonly favorite: boolean;
   readonly favoritesStatus: 'loading' | 'ready' | 'failed';
   readonly onToggleFavorite: (food: SearchableFood) => Promise<boolean>;
-  readonly initialGrams: string;
   readonly date: LocalDate;
-  readonly defaultTime: string;
+  readonly onChange: (change: Partial<Pick<FoodStep, 'grams' | 'time'>>) => void;
+  readonly onAdd: (entry: MealEntryDraft) => void;
   readonly onBack: () => void;
-  readonly onAddToPlate: (food: SearchableFood, grams: number, method: 'search' | 'scan') => void;
-  readonly onSaved: () => void;
+  readonly onAddToPlate: (grams: number) => void;
   readonly onClose: () => void;
 }
 
 /** Quantité d'une prise : grammes ou portions de la fiche, heure, totaux recalculés ; enregistrement après confirmation seulement. */
-function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite, favoritesStatus, onToggleFavorite, initialGrams, date, defaultTime, onBack, onAddToPlate, onSaved, onClose }: QuantityStepProps) {
+function QuantityStep({ step, favorite, favoritesStatus, onToggleFavorite, date, onChange, onAdd, onBack, onAddToPlate, onClose }: QuantityStepProps) {
+  const { food, grams, time, staleCause, energyFromKj = false, method = 'search' } = step;
+  const busy = step.saving === 'busy';
+  const failed = step.saving === 'failed';
+  const setGrams = (value: string): void => onChange({ grams: value });
   const { data } = useAppContainer();
-  const [grams, setGrams] = useState(initialGrams);
-  const [time, setTime] = useState(defaultTime);
   const [portions, setPortions] = useState<readonly PortionRecord[]>([]);
   const [portionsFailed, setPortionsFailed] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [favoriteFailed, setFavoriteFailed] = useState(false);
   const togglingFavorite = useRef(false);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -865,17 +858,8 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
   // C-102 : une heure invalide est dite comme telle, jamais « quantité invalide ».
   const timeInvalid = issues?.includes('time-invalid') === true;
 
-  async function save(): Promise<void> {
-    if (!valid || draft === null || busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await (await data.repos.mealEntries()).create(draft);
-      onSaved();
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
+  function save(): void {
+    if (valid && draft !== null && !busy) onAdd(draft);
   }
 
   async function toggleFavorite(): Promise<void> {
@@ -893,7 +877,7 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
       className="ct-nutrition__panel ct-nutrition__form ct-flat"
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        save();
       }}
     >
       <div className="ct-nutrition__food-head">
@@ -945,7 +929,7 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
       ) : null}
       <div className="ct-nutrition__row">
         <NumberField label={tNutrition('quantityLabel')} value={grams} onChange={setGrams} invalid={!valid && grams !== ''} autoFocus onFocus={reveal} />
-        <TimeField value={time} onChange={setTime} onFocus={reveal} />
+        <TimeField value={time} onChange={(value) => onChange({ time: value })} onFocus={reveal} />
       </div>
       <InfoTip subject={tNutrition('quantityLabel')} text={tNutrition('quantityHint')} />
       <div className="ct-nutrition__totals" aria-label={tNutrition('totalsLabel')}>
@@ -970,7 +954,7 @@ function QuantityStep({ food, staleCause, energyFromKj = false, method, favorite
         <Button type="submit" disabled={!valid || busy}>
           {tNutrition('addToJournal')}
         </Button>
-        <Button variant="secondary" disabled={!valid || typeof amount !== 'number'} onClick={() => typeof amount === 'number' && onAddToPlate(food, amount, method)}>
+        <Button variant="secondary" disabled={!valid || busy || typeof amount !== 'number'} onClick={() => typeof amount === 'number' && onAddToPlate(amount)}>
           {tNutrition('plateAdd')}
         </Button>
         <Button variant="secondary" onClick={onBack}>

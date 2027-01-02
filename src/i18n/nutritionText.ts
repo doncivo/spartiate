@@ -39,6 +39,8 @@ const toUtc = (date: string): Date => {
 export const formatDayShort = (date: string): string => frFirst(new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(toUtc(date)));
 /** « lundi 9 novembre » */
 export const formatDayLong = (date: string): string => frFirst(new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(toUtc(date)));
+/** « lundi 9 » */
+export const formatWeekdayDay = (date: string): string => `${new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: 'UTC' }).format(toUtc(date))} ${frFirst(String(toUtc(date).getUTCDate()))}`;
 /** « 9 novembre » */
 export const formatDayMonth = (date: string): string => formatDayMonthFr(date, 'long');
 

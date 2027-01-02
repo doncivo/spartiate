@@ -33,6 +33,10 @@ export interface UndoableCommand {
   readonly labelParams?: Readonly<Record<string, string | number>>;
   /** Libellé propre à la commande (ex. report « à demain » / « au {date} ») ; sinon `UNDO_LABEL_KEYS[kind]`. */
   readonly labelKey?: MessageKey;
+  /** Q-203 B : message déjà résolu, d'un écran à la demande dont les textes ne sont pas dans le catalogue de départ ; prime sur les deux autres. */
+  readonly label?: string;
+  /** D-1428 : actions répétées (pesées effacées) ; après « Annuler », le bandeau repropose la précédente du même groupe qu'il avait remplacée. Absent : le bandeau se ferme. */
+  readonly group?: string;
   undo(): Promise<UndoOutcome | UndoStale>;
 }
 
@@ -150,6 +154,7 @@ export function createUndoStack(capacity: number = UNDO_STACK_CAPACITY): UndoSta
  * sinon pluriel d'un lot (`count` > 1) ou libellé du type d'action + `labelParams`.
  */
 export function undoMessage(command: UndoableCommand): string {
+  if (command.label !== undefined) return command.label;
   if (command.labelKey) return tDynamic(command.labelKey, command.labelParams);
   const many = UNDO_MANY_KEYS[command.kind];
   if (many && new Intl.PluralRules(getLocale()).select(command.count) !== 'one') {

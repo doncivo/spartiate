@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { FOOD_GRAMS_MAX, plateTotals, type Plate } from '../../../domain/nutrition';
+import { FOOD_GRAMS_MAX, plateTotals, type Plate, type PlateItem } from '../../../domain/nutrition';
 import type { LocalTime } from '../../../domain/types';
 import { formatInt, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { Button } from '../../../ui';
+import type { TypedGrams } from '../journal/plateDraft';
 import { MacroLine, NumberField, parseNumber, TimeField } from '../shared';
 
 export interface PlateCardProps {
@@ -17,21 +18,32 @@ export interface PlateCardProps {
   readonly onTime: (ref: string, time: LocalTime | null) => void;
   readonly onSaveRecipe: (name: string) => Promise<'saved' | 'invalid' | 'error'>;
   readonly defaultTime: string;
+  /** D-1449 : nom de recette et quantités tapés, gardés par le parent quand l'écran est quitté. */
+  readonly kept?: { readonly recipeName: string; readonly typed: TypedGrams };
+  readonly onKeep?: (change: { readonly recipeName?: string; readonly typed?: TypedGrams }) => void;
 }
 
+const validGrams = (text: string): number | null => {
+  const n = parseNumber(text);
+  return typeof n === 'number' && n > 0 && n <= FOOD_GRAMS_MAX ? n : null;
+};
+
 /** Assiette en cours (§ 15.3) : aliments, quantités et total ; un nutriment inconnu s'écrit « — ». Rien n'est écrit avant « Ajouter l'assiette au journal ». */
-export function PlateCard({ plate, busy, failed, onRemove, onClear, onCommit, onGrams, onTime, onSaveRecipe, defaultTime }: PlateCardProps) {
+export function PlateCard({ plate, busy, failed, onRemove, onClear, onCommit, onGrams, onTime, onSaveRecipe, defaultTime, kept, onKeep }: PlateCardProps) {
   const totals = plateTotals(plate);
-  // Texte en cours de frappe par aliment (« 12, » reste saisissable) ; la quantité n'est reprise que si elle est valide.
-  const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
+  // Texte en cours de frappe par aliment (« 12, » reste saisissable) ; la quantité n'est reprise que si elle est valide. Un texte d'avant un autre
+  // changement de la quantité (aliment cumulé) ne compte plus.
+  const [typed, setTyped] = useState<TypedGrams>(kept?.typed ?? {});
+  const textOf = (item: PlateItem): string | undefined => {
+    const entry = typed[item.food.ref];
+    return entry?.grams === item.grams ? entry.text : undefined;
+  };
   // Une quantité saisie hors bornes (0, > 10 000, illisible) n'est jamais reprise en silence : le champ est invalide, dit pourquoi, et l'ajout est bloqué.
   const badGrams = plate.filter((item) => {
-    const text = typed[item.food.ref];
-    if (text === undefined) return false;
-    const n = parseNumber(text);
-    return typeof n !== 'number' || !(n > 0) || n > FOOD_GRAMS_MAX;
+    const text = textOf(item);
+    return text !== undefined && validGrams(text) === null;
   });
-  const [recipeName, setRecipeName] = useState('');
+  const [recipeName, setRecipeName] = useState(kept?.recipeName ?? '');
   const [recipeState, setRecipeState] = useState<'idle' | 'saved' | 'invalid' | 'error'>('idle');
   // Double appui : une seule création de recette à la fois.
   const [savingRecipe, setSavingRecipe] = useState(false);
@@ -44,12 +56,14 @@ export function PlateCard({ plate, busy, failed, onRemove, onClear, onCommit, on
             <span className="ct-nutrition__num">{item.food.name}</span>
             <NumberField
               label={tNutrition('plateGramsLabel', { name: item.food.name })}
-              value={typed[item.food.ref] ?? String(item.grams).replace('.', ',')}
+              value={textOf(item) ?? String(item.grams).replace('.', ',')}
               invalid={badGrams.includes(item)}
               onChange={(value) => {
-                setTyped((current) => ({ ...current, [item.food.ref]: value }));
-                const grams = parseNumber(value);
-                if (typeof grams === 'number') onGrams(item.food.ref, grams);
+                const grams = validGrams(value);
+                const next = { ...typed, [item.food.ref]: { text: value, grams: grams ?? item.grams } };
+                setTyped(next);
+                onKeep?.({ typed: next });
+                if (grams !== null) onGrams(item.food.ref, grams);
               }}
             />
             <TimeField value={item.time ?? defaultTime} label={tNutrition('plateTimeLabel', { name: item.food.name })} onChange={(value) => onTime(item.food.ref, value === '' ? null : (value as LocalTime))} />
@@ -66,7 +80,7 @@ export function PlateCard({ plate, busy, failed, onRemove, onClear, onCommit, on
       <div className="ct-nutrition__row">
         <label className="ct-nutrition__field">
           <span className="ct-nutrition__field-label">{tNutrition('plateRecipeName')}</span>
-          <input className="ct-nutrition__input" type="text" value={recipeName} onChange={(event) => { setRecipeName(event.target.value); setRecipeState('idle'); }} />
+          <input className="ct-nutrition__input" type="text" value={recipeName} onChange={(event) => { setRecipeName(event.target.value); setRecipeState('idle'); onKeep?.({ recipeName: event.target.value }); }} />
         </label>
         <Button
           variant="secondary"

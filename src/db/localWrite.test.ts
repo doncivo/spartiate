@@ -23,13 +23,16 @@ describe('signal d’écriture locale (0.1.3 k)', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     await weights.saveHealth({ kg: 82.4, measuredAt: '2026-10-01T05:48:00.000Z' as never, timezone: 'Europe/Paris', healthUuid: 'AAAA-1111' }, '2026-10-01' as never);
     expect(listener).toHaveBeenCalledTimes(2);
-    await weights.softDelete('2026-10-01' as never, 'manual');
+    const deleted = await weights.softDelete('2026-10-01' as never, 'manual');
     expect(listener).toHaveBeenCalledTimes(3);
-    await profile.save({ birthYear: 1990 }, 2026);
+    // Q-203 B : « Annuler » est une écriture publiable comme les autres.
+    expect(await weights.restore('2026-10-01' as never, 'manual', deleted)).toBe(true);
     expect(listener).toHaveBeenCalledTimes(4);
+    await profile.save({ birthYear: 1990 }, 2026);
+    expect(listener).toHaveBeenCalledTimes(5);
     stop();
     await weights.saveManual({ date: '2026-10-02' as never, kg: 83, timezone: 'Europe/Paris' }, '2026-10-02' as never);
-    expect(listener).toHaveBeenCalledTimes(4);
+    expect(listener).toHaveBeenCalledTimes(5);
   });
 
   it('une lecture n’est pas une écriture', async () => {

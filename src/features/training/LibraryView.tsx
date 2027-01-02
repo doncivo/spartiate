@@ -26,6 +26,7 @@ import { todayLocal } from '../../domain/clock';
 import { Button, ConfirmDialog, Icon, SectionTitle, SegmentedControl, Switch, useLayout } from '../../ui';
 import { ContextMenuZone } from '../../ui/ContextMenu';
 import { useAppContainer } from '../app/AppContainerContext';
+import { useLeaveGuard } from '../app/LeaveGuard';
 import { SheetFigures, SheetSessions, type SheetHistory } from './library/ExerciseSheetStats';
 import { LibraryBodyMap } from './library/LibraryBodyMap';
 import { RevertPrescription } from './library/RevertPrescription';
@@ -477,6 +478,10 @@ function CustomExerciseForm({ data, access, ids, initial, onSaved, onCancel }: F
   const [equipment, setEquipment] = useState<readonly string[]>(initial?.equipment ?? []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Q-205 B : exercice modifié depuis l'ouverture : « Annuler » et un changement d'onglet demandent d'abord.
+  const current = JSON.stringify([name, aliases, muscle, pattern, kind, metric, repMin, repMax, rest, [...equipment].sort()]);
+  const [opened] = useState(current);
+  const { guard, ask } = useLeaveGuard(current !== opened, 'exercise');
 
   async function save(): Promise<void> {
     const min = parseNumber(repMin);
@@ -530,6 +535,7 @@ function CustomExerciseForm({ data, access, ids, initial, onSaved, onCancel }: F
         void save();
       }}
     >
+      {guard}
       <h2 id="ct-custom-title" className="ct-training__heading">
         {initial ? tTraining('customTitleEdit') : tTraining('customTitleNew')}
       </h2>
@@ -617,7 +623,7 @@ function CustomExerciseForm({ data, access, ids, initial, onSaved, onCancel }: F
         <Button type="submit" disabled={busy}>
           {tTraining('saveExercise')}
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={() => ask(onCancel)}>
           {tTraining('cancel')}
         </Button>
       </div>

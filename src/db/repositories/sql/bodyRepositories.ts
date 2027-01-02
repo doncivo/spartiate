@@ -177,6 +177,14 @@ export function createBodyWeightRepository(db: SqlExecutor, stamper: WriteStampe
       if (!row) throw new RepositoryError('not-found', 'body_weight', id);
       const stamp = stamper.next();
       await db.execute('UPDATE body_weight SET deleted_at = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [stamp.at, stamp.at, stamp.deviceId, stamp.hlc, id]);
+      return stamp.hlc;
+    },
+    async restore(date, source, deletedHlc) {
+      const id = weightId(date, source);
+      const stamp = stamper.next();
+      // Condition dans l'écriture elle-même : une ressaisie arrivée juste avant n'est jamais écrasée.
+      await db.execute('UPDATE body_weight SET deleted_at = NULL, updated_at = ?, device_id = ?, hlc = ? WHERE id = ? AND hlc = ? AND deleted_at IS NOT NULL', [stamp.at, stamp.deviceId, stamp.hlc, id, deletedHlc]);
+      return (await db.select('SELECT 1 FROM body_weight WHERE id = ? AND hlc = ?', [id, stamp.hlc])).length > 0;
     },
     async listRecent(limit) {
       const rows = await db.select<WeightRow>('SELECT * FROM body_weight WHERE deleted_at IS NULL ORDER BY date DESC, COALESCE(measured_at, \'\') DESC, source LIMIT ?', [Math.max(1, Math.floor(limit))]);

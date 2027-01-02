@@ -697,18 +697,18 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-305 | audit DT-1 (D-1370), important | La semaine de décharge d'un cycle clos n'est plus reconnue : le bilan peut conseiller d'ajouter des séries | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-306 | audit SF-3 (D-1370), important | Carte « Compléments » d'Aujourd'hui : lecture en échec = carte absente, comme si rien n'était à prendre | fait (AUDIT-INFO, #389) |
 | BL-307 | audit UI-3 (D-1370), important | iPhone : l'import automatique Santé ne met pas à jour l'écran Aujourd'hui déjà ouvert | fait (AUDIT-INFO, #389) |
-| BL-308 | audit UI-1 (D-1370), important | Série : une charge remise à sa valeur d'origine revient à la valeur annulée | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-308 | audit UI-1 (D-1370), important | Série : une charge remise à sa valeur d'origine revient à la valeur annulée | fait (AUDIT-SAISIE, #387) |
 | BL-309 | audit CO-2 (D-1370), important | Couverture et onboarding : la dépense mesurée demande bien plus que ce qui est écrit | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-310 | audit SF-1 (D-1370), important | Séance générée : gênes illisibles, les exercices à éviter sont proposés sans le dire | fait (AUDIT-INFO, #389) |
 | BL-311 | audit SF-4 (D-1370), important | Import automatique Raccourcis en échec : dit nulle part, et le score d'hier reste affiché en grand | fait (AUDIT-INFO, #389) |
 | BL-312 | audit CO-6 (D-1370), important | Décharge des cycles de 4 et 6 semaines annoncée « moitié des séries » | à faire (0.36.x, ui, M) ; lot fiabilité |
 | BL-313 | audit SF-2 (D-1370), important | Rappels de coucher, du matin et de compléments : un réglage illisible vaut « désactivé » et efface les rappels posés | fait (AUDIT-INFO, #389) |
-| BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-314 | audit UI-2 (D-1370), important | Séance : saisie non validée absente de l'écran après « Ajouter un exercice » ou « Remplacer » puis « Annuler » | fait (AUDIT-SAISIE, #387) |
 | BL-315 | audit UI-4 (D-1370), important | Cycle : l'écran Programme ouvert ne suit pas la synchro et peut défaire un geste fait sur l'autre appareil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 ; avec D-1395, une seule correction |
-| BL-317 | audit UB-1 (D-1370), important | Cardio : un suivi GPS retrouvé est écrasé après un refus de localisation | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-316 | audit UI-6 (D-1370), important | Changer d'onglet ou de section efface un travail en cours sans prévenir | fait (AUDIT-SAISIE, #387) |
+| BL-317 | audit UB-1 (D-1370), important | Cardio : un suivi GPS retrouvé est écrasé après un refus de localisation | fait (AUDIT-SAISIE, #387) |
 | BL-318 | audit DT-4 (D-1370), important | Une « Séance proposée » terminée ne compte pas comme le jour du programme fait | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
-| BL-319 | audit UI-7 (D-1370), important | Profil : après une lecture en échec, « Enregistrer » efface le profil | à faire (0.34.x, ui, M) ; priorité, juste après la 0.34.6 |
+| BL-319 | audit UI-7 (D-1370), important | Profil : après une lecture en échec, « Enregistrer » efface le profil | fait (AUDIT-SAISIE, #387) |
 | BL-320 | audit CO-10 (D-1370), mineur | Journal de facteurs : le compteur n'est pas celui des jours renseignés | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-321 | audit UB-5 (D-1370), mineur | Import d'archive : le refus annonce « dépasse 2 Mo », la limite est 48 Mio | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-322 | audit CO-9 (D-1370), mineur | ⓘ Récupération : « Base incomplète » dit aussi quand la base est complète | à faire (0.36.x, ui, S) ; lot fiabilité |
@@ -726,7 +726,7 @@ doit échouer ; constat non reproduit : le dire et clore. Ce qui change l'écran
 | BL-334 | audit CO-12 (D-1370), mineur | Stagnation : « trois pistes ci-dessous » quand il n'y en a que deux | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-335 | audit SF-9 (D-1370), mineur | Rappels de sommeil : autorisation iOS retirée ensuite, l'interrupteur reste allumé sans avertissement | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-336 | audit TY-2 (D-1370), mineur | Exertion : une série gauche/droite ne compte que le côté le plus faible | à faire (0.34.x, ui, S) ; à vérifier après Q-157 B (D-1335) ; s’il reste vrai, Q- à relecteur-recuperation |
-| BL-337 | audit UI-9 (D-1370), mineur | Pesée supprimée d'un seul appui, sans confirmation ni annulation | à faire (0.34.x, ui, S) ; priorité, juste après la 0.34.6 ; suppression immédiate puis « Annuler » (D-1393, remplace la confirmation) |
+| BL-337 | audit UI-9 (D-1370), mineur | Pesée supprimée d'un seul appui, sans confirmation ni annulation | fait (AUDIT-SAISIE, #387) |
 | BL-338 | audit TY-3 (D-1370), mineur | Pesée importée de Raccourcis : jour recalculé dans le fuseau actuel, à l'inverse des autres mesures du même import | à faire (0.36.x, ui, S) ; lot fiabilité ; même règle que TE-2 (D-1372) |
 | BL-339 | audit CO-11 (D-1370), mineur | Onboarding : « pour estimer tes charges de départ » | à faire (0.36.x, ui, S) ; lot fiabilité |
 | BL-340 | audit SI-1 (D-1370), mineur | Récupération par muscle : chaque mini-série compte pour une série entière | fait en partie (RECUP-1812, #378 en revue) |
