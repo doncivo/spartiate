@@ -125,6 +125,9 @@ function Header({ info }: { readonly info: string | null }) {
   );
 }
 
+/** Écart maximal entre l'enregistrement d'un type et la fin du même import. */
+const SAME_IMPORT_MS = 10 * 60_000;
+
 function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: string; readonly nowMs: number }) {
   const { record, phone } = load;
   const s = record?.summary ?? null;
@@ -156,7 +159,9 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const quality = tRecovery(`quality_${s.quality}`);
   // D-1443 (Q-256 B) : « réussi » seulement à côté d'un échec, et si l'âge vient d'un import enregistré (pas du calcul du résumé).
   const one = isSingular(stale.days);
-  const importOk = troubles.length > 0 && load.importedAt !== null;
+  // Un fichier non lu pendant le dernier import lui-même : cet import est incomplet, pas réussi.
+  const lastIncomplete = !troubleSaysOutdated(load.trouble) && load.trouble?.files.some((x) => Date.parse(x.at) - Date.parse(load.importedAt ?? x.at) < SAME_IMPORT_MS) === true;
+  const importOk = troubles.length > 0 && load.importedAt !== null && !lastIncomplete;
   const importOkKey = troubleSaysOutdated(load.trouble) ? (one ? 'staleImportOkOne' : 'staleImportOk') : one ? 'staleImportOkOutdatedOne' : 'staleImportOkOutdated';
   const staleKey = importOk ? importOkKey : one ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
   const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.some((f) => f.type === type) === true;
