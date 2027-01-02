@@ -89,9 +89,14 @@ Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-24
 
 ## Relectures de 1b9aaf0f3 : ergonomie APPROUVÉE ; nutrition et à froid REFUSÉES ; rouge 0c7bcb394, vert f51ba8c2d
 
-- Heure (D-1450) : l'heure affichée dans l'étape de quantité est l'heure écrite. Le premier aliment donne à l'assiette l'heure affichée quand il a été choisi, même repris plus tard ou le lendemain ; les suivants proposent celle de l'assiette.
+- Heure (D-1450) : l'heure affichée dans l'étape de quantité est l'heure écrite. Le premier aliment donne à l'assiette l'heure affichée quand il a été choisi, même repris plus tard ou le lendemain.
 - Échec d'un ajout, recherche fermée ou autre jour affiché : dit dans le Journal (`writeError`), la saisie reste entière. Étape déjà remplacée par un autre aliment : dit aussi.
 - Fin d'écriture d'un aliment : ne touche que sa propre étape (`id`), jamais la suivante.
 - Aliment retiré pendant l'écriture (« Vider » ou un seul) puis remis : nouvelle saisie, gardée (`writing`).
 - Création d'une fiche aliment : « Reprendre » est caché, et la fin d'une écriture ne ferme plus le formulaire.
 - En attente d'Ali, non codées : Q-268 à Q-271, Q-273, Q-274.
+
+## Relectures de bc07e0b94 : à froid, nutrition et ergonomie APPROUVÉES ; deux retouches ensuite (test rouge puis vert)
+
+- Ajout direct au journal pendant qu'une assiette attend : heure actuelle, comme avant ce lot ; bc07e0b94 proposait celle de l'assiette, sans décision d'Ali (D-1110). « Ajouter à l'assiette » garde l'heure de l'assiette (D-1450). Question Q-275.
+- « Vider » pendant une écriture qui échoue : l'échec est dit une fois, aucune alerte ne reste sur une assiette vide.

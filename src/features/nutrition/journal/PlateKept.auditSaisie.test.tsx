@@ -364,6 +364,7 @@ describe('D-1422 : assiette en cours gardée', () => {
       expect(screen.getByLabelText('Heure')).toHaveValue('19:00');
       fireEvent.click(screen.getByRole('button', { name: 'Ajouter au journal' }));
       await waitFor(async () => expect(await entries()).toEqual([['2026-11-09', 'Riz test', '19:00']]));
+      await chooseAdd('Rechercher un aliment');
       await plate();
       expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
     });

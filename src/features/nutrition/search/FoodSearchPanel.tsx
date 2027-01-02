@@ -80,8 +80,8 @@ export function FoodSearchPanel({ date, timeNow, onWrite, onCreating, onClose, i
   const setStep = (next: FoodStep | RecipeStep | null): void => changeDay(container, date, () => ({ step: next }));
   /** Résultat tardif d'une recherche quittée : ignoré. */
   const setSelection = (next: Selection): void => {
-    // D-1450 : l'heure affichée est l'heure écrite ; assiette commencée : la sienne.
-    const time = plateDraftStore.get(container).getState().days[date]?.time ?? timeNow();
+    // Heure actuelle, même si une assiette attend : c'est celle d'un ajout direct au journal (D-1450 ne vise que l'assiette).
+    const time = timeNow();
     if (live.current) setStep({ kind: 'food', id: Symbol('étape'), ...next, time, openedAt: time, saving: 'idle' });
   };
   const setPlate = (change: (plate: Plate) => Plate): void => changePlate(container, date, change);

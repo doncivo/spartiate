@@ -108,8 +108,8 @@ export async function commitPlate(container: AppContainer, day: LocalDate): Prom
   try {
     await (await container.data.repos.mealEntries()).createMany(drafts);
   } catch {
-    changeDay(container, day, () => ({ saving: 'failed', writing: [] }));
-    return 'kept';
+    changeDay(container, day, (d) => ({ saving: d.plate.length === 0 ? 'idle' : 'failed', writing: [] }));
+    return draftOf(container, day).plate.length === 0 ? 'dropped' : 'kept';
   }
   changeDay(container, day, (d) => ({ ...withPlate(unwrittenPlate(d.plate, d.writing), d.time), saving: 'idle', writing: [] }));
   announce(container, day, 'plate');
