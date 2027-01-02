@@ -1,6 +1,6 @@
 # AUDIT-SAISIE — pertes de saisie de l'audit 0.34 (D-1370)
 
-Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé ; relectures à froid et ergonomie APPROUVÉES à 0fb6658bb ; petits correctifs et réponses d’Ali codés ensuite (deux dernières sections), à relire ; CI à lire.
+Budget M. Constats UI-1, UI-2, UI-6, UI-7, UI-9 et UB-1 du rapport d'audit 0.34 (#383). Hors ticket : UI-4 (attend #358), SY-1 (sync-icloud). Aucun changement de schéma ni de synchro. Statut : code poussé ; relectures à froid et ergonomie APPROUVÉES à 0fb6658bb ; petits correctifs et réponses d’Ali codés ensuite (dernières sections), à relire ; CI à lire.
 
 | Constat | Reproduit | Rouge | Vert | Correction |
 |---|---|---|---|---|
@@ -74,8 +74,15 @@ Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-24
 
 - Jour : l'assiette prend son jour au premier aliment et s'écrit à ce jour. Ni une ouverture, ni un autre ajout, ni minuit ne le changent. Vidée, la suivante prend le jour de sa recherche.
 - Journal : il s'ouvre toujours au jour même, ajouts compris. La recherche ne se rouvre seule que pour une assiette du jour même. Le test qui figeait le déplacement de l'assiette est réécrit.
-- Heure : sans heure propre, même règle qu'avant, appliquée au jour de l'assiette (12:00 pour un autre jour). Q-263 ouverte.
+- Heure : sans heure propre, même règle qu'avant, appliquée au jour de l'assiette (12:00 pour un autre jour). Remplacé par D-1450.
 - Ajout lent : `saving` est dans `plateDraft`, commun à tous les écrans : une seule écriture. À la fin, seuls les aliments et grammes écrits sortent de l'assiette (`unwrittenPlate`) ; en échec elle reste entière, l'échec est dit et le bouton revient.
 - Ligne Matériel : la route `equipment` la rouvre même refermée à la main après une saisie.
 - Double appui sur « Annuler » : moins de 500 ms après le premier, le second ne touche pas la pesée reproposée. Ctrl+Z inchangé.
-- En attente d'Ali, non codées : Q-261 (« + Repas » avec l'assiette d'un autre jour ; d'ici là elle s'affiche sous le jour même mais s'écrit à son jour), Q-262, Q-263.
+- Q-261, Q-262 et Q-263, tranchées par Ali le 02/01 : section suivante.
+
+## Réponses d'Ali du 02/01 (D-1448, D-1449, D-1450), rouge 0786169ca, vert 789f30383
+
+- D-1448 : `plateDraft` tient une assiette PAR JOUR. « + Repas » ouvre celle du jour même, vide ou non. Toute saisie d'un autre jour attend sous « Assiette du lundi 9 · Reprendre » (une ligne par jour) ; « Reprendre » ouvre la recherche à ce jour, et la fermer ramène au jour d'avant. Deux assiettes de jours différents ne se mêlent jamais. La ligne est cachée pendant un ajout rapide, un repas rapide ou une correction : la toucher y perdrait la saisie.
+- D-1449 : aliment ou recette en cours, quantité ou portions, heure tapée, nom de recette non enregistré et quantité illisible de l'assiette sont gardés avec le jour, en mémoire seulement. « Choisir un autre aliment », « Annuler » et Échap oublient l'aliment en cours. L'ajout direct lent suit la même règle que l'assiette : une seule écriture, échec dit au retour. Un seul aliment choisi, sans assiette, attend sous la même ligne.
+- D-1450 : heure du premier aliment, proposée à tous. Une heure choisie pour un aliment l'emporte, y compris dans l'étape de quantité (elle y était perdue). Assiette commencée pour un autre jour que celui en cours : 12:00, règle d'avant gardée.
+- Non gardés, hors D-1449 : texte de recherche et formulaire de création de fiche.
