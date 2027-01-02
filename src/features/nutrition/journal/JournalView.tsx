@@ -2,11 +2,11 @@ import { tPlural } from '../../../i18n/plural';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dayTargetFor } from '../../../domain/nutrition/restDay';
 import { addDays } from '../../../domain/localDate';
-import type { LocalDate, LocalTime } from '../../../domain/types';
+import type { LocalDate } from '../../../domain/types';
 import { aggregateDay, effectiveTarget, remainingForDay, toMealEntryInput, type DayDeclaration, type DayTotals } from '../../../domain/nutrition';
 import type { MealEntryRecord } from '../../../db/repositories/mealEntryRepository';
 import { formatTime } from '../../../i18n/format';
-import { formatDayLong, formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
+import { formatDayLong, formatInt, formatTenth, formatWeekdayDay, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { Button, ConfirmDialog, SegmentedControl } from '../../../ui';
 import { ContextMenuZone } from '../../../ui/ContextMenu';
 import { useAppContainer, useFeatureStore } from '../../app/AppContainerContext';
@@ -17,7 +17,7 @@ import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
 import { AddMenu } from './AddMenu';
-import { changePlate, commitPlate, plateDraftStore } from './plateDraft';
+import { hasWork, plateDraftStore, waitingDays } from './plateDraft';
 import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
@@ -71,16 +71,14 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const container = useAppContainer();
   const { data } = container;
   const navigate = useNavigationStore((s) => s.navigate);
-  // BL-117, D-1422 : l'assiette en cours est gardée quand la recherche se ferme et quand l'écran est quitté (rien n'est écrit avant « Ajouter l'assiette au journal »).
+  // BL-117, D-1422, D-1449 : les saisies en cours sont gardées quand l'écran est quitté (rien n'est écrit avant « Ajouter … au journal »).
   const draft = plateDraftStore.get(container);
-  const plate = useFeatureStore(plateDraftStore, (s) => s.plate);
-  const plateDay = useFeatureStore(plateDraftStore, (s) => s.day);
-  const saving = useFeatureStore(plateDraftStore, (s) => s.saving);
-  // Retour avec une assiette du jour même : sa recherche se rouvre si elle l'était, sauf ouverture demandée par une nouvelle route. Celle d'un autre jour attend.
+  const drafts = useFeatureStore(plateDraftStore, (s) => s.days);
+  // Retour avec une saisie du jour même : sa recherche se rouvre si elle l'était, sauf ouverture demandée par une nouvelle route. Celle d'un autre jour attend (D-1448).
   const [resumed] = useState(() => {
     const d = draft.getState();
     const asked = (openSearch || openMeals || openQuick) && d.route !== useNavigationStore.getState().route;
-    return d.day === snapshot.today && !asked ? { searching: d.searching } : null;
+    return hasWork(d.days[snapshot.today]) && !asked ? { searching: d.searching === snapshot.today } : null;
   });
   // Jour choisi par Ali ; `null` = suit « aujourd'hui » (relu à minuit et au retour au premier plan, C-096).
   const [picked, setPicked] = useState<LocalDate | null>(null);
@@ -100,7 +98,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const [wantedDecl, setWantedDecl] = useState<Readonly<Record<string, DeclarationChoice>>>({});
   const declWrite = useRef<{ running: boolean; wanted: Map<LocalDate, DeclarationChoice> }>({ running: false, wanted: new Map() });
   const isToday = date === snapshot.today;
-  const searching = mode.kind === 'search';
+  const searching = mode.kind === 'search' ? mode.date : null;
   useEffect(() => draft.setState({ searching, route: useNavigationStore.getState().route }), [draft, searching]);
 
   useEffect(() => {
@@ -129,13 +127,16 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
     await onChanged();
   }, [onChanged]);
 
-  // Assiette écrite, même lancée par un écran quitté depuis : entrées relues ; la recherche ne se ferme que si l'assiette est vide, un autre formulaire reste.
+  // Saisie écrite, même lancée par un écran quitté depuis : entrées relues. La recherche se ferme, sauf s'il y reste une saisie (après une assiette) ou un
+  // nouveau choix (après un aliment) ; un autre formulaire ou un autre jour reste.
   const shown = useRef(false);
   useEffect(() => {
     shown.current = true;
     const stop = draft.subscribe((now, before) => {
-      if (now.saved === before.saved) return;
-      if (now.plate.length === 0) setMode((m) => (m.kind === 'search' ? { kind: 'idle' } : m));
+      if (now.saved.n === before.saved.n || now.saved.day === null) return;
+      const { day, from } = now.saved;
+      const left = now.days[day];
+      if (from === 'plate' ? !hasWork(left) : (left?.step ?? null) === null) setMode((m) => (m.kind === 'search' && m.date === day ? { kind: 'idle' } : m));
       void afterWrite(true);
     });
     return () => {
@@ -143,9 +144,9 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       stop();
     };
   }, [draft, afterWrite]);
-  async function addPlate(): Promise<void> {
+  async function track(write: Promise<boolean>): Promise<void> {
     // Journal quitté pour Bilan ou Plan pendant l'écriture : l'écran affiché relit ses totaux.
-    if ((await commitPlate(container, plateTime as LocalTime)) && !shown.current) await onChanged();
+    if ((await write) && !shown.current) await onChanged();
   }
 
   const declaration = loaded !== null && loaded.date === date ? loaded.declaration : null;
@@ -158,7 +159,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const remaining = entries === null ? (target === null ? null : { kcal: null, proteinG: null, fatG: null, carbG: null }) : remainingForDay(target, day);
   const timeFor = (day: LocalDate): string => (day === snapshot.today ? nowTime(container.clock.nowMs()) : '12:00');
   const defaultTime = timeFor(date);
-  const plateTime = timeFor(plateDay ?? date);
+  const waiting = mode.kind === 'idle' || mode.kind === 'search' ? waitingDays(drafts, date) : [];
 
   /** Déclare (complète / incomplète) ou efface (« Non déclarée ») la journée affichée ; la relecture du snapshot met à jour dashboard et dépense. */
   async function chooseDeclaration(next: DeclarationChoice): Promise<void> {
@@ -300,8 +301,17 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         </p>
       ) : null}
 
+      {waiting.map((day) => (
+        <div key={day} className="ct-nutrition__waiting">
+          <span>{tNutrition('plateWaiting', { day: formatWeekdayDay(day) })}</span>
+          <Button variant="secondary" ariaLabel={tNutrition('plateResumeLabel', { day: formatWeekdayDay(day) })} onClick={() => setMode({ kind: 'search', date: day })}>
+            {tNutrition('plateResume')}
+          </Button>
+        </div>
+      ))}
+
       {mode.kind === 'search' ? (
-        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} plateState={saving} plateTime={plateTime} onPlateChange={(next) => changePlate(container, next, mode.date)} onPlateCommit={() => void addPlate()} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel key={mode.date} initialFilter={searchFilter} date={mode.date} timeNow={() => timeFor(mode.date)} onWrite={(write) => void track(write)} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (
