@@ -331,7 +331,176 @@ describe('D-1422 : assiette en cours gardée', () => {
     });
   });
 
+  describe('D-1450 : l’heure affichée dans l’étape est l’heure écrite', () => {
+    const entries = async () => (await (await db.data.repos.mealEntries()).listBetween('2000-01-01' as LocalDate, '2100-01-01' as LocalDate)).map((e) => [e.date, e.foodName, e.time]);
+    const MIN = 60_000;
+    const toPlate = (): void => void fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
+
+    it('riz choisi à 12:30, onglet quitté, mis dans l’assiette à 19:00 : 12:30 ; l’aliment suivant propose aussi 12:30', async () => {
+      db.clock.advance(30 * MIN);
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '150');
+      away();
+      db.clock.advance(390 * MIN);
+      await back();
+      expect(await screen.findByLabelText('Heure')).toHaveValue('12:30');
+      toPlate();
+      await plate();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
+      await pick('riz test', /Riz test/, '20');
+      expect(screen.getByLabelText('Heure')).toHaveValue('12:30');
+      toPlate();
+      await commit();
+      await waitFor(async () => expect(await entries()).toEqual([['2026-11-09', 'Riz test', '12:30']]));
+    });
+
+    it('riz choisi lundi à 19:00, repris mardi : lundi 19:00', async () => {
+      db.clock.advance(420 * MIN);
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '150');
+      away();
+      nextDay();
+      await back();
+      await resume('lundi 9');
+      expect(await screen.findByLabelText('Heure')).toHaveValue('19:00');
+      toPlate();
+      await plate();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('19:00');
+      await commit();
+      await waitFor(async () => expect(await entries()).toEqual([['2026-11-09', 'Riz test', '19:00']]));
+    });
+  });
+
+  it('création d’une fiche aliment : « Reprendre » est caché, puis revient', async () => {
+    await open();
+    await compose();
+    away();
+    nextDay();
+    plusRepas();
+    fireEvent.change(await searchBox(), { target: { value: 'zzz' } });
+    expect(screen.getByText('Assiette du lundi 9')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: tNutrition('createFood') }));
+    await screen.findByRole('heading', { name: tNutrition('customTitle') });
+    expect(screen.queryByText('Assiette du lundi 9')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: tNutrition('cancel') }));
+    await searchBox();
+    expect(screen.getByText('Assiette du lundi 9')).toBeInTheDocument();
+  });
+
   describe('ajout au journal lent', () => {
+    /** Ajouts directs (un aliment) retenus : `waiting[i](ok)` les termine. */
+    function slowCreates() {
+      const original = db.data.repos.mealEntries.bind(db.data.repos);
+      const waiting: ((ok: boolean) => void)[] = [];
+      vi.spyOn(db.data.repos, 'mealEntries').mockImplementation(async () => {
+        const repo = await original();
+        return {
+          ...repo,
+          create: async (draft) => {
+            if (!(await new Promise<boolean>((resolve) => waiting.push(resolve)))) throw new Error('écriture simulée en échec');
+            return repo.create(draft);
+          },
+        };
+      });
+      return waiting;
+    }
+    const FAILED = 'L’enregistrement a échoué. Rien n’a changé.';
+
+    it('recherche fermée, l’écriture échoue : le Journal le dit ; l’assiette reste entière', async () => {
+      const writes = slowWrites();
+      await open();
+      await compose();
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(1));
+      fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
+      expect(screen.queryByText(FAILED)).toBeNull();
+      await writes.finish(false);
+      expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
+      await chooseAdd('Rechercher un aliment');
+      expect(within(await plate()).getByLabelText('Quantité de Riz test (g)')).toHaveValue('150');
+      expect(screen.getAllByText(FAILED)).toHaveLength(1);
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(2));
+      expect(screen.queryByText(FAILED)).toBeNull();
+      await writes.finish(true);
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 150]]));
+    });
+
+    it('assiette d’un autre jour, recherche fermée, l’écriture échoue : dit aussi, la ligne attend toujours', async () => {
+      const writes = slowWrites();
+      await open();
+      await compose();
+      away();
+      nextDay();
+      await back();
+      await resume('lundi 9');
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(1));
+      fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
+      await writes.finish(false);
+      expect(await screen.findByText(FAILED)).toBeInTheDocument();
+      shownDay('mardi 10 novembre');
+      await resume('lundi 9');
+      expect(within(await plate()).getByLabelText('Quantité de Riz test (g)')).toHaveValue('150');
+    });
+
+    it('fin de l’ajout de A pendant l’ajout de B : B reste, et s’écrit ; échec de A, remplacé par B : dit', async () => {
+      const waiting = slowCreates();
+      const add = () => screen.findByRole('button', { name: 'Ajouter au journal' });
+      const replace = async (grams: string): Promise<void> => {
+        fireEvent.click(screen.getByRole('button', { name: 'Choisir un autre aliment' }));
+        await pick('riz test', /Riz test/, grams);
+      };
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '37');
+      fireEvent.click(await add());
+      await waitFor(() => expect(waiting).toHaveLength(1));
+      await replace('80');
+      fireEvent.click(await add());
+      await waitFor(() => expect(waiting).toHaveLength(2));
+      await act(async () => waiting[0]?.(true));
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 37]]));
+      expect(screen.getByRole('textbox', { name: 'Quantité (g)' })).toHaveValue('80');
+      await replace('90');
+      await act(async () => waiting[1]?.(false));
+      expect(await screen.findByText(FAILED)).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Quantité (g)' })).toHaveValue('90');
+      expect(await add()).toBeEnabled();
+    });
+
+    it('« Vider » pendant l’écriture, puis le même aliment remis : la nouvelle saisie reste', async () => {
+      const writes = slowWrites();
+      await open();
+      await compose();
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(1));
+      fireEvent.click(within(await plate()).getByRole('button', { name: tNutrition('plateClear') }));
+      await addFood('riz test', /Riz test/, '150');
+      await writes.finish(true);
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 150]]));
+      await waitFor(async () => expect(await button()).toBeEnabled());
+      expect(within(await plate()).getByLabelText('Quantité de Riz test (g)')).toHaveValue('150');
+    });
+
+    it('assiette écrite pendant la création d’une fiche aliment : le formulaire reste', async () => {
+      const writes = slowWrites();
+      await open();
+      await compose();
+      fireEvent.change(await searchBox(), { target: { value: 'zzz' } });
+      const create = await screen.findByRole('button', { name: tNutrition('createFood') });
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(1));
+      fireEvent.click(create);
+      await screen.findByRole('heading', { name: tNutrition('customTitle') });
+      await writes.finish(true);
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 150]]));
+      await screen.findByText('Riz test');
+      expect(screen.getByRole('heading', { name: tNutrition('customTitle') })).toBeInTheDocument();
+    });
+
     /** Écritures retenues jusqu'à `finish`, puis faites ou refusées. */
     function slowWrites() {
       const original = db.data.repos.mealEntries.bind(db.data.repos);
@@ -390,18 +559,7 @@ describe('D-1422 : assiette en cours gardée', () => {
     });
 
     it('« Ajouter au journal » d’un aliment, parti puis revenu pendant l’écriture : une seule entrée ; en échec, quantité gardée et dit', async () => {
-      const original = db.data.repos.mealEntries.bind(db.data.repos);
-      const waiting: ((ok: boolean) => void)[] = [];
-      vi.spyOn(db.data.repos, 'mealEntries').mockImplementation(async () => {
-        const repo = await original();
-        return {
-          ...repo,
-          create: async (draft) => {
-            if (!(await new Promise<boolean>((resolve) => waiting.push(resolve)))) throw new Error('écriture simulée en échec');
-            return repo.create(draft);
-          },
-        };
-      });
+      const waiting = slowCreates();
       const add = () => screen.findByRole('button', { name: 'Ajouter au journal' });
       await open();
       await chooseAdd('Rechercher un aliment');
