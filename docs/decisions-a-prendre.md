@@ -44,14 +44,41 @@ Q-235 à Q-243 et Q-250 à Q-252 tranchées par Ali le 01/01 : B partout sauf Q-
 
 Q-244 à Q-246 et Q-253 tranchées par Ali le 02/01 : B partout (D-1434 à D-1437).
 
+Q-247 à Q-249 et Q-254 à Q-257 tranchées par Ali le 02/01 : B partout (D-1438 à D-1444).
+
 ## Questions ouvertes (02/01)
 
-Q-247 à Q-249 (séance effort maximal) : texte sur la branche MAX-0340 (#358), même fichier.
+Réponse attendue sous la forme « Q-258 : A » (Q-258 à Q-260, séance effort maximal ; Q-261 à Q-263, assiette). Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
-**Q-254 — Premier check-in en perte : limiter aussi les protéines proposées au plafond ? (D-1404, relecture de #391)** Exemple inventé : 130 kg dont 55 kg maigres, en perte, aucun objectif encore enregistré. Plafond : 208 g.
-- **A (codé)** : non. Ce que ça change pour toi : le premier check-in propose 247 g (1,9 g/kg), au-dessus du plafond que « Pourquoi » annonce.
-- **B** : oui. Ce que ça change pour toi : il propose 208 g, comme « Pourquoi » ; les calories ne changent pas, les glucides montent d'autant. Sans effet si un objectif est déjà enregistré.
-- Recommandation : **B** (le nombre proposé doit suivre la règle affichée).
+**Q-258 — Une seule série faite suffit-elle à remplacer le recalage ? (D-1434, #358)** Exemple inventé : au test tu fais 85 kg × 2 (1RM 90,7 kg), l'app propose 62,5 kg × 10. La séance suivante, tu fais une seule série de 60 kg × 10 sur les 3 prévues.
+- **A (codé)** : oui. Ce que ça change pour toi : le recalage est oublié, mais une séance aussi courte ne compte pas non plus dans la progression ; l'app repart d'avant le test et propose 77,5 kg × 8, trop lourd.
+- **B** : non, le recalage vaut jusqu'à une séance où la moitié au moins des séries sont faites. Ce que ça change pour toi : l'app reste sur la charge issue du test.
+- Recommandation : **B**.
+
+**Q-259 — Séance faite entre le test et le nouveau cycle : garder des répétitions en réserve ? (D-1248, #358)** Exemple inventé : 1RM recalé à 110 kg, séance ordinaire avant le début du cycle suivant. Même cas sans cycle ou en séance libre.
+- **A (codé)** : non. Ce que ça change pour toi : l'app propose 82,5 kg × 10 sur 3 séries, sans réserve ; la semaine 1 repart ensuite de cette charge et perd ses 3 répétitions en réserve.
+- **B** : oui, comme en semaine 1 du cycle fini. Ce que ça change pour toi : 75 kg × 10 proposés, puis la semaine 1 comme prévu.
+- Recommandation : **B**.
+
+**Q-260 — Import Santé en échec l'après-midi, alors que la nuit est déjà lue : bloquer le test ? (D-1436, #358)** Exemple inventé : import réussi à 7 h (7 h 30 de sommeil, score 80), dossier iCloud inaccessible à 12 h.
+- **A (codé)** : oui. Ce que ça change pour toi : test refusé avec « ta nuit n'a pas pu être vérifiée », ce qui est faux.
+- **B** : non, si le sommeil, la FC de repos et le score du jour sont déjà lus. Ce que ça change pour toi : le test reste proposé ; il est bloqué seulement quand la nuit manque vraiment.
+- Recommandation : **B**.
+
+**Q-261 — « + Repas » quand une assiette d'un autre jour attend encore (D-1422, #387)** Exemple inventé : lundi soir tu composes une assiette sans l'ajouter au journal ; mardi tu appuies sur « + Repas ».
+- **A (codé)** : l'assiette passe à mardi sans le dire. Ce que ça change pour toi : ton repas de lundi peut être compté mardi.
+- **B** : elle reste à lundi ; mardi s'ouvre avec une assiette vide, et une ligne « Assiette du lundi 9 · Reprendre » la rouvre. Ce que ça change pour toi : une ligne de plus, jamais de repas au mauvais jour.
+- Recommandation : **B**. Bloque la 0.34.7.
+
+**Q-262 — Garder aussi ce qui n'est pas encore dans l'assiette quand tu changes d'onglet ? (D-1422, #387)** Exemple inventé : riz choisi, 150 g tapés, pas encore « Ajouter à l'assiette », puis tu changes d'onglet.
+- **A (codé)** : non. Ce que ça change pour toi : le riz et les 150 g sont perdus, comme un nom de recette non enregistré.
+- **B** : oui, l'aliment en cours, la quantité tapée et le nom de recette restent en mémoire jusqu'à la fermeture de l'app. Ce que ça change pour toi : tu reprends où tu en étais.
+- Recommandation : **B**. Ne bloque pas la 0.34.7.
+
+**Q-263 — Quelle heure pour une assiette ajoutée plus tard ? (D-1422, #387)** Exemple inventé : assiette composée à 12 h 30, ajoutée au journal à 19 h, sans heure choisie.
+- **A (codé)** : 19 h, l'heure du retour, ou 12 h si le jour a changé. Ce que ça change pour toi : heure fausse si tu as mangé à midi, à corriger toi-même.
+- **B** : 12 h 30, l'heure où tu as commencé l'assiette. Ce que ça change pour toi : heure juste sans rien faire ; elle reste modifiable.
+- Recommandation : **B**. Ne bloque pas la 0.34.7.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 

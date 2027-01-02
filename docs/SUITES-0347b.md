@@ -44,3 +44,7 @@ Les ajouts du 02/01 (D-1441, D-1443, D-1444) sont postérieurs à ces relectures
 ## Questions ouvertes
 
 Aucune. Q-256 et Q-257 tranchées par Ali le 02/01 (D-1443, D-1444). BL-375 : fait (#394).
+
+## Relectures des ajouts (02/01, tête 7b00c64e3)
+
+À froid, nutrition, récupération et ergonomie : approuvées, aucun bloquant. Corrigé ensuite (test rouge, puis vert) : un fichier non lu pendant le dernier import lui-même ne laisse plus dire cet import « réussi ». L'attendu de D-1441 est écrit en dur (C-176).
