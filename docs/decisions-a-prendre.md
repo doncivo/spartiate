@@ -50,7 +50,7 @@ Q-258 à Q-263 tranchées par Ali le 02/01 : B partout (D-1445 à D-1450).
 
 ## Questions ouvertes (02/01)
 
-Réponse attendue sous la forme « Q-264 : A » (Q-264 à Q-267 et Q-272 : séance effort maximal, #358 ; Q-268 à Q-271, Q-273 et Q-274 : assiette, #387). Aucune ne bloque la 0.34.7. Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-264 : A » (Q-264 à Q-267 et Q-272 : séance effort maximal, #358 ; Q-268 à Q-271, Q-273 à Q-275 : assiette, #387). Aucune ne bloque la 0.34.7. Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-264 — Dire pourquoi un remplaçant ne sera pas testé ? (D-1442, #358)** Exemple inventé : en plein test, tu remplaces le développé couché par un incliné jamais fait.
 - **A (codé)** : « Il ne sera pas testé. » Ce que ça change pour toi : tu ne sais pas pourquoi.
@@ -105,6 +105,11 @@ Réponse attendue sous la forme « Q-264 : A » (Q-264 à Q-267 et Q-272 : séan
 **Q-274 — Recherche laissée ouverte lundi soir, app rouverte mardi : quel jour ? (D-344, D-1448, #387)** Exemple inventé : recherche d’aliment ouverte lundi à 23 h, app reprise mardi matin sans changer d’onglet.
 - **A (codé)** : elle reste à lundi. Ce que ça change pour toi : le petit-déjeuner de mardi peut être compté lundi.
 - **B** : elle passe à mardi et l’assiette de lundi attend sous « Reprendre ». Ce que ça change pour toi : rien n’est perdu, rien au mauvais jour.
+- Recommandation : **B**.
+
+**Q-275 — Aliment suivant, quand une assiette attend : dire à quelle heure il sera noté ? (D-1450, #387)** Exemple inventé : assiette commencée à 12 h 30 ; à 19 h, tu choisis un yaourt.
+- **A (codé)** : l'écran affiche 19 h. « Ajouter au journal » note 19 h ; « Ajouter à l'assiette » note 12 h 30, l'heure de l'assiette. Ce que ça change pour toi : les heures sont justes, mais rien ne t'annonce 12 h 30 avant l'appui.
+- **B** : mêmes heures, mais le bouton dit « Ajouter à l'assiette (12:30) ». Ce que ça change pour toi : tu sais avant d'appuyer.
 - Recommandation : **B**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
