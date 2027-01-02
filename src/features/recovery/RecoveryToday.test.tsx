@@ -121,16 +121,14 @@ describe('états', () => {
     await save(summary({ day: '2026-11-05', computedAt: '2026-11-05T07:00:00.000Z' }));
     mount('other');
     expect(await screen.findByText(/Dernier résumé reçu il y a 5 jours/)).toBeInTheDocument();
-    await open('ⓘ Récupération');
-    expect(screen.getByText(/Résumé du/)).toBeInTheDocument();
+    expect(screen.getByText(/^Résumé du/)).toBeInTheDocument();
   });
 
   it('PC : un résumé vieux de 20 jours est affiché, avec la date et l’avis périmé (jamais « aucun résumé »)', async () => {
     await save(summary({ day: '2026-10-21', computedAt: '2026-10-21T07:00:00.000Z' }));
     mount('other');
     expect(await screen.findByText(/Dernier résumé reçu il y a 20 jours/)).toBeInTheDocument();
-    await open('ⓘ Récupération');
-    expect(screen.getByText(/Résumé du/)).toBeInTheDocument();
+    expect(screen.getByText(/^Résumé du/)).toBeInTheDocument();
     expect(screen.queryByText('Aucun résumé de récupération reçu de l’iPhone.')).toBeNull();
   });
 

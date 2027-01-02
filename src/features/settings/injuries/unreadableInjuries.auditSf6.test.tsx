@@ -63,6 +63,22 @@ describe('SF-6 : gênes illisibles', () => {
     expect(screen.queryByText(UNREAD)).toBeNull();
   });
 
+  it('D-1427, point 5 : l’échec et « Réessayer » sont en haut de la section, avant le formulaire ; la saisie en cours reste', async () => {
+    fault.injuries = true;
+    mount(<InjuriesSection />);
+    const alert = await screen.findByText(UNREAD);
+    const retry = screen.getByRole('button', { name: 'Réessayer' });
+    const note = screen.getByLabelText(tInjuries('note'));
+    expect(screen.getByRole('heading', { level: 2, name: tInjuries('title') }).nextElementSibling).toBe(alert);
+    expect(alert.nextElementSibling).toBe(retry);
+    expect(retry.compareDocumentPosition(screen.getByLabelText(tInjuries('muscle'))) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(note, { target: { value: 'saisie en cours' } });
+    fault.injuries = false;
+    fireEvent.click(retry);
+    await screen.findByText(/gêne témoin/);
+    expect(screen.getByLabelText(tInjuries('note'))).toHaveValue('saisie en cours');
+  });
+
   it('Profil › Blessures : relecture en échec, les gênes déjà lues restent affichées', async () => {
     mount(<InjuriesSection />);
     await screen.findByText(/gêne témoin/);

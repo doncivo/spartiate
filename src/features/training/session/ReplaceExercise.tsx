@@ -11,6 +11,7 @@ import { tSession, type TrainingSessionPlainKey } from '../../../i18n/trainingSe
 import { Button } from '../../../ui';
 import { ExerciseList } from '../LibraryView';
 import { exerciseGroup, type TrainingData } from '../trainingState';
+import { RetryUnread, type ReadState } from './RetryUnread';
 
 /**
  * SESS-01a (§ 13.2 « Remplacer », § 14.1 alternatives) : feuille de remplacement d'un exercice de la séance ouverte, bloc à la demande. Alternatives
@@ -31,8 +32,10 @@ export interface ReplaceExerciseProps {
   readonly block: ExerciseBlock;
   /** Exercices écartés (« ne plus proposer », SESS-01b). */
   readonly excluded: ReadonlySet<string>;
-  /** AUDIT-0.34 (SF-1) : la lecture des exercices écartés a échoué ; une phrase dit que les remplaçants n'en tiennent pas compte. */
-  readonly excludedUnread?: boolean;
+  /** AUDIT-0.34 (SF-1) : lecture des exercices écartés ; en échec, une phrase dit que les remplaçants n'en tiennent pas compte. */
+  readonly excludedRead?: ReadState;
+  /** D-1427 : relit les exercices écartés, lus par l'appelant (bouton « Réessayer »). */
+  readonly onRetryExcluded?: () => void;
   /** SESS-01b : « Proposer à nouveau » un exercice écarté (réglage local écrit par l'appelant). */
   readonly onRestore: (exerciseId: string) => Promise<void>;
   readonly onCancel: () => void;
@@ -40,7 +43,7 @@ export interface ReplaceExerciseProps {
   readonly onDone: () => void;
 }
 
-export function ReplaceExercise({ data, access, workout, block, excluded, excludedUnread = false, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
+export function ReplaceExercise({ data, access, workout, block, excluded, excludedRead = 'ok', onRetryExcluded, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
   const [chosen, setChosen] = useState<Exercise | null>(null);
   const [estimate, setEstimate] = useState<Estimate>({ kind: 'reading' });
   const [alsoRoutine, setAlsoRoutine] = useState(false);
@@ -61,21 +64,35 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
   // SEANCE-0292 (BL-121) : gênes déclarées (table publiée) appliquées au remplacement comme à la séance proposée ; illisibles : aucune, et
   // un texte le dit (relecture B : jamais d’échec silencieux).
   const [injuries, setInjuries] = useState<InjuriesValue>({ v: 1, items: [] });
-  const [injuriesUnread, setInjuriesUnread] = useState(false);
+  const [injuriesRead, setInjuriesRead] = useState<ReadState>('ok');
+  const [injuriesAttempt, setInjuriesAttempt] = useState(0);
+  /** D-1444 : après « Réessayer », un nouvel échec est annoncé (alerte), pas seulement affiché. */
+  const [retried, setRetried] = useState(false);
   useEffect(() => {
     let alive = true;
     loadInjuries(access.repos).then(
       (read) => {
-        if (alive) setInjuries(read);
+        if (!alive) return;
+        setInjuries(read);
+        setInjuriesRead('ok');
       },
       () => {
-        if (alive) setInjuriesUnread(true);
+        if (alive) setInjuriesRead('unread');
       },
     );
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, injuriesAttempt]);
+  /** D-1427 (Q-240 B) : relit seulement ce qui a échoué ; l'exercice choisi, la recherche et la case « routine » restent. */
+  const retryUnread = (): void => {
+    setRetried(true);
+    if (injuriesRead === 'unread') {
+      setInjuriesRead('retrying');
+      setInjuriesAttempt((n) => n + 1);
+    }
+    if (excludedRead === 'unread') onRetryExcluded?.();
+  };
   const avoid = useMemo(() => injuryAvoidance(injuries, data.exercises), [injuries, data.exercises]);
   const candidates = useMemo(
     () =>
@@ -197,15 +214,25 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
       {list('replaceSimilar', candidates.similar)}
       {candidates.alternatives.length + candidates.similar.length === 0 && <p className="ct-session__muted">{tSession('replaceNone')}</p>}
       {candidates.avoided > 0 && <p className="ct-session__muted">{tPlural(tSession, candidates.avoided, 'replaceAvoidedOne', 'replaceAvoided')}</p>}
-      {injuriesUnread && (
-        <p className="ct-session__muted" role="status">
+      {injuriesRead === 'unread' && (
+        <p className="ct-session__muted" role={retried ? 'alert' : 'status'}>
           {tSession('replaceInjuriesUnread')}
         </p>
       )}
-      {excludedUnread && (
-        <p className="ct-session__muted" role="status">
+      {excludedRead === 'unread' && (
+        <p className="ct-session__muted" role={retried ? 'alert' : 'status'}>
           {tSession('replaceExclusionsUnread')}
         </p>
+      )}
+      {(injuriesRead !== 'ok' || excludedRead !== 'ok') && (
+        <RetryUnread
+          reading={injuriesRead === 'retrying' || excludedRead === 'retrying'}
+          disabled={busy}
+          readingLabel={tSession('replaceReadingUnread')}
+          retryLabel={tSession('replaceRetryUnread')}
+          noteClassName="ct-session__muted"
+          onRetry={retryUnread}
+        />
       )}
       <Button variant="secondary" disabled={busy} expanded={searching} onClick={() => setSearching((v) => !v)}>
         {tSession(searching ? 'replaceSearchClose' : 'replaceSearch')}
