@@ -53,16 +53,6 @@ Q-247 à Q-249 (séance effort maximal) : texte sur la branche MAX-0340 (#358), 
 - **B** : oui. Ce que ça change pour toi : il propose 208 g, comme « Pourquoi » ; les calories ne changent pas, les glucides montent d'autant. Sans effet si un objectif est déjà enregistré.
 - Recommandation : **B** (le nombre proposé doit suivre la règle affichée).
 
-**Q-256 — Encadré d'import après 48 h : préciser « réussi » ? (D-1427, #394)** L'encadré dit « Dernier import en échec (…) » puis « Dernier import il y a 4 jours : les valeurs peuvent être dépassées. »
-- **A (codé)** : garder. Ce que ça change pour toi : les deux phrases semblent se contredire.
-- **B** : écrire « Dernier import réussi il y a 4 jours. » dans ce cas. L'avertissement « valeurs dépassées » n'est retiré que si la première phrase le dit déjà ; sans aucun import enregistré sur l'iPhone, « réussi » n'est pas écrit. Ce que ça change pour toi : plus de contradiction, aucune information perdue.
-- Recommandation : **B**.
-
-**Q-257 — « Réessayer » qui échoue encore : le dire ? (D-1427, #394)** Exemple : la séance proposée affiche un échec de lecture ; tu appuies sur « Réessayer » et la lecture échoue de nouveau. Même cas dans le remplacement d'exercice.
-- **A (codé)** : le message d'échec reste affiché sans bouger. Ce que ça change pour toi : tu peux croire que ton appui n'a pas été pris en compte.
-- **B** : afficher « Lecture… » pendant l'essai, puis de nouveau l'échec. Ce que ça change pour toi : tu vois que l'essai a eu lieu.
-- Recommandation : **B**.
-
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
