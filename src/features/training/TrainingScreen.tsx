@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { tTraining } from '../../i18n/trainingText';
 import { Button, SegmentedControl, useLayout } from '../../ui';
-import { DisclosureRow } from '../../ui/DisclosureRow';
+import { GuardedDisclosure } from '../app/LeaveGuard';
 import { useAppContainer } from '../app/AppContainerContext';
 import { useNavigationStore, type TrainingScreenId } from '../app/navigation';
 import { EquipmentView } from './EquipmentView';
@@ -142,9 +142,9 @@ export function TrainingScreen({ session }: { readonly session?: SessionPlatform
               <RoutinesView data={state.data} access={container.data} ids={container.ids} reload={reload} />
             </section>
             {/* Jusqu'à PLUS-0324 : Matériel reste ici (la route `equipment` ouvre la ligne). */}
-            <DisclosureRow key={current === 'equipment' ? 'open' : 'closed'} title={tTraining('sectionEquipment')} defaultOpen={current === 'equipment'}>
+            <GuardedDisclosure follow title={tTraining('sectionEquipment')} defaultOpen={current === 'equipment'}>
               <EquipmentView data={state.data} access={container.data} ids={container.ids} reload={reload} />
-            </DisclosureRow>
+            </GuardedDisclosure>
           </div>
         )}
       </section>

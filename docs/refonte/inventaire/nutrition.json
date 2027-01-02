@@ -3796,7 +3796,7 @@
       },
       "condition": "quantité valide",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:972",
+      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:957",
       "cible": "Nutrition › Journal › + Ajouter › Rechercher › Quantité › Ajouter à l’assiette",
       "cle_origine": "plateAdd"
     },
@@ -3813,7 +3813,7 @@
       },
       "condition": "aliment choisi",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:975",
+      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:960",
       "cible": "Nutrition › Journal › + Ajouter › Rechercher › Quantité › Choisir un autre aliment",
       "cle_origine": "changeFood"
     },
@@ -3830,7 +3830,7 @@
       },
       "condition": "aliment choisi",
       "plateforme": "les-deux",
-      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:978",
+      "fichier": "src/features/nutrition/search/FoodSearchPanel.tsx:963",
       "cible": "Nutrition › Journal › + Ajouter › Rechercher › Quantité › Annuler",
       "cle_origine": "cancel"
     },

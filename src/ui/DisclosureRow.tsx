@@ -14,6 +14,8 @@ export interface DisclosureRowProps {
   readonly onOpen?: () => void;
   /** TODAY-0321 : prévient l'appelant de l'ouverture ou de la fermeture (ex. résumé replié affiché seulement quand la ligne est fermée). */
   readonly onToggle?: (open: boolean) => void;
+  /** D-1423 : appelé avant de replier ; la ligne ne se referme que si `close` est lancé (voir `GuardedDisclosure`). */
+  readonly beforeClose?: (close: () => void) => void;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface DisclosureRowProps {
  * @example
  * <DisclosureRow title={t('x.reminders')} summary="3 actifs">{details}</DisclosureRow>
  */
-export function DisclosureRow({ title, summary, children, defaultOpen = false, onOpen, onToggle }: DisclosureRowProps) {
+export function DisclosureRow({ title, summary, children, defaultOpen = false, onOpen, onToggle, beforeClose }: DisclosureRowProps) {
   const [open, setOpen] = useState(defaultOpen);
   const regionId = useId();
   const navigates = onOpen !== undefined;
@@ -38,8 +40,12 @@ export function DisclosureRow({ title, summary, children, defaultOpen = false, o
           navigates
             ? onOpen
             : () => {
-                onToggle?.(!open);
-                setOpen((value) => !value);
+                const toggle = (): void => {
+                  onToggle?.(!open);
+                  setOpen((value) => !value);
+                };
+                if (open && beforeClose) beforeClose(toggle);
+                else toggle();
               }
         }
       >

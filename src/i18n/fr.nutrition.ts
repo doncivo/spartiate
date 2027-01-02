@@ -222,6 +222,10 @@ export const nutritionFr = {
   totalsLabel: 'Total de la prise',
   addToJournal: 'Ajouter au journal',
   plateTitle: 'Assiette',
+  /** D-1448 : assiette pas encore ajoutée, d'un autre jour que celui affiché. */
+  plateWaiting: 'Assiette du {day}',
+  plateResume: 'Reprendre',
+  plateResumeLabel: 'Reprendre l’assiette du {day}',
   plateAdd: 'Ajouter à l’assiette',
   plateCommit: 'Ajouter l’assiette au journal',
   plateClear: 'Vider l’assiette',

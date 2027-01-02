@@ -3,13 +3,13 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { dayTargetFor } from '../../../domain/nutrition/restDay';
 import { addDays } from '../../../domain/localDate';
 import type { LocalDate } from '../../../domain/types';
-import { aggregateDay, effectiveTarget, remainingForDay, toMealEntryInput, type DayDeclaration, type DayTotals, type Plate } from '../../../domain/nutrition';
+import { aggregateDay, effectiveTarget, remainingForDay, toMealEntryInput, type DayDeclaration, type DayTotals } from '../../../domain/nutrition';
 import type { MealEntryRecord } from '../../../db/repositories/mealEntryRepository';
 import { formatTime } from '../../../i18n/format';
-import { formatDayLong, formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
+import { formatDayLong, formatInt, formatTenth, formatWeekdayDay, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { Button, ConfirmDialog, SegmentedControl } from '../../../ui';
 import { ContextMenuZone } from '../../../ui/ContextMenu';
-import { useAppContainer } from '../../app/AppContainerContext';
+import { useAppContainer, useFeatureStore } from '../../app/AppContainerContext';
 import { useNavigationStore } from '../../app/navigation';
 import { QuickAddForm } from '../quickAdd/QuickAddForm';
 import { FoodSearchPanel } from '../search/FoodSearchPanel';
@@ -17,6 +17,7 @@ import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
 import { AddMenu } from './AddMenu';
+import { hasWork, plateDraftStore, waitingDays, type Written } from './plateDraft';
 import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
@@ -27,7 +28,8 @@ type DeclarationChoice = 'none' | DayDeclaration;
 /** Un formulaire ouvert garde le jour de son ouverture (C-097) : ni la navigation ni minuit ne le déplacent. */
 type Mode =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'search'; readonly date: LocalDate }
+  /** `creating` : création d'une fiche ouverte dans la recherche ; rien ne doit la fermer. */
+  | { readonly kind: 'search'; readonly date: LocalDate; readonly creating?: boolean }
   | { readonly kind: 'quick'; readonly date: LocalDate }
   | { readonly kind: 'meals'; readonly date: LocalDate }
   | { readonly kind: 'edit'; readonly entry: MealEntryRecord; readonly date: LocalDate };
@@ -70,18 +72,25 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const container = useAppContainer();
   const { data } = container;
   const navigate = useNavigationStore((s) => s.navigate);
+  // BL-117, D-1422, D-1449 : les saisies en cours sont gardées quand l'écran est quitté (rien n'est écrit avant « Ajouter … au journal »).
+  const draft = plateDraftStore.get(container);
+  const drafts = useFeatureStore(plateDraftStore, (s) => s.days);
+  // Retour avec une saisie du jour même : sa recherche se rouvre si elle l'était, sauf ouverture demandée par une nouvelle route. Celle d'un autre jour attend (D-1448).
+  const [resumed] = useState(() => {
+    const d = draft.getState();
+    const asked = (openSearch || openMeals || openQuick) && d.route !== useNavigationStore.getState().route;
+    return hasWork(d.days[snapshot.today]) && !asked ? { searching: d.searching === snapshot.today } : null;
+  });
   // Jour choisi par Ali ; `null` = suit « aujourd'hui » (relu à minuit et au retour au premier plan, C-096).
   const [picked, setPicked] = useState<LocalDate | null>(null);
   // Entrées lues AVEC leur date : changer de jour ne montre jamais les entrées (ni leurs actions) d'un autre jour.
   const [loaded, setLoaded] = useState<{ readonly date: LocalDate; readonly list: readonly MealEntryRecord[]; readonly declaration: DayDeclaration | null } | null>(null);
   const [version, setVersion] = useState(0);
   // ERGO-01b P2 : ouvert depuis « Ajouter un repas » d'Aujourd'hui, la recherche est déjà ouverte (champ actif).
-  const [mode, setMode] = useState<Mode>(openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
+  const [mode, setMode] = useState<Mode>(resumed !== null ? (resumed.searching ? { kind: 'search', date: snapshot.today } : { kind: 'idle' }) : openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
   const date = mode.kind === 'idle' ? (picked ?? snapshot.today) : mode.date;
   const formOpen = mode.kind !== 'idle';
   const entries = loaded !== null && loaded.date === date ? loaded.list : null;
-  // BL-117 : l'assiette en cours est gardée quand la recherche se ferme (rien n'est écrit avant « Ajouter l'assiette au journal »).
-  const [plate, setPlate] = useState<Plate>([]);
   const [toDelete, setToDelete] = useState<MealEntryRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   // « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes.
@@ -90,6 +99,8 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const [wantedDecl, setWantedDecl] = useState<Readonly<Record<string, DeclarationChoice>>>({});
   const declWrite = useRef<{ running: boolean; wanted: Map<LocalDate, DeclarationChoice> }>({ running: false, wanted: new Map() });
   const isToday = date === snapshot.today;
+  const searching = mode.kind === 'search' ? mode.date : null;
+  useEffect(() => draft.setState({ searching, route: useNavigationStore.getState().route }), [draft, searching]);
 
   useEffect(() => {
     let live = true;
@@ -117,6 +128,30 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
     await onChanged();
   }, [onChanged]);
 
+  // Saisie écrite, même lancée par un écran quitté depuis : entrées relues. La recherche se ferme, sauf s'il y reste une saisie (après une assiette) ou un
+  // nouveau choix (après un aliment) ; un autre formulaire ou un autre jour reste.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    const stop = draft.subscribe((now, before) => {
+      if (now.saved.n === before.saved.n || now.saved.day === null) return;
+      const { day, from } = now.saved;
+      const left = now.days[day];
+      if (from === 'plate' ? !hasWork(left) : (left?.step ?? null) === null) setMode((m) => (m.kind === 'search' && m.date === day && m.creating !== true ? { kind: 'idle' } : m));
+      void afterWrite(true);
+    });
+    return () => {
+      shown.current = false;
+      stop();
+    };
+  }, [draft, afterWrite]);
+  async function track(write: Promise<Written>): Promise<void> {
+    const written = await write;
+    if (written === 'dropped') setError(tNutrition('writeError'));
+    // Journal quitté pour Bilan ou Plan pendant l'écriture : l'écran affiché relit ses totaux.
+    if (written === 'saved' && !shown.current) await onChanged();
+  }
+
   const declaration = loaded !== null && loaded.date === date ? loaded.declaration : null;
   const day = useMemo(() => aggregateDay(date, (entries ?? []).map(toMealEntryInput), declaration ?? undefined), [date, entries, declaration]);
   // PROG-01 (D-270) : cible du type de jour (entraînement ou repos) ; sans cible de repos, la cible unique.
@@ -125,7 +160,16 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const target = dayTarget?.target ?? null;
   // Tant que le journal du jour n'est pas lu (chargement, échec), aucun restant n'est affiché : « — », jamais la cible entière.
   const remaining = entries === null ? (target === null ? null : { kcal: null, proteinG: null, fatG: null, carbG: null }) : remainingForDay(target, day);
-  const defaultTime = isToday ? nowTime(container.clock.nowMs()) : '12:00';
+  const timeFor = (day: LocalDate): string => (day === snapshot.today ? nowTime(container.clock.nowMs()) : '12:00');
+  const defaultTime = timeFor(date);
+  const creating = mode.kind === 'search' && mode.creating === true;
+  const waiting = mode.kind === 'idle' || (mode.kind === 'search' && !creating) ? waitingDays(drafts, date) : [];
+  // Échec d'un ajout dont l'assiette ou l'étape n'est pas à l'écran (recherche fermée, autre jour) : dit ici, sinon il est dit sur place.
+  const unseenFailure = Object.entries(drafts).some(([day, d]) => {
+    const open = mode.kind === 'search' && mode.date === day && !creating;
+    return (d.saving === 'failed' && !(open && d.step === null)) || (d.step?.saving === 'failed' && !open);
+  });
+  const alert = error ?? (unseenFailure ? tNutrition('writeError') : null);
 
   /** Déclare (complète / incomplète) ou efface (« Non déclarée ») la journée affichée ; la relecture du snapshot met à jour dashboard et dépense. */
   async function chooseDeclaration(next: DeclarationChoice): Promise<void> {
@@ -261,14 +305,23 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         </>
       )}
 
-      {error ? (
+      {alert ? (
         <p role="alert" className="ct-nutrition__warning">
-          {error}
+          {alert}
         </p>
       ) : null}
 
+      {waiting.map((day) => (
+        <div key={day} className="ct-nutrition__waiting">
+          <span>{tNutrition('plateWaiting', { day: formatWeekdayDay(day) })}</span>
+          <Button variant="secondary" ariaLabel={tNutrition('plateResumeLabel', { day: formatWeekdayDay(day) })} onClick={() => setMode({ kind: 'search', date: day })}>
+            {tNutrition('plateResume')}
+          </Button>
+        </div>
+      ))}
+
       {mode.kind === 'search' ? (
-        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={setPlate} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel key={mode.date} initialFilter={searchFilter} date={mode.date} timeNow={() => timeFor(mode.date)} onWrite={(write) => void track(write)} onCreating={(on) => setMode((m) => (m.kind === 'search' ? { ...m, creating: on } : m))} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (

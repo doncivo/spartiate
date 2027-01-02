@@ -348,6 +348,7 @@ export const trainingFr = {
   sessionDraftError: 'Saisie non enregistrée sur l’appareil : valide la série pour la garder.',
   sessionWriteError: 'L’enregistrement a échoué. Réessaie : rien n’est perdu de ce qui est déjà validé.',
   sessionNoExercise: 'Aucun exercice pour l’instant.',
+  sessionReloadError: 'Impossible de relire la séance : vérifie les valeurs affichées avant de valider.',
   sessionAddExercise: 'Ajouter un exercice',
   sessionGroup: 'Grouper en circuit',
   sessionPickerTitle: 'Ajouter un exercice à la séance',

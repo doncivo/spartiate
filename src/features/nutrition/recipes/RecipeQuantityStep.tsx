@@ -1,12 +1,13 @@
 import { tPlural } from '../../../i18n/plural';
 import { InfoTip } from '../../../ui/InfoTip';
 import { useRef, useState } from 'react';
-import { entryFromRecipe, recipeWeightG, validateMealEntry, type Recipe } from '../../../domain/nutrition';
+import { entryFromRecipe, recipeWeightG, validateMealEntry, type MealEntryDraft, type Recipe } from '../../../domain/nutrition';
 import type { LocalDate, LocalTime } from '../../../domain/types';
 import { formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
 import { tRecipes } from '../../../i18n/recipesText';
 import { Button, SegmentedControl } from '../../../ui';
 import { useAppContainer } from '../../app/AppContainerContext';
+import type { RecipeStep } from '../journal/plateDraft';
 import { MacroLine, NumberField, parseNumber, revealAfterKeyboard, TimeField } from '../shared';
 
 type Mode = 'servings' | 'grams';
@@ -17,9 +18,11 @@ export interface RecipeQuantityStepProps {
   readonly defaultTime: string;
   /** Section Recettes : le jour est choisi ici (par défaut `date`, au plus `maxDate`). Dans la recherche du Journal : le jour affiché, sans choix. */
   readonly chooseDay?: { readonly max: LocalDate };
+  /** D-1449 : dans la recherche du Journal, la saisie et l'ajout vivent hors de l'écran ; absent : ils sont locaux. */
+  readonly kept?: { readonly step: RecipeStep; readonly onChange: (change: Partial<Pick<RecipeStep, 'mode' | 'amount' | 'time'>>) => void; readonly onAdd: (entry: MealEntryDraft) => void };
   readonly onBack: () => void;
   /** Appelé après l'écriture de l'entrée ; reçoit le nom de la recette. */
-  readonly onSaved: (name: string) => void;
+  readonly onSaved?: (name: string) => void;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,14 +32,16 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * domaine (`entryFromRecipe`) et FIGÉES dans l'entrée : modifier la recette ensuite ne change pas une entrée déjà écrite. Un nutriment
  * inconnu reste « — ». Rien n'est écrit avant « Ajouter au journal ».
  */
-export function RecipeQuantityStep({ recipe, date, defaultTime, chooseDay, onBack, onSaved }: RecipeQuantityStepProps) {
+export function RecipeQuantityStep({ recipe, date, defaultTime, chooseDay, kept, onBack, onSaved }: RecipeQuantityStepProps) {
   const { data } = useAppContainer();
-  const [mode, setMode] = useState<Mode>('servings');
-  const [amount, setAmount] = useState('1');
+  const [mode, setMode] = useState<Mode>(kept?.step.mode ?? 'servings');
+  const [amount, setAmount] = useState(kept?.step.amount ?? '1');
   const [time, setTime] = useState(defaultTime);
   const [day, setDay] = useState<string>(date);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<RecipeStep['saving']>('idle');
+  const state = kept?.step.saving ?? saving;
+  const busy = state === 'busy';
+  const failed = state === 'failed';
   const actionsRef = useRef<HTMLDivElement>(null);
   const reveal = (): void => revealAfterKeyboard(actionsRef.current);
 
@@ -50,20 +55,21 @@ export function RecipeQuantityStep({ recipe, date, defaultTime, chooseDay, onBac
   const valid = draft !== null && validateMealEntry(draft).length === 0;
 
   function changeMode(next: Mode): void {
+    const value = next === 'servings' ? '1' : String(Math.round(servingGrams * 10) / 10);
     setMode(next);
-    setAmount(next === 'servings' ? '1' : String(Math.round(servingGrams * 10) / 10));
+    setAmount(value);
+    kept?.onChange({ mode: next, amount: value });
   }
 
   async function save(): Promise<void> {
     if (!valid || draft === null || busy) return;
-    setBusy(true);
-    setFailed(false);
+    if (kept) return kept.onAdd(draft);
+    setSaving('busy');
     try {
       await (await data.repos.mealEntries()).create(draft);
-      onSaved(recipe.name);
+      onSaved?.(recipe.name);
     } catch {
-      setFailed(true);
-      setBusy(false);
+      setSaving('failed');
     }
   }
 
@@ -89,8 +95,8 @@ export function RecipeQuantityStep({ recipe, date, defaultTime, chooseDay, onBac
         ]}
       />
       <div className="ct-nutrition__row">
-        <NumberField label={tRecipes(mode === 'servings' ? 'servingsField' : 'gramsField')} value={amount} onChange={setAmount} invalid={!valid && amount !== ''} autoFocus onFocus={reveal} />
-        <TimeField value={time} onChange={setTime} onFocus={reveal} />
+        <NumberField label={tRecipes(mode === 'servings' ? 'servingsField' : 'gramsField')} value={amount} onChange={(value) => { setAmount(value); kept?.onChange({ amount: value }); }} invalid={!valid && amount !== ''} autoFocus onFocus={reveal} />
+        <TimeField value={time} onChange={(value) => { setTime(value); kept?.onChange({ time: value }); }} onFocus={reveal} />
       </div>
       {chooseDay === undefined ? null : (
         <label className="ct-nutrition__field">

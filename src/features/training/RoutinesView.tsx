@@ -22,6 +22,7 @@ import type { IdGenerator } from '../../domain/id';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { parseNumber, tTraining } from '../../i18n/trainingText';
 import { Button, ConfirmDialog, Icon, useLayout } from '../../ui';
+import { LeaveGuard } from '../app/LeaveGuard';
 import { ContextMenuZone } from '../../ui/ContextMenu';
 import { InfoTip } from '../../ui/InfoTip';
 import { programToRoutine, type StarterProgram } from './content';
@@ -456,6 +457,7 @@ function RoutineEditor({ data, access, ids, tree, initialMessage, onClose, onCha
 
   return (
     <>
+      <LeaveGuard dirty={dirty} work="routine" />
       {pickingDay && (
         <section className="ct-training__picker" role="region" aria-label={tTraining('pickerTitle', { day: pickingDay.name })}>
           <button type="button" className="ct-training__back" onClick={() => setPicking(null)}>

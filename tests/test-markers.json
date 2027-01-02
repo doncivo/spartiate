@@ -5,7 +5,7 @@
     "skipCondition": 2,
     "pause": 16,
     "plafond": 54,
-    "plafondArg": 183,
+    "plafondArg": 185,
     "interdit": 0
   },
   "fichiers": {
@@ -178,6 +178,11 @@
     "src/features/sync/syncedData.test.tsx": {
       "plafondArg": [
         30000
+      ]
+    },
+    "src/features/training/LeaveGuard.auditUi6.test.tsx": {
+      "plafondArg": [
+        60000
       ]
     },
     "src/features/training/RoutineCircuit.test.tsx": {
@@ -531,6 +536,11 @@
       ]
     },
     "src/features/training/session/SessionCompact.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/session/SessionDraftCancel.auditUi2.test.tsx": {
       "plafondArg": [
         60000
       ]

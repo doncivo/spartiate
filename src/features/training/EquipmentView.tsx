@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BARBELL_NAME_MAX, EQUIPMENT_LIST_MAX, EQUIPMENT_PROFILE_KINDS, exceedsLegacyLists, isVestKg, LEGACY_EQUIPMENT_ID_LIST_MAX, type EquipmentIssue, parsePlateList, parseWeightList, validateEquipmentProfile, VEST_KG_MAX, VEST_KG_MIN, type EquipmentInventory, type EquipmentProfileKind, type StackRange } from '../../domain/training';
 import type { IdGenerator } from '../../domain/id';
 import { WEIGHTED_VEST_ID } from '../../domain/training/prescribe';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { formatNumber, parseNumber, tTraining, type TrainingTextKey, type TrainingPlainKey } from '../../i18n/trainingText';
 import { EquipmentChecklist } from './EquipmentChecklist';
+import { useLeaveGuard } from '../app/LeaveGuard';
 import { Button, ConfirmDialog, SectionTitle, SegmentedControl, Switch } from '../../ui';
 import { duplicateEmbeddedProfile } from './content';
 import { PROFILE_KIND_KEY } from './labels';
@@ -221,9 +222,10 @@ interface EditProps {
   readonly access: DataAccess;
   readonly profile: PersonalProfile;
   readonly onDone: (saved: boolean) => void;
+  readonly onDirty: (dirty: boolean) => void;
 }
 
-function ProfileForm({ data, access, profile, onDone }: EditProps) {
+function ProfileForm({ data, access, profile, onDone, onDirty }: EditProps) {
   const inv = profile.inventory;
   const [name, setName] = useState(profile.name);
   const [kind, setKind] = useState<EquipmentProfileKind>(profile.kind);
@@ -243,6 +245,14 @@ function ProfileForm({ data, access, profile, onDone }: EditProps) {
   const [vest, setVest] = useState(typeof profile.vestKg === 'number' ? formatNumber(profile.vestKg) : '');
   const showVest = vestChecked({ available, forced }) && !forbidden.includes(VEST_ID);
   const [error, setError] = useState<string | null>(null);
+  // Q-205 B : profil modifié depuis l'ouverture, dit à l'écran qui porte la liste des profils (il demande avant de fermer le formulaire).
+  const current = JSON.stringify([name, kind, bodyweight, [...available].sort(), dMin, dMax, dStep, plates, kettlebells, increments, [...toVerify].sort(), [...forced].sort(), [...forbidden].sort(), vest]);
+  const [opened] = useState(current);
+  const dirty = current !== opened;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
 
   async function save(): Promise<void> {
     const plateRead = parsePlates(plates);
@@ -435,6 +445,8 @@ export function EquipmentView({ data, access, ids, reload }: EquipmentViewProps)
   // SEANCE-0292 (C-077) : une écriture à la fois (un double appui arrive avant le redessin qui désactive les boutons).
   const acting = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const { guard, ask } = useLeaveGuard(dirty, 'equipmentProfile');
 
   const act = async (work: () => Promise<void>, done: string): Promise<void> => {
     if (acting.current) return;
@@ -454,6 +466,7 @@ export function EquipmentView({ data, access, ids, reload }: EquipmentViewProps)
 
   return (
     <div className="ct-training__equipment">
+      {guard}
       <section className="ct-training__side" aria-labelledby="ct-profiles-title">
         <h2 id="ct-profiles-title" className="ct-training__eyebrow ct-section-title">
           {tTraining('profiles')}
@@ -466,11 +479,13 @@ export function EquipmentView({ data, access, ids, reload }: EquipmentViewProps)
                 className="ct-training__row"
                 aria-current={p.id === viewed.id ? 'true' : undefined}
                 aria-describedby={`ct-profile-meta-${p.id}`}
-                onClick={() => {
-                  setEditing(false);
-                  setMessage(null);
-                  setViewId(p.id);
-                }}
+                onClick={() =>
+                  ask(() => {
+                    setEditing(false);
+                    setMessage(null);
+                    setViewId(p.id);
+                  })
+                }
               >
                 <span className="ct-training__row-name">{p.name}</span>
                 <span className="ct-training__row-meta" id={`ct-profile-meta-${p.id}`}>
@@ -493,9 +508,14 @@ export function EquipmentView({ data, access, ids, reload }: EquipmentViewProps)
             data={data}
             access={access}
             profile={viewed}
+            onDirty={setDirty}
             onDone={(saved) => {
+              if (!saved) {
+                ask(() => setEditing(false));
+                return;
+              }
               setEditing(false);
-              if (saved) void reload().then(() => setMessage(tTraining('profileSaved')));
+              void reload().then(() => setMessage(tTraining('profileSaved')));
             }}
           />
         ) : (
