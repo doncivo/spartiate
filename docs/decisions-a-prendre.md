@@ -50,7 +50,7 @@ Q-258 à Q-263 tranchées par Ali le 02/01 : B partout (D-1445 à D-1450).
 
 ## Questions ouvertes (02/01)
 
-Réponse attendue sous la forme « Q-264 : A » (séance effort maximal, relectures de #358). Aucune ne bloque la 0.34.7. Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+Réponse attendue sous la forme « Q-264 : A » (Q-264 à Q-267 et Q-272 : séance effort maximal, #358 ; Q-268 à Q-271, Q-273 et Q-274 : assiette, #387). Aucune ne bloque la 0.34.7. Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
 
 **Q-264 — Dire pourquoi un remplaçant ne sera pas testé ? (D-1442, #358)** Exemple inventé : en plein test, tu remplaces le développé couché par un incliné jamais fait.
 - **A (codé)** : « Il ne sera pas testé. » Ce que ça change pour toi : tu ne sais pas pourquoi.
@@ -70,6 +70,41 @@ Réponse attendue sous la forme « Q-264 : A » (séance effort maximal, relectu
 **Q-267 — Import en échec et score pas encore calculable : bloquer le test ? (D-1447, #358)** Exemple inventé : premiers jours d'utilisation, sommeil et FC de repos lus le matin, pas encore assez de nuits pour un score, dossier iCloud inaccessible à midi.
 - **A (codé)** : oui, c'est la lettre de D-1447. Ce que ça change pour toi : test bloqué, alors que sans panne d'import un score absent ne le bloque pas ; la phrase affichée serait corrigée.
 - **B** : non, si le sommeil et la FC de repos du jour sont lus et que seul le score n'est pas encore calculable. Ce que ça change pour toi : le test reste proposé.
+- Recommandation : **B**.
+
+**Q-268 — Quelle heure pour une assiette composée pour un autre jour ? (D-1450, #387)** Exemple inventé : lundi à 19 h, tu composes une assiette pour dimanche, sans choisir d’heure.
+- **A (codé)** : 12 h. Ce que ça change pour toi : une heure neutre, à corriger si besoin.
+- **B** : 19 h, l’heure où tu as commencé. Ce que ça change pour toi : l’heure de la saisie, pas celle du repas de dimanche.
+- Recommandation : **A**.
+
+**Q-269 — Rappeler le jour quand tu reprends une ancienne assiette ? (D-1448, #387)** Exemple inventé : mardi, tu appuies sur « Reprendre » pour l’assiette du lundi 9.
+- **A (codé)** : seul l’en-tête du Journal dit « Lundi 9 ». Ce que ça change pour toi : tu peux ajouter un aliment à lundi en croyant être mardi.
+- **B** : « Assiette du lundi 9 » en titre et jour rappelé à l’étape de la quantité. Ce que ça change pour toi : le jour est toujours sous tes yeux.
+- Recommandation : **B**.
+
+**Q-270 — Montrer la ligne « Reprendre » aussi sur le jour de l’assiette ? (D-1448, #387)** Exemple inventé : une assiette attend à lundi ; depuis mardi, tu reviens à lundi dans le Journal.
+- **A (codé)** : la ligne disparaît. Ce que ça change pour toi : il faut passer par « Ajouter › Rechercher » pour la retrouver.
+- **B** : la ligne reste visible. Ce que ça change pour toi : tu la rouvres d’un appui.
+- Recommandation : **B**.
+
+**Q-271 — Confirmer l’ajout d’une ancienne assiette ? (D-1448, #387)** Exemple inventé : mardi, tu reprends l’assiette du lundi 9 et tu l’ajoutes au journal.
+- **A (codé)** : rien n’est dit, l’écran revient à mardi. Ce que ça change pour toi : tu ne sais pas où elle est allée.
+- **B** : « Assiette ajoutée au lundi 9 ». Ce que ça change pour toi : une ligne de confirmation.
+- Recommandation : **B**.
+
+**Q-272 — Seul exercice à tester devenu ordinaire à cause d’une gêne : le test compte-t-il comme fait ? (D-1442, #358)** Exemple inventé : le développé couché est le seul exercice à tester ; une gêne à l’épaule est déclarée pendant la séance, il redevient ordinaire.
+- **A (codé)** : oui. Ce que ça change pour toi : le test n’est plus proposé pour ce jour de routine.
+- **B** : non. Ce que ça change pour toi : il est reproposé si la période de test est encore ouverte.
+- Recommandation : **B**.
+
+**Q-273 — Même aliment ajouté deux fois à une assiette, à deux heures : une ligne ou deux ? (D-1450, #387)** Exemple inventé : riz 150 g à 12 h 30, puis riz 50 g avec 18 h 10 choisi.
+- **A (codé)** : une ligne, 200 g à 18 h 10. Ce que ça change pour toi : les 150 g de midi passent au soir.
+- **B** : deux lignes, 150 g à 12 h 30 et 50 g à 18 h 10. Ce que ça change pour toi : chaque prise garde son heure ; à la même heure, les quantités s’additionnent toujours.
+- Recommandation : **B**.
+
+**Q-274 — Recherche laissée ouverte lundi soir, app rouverte mardi : quel jour ? (D-344, D-1448, #387)** Exemple inventé : recherche d’aliment ouverte lundi à 23 h, app reprise mardi matin sans changer d’onglet.
+- **A (codé)** : elle reste à lundi. Ce que ça change pour toi : le petit-déjeuner de mardi peut être compté lundi.
+- **B** : elle passe à mardi et l’assiette de lundi attend sous « Reprendre ». Ce que ça change pour toi : rien n’est perdu, rien au mauvais jour.
 - Recommandation : **B**.
 
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
