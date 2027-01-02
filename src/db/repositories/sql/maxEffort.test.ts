@@ -137,7 +137,7 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     [60, 10],
   ];
   /** Rowing 3 × 60 kg × 10 d'habitude (1RM 80 kg), puis séance effort maximal du squat. */
-  async function before(): Promise<void> {
+  async function before(plan = PLAN): Promise<void> {
     db = await openBaseDb(DEVICE);
     await db.data.transaction(async (repos) => (await repos.trainingRoutines()).create(routine()));
     const r = await db.data.repos.workouts();
@@ -146,7 +146,7 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     await r.close(w.id);
     db.clock.advance(86_400_000);
     await workSession();
-    await r.start({ source: 'routine', id: W_MAX, routineId: R, dayId: D1, maxEffortPlan: PLAN });
+    await r.start({ source: 'routine', id: W_MAX, routineId: R, dayId: D1, maxEffortPlan: plan });
   }
   const close = (events: string[] = []) =>
     db.data.transaction(async (repos) => {
@@ -250,6 +250,104 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     expect(open?.sets.every((s) => s.exerciseId === 'squat-barbell')).toBe(true);
   });
 
+  const PRESS = { exerciseId: 'bench-press-barbell', exerciseName: 'Développé couché', targetLoadKg: null } as const;
+  const SQUAT = { exerciseId: 'squat-barbell', exerciseName: 'Squat barre' } as const;
+  const TWO = [...PLAN, ...maxEffortPlannedSets(ROW, 'Rowing barre', { warmup: [], amrap: { loadKg: 65, restSec: 180 } })];
+  const workOf = async (exerciseId: string) => (await (await db.data.repos.workouts()).get(W_MAX))?.sets.filter((s) => s.exerciseId === exerciseId && s.setKind === 'work') ?? [];
+  const stored = async () => (await db.driver.select<{ x: string }>('SELECT max_effort_exercises AS x FROM workout WHERE id = ?', [W_MAX]))[0]?.x;
+
+  it.each([
+    [
+      'revenu sans test par « Remplacer »',
+      async () => {
+        const r = await db.data.repos.workouts();
+        await r.replaceExercise(W_MAX, 'squat-barbell', PRESS);
+        const w = await r.replaceExercise(W_MAX, PRESS.exerciseId, { ...SQUAT, targetLoadKg: null });
+        // Ni « 1 répétition au moins, sans plafond » : la plage ordinaire de l'exercice.
+        expect(w.sets.map((s) => [s.exerciseId, s.targetRepsMin, s.targetRepsMax])).toEqual([['squat-barbell', null, null]]);
+      },
+    ],
+    [
+      'retiré puis rajouté par « Ajouter »',
+      async () => {
+        const r = await db.data.repos.workouts();
+        await r.removeExercise(W_MAX, 'squat-barbell');
+        await r.addExercise(W_MAX, { ...SQUAT, sets: 1, targetRepsMin: 6, targetRepsMax: 10 });
+      },
+    ],
+    [
+      'remplacé puis rajouté par « Ajouter »',
+      async () => {
+        const r = await db.data.repos.workouts();
+        await r.replaceExercise(W_MAX, 'squat-barbell', PRESS);
+        await r.addExercise(W_MAX, { ...SQUAT, sets: 1, targetRepsMin: 6, targetRepsMax: 10 });
+      },
+    ],
+  ])('seul mouvement prévu, %s : exercice ordinaire, aucun recalage, rien d’illisible', async (_label, back) => {
+    await before();
+    await back();
+    const r = await db.data.repos.workouts();
+    expect((await r.get(W_MAX))?.maxEffortExercises).toEqual([]);
+    expect(await stored()).toBe('[]');
+    for (const s of await workOf('squat-barbell')) await r.validateSet(s.id, { reps: 8, loadKg: 77.5 });
+    const events: string[] = [];
+    await close(events);
+    expect(events).toEqual([]);
+    db.clock.advance(86_400_000);
+    const p = await db.data.repos.progression();
+    const latest = (await p.history('squat-barbell', undefined, (e) => events.push(e)))[0];
+    expect(latest?.workoutId).toBe(W_MAX);
+    expect(latest).not.toHaveProperty('maxEffort');
+    expect(latest).not.toHaveProperty('maxEffortUnknown');
+    expect(events).toEqual([]);
+    expect(await p.maxEffortAnchor('squat-barbell')).toBeNull();
+    const next = await proposed('squat-barbell');
+    expect(next.headline).not.toBe('max-effort');
+    // La séance ordinaire du jour est la référence.
+    expect(next.reference).toMatchObject({ loadKg: 77.5, reps: [8] });
+    expect((await r.getClosed(W_MAX))?.maxEffort).toBe(true);
+  });
+
+  it('deux mouvements, retour sans test de l’un : l’autre garde sa place et son recalage', async () => {
+    await before(TWO);
+    const r = await db.data.repos.workouts();
+    await r.replaceExercise(W_MAX, 'squat-barbell', PRESS);
+    expect((await r.replaceExercise(W_MAX, PRESS.exerciseId, { ...SQUAT, targetLoadKg: null })).maxEffortExercises).toEqual([ROW]);
+    for (const s of await workOf(ROW)) await r.validateSet(s.id, { reps: 6, loadKg: 65 });
+    await squatAmrap(6);
+    await close();
+    const p = await db.data.repos.progression();
+    expect(await p.maxEffortAnchor(ROW)).toEqual({ e1rmKg: 78, workoutId: W_MAX });
+    expect(await p.maxEffortAnchor('squat-barbell')).toBeNull();
+  });
+
+  it('deux mouvements, le squat revient à la place du rowing non fait : les deux restent prévus, le rowing peut revenir aussi', async () => {
+    await before(TWO);
+    const r = await db.data.repos.workouts();
+    await r.replaceExercise(W_MAX, 'squat-barbell', PRESS);
+    expect((await r.replaceExercise(W_MAX, ROW, { ...SQUAT, targetLoadKg: 85, maxEffort: true })).maxEffortExercises).toEqual(['squat-barbell', ROW]);
+    const w = await r.replaceExercise(W_MAX, PRESS.exerciseId, { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65, maxEffort: true });
+    expect(w.maxEffortExercises).toEqual(['squat-barbell', ROW]);
+    expect(w.sets.filter((s) => s.setKind === 'work').map((s) => [s.exerciseId, s.targetLoadKg, s.targetRepsMin, s.targetRepsMax])).toEqual([
+      [ROW, 65, 1, null],
+      ['squat-barbell', 85, 1, null],
+    ]);
+  });
+
+  it('deux mouvements, test du rowing fait puis squat revenu sur sa série ajoutée : les deux 1RM sont recalés', async () => {
+    await before(TWO);
+    const r = await db.data.repos.workouts();
+    await r.replaceExercise(W_MAX, 'squat-barbell', PRESS);
+    await r.validateSet((await workOf(ROW))[0]?.id ?? '', { reps: 6, loadKg: 65 });
+    await r.addSet(W_MAX, ROW);
+    expect((await r.replaceExercise(W_MAX, ROW, { ...SQUAT, targetLoadKg: 85, maxEffort: true })).maxEffortExercises).toEqual(['squat-barbell', ROW]);
+    await squatAmrap(6);
+    await close();
+    const p = await db.data.repos.progression();
+    expect(await p.maxEffortAnchor(ROW)).toEqual({ e1rmKg: 78, workoutId: W_MAX });
+    expect(await p.maxEffortAnchor('squat-barbell')).toEqual({ e1rmKg: 102, workoutId: W_MAX });
+  });
+
   it('remplaçant non testable (D-1442) : il compte comme en séance ordinaire, le remplacé ne change pas', async () => {
     await before();
     const r = await db.data.repos.workouts();
@@ -268,7 +366,6 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     ['JSON illisible', '["squat-barbell"'],
     ['autre forme', '{"squat-barbell":true}'],
     ['élément qui n\'est pas un identifiant', '["squat-barbell",3]'],
-    ['vide', '[]'],
   ])('liste %s : jamais de plantage ni de recalage, signalée', async (_label, text) => {
     await before();
     await squatAmrap(6);

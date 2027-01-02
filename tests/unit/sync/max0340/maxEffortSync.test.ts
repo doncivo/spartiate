@@ -384,6 +384,28 @@ describe('MAX-0340 (D-1435) : exercices prévus à deux bases', () => {
     expect((await (await b.data.repos.progression()).history('row-barbell')).map((s) => s.maxEffort ?? false)).toEqual([true]);
   });
 
+  it('plus aucun mouvement testé (« [] ») : publié tel quel, lu sur l’autre appareil comme une séance ordinaire pour l’exercice', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      await repo.start({ source: 'routine', id: W_MAX, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: BENCH.id, exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] });
+      await repo.removeExercise(W_MAX, BENCH.id);
+      const w = await repo.addExercise(W_MAX, { exerciseId: BENCH.id, exerciseName: 'Développé couché', sets: 1, targetRepsMin: 6, targetRepsMax: 10 });
+      await repo.validateSet(w.sets[0]?.id ?? '', { reps: 8, loadKg: 60 });
+      await repo.close(W_MAX);
+    });
+    await roundTrip(2);
+    for (const d of [a, b]) {
+      expect(await workoutRow(d, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: '[]' }]);
+      const events: string[] = [];
+      const history = await (await d.data.repos.progression()).history(BENCH.id, undefined, (e) => events.push(e));
+      expect(history.map((s) => [s.workoutId, s.maxEffort ?? false, s.maxEffortUnknown ?? false])).toEqual([[W_MAX, false, false]]);
+      expect(events).toEqual([]);
+      expect(await d.driver.select('SELECT 1 FROM sync_parked')).toEqual([]);
+    }
+  });
+
   it('liste illisible publiée : la séance arrive entière, aucun recalage inventé, aucune ligne de côté', async () => {
     const { a, b } = await two();
     await cycleOn(a);

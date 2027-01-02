@@ -224,6 +224,22 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     expect(await startMaxEffort(db.data, proposal as NonNullable<typeof proposal>, localDayOf(db.clock.nowMs()))).toBe(kind === 'offer' ? 'started' : 'gone');
   });
 
+  it.each([
+    ['lancer', 'La séance effort maximal n’a pas pu être lancée. Réessaie.'],
+    ['ignorer', 'La séance effort maximal n’a pas pu être ignorée. Réessaie.'],
+  ])('échec d’écriture en voulant %s : le texte nomme ce geste', async (gesture, text) => {
+    mountCard();
+    const launch = await screen.findByRole('button', { name: 'Saisir la séance ici' });
+    await db.driver.execute("CREATE TRIGGER essai_panne_w BEFORE INSERT ON workout BEGIN SELECT RAISE(ABORT, 'panne'); END");
+    await db.driver.execute("CREATE TRIGGER essai_panne_c BEFORE UPDATE ON mesocycle BEGIN SELECT RAISE(ABORT, 'panne'); END");
+    if (gesture === 'lancer') fireEvent.click(launch);
+    else {
+      fireEvent.click(screen.getByRole('button', { name: MENU }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Ignorer' }));
+    }
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
   it('charge du test changée depuis l’affichage : rien ne démarre, c’est dit, la carte montre la nouvelle charge et se relance', async () => {
     mountCard();
     const launch = await screen.findByRole('button', { name: 'Saisir la séance ici' }, { timeout: 10_000 });

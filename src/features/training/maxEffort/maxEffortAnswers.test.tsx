@@ -3,17 +3,20 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { createHlcClock } from '../../../domain/hlc';
 import { groupByExercise, type RoutineInput } from '../../../domain/training';
 import { DEFAULT_GENERATION_CONFIG } from '../../../domain/training/config';
+import { declareInjury } from '../../../domain/training/injuries';
 import { createMesocycleSpec } from '../../../domain/training/mesocycle';
 import type { DeviceId, LocalDate } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
+import { saveInjuries } from '../../settings/injuries/injuriesStore';
 import { localDayOf } from '../cycle/currentCycle';
 import { closeWorkout } from '../session/closeWorkout';
 import { ReplaceExercise } from '../session/ReplaceExercise';
 import { TodaySessionCard } from '../session/TodaySessionCard';
 import { WorkoutSummary } from '../session/WorkoutSummary';
+import { TrainingScreen } from '../TrainingScreen';
 import { readTrainingData } from '../trainingState';
 import { loadMaxEffortProposal, startMaxEffort } from './maxEffortData';
 
@@ -202,5 +205,86 @@ describe('D-1442 : remplacer un mouvement prévu', () => {
     expect(open?.sets.every((s) => s.exerciseId === BENCH.exerciseId)).toBe(true);
     expect(open?.sets.filter((s) => s.setKind === 'warmup').length).toBeGreaterThan(0);
     expect(open?.sets.filter((s) => s.setKind === 'work').map((s) => [s.targetLoadKg, s.targetRepsMin, s.targetRepsMax])).toEqual([[67.5, 1, null]]);
+  });
+
+  const NOT_TESTED = 'Il ne sera pas testé : il comptera comme en séance ordinaire.';
+  const TESTED_PRESS = 'Il prend la place du mouvement testé : 67,5 kg au maximum de répétitions, et son 1RM sera recalé.';
+  /** Couché remplacé par l'incliné (1RM inconnu, non testé). */
+  async function swapOut(): Promise<void> {
+    await launchTest();
+    const first = await sheet('Développé incliné à la barre');
+    await screen.findByText(NOT_TESTED);
+    await confirm(first);
+    cleanup();
+  }
+  /** Retour au couché par la recherche : une gêne déclarée le retire des remplaçants proposés. */
+  async function pickPress(): Promise<ReturnType<typeof vi.fn>> {
+    const onDone = vi.fn();
+    const workout = await (await db.data.repos.workouts()).getOpen();
+    const block = groupByExercise(workout?.sets ?? [])[0];
+    if (workout === null || block === undefined) throw new Error('bloc');
+    render(<ReplaceExercise data={await readTrainingData(db.data)} access={db.data} workout={workout} block={block} excluded={new Set()} onRestore={vi.fn()} onCancel={vi.fn()} onDone={onDone} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chercher dans la bibliothèque' }));
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'Développé couché à la barre' } });
+    const rows = await screen.findAllByRole('button', { name: /^Développé couché à la barre/ });
+    fireEvent.click(rows.at(-1) as HTMLElement);
+    return onDone;
+  }
+
+  it.each([
+    [
+      'gêne déclarée entre-temps',
+      async () => {
+        const read = await (await db.data.repos.injuries()).read();
+        const declared = declareInjury(read, { id: u(90), muscleId: null, patterns: ['push-horizontal'], startedOn: today(), note: null }, today());
+        if (!declared.ok) throw new Error(declared.issue);
+        await saveInjuries(db.data.repos, read, declared.value);
+      },
+    ],
+    ['gênes illisibles', async () => void (await db.driver.execute('ALTER TABLE injury RENAME TO injury_essai'))],
+  ])('retour au mouvement prévu, %s : exercice ordinaire, sans consigne de maximum, 1RM non recalé', async (_label, obstacle) => {
+    await swapOut();
+    await obstacle();
+    const done = await pickPress();
+    expect(await screen.findByText(NOT_TESTED)).toBeInTheDocument();
+    const open = await confirm(done);
+    expect(open?.maxEffortExercises).toEqual([]);
+    cleanup();
+    useNavigationStore.getState().navigate({ tab: 'training', screen: 'session' });
+    render(
+      <AppContainerProvider container={createAppContainer({ clock: db.clock, hlc: createHlcClock({ clock: db.clock, deviceId: DEVICE }), data: db.data })}>
+        <TrainingScreen session={{ os: 'other' }} />
+      </AppContainerProvider>,
+    );
+    expect(await screen.findByRole('group', { name: 'Proposition' })).toBeInTheDocument();
+    expect(screen.queryByText('Max de répétitions : arrête-toi à la dernière répétition propre')).toBeNull();
+    const r = await db.data.repos.workouts();
+    for (const s of open?.sets ?? []) await r.validateSet(s.id, { reps: 8, loadKg: 60 });
+    await closeWorkout(db.data, open?.id ?? '');
+    expect(await (await db.data.repos.progression()).maxEffortAnchor(BENCH.exerciseId)).toBeNull();
+  });
+
+  it('gênes illisibles puis « Réessayer » : le test est recalculé sans nouvel appui sur l’exercice', async () => {
+    await swapOut();
+    await db.driver.execute('ALTER TABLE injury RENAME TO injury_essai');
+    await pickPress();
+    expect(await screen.findByText(NOT_TESTED)).toBeInTheDocument();
+    await db.driver.execute('ALTER TABLE injury_essai RENAME TO injury');
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText(TESTED_PRESS)).toBeInTheDocument();
+    expect(screen.queryByText(NOT_TESTED)).toBeNull();
+  });
+
+  it('« Remplacer aussi dans la routine » : la question de fin de séance n’est pas annoncée, un test ne la pose jamais', async () => {
+    await launchTest();
+    await sheet('Développé incliné à la barre');
+    expect(await screen.findByRole('checkbox', { name: 'Remplacer aussi dans la routine' })).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText(/Mettre à jour la routine/)).toBeNull();
+    cleanup();
+    const r = await db.data.repos.workouts();
+    await r.discard((await r.getOpen())?.id ?? '');
+    await r.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+    await sheet('Développé incliné à la barre');
+    expect(await screen.findByRole('checkbox', { name: 'Remplacer aussi dans la routine' })).toHaveAccessibleDescription('Sinon, la question « Mettre à jour la routine ? » sera posée à la fin de la séance.');
   });
 });
