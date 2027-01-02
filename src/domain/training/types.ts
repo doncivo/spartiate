@@ -379,7 +379,7 @@ export interface PrescribeInput {
   readonly equipment: ProgressionEquipment | null;
   readonly target: RepTarget;
   /**
-   * MAX-0340 (D-1248) : RIR de la semaine 1 du cycle (`weekOneRir`), lu seulement par la charge recalée d'une séance effort maximal quand la cible n'a
+   * MAX-0340 (D-1248, D-1446) : RIR de la semaine 1 du cycle (`weekOneRir`), lu seulement par la charge recalée d'une séance effort maximal quand la cible n'a
    * pas de RIR ; absent ou nul : aucun. Aucune autre prescription n'en dépend.
    */
   readonly weekOneRir?: number | null;

@@ -319,13 +319,14 @@ export const maxEffortWeek = (unlimited: boolean, state: Pick<MesocycleState, 'p
   unlimited ? state.phase === 'active' && state.blockWeek === 1 && state.blockIndex >= 1 : state.phase === 'finished';
 
 /**
- * MAX-0340 (D-1248, D-1434) : RIR de la semaine 1 du cycle (ou du bloc) en cours, pour la charge recalée par la séance effort maximal d'une séance
- * lancée depuis la routine. Un exercice sauté puis repris plus tard garde cette charge ; `null` hors d'un cycle en cours. Aucune autre prescription
- * ne le lit.
+ * MAX-0340 (D-1248, D-1434, D-1446) : RIR de la semaine 1 du cycle, pour la seule charge recalée par la séance effort maximal. Il vaut quel que soit
+ * l'état du cycle : en cours (exercice sauté puis repris), fini, clos, et pour une séance libre. Aucun cycle ou cycle illisible : RIR de départ de
+ * la configuration.
  */
-export function weekOneRir(spec: MesocycleSpec, state: Pick<MesocycleState, 'phase'>, config: GenerationConfig): number | null {
-  if (state.phase !== 'active') return null;
-  return mesocycleState({ ...spec, pauses: [] }, spec.startDate, config).plan?.rir ?? null;
+export function weekOneRir(spec: MesocycleSpec | null, config: GenerationConfig): number {
+  if (spec === null) return config.rirStart;
+  const fresh: MesocycleSpec = { ...spec, pauses: [], status: 'active', outcome: null, endedOn: null, deloadWeek: null, blockOriginWeek: 1, blockOriginIndex: 0 };
+  return mesocycleState(fresh, spec.startDate, config).plan?.rir ?? config.rirStart;
 }
 
 /** Semaine du générateur (interface I3-01) ; `null` hors d'un cycle actif : la routine s'applique telle quelle. */

@@ -1,11 +1,11 @@
 import { isLocalDate, type LocalDate } from '../types';
 import type { GenerationConfig, ProgressionConfig } from './config';
 import { isSecondaryExercise } from './constraints';
-import { analyzeHistory, bodyLoadOf, current1rmFromSessions, hasDoneWork, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
+import { analyzeHistory, bodyLoadOf, current1rmFromSessions, replacesRecalibration, type AmrapRecalibration, type AnalyzeOptions, type BodyLoad, type SessionEstimate } from './estimate1rm';
 import { roundKg, snapDown, snapDownBallast } from './loadGrid';
 import { maxEffortWeek, mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
-import type { PlannedSet, SetKind, WorkoutSet } from './session';
+import type { PlannedSet, WorkoutSet } from './session';
 import { isMiniSet } from './setTechnique';
 import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
 import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
@@ -24,7 +24,7 @@ import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
  * - Déroulé (D-1247) : rampe d'échauffement existante (`warmupRamp`) puis une AMRAP à 85 % du 1RM courant arrondie vers le bas ; sans 1RM
  *   ou sans grille de charges connue : exercice retiré (jamais une charge que le matériel ne permet pas, règle de warmup.ts).
  * - Recalage (D-1248) : Epley de l'AMRAP borné à ± `maxGainPerSession` du 1RM courant ; raté (0 répétition), non validé : aucun ; la
- *   semaine 1 suivante part de `1RM recalé / (1 + (haut de plage + RIR) / 30)`, arrondi vers le bas, tant qu'aucune séance ordinaire n'a suivi.
+ *   semaine 1 suivante part de `1RM recalé / (1 + (haut de plage + RIR) / 30)`, arrondi vers le bas, tant qu'aucune séance ordinaire à moitié faite au moins n'a suivi (D-1445).
  * - Mouvement lesté (Q-175 A, D-1355) : 1RM, repère, semaine 1 et AMRAP suivant sur la charge totale (corps + lest) ; lest = total moins le
  *   corps (`snapDownBallast`, C-030 : jamais négatif). Poids de corps inconnu : lest seul (REV-01), sans rampe (C-030).
  */
@@ -103,11 +103,16 @@ export function maxEffortReplaces(candidate: Omit<MaxEffortLine, 'position'>, ot
   return maxEffortMovements([{ ...candidate, position: 0 }]).length === 1 && !otherPatterns.includes(candidate.pattern);
 }
 
-/** D-1442 : `exerciseId` est prévu par le test de cette séance et sa série au maximum (première série de travail) reste à faire : sa place peut être reprise. */
+/**
+ * D-1442 : `exerciseId` est prévu par le test de cette séance et sa série au maximum (première série de travail) reste à faire : sa place peut être
+ * reprise. `returningId` : mouvement prévu qui revient à la place d'un remplaçant non testable ; sa place est libre s'il n'est plus dans la séance.
+ */
 export function maxEffortSeatFree(
   workout: { readonly maxEffort?: boolean; readonly maxEffortExercises?: readonly string[]; readonly sets: readonly (Pick<WorkoutSet, 'exerciseId' | 'setKind' | 'position' | 'done' | 'techniqueParentId'>)[] },
   exerciseId: string,
+  returningId?: string,
 ): boolean {
+  if (workout.maxEffort === true && returningId !== undefined && workout.maxEffortExercises?.includes(returningId) === true && !workout.sets.some((s) => s.exerciseId === returningId)) return true;
   if (workout.maxEffort !== true || workout.maxEffortExercises?.includes(exerciseId) !== true) return false;
   const amrap = workout.sets.filter((s) => s.exerciseId === exerciseId && s.setKind === 'work' && !isMiniSet(s)).sort((a, b) => a.position - b.position)[0];
   return amrap !== undefined && !amrap.done;
@@ -139,18 +144,20 @@ export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | n
 }
 
 /**
- * Le repère vaut tant que la séance effort maximal est dans l'historique et qu'aucune séance ordinaire plus récente n'a une série de travail faite de
- * l'exercice (D-1434 : sauté ou échauffé seulement, le recalage vaut encore).
+ * Le repère vaut tant que la séance effort maximal est dans l'historique et qu'aucune séance ordinaire plus récente n'a au moins la
+ * moitié de ses séries prévues faites (D-1445, `replacesRecalibration` ; exercice sauté ou à peine fait : le recalage vaut encore).
  */
 export function maxEffortAnchorValid(
   workoutId: string | null,
-  sessions: readonly { readonly workoutId: string; readonly endedAt: string; readonly maxEffort?: boolean; readonly maxEffortUnknown?: boolean; readonly sets: readonly { readonly setKind: SetKind; readonly done: boolean }[] }[],
+  sessions: readonly Pick<ExerciseSession, 'workoutId' | 'endedAt' | 'maxEffort' | 'maxEffortUnknown' | 'sets'>[],
+  config: ProgressionConfig,
+  body: BodyLoad | null = null,
 ): boolean {
   if (workoutId === null) return false;
   const anchor = sessions.find((s) => s.workoutId === workoutId);
   if (anchor === undefined) return false;
   const at = Date.parse(anchor.endedAt);
-  return !sessions.some((s) => s.maxEffort !== true && s.maxEffortUnknown !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at && hasDoneWork(s));
+  return !sessions.some((s) => s.workoutId !== workoutId && Date.parse(s.endedAt) > at && replacesRecalibration(s, config, body));
 }
 
 /** Séries d'un mouvement : rampe (`warmup`), puis l'AMRAP (série de travail, au moins 1 répétition, sans plafond, repos `MAX_EFFORT_REST_SEC`). */
@@ -178,17 +185,17 @@ export function anchorOf(history: readonly ExerciseSession[], workoutId: string,
 }
 
 /**
- * 1RM recalé qui vaut encore (D-1248, D-1343) : dernière estimation = AMRAP recalé, aucune séance ordinaire depuis ; sinon null. Relu dans
+ * 1RM recalé qui vaut encore (D-1248, D-1343) : dernière estimation = AMRAP recalé, aucune séance ordinaire à moitié faite au moins depuis ; sinon null. Relu dans
  * l'historique, jamais dans le repère enregistré à la clôture : une série corrigée au journal change le recalage.
  */
-export function anchor1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[]): number | null {
+export function anchor1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig, body: BodyLoad | null = null): number | null {
   const latest = estimates[0];
-  return latest?.recalibrated !== undefined && maxEffortAnchorValid(latest.workoutId, history) ? latest.e1rmKg : null;
+  return latest?.recalibrated !== undefined && maxEffortAnchorValid(latest.workoutId, history, config, body) ? latest.e1rmKg : null;
 }
 
 /** 1RM courant d'estimations déjà bornées : le recalage tant que le repère vaut (`maxEffortAnchorValid`), sinon la moyenne du moteur. */
-export function boundedCurrent1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig): number | null {
-  return anchor1rm(estimates, history) ?? current1rmFromSessions(estimates, config);
+export function boundedCurrent1rm(estimates: readonly SessionEstimate[], history: readonly ExerciseSession[], config: ProgressionConfig, body: BodyLoad | null = null): number | null {
+  return anchor1rm(estimates, history, config, body) ?? current1rmFromSessions(estimates, config);
 }
 
 /**
@@ -204,7 +211,7 @@ export function boundedMaxEffortEstimates(
   options: AnalyzeOptions = {},
 ): { readonly estimates: readonly SessionEstimate[]; readonly current1rmKg: number | null } {
   const estimates = analyzeHistory(history, config, body, options).estimates;
-  return { estimates, current1rmKg: boundedCurrent1rm(estimates, history, config) };
+  return { estimates, current1rmKg: boundedCurrent1rm(estimates, history, config, body) };
 }
 
 /**

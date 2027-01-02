@@ -88,7 +88,7 @@ describe('exercice sauté après le test (D-1434, D-1445)', () => {
   });
   it('second test après une séance à peine faite : borné à partir de 90,7 (au plus 99,7), pas de la moyenne', () => {
     const p = prescribe(input({ history: [...low(), partly(1, 3), session(2, 95, [10], { maxEffort: true })], target: target(8, 10) }));
-    expect(p.estimated1rmKg).toBeCloseTo(99.733, 2);
+    expect(p.estimated1rmKg).toBe(99.74);
   });
   it('second test après un exercice sauté : borné à partir de 110 (121), pas de la moyenne', () => {
     expect(prescribe(input({ history: [...tested(), skipped(), session(2, 95, [10], { maxEffort: true })], target: target(8, 10) })).estimated1rmKg).toBe(121);

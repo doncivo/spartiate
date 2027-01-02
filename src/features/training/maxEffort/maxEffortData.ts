@@ -4,7 +4,7 @@ import { injuryAvoidance } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
 import { ballastOf } from '../../../domain/training/exerciseSheet';
 import { maxEffortDoneDays, maxEffortMovements, maxEffortReplaces, maxEffortSeatFree, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf, type MaxEffortPlan } from '../../../domain/training/maxEffort';
-import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, type MaxEffortPostponement, type RecoveryDayView } from '../../../domain/training/maxEffortRecovery';
+import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, recoveryReadFor, type MaxEffortPostponement, type RecoveryDayView } from '../../../domain/training/maxEffortRecovery';
 import { parseImportTrouble } from '../../../domain/recovery/importTrouble';
 import { addDays } from '../../../domain/localDate';
 import type { PlannedSet } from '../../../domain/training/session';
@@ -38,7 +38,7 @@ export interface MaxEffortMovement {
 }
 
 export interface MaxEffortProposal {
-  /** Non proposée, et l'écran le dit : `unreadable` (D-1415) récupération illisible ; `importFailed` (D-1436) import Santé de l'iPhone en échec ;
+  /** Non proposée, et l'écran le dit : `unreadable` (D-1415) récupération illisible ; `importFailed` (D-1436, D-1447) import Santé en échec, score, sommeil ou FC du jour manquant ;
    *  `testedToday` (D-1438) un test est déjà fait aujourd'hui, `dayName` attend demain. */
   readonly kind: 'offer' | 'postponed' | 'testedToday' | 'unreadable' | 'importFailed';
   readonly cycleId: string;
@@ -154,7 +154,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
   const day = routine.days.find((d) => d.id === offer.dayId) as RoutineDay;
   const chosen = plans.get(offer.dayId) as { readonly plan: PlannedSet[]; readonly movements: MaxEffortMovement[] };
   const lastDay = maxEffortWindow(record, addDays(today, 1), DEFAULT_GENERATION_CONFIG)?.blockIndex !== window.blockIndex;
-  return { kind: offer.kind === 'testedToday' ? offer.kind : unreadable ? 'unreadable' : offer.kind === 'offer' && importFailed ? 'importFailed' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
+  return { kind: offer.kind === 'testedToday' ? offer.kind : unreadable ? 'unreadable' : offer.kind === 'offer' && importFailed && !recoveryReadFor(recoveryDays as readonly RecoveryDayView[], today) ? 'importFailed' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
 }
 
 /** D-1442 : test du remplaçant (rampe et série au maximum) ; `no` : il ne peut pas être testé ; null : aucune place de test à reprendre. */
@@ -165,7 +165,7 @@ export type ReplacementTest = MaxEffortPlan | 'no' | null;
  * Gênes illisibles : l'erreur remonte, rien n'est testé ; l'appelant journalise.
  */
 export async function replacementTest(access: DataAccess, workout: WorkoutWithSets, fromId: string, exercise: Exercise): Promise<ReplacementTest> {
-  if (!maxEffortSeatFree(workout, fromId)) return null;
+  if (!maxEffortSeatFree(workout, fromId, exercise.id)) return null;
   const [data, injuries, bodyweightKg, progression] = await Promise.all([readTrainingData(access), loadInjuries(access.repos), bodyweightNow(access), access.repos.progression()]);
   const avoid = injuryAvoidance(injuries, [exercise]);
   const present = new Set(workout.sets.map((s) => s.exerciseId));

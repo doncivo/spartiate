@@ -137,7 +137,7 @@ export function prescribe(raw: PrescribeInput): Prescription {
   // comme séance comparée (fatigue, stagnation).
   const workEstimates = estimates.filter((e) => e.maxEffort !== true);
   // Q-165 C (D-1343) : AMRAP de la séance effort maximal borné comme le recalage, un seul 1RM partout (fiche, courbe, Strength Score).
-  const current = boundedCurrent1rm(estimates, input.history, config);
+  const current = boundedCurrent1rm(estimates, input.history, config, body);
   const confidence = confidenceOf(estimates, input.now, config);
   const latestEnd = input.history.reduce<string | null>((max, s) => (max === null || compareInstants(s.endedAt, max) > 0 ? s.endedAt : max), null);
 
@@ -223,12 +223,12 @@ export function prescribe(raw: PrescribeInput): Prescription {
     });
   }
   // MAX-0340 (D-1248, D-1296) : semaine 1 après une séance effort maximal : toutes les séries à `1RM recalé / (1 + (haut de plage + RIR) / 30)`,
-  // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire n'a suivi. Décharge, inactivité et récupération basse
+  // arrondi vers le bas, répétitions au haut de la plage ; tant qu'aucune séance ordinaire à moitié faite au moins n'a suivi (D-1445). Décharge, inactivité et récupération basse
   // la réduisent comme une décision (même chemin que BL-171) ; fatigue et stagnation ne s'appliquent pas. Assisté ou grille inconnue : rien.
   // Recalage relu dans l'historique (D-1343, `anchor1rm`). Lesté (Q-175 A, D-1355) : sur la charge totale, lest = total moins le corps.
-  // RIR : celui de la cible (séance proposée), sinon celui de la semaine 1 du cycle (séance lancée depuis la routine) ; dit comme objectif.
+  // RIR : celui de la cible (séance proposée), sinon celui de la semaine 1 du cycle (D-1446 : fini, absent ou séance libre aussi) ; dit comme objectif.
   const weekRir = target.rir ?? input.weekOneRir ?? null;
-  const anchorKg = anchor1rm(estimates, input.history);
+  const anchorKg = anchor1rm(estimates, input.history, config, body);
   const anchorLoads = anchorKg === null || assisted ? null : (loadGrid(input.exercise.equipment, input.equipment)?.loads ?? null);
   const anchorLoad = anchorKg === null || anchorLoads === null ? null : weekOneLoad(anchorKg, target.repMax, weekRir, anchorLoads, body);
   if (anchorKg !== null && anchorLoads !== null && anchorLoad !== null) {

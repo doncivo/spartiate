@@ -202,18 +202,19 @@ describe('charge de la semaine 1 suivante (D-1248)', () => {
 });
 
 describe('validité du repère (D-1248, D-1250)', () => {
+  const sets = [{ position: 0, setKind: 'work', loadKg: 80, reps: 8, rir: null, done: true }] as const;
   const sessions: Parameters<typeof maxEffortAnchorValid>[1] = [
-    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z', maxEffort: false, sets: [{ setKind: 'work', done: true }] },
-    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z', maxEffort: true, sets: [{ setKind: 'work', done: true }] },
-    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z', maxEffort: false, sets: [{ setKind: 'work', done: true }] },
+    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z', maxEffort: false, sets },
+    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z', maxEffort: true, sets },
+    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z', maxEffort: false, sets },
   ];
   it('valide tant qu\'aucune séance ordinaire de l\'exercice n\'a suivi la séance effort maximal', () => {
-    expect(maxEffortAnchorValid('max', sessions.slice(1))).toBe(true);
-    expect(maxEffortAnchorValid('max', sessions)).toBe(false);
+    expect(maxEffortAnchorValid('max', sessions.slice(1), PROG)).toBe(true);
+    expect(maxEffortAnchorValid('max', sessions, PROG)).toBe(false);
   });
   it('séance effort maximal absente de l\'historique (supprimée, pas reçue) : repère ignoré', () => {
-    expect(maxEffortAnchorValid('autre', sessions.slice(1))).toBe(false);
-    expect(maxEffortAnchorValid(null, sessions)).toBe(false);
+    expect(maxEffortAnchorValid('autre', sessions.slice(1), PROG)).toBe(false);
+    expect(maxEffortAnchorValid(null, sessions, PROG)).toBe(false);
   });
 });
 

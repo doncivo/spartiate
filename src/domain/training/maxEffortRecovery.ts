@@ -33,6 +33,12 @@ export function restingHrBaseOf(days: readonly RecoveryDayView[], today: string)
   return base.validNights >= RECOVERY_CONFIG.minNights ? base.stats.mean : null;
 }
 
+/** D-1447 : score, sommeil et FC de repos du jour tous lus : un import Santé en échec ensuite n'empêche pas de juger la journée. */
+export function recoveryReadFor(days: readonly RecoveryDayView[], today: string): boolean {
+  const now = days.find((d) => d.day === today);
+  return now !== undefined && now.recovery !== null && now.sleepMinutes !== null && now.restingHr !== null;
+}
+
 /** Raisons de report du jour, dans l'ordre score, sommeil, FC de repos ; vide : rien ne reporte. */
 export function maxEffortPostponements(days: readonly RecoveryDayView[], today: string, config: ProgressionConfig): MaxEffortPostponement[] {
   const now = days.find((d) => d.day === today);

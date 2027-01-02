@@ -169,8 +169,18 @@ const fatigueMark = (session: ExerciseSession): { readonly fatigueChoice?: true 
 
 type EligibleSet = HistorySet & { loadKg: number; reps: number };
 
-/** D-1434 : au moins une série de travail faite (un échauffement seul ne compte pas). */
-export const hasDoneWork = (session: { readonly sets: readonly Pick<HistorySet, 'setKind' | 'done'>[] }): boolean => session.sets.some((s) => s.done && s.setKind === 'work');
+type SessionSets = { readonly sets: readonly HistorySet[] };
+/** Séries de travail prévues (faites ou non), mini-séries exclues. */
+const workOf = (session: SessionSets): readonly HistorySet[] => session.sets.filter((s) => s.setKind === 'work' && (s.techniqueParentId ?? null) === null);
+/** Séance partielle (§ 11.2) : moins de `minCompletedFraction` des séries prévues sont éligibles. Seule définition de « la moitié ». */
+const isPartialSession = (session: SessionSets, config: ProgressionConfig, body: BodyLoad | null): boolean =>
+  workOf(session).filter((s) => isEligibleSet(s, body)).length < config.minCompletedFraction * workOf(session).length;
+/**
+ * D-1445 (précise D-1434) : séance qui remplace le recalage d'une séance effort maximal : ni sautée, ni partielle (même règle que la progression).
+ * Une décharge à moitié faite le remplace aussi.
+ */
+export const replacesRecalibration = (session: SessionSets & { readonly maxEffort?: boolean; readonly maxEffortUnknown?: boolean }, config: ProgressionConfig, body: BodyLoad | null = null): boolean =>
+  session.maxEffort !== true && session.maxEffortUnknown !== true && workOf(session).length > 0 && !isPartialSession(session, config, body);
 
 export function analyzeHistory(history: readonly ExerciseSession[], config: ProgressionConfig, body: BodyLoad | null = null, options: AnalyzeOptions = {}): HistoryAnalysis {
   const e1rm = (s: { readonly loadKg: number; readonly reps: number }): number => epley(totalLoad(s.loadKg, body), s.reps);
@@ -181,10 +191,9 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   let latest: HistoryAnalysis['latest'] = null;
   // Test au contenu inconnu (`maxEffortUnknown`, D-1250) : rien ne change, comme si l'exercice n'avait pas été fait ce jour-là.
   const ordered = history.filter((s) => s.maxEffortUnknown !== true).sort(chronological);
-  const workOf = (session: ExerciseSession): readonly HistorySet[] => session.sets.filter((s) => s.setKind === 'work' && (s.techniqueParentId ?? null) === null);
   // Lest nul ou absent d'une série éligible (poids de corps connu) : lu comme 0.
   const eligibleOf = (session: ExerciseSession): EligibleSet[] => workOf(session).filter(eligibleSet).map((s) => ({ ...s, loadKg: s.loadKg ?? 0 })) as EligibleSet[];
-  const isPartial = (session: ExerciseSession): boolean => eligibleOf(session).length < config.minCompletedFraction * workOf(session).length;
+  const isPartial = (session: ExerciseSession): boolean => isPartialSession(session, config, body);
   // D-1248 : premier travail (AMRAP) d'une séance effort maximal raté ou non validé : rien ne change, les séries ajoutées après lui comprises (ni
   // estimation, ni confirmation d'une aberrante) ; elles restent dans l'historique brut.
   const amrapOf = (session: ExerciseSession): HistorySet | undefined => [...workOf(session)].sort((a, b) => a.position - b.position)[0];
@@ -210,7 +219,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     amrap === undefined ? null : boundedAmrap({ totalKg: totalLoad(amrap.loadKg ?? 0, body), reps: amrap.reps, done: amrap.done }, current, DEFAULT_PROGRESSION_CONFIG);
   for (const [index, session] of ordered.entries()) {
     const current = currentNow();
-    if (session.maxEffort !== true && hasDoneWork(session)) ordinarySinceTop = true;
+    if (replacesRecalibration(session, config, body)) ordinarySinceTop = true;
     const work = workOf(session);
     if (work.length === 0) continue;
     const eligible = eligibleOf(session);
@@ -219,7 +228,7 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
     for (const s of eligible) if (outlier(s)) unconfirmed.push({ workoutId: session.workoutId, position: s.position });
     // Deload (I2-02, § 11.3) : visible dans l'historique brut, exclu des statistiques.
     if (session.deload === true) continue;
-    if (eligible.length < config.minCompletedFraction * work.length) {
+    if (isPartial(session)) {
       latest = { workoutId: session.workoutId, partial: true, outliers: 0 };
       continue;
     }

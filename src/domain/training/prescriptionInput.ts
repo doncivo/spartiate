@@ -25,7 +25,7 @@ export interface PrescriptionInputArgs {
   readonly context: PrescriptionContext;
   readonly equipment: ProgressionEquipment | null;
   readonly target: RepTarget;
-  /** MAX-0340 (D-1248) : RIR de la semaine 1 du cycle (`weekOneRir`) ; absent ou nul : aucun. */
+  /** MAX-0340 (D-1248, D-1446) : RIR de la semaine 1 du cycle (`weekOneRir`) ; absent ou nul : aucun. */
   readonly weekOneRir?: number | null;
   readonly now: IsoDateTime;
   readonly recovery: RecoverySnapshot | null;

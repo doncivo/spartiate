@@ -634,6 +634,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     },
 
     async replaceExercise(workoutId, fromExerciseId, input) {
+      const inTx = atomic((tx) => tx.replaceExercise(workoutId, fromExerciseId, input));
+      if (inTx) return inTx;
       await requireOpen(workoutId);
       const rows = await rawSets(workoutId);
       const own = rows.filter((s) => s.exercise_id === fromExerciseId);
@@ -656,7 +658,7 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       // D-1442 : liste mise à jour pendant que la séance est ouverte seulement (aucun déclencheur : publiée entière à la clôture).
       if (input.maxEffort === true) {
         const open = await loadOrThrow(workoutId);
-        if (!maxEffortSeatFree(open, fromExerciseId)) invalid('workout', workoutId);
+        if (!maxEffortSeatFree(open, fromExerciseId, input.exerciseId)) invalid('workout', workoutId);
         const list = serializeMaxEffortExercises((open.maxEffortExercises ?? []).map((id) => (id === fromExerciseId ? input.exerciseId : id))) ?? invalid('workout', workoutId);
         const stamp = stamper.next();
         await db.execute('UPDATE workout SET max_effort_exercises = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [list, stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
