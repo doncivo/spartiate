@@ -15,7 +15,7 @@ Pas de migration : schéma 30 inchangé. À installer sur le PC et l'iPhone le m
 
 À constater, sur le PC puis sur l'iPhone :
 
-- Nutrition : composer une assiette, changer d'onglet, revenir : elle est là. Sans attendre le lendemain : commencer une assiette à la date de la veille dans le Journal, puis « + Repas » : assiette vide, et la ligne « Reprendre ». Si l'app est fermée, l'assiette est perdue : c'est prévu.
+- Nutrition : composer une assiette, changer d'onglet, revenir : elle est là ; la vider. Sans attendre le lendemain : dans le Journal, passer à la veille (‹) et commencer une assiette, puis Aujourd'hui › « + Repas » › Rechercher : assiette vide, et la ligne « Reprendre ». Si l'app est fermée, l'assiette est perdue : c'est prévu.
 - Plus › Profil et poids : effacer deux pesées de suite, puis « Annuler » dans le bandeau (5 s) ; sur l'iPhone, toucher deux fois vite ne doit en rétablir qu'une.
 - Récupération : le score, la carte du corps et l'ⓘ de la méthode.
 - iPhone, Apple Santé : « Réessayer », puis la date du dernier import.
