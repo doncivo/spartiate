@@ -17,7 +17,7 @@ import type { ScanOutcome } from '../scan/scanBarcode';
 import { MacroLine, NumberField, parseNumber, ProvenanceBadge, revealAfterKeyboard, TimeField } from '../shared';
 import { entryFromFood } from '../useCases';
 import { searchCatalogue, toSearchable, type CatalogueSearchResult } from './catalogueSearch';
-import { changeDay, changePlate, commitPlate, commitStep, EMPTY_DAY, plateDraftStore, savePlateRecipe, type FoodStep, type RecipeStep } from '../journal/plateDraft';
+import { changeDay, changePlate, commitPlate, commitStep, EMPTY_DAY, plateDraftStore, savePlateRecipe, type FoodStep, type RecipeStep, type Written } from '../journal/plateDraft';
 import { PlateCard } from './PlateCard';
 import { CustomFoodForm } from './CustomFoodForm';
 import { chooseOnline, resolveBarcode, searchOnline, type OffDeps, type OffFailure, type OnlineItem, type OnlineSearch } from './offLookup';
@@ -37,7 +37,7 @@ type Filter = 'all' | 'recipe' | SearchProvenance;
 type RecipeSearchState = { readonly query: string; readonly hits: readonly RecipeSearchable[]; readonly failed: boolean };
 
 /** Aliment choisi ; l'heure et l'état d'ajout sont posés à l'ouverture de l'étape. */
-type Selection = Omit<FoodStep, 'kind' | 'time' | 'openedAt' | 'saving'>;
+type Selection = Omit<FoodStep, 'kind' | 'id' | 'time' | 'openedAt' | 'saving'>;
 
 /** Résultat d'une saisie ou d'un scan de code, rendu sous le champ. */
 type LookupState = { readonly status: 'busy' } | { readonly status: 'message'; readonly text: string; readonly createCode?: string };
@@ -51,7 +51,9 @@ export interface FoodSearchPanelProps {
   /** Heure proposée, lue au moment du geste (D-1450). */
   readonly timeNow: () => string;
   /** Écriture lancée ici : suivie par le journal, elle survit à la fermeture de la recherche. */
-  readonly onWrite: (write: Promise<boolean>) => void;
+  readonly onWrite: (write: Promise<Written>) => void;
+  /** Création d'une fiche ouverte ou refermée : le journal ne la ferme pas et cache « Reprendre ». */
+  readonly onCreating: (on: boolean) => void;
   readonly onClose: () => void;
   /** NUTRI-0322 : « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes. */
   readonly initialFilter?: 'all' | 'recipe';
@@ -62,7 +64,7 @@ export interface FoodSearchPanelProps {
  * est affichée sur chaque ligne. Choisir un aliment ouvre la quantité (grammes ou portions de la fiche), les totaux sont recalculés et
  * corrigeables ; rien n'est enregistré avant « Ajouter au journal ».
  */
-export function FoodSearchPanel({ date, timeNow, onWrite, onClose, initialFilter = 'all' }: FoodSearchPanelProps) {
+export function FoodSearchPanel({ date, timeNow, onWrite, onCreating, onClose, initialFilter = 'all' }: FoodSearchPanelProps) {
   const container = useAppContainer();
   const layout = useLayout();
   const { data } = container;
@@ -78,10 +80,11 @@ export function FoodSearchPanel({ date, timeNow, onWrite, onClose, initialFilter
   const setStep = (next: FoodStep | RecipeStep | null): void => changeDay(container, date, () => ({ step: next }));
   /** Résultat tardif d'une recherche quittée : ignoré. */
   const setSelection = (next: Selection): void => {
-    const time = timeNow();
-    if (live.current) setStep({ kind: 'food', ...next, time, openedAt: time, saving: 'idle' });
+    // D-1450 : l'heure affichée est l'heure écrite ; assiette commencée : la sienne.
+    const time = plateDraftStore.get(container).getState().days[date]?.time ?? timeNow();
+    if (live.current) setStep({ kind: 'food', id: Symbol('étape'), ...next, time, openedAt: time, saving: 'idle' });
   };
-  const setPlate = (change: (plate: Plate) => Plate): void => changePlate(container, date, change, timeNow());
+  const setPlate = (change: (plate: Plate) => Plate): void => changePlate(container, date, change);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>(initialFilter);
   const [found, setFound] = useState<{ readonly query: string; readonly provenance: SearchProvenance | undefined; readonly failed?: boolean; readonly result: CatalogueSearchResult } | null>(null);
@@ -95,7 +98,11 @@ export function FoodSearchPanel({ date, timeNow, onWrite, onClose, initialFilter
   const [favorites, setFavorites] = useState<{ readonly status: 'loading' | 'ready' | 'failed'; readonly kept: readonly Favorite[]; readonly foods: readonly SearchableFood[]; readonly gone: readonly string[] }>({ status: 'loading', kept: [], foods: [], gone: [] });
   const [recipeSearch, setRecipeSearch] = useState<RecipeSearchState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [creating, setCreating] = useState<{ readonly name: string; readonly barcode?: string } | null>(null);
+  const [creating, setForm] = useState<{ readonly name: string; readonly barcode?: string } | null>(null);
+  const setCreating = (next: typeof creating): void => {
+    setForm(next);
+    onCreating(next !== null);
+  };
   const [code, setCode] = useState('');
   const [lookup, setLookup] = useState<LookupState | null>(null);
   const [online, setOnline] = useState<OnlineState | null>(null);
@@ -336,7 +343,7 @@ export function FoodSearchPanel({ date, timeNow, onWrite, onClose, initialFilter
       }
       setNotice(null);
       supersedeLookup();
-      if (live.current) setStep({ kind: 'recipe', recipe, mode: 'servings', amount: '1', time: timeNow(), saving: 'idle' });
+      if (live.current) setStep({ kind: 'recipe', id: Symbol('étape'), recipe, mode: 'servings', amount: '1', time: timeNow(), saving: 'idle' });
     } catch {
       setNotice(tNutrition('loadError'));
     }
@@ -441,11 +448,12 @@ export function FoodSearchPanel({ date, timeNow, onWrite, onClose, initialFilter
           onBack={() => setStep(null)}
           onAddToPlate={(grams) => {
             const { food, time, openedAt, method } = step;
-            // D-1450 : une heure choisie ici reste à cet aliment ; sinon celle de l'assiette.
-            setPlate((now) => {
+            // D-1450 : une heure choisie ici reste à cet aliment ; sinon celle de l'assiette, ou celle affichée si elle la commence.
+            const add = (now: Plate): Plate => {
               const next = addToPlate(now, food, grams, method ?? 'search');
               return time === openedAt || next === now ? next : setPlateTime(next, food.ref, time as LocalTime);
-            });
+            };
+            changePlate(container, date, add, openedAt);
             setStep(null);
           }}
           onClose={() => {

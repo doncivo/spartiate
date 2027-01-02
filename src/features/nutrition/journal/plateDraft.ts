@@ -10,6 +10,8 @@ type Saving = 'idle' | 'busy' | 'failed';
 /** Aliment choisi dans la recherche, pas encore ajouté (D-1449). `openedAt` : heure proposée à l'ouverture ; une autre valeur de `time` est un choix d'Ali. */
 export interface FoodStep {
   readonly kind: 'food';
+  /** Identité de l'étape, gardée par ses modifications : la fin de l'écriture d'une étape ne touche jamais la suivante. */
+  readonly id: symbol;
   readonly food: SearchableFood;
   readonly grams: string;
   readonly time: string;
@@ -26,6 +28,7 @@ export interface FoodStep {
 /** Recette choisie dans la recherche, pas encore ajoutée. */
 export interface RecipeStep {
   readonly kind: 'recipe';
+  readonly id: symbol;
   readonly recipe: Recipe;
   readonly mode: 'servings' | 'grams';
   readonly amount: string;
@@ -42,6 +45,8 @@ export interface DayDraft {
   readonly time: string | null;
   /** Ajout de l'assiette au journal en cours, même si l'écran qui l'a lancé n'est plus là : jamais deux écritures. */
   readonly saving: Saving;
+  /** Part de l'assiette en cours d'écriture ; un aliment retiré entre-temps en sort : remis ensuite, c'est une nouvelle saisie. */
+  readonly writing: Plate;
   readonly step: FoodStep | RecipeStep | null;
   readonly recipeName: string;
   readonly typed: TypedGrams;
@@ -60,7 +65,7 @@ export interface PlateDrafts {
   readonly route: Route | null;
 }
 
-export const EMPTY_DAY: DayDraft = { plate: [], time: null, saving: 'idle', step: null, recipeName: '', typed: {} };
+export const EMPTY_DAY: DayDraft = { plate: [], time: null, saving: 'idle', writing: [], step: null, recipeName: '', typed: {} };
 
 export const plateDraftStore = defineFeatureStore<PlateDrafts>(() => createStore<PlateDrafts>()(() => ({ days: {}, saved: { n: 0, day: null, from: 'plate' }, searching: null, route: null })));
 
@@ -79,46 +84,53 @@ export function changeDay(container: AppContainer, day: LocalDate, change: (draf
 /** Assiette vidée : heure, nom de recette et textes tapés partent avec elle. */
 const withPlate = (plate: Plate, time: string | null): Partial<DayDraft> => (plate.length === 0 ? { plate, time: null, recipeName: '', typed: {} } : { plate, time });
 
-/** Nouvelle composition ; `now` : heure retenue seulement pour le premier aliment. */
-export function changePlate(container: AppContainer, day: LocalDate, change: (plate: Plate) => Plate, now: string): void {
-  changeDay(container, day, (d) => ({ ...withPlate(change(d.plate), d.time ?? now), saving: d.saving === 'failed' ? 'idle' : d.saving }));
+/** Nouvelle composition ; `start` : heure retenue seulement pour le premier aliment (celle affichée quand il a été choisi). */
+export function changePlate(container: AppContainer, day: LocalDate, change: (plate: Plate) => Plate, start: string | null = null): void {
+  changeDay(container, day, (d) => {
+    const plate = change(d.plate);
+    const writing = d.writing.filter((w) => plate.some((i) => i.food.ref === w.food.ref));
+    return { ...withPlate(plate, d.time ?? start), writing, saving: d.saving === 'failed' ? 'idle' : d.saving };
+  });
 }
 
 const draftOf = (container: AppContainer, day: LocalDate): DayDraft => plateDraftStore.get(container).getState().days[day] ?? EMPTY_DAY;
 const announce = (container: AppContainer, day: LocalDate, from: 'plate' | 'step'): void => plateDraftStore.get(container).setState((s) => ({ saved: { n: s.saved.n + 1, day, from } }));
 
-/** Écrit l'assiette à son jour ; n'en retire que ce qui est écrit. Échec : rien ne change, `saving` le dit. Rend `true` si c'est écrit. */
-export async function commitPlate(container: AppContainer, day: LocalDate): Promise<boolean> {
+/** `kept` : pas écrit, la saisie est toujours là et dit son état ; `dropped` : pas écrit et plus affiché nulle part, à dire par l'appelant. */
+export type Written = 'saved' | 'kept' | 'dropped';
+
+/** Écrit l'assiette à son jour ; n'en retire que ce qui est écrit. Échec : rien ne change, `saving` le dit. */
+export async function commitPlate(container: AppContainer, day: LocalDate): Promise<Written> {
   const { plate, time, saving } = draftOf(container, day);
   const drafts = time === null ? null : plateEntries(plate, { date: day, time: time as LocalTime });
-  if (drafts === null || saving === 'busy') return false;
-  changeDay(container, day, () => ({ saving: 'busy' }));
+  if (drafts === null || saving === 'busy') return 'kept';
+  changeDay(container, day, () => ({ saving: 'busy', writing: plate }));
   try {
     await (await container.data.repos.mealEntries()).createMany(drafts);
   } catch {
-    changeDay(container, day, () => ({ saving: 'failed' }));
-    return false;
+    changeDay(container, day, () => ({ saving: 'failed', writing: [] }));
+    return 'kept';
   }
-  changeDay(container, day, (d) => ({ ...withPlate(unwrittenPlate(d.plate, plate), d.time), saving: 'idle' }));
+  changeDay(container, day, (d) => ({ ...withPlate(unwrittenPlate(d.plate, d.writing), d.time), saving: 'idle', writing: [] }));
   announce(container, day, 'plate');
-  return true;
+  return 'saved';
 }
 
 /** Écrit l'aliment ou la recette en cours ; une étape rouverte entre-temps sur un autre choix n'est pas touchée. */
-export async function commitStep(container: AppContainer, day: LocalDate, entry: MealEntryDraft): Promise<boolean> {
+export async function commitStep(container: AppContainer, day: LocalDate, entry: MealEntryDraft): Promise<Written> {
   const step = draftOf(container, day).step;
-  if (step === null || step.saving === 'busy') return false;
-  const settle = (next: (now: FoodStep | RecipeStep) => FoodStep | RecipeStep | null): void => changeDay(container, day, (d) => (d.step?.saving === 'busy' ? { step: next(d.step) } : {}));
+  if (step === null || step.saving === 'busy') return 'kept';
+  const settle = (next: (now: FoodStep | RecipeStep) => FoodStep | RecipeStep | null): void => changeDay(container, day, (d) => (d.step?.id === step.id ? { step: next(d.step) } : {}));
   changeDay(container, day, () => ({ step: { ...step, saving: 'busy' } }));
   try {
     await (await container.data.repos.mealEntries()).create(entry);
   } catch {
     settle((now) => ({ ...now, saving: 'failed' }));
-    return false;
+    return draftOf(container, day).step?.id === step.id ? 'kept' : 'dropped';
   }
   settle(() => null);
   announce(container, day, 'step');
-  return true;
+  return 'saved';
 }
 
 export type RecipeSaved = 'saved' | 'invalid' | 'error';

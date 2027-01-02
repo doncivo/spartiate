@@ -17,7 +17,7 @@ import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
 import { AddMenu } from './AddMenu';
-import { hasWork, plateDraftStore, waitingDays } from './plateDraft';
+import { hasWork, plateDraftStore, waitingDays, type Written } from './plateDraft';
 import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
@@ -28,7 +28,8 @@ type DeclarationChoice = 'none' | DayDeclaration;
 /** Un formulaire ouvert garde le jour de son ouverture (C-097) : ni la navigation ni minuit ne le déplacent. */
 type Mode =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'search'; readonly date: LocalDate }
+  /** `creating` : création d'une fiche ouverte dans la recherche ; rien ne doit la fermer. */
+  | { readonly kind: 'search'; readonly date: LocalDate; readonly creating?: boolean }
   | { readonly kind: 'quick'; readonly date: LocalDate }
   | { readonly kind: 'meals'; readonly date: LocalDate }
   | { readonly kind: 'edit'; readonly entry: MealEntryRecord; readonly date: LocalDate };
@@ -136,7 +137,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       if (now.saved.n === before.saved.n || now.saved.day === null) return;
       const { day, from } = now.saved;
       const left = now.days[day];
-      if (from === 'plate' ? !hasWork(left) : (left?.step ?? null) === null) setMode((m) => (m.kind === 'search' && m.date === day ? { kind: 'idle' } : m));
+      if (from === 'plate' ? !hasWork(left) : (left?.step ?? null) === null) setMode((m) => (m.kind === 'search' && m.date === day && m.creating !== true ? { kind: 'idle' } : m));
       void afterWrite(true);
     });
     return () => {
@@ -144,9 +145,11 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       stop();
     };
   }, [draft, afterWrite]);
-  async function track(write: Promise<boolean>): Promise<void> {
+  async function track(write: Promise<Written>): Promise<void> {
+    const written = await write;
+    if (written === 'dropped') setError(tNutrition('writeError'));
     // Journal quitté pour Bilan ou Plan pendant l'écriture : l'écran affiché relit ses totaux.
-    if ((await write) && !shown.current) await onChanged();
+    if (written === 'saved' && !shown.current) await onChanged();
   }
 
   const declaration = loaded !== null && loaded.date === date ? loaded.declaration : null;
@@ -159,7 +162,14 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const remaining = entries === null ? (target === null ? null : { kcal: null, proteinG: null, fatG: null, carbG: null }) : remainingForDay(target, day);
   const timeFor = (day: LocalDate): string => (day === snapshot.today ? nowTime(container.clock.nowMs()) : '12:00');
   const defaultTime = timeFor(date);
-  const waiting = mode.kind === 'idle' || mode.kind === 'search' ? waitingDays(drafts, date) : [];
+  const creating = mode.kind === 'search' && mode.creating === true;
+  const waiting = mode.kind === 'idle' || (mode.kind === 'search' && !creating) ? waitingDays(drafts, date) : [];
+  // Échec d'un ajout dont l'assiette ou l'étape n'est pas à l'écran (recherche fermée, autre jour) : dit ici, sinon il est dit sur place.
+  const unseenFailure = Object.entries(drafts).some(([day, d]) => {
+    const open = mode.kind === 'search' && mode.date === day && !creating;
+    return (d.saving === 'failed' && !(open && d.step === null)) || (d.step?.saving === 'failed' && !open);
+  });
+  const alert = error ?? (unseenFailure ? tNutrition('writeError') : null);
 
   /** Déclare (complète / incomplète) ou efface (« Non déclarée ») la journée affichée ; la relecture du snapshot met à jour dashboard et dépense. */
   async function chooseDeclaration(next: DeclarationChoice): Promise<void> {
@@ -295,9 +305,9 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
         </>
       )}
 
-      {error ? (
+      {alert ? (
         <p role="alert" className="ct-nutrition__warning">
-          {error}
+          {alert}
         </p>
       ) : null}
 
@@ -311,7 +321,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       ))}
 
       {mode.kind === 'search' ? (
-        <FoodSearchPanel key={mode.date} initialFilter={searchFilter} date={mode.date} timeNow={() => timeFor(mode.date)} onWrite={(write) => void track(write)} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel key={mode.date} initialFilter={searchFilter} date={mode.date} timeNow={() => timeFor(mode.date)} onWrite={(write) => void track(write)} onCreating={(on) => setMode((m) => (m.kind === 'search' ? { ...m, creating: on } : m))} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (
