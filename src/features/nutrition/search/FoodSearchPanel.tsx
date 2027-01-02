@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEven
 import { InfoTip } from '../../../ui/InfoTip';
 import { addDays } from '../../../domain/localDate';
 import { todayLocal } from '../../../domain/clock';
-import { GO_TO_WINDOW_DAYS, addToPlate, computeTotals, goTos, plateEntries, plateToRecipeDraft, removeFromPlate, setPlateGrams, setPlateTime, type GoTo, type Plate, isFavorite, parseRecipeFoodId, resolveFavorites, toggleFavorite, validateMealEntry, type Favorite, type Recipe, type RecipeSearchable, type SearchProvenance } from '../../../domain/nutrition';
+import { GO_TO_WINDOW_DAYS, addToPlate, computeTotals, goTos, plateToRecipeDraft, removeFromPlate, setPlateGrams, setPlateTime, type GoTo, type Plate, isFavorite, parseRecipeFoodId, resolveFavorites, toggleFavorite, validateMealEntry, type Favorite, type Recipe, type RecipeSearchable, type SearchProvenance } from '../../../domain/nutrition';
 import type { SearchableFood } from '../../../domain/nutrition/foodSearch';
 import { missingNutrients } from '../../../domain/nutrition/offProduct';
 import type { IsoDateTime, LocalDate, LocalTime } from '../../../domain/types';
@@ -61,6 +61,11 @@ export interface FoodSearchPanelProps {
   /** BL-117 : l'assiette appartient au journal (gardée quand la recherche se ferme). */
   readonly plate: Plate;
   readonly onPlateChange: (plate: Plate) => void;
+  /** Ajout de l'assiette au journal : lancé et suivi par le journal, il survit à la fermeture de la recherche. */
+  readonly onPlateCommit: () => void;
+  readonly plateState: 'idle' | 'busy' | 'failed';
+  /** Heure proposée aux aliments de l'assiette, selon son jour à elle. */
+  readonly plateTime: string;
   /** NUTRI-0322 : « Recettes » du menu + Ajouter ouvre la recherche déjà filtrée sur Mes recettes. */
   readonly initialFilter?: 'all' | 'recipe';
 }
@@ -70,7 +75,7 @@ export interface FoodSearchPanelProps {
  * est affichée sur chaque ligne. Choisir un aliment ouvre la quantité (grammes ou portions de la fiche), les totaux sont recalculés et
  * corrigeables ; rien n'est enregistré avant « Ajouter au journal ».
  */
-export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, onPlateChange, initialFilter = 'all' }: FoodSearchPanelProps) {
+export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, onPlateChange, onPlateCommit, plateState, plateTime, initialFilter = 'all' }: FoodSearchPanelProps) {
   const container = useAppContainer();
   const layout = useLayout();
   const { data } = container;
@@ -86,8 +91,6 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
   // Favoris (D-79) : liste conservée (sans les aliments disparus) et aliments retrouvés, dans le même ordre.
   const [favorites, setFavorites] = useState<{ readonly status: 'loading' | 'ready' | 'failed'; readonly kept: readonly Favorite[]; readonly foods: readonly SearchableFood[]; readonly gone: readonly string[] }>({ status: 'loading', kept: [], foods: [], gone: [] });
   const [selection, setSelection] = useState<Selection | null>(null);
-  const committingPlate = useRef(false);
-  const [plateState, setPlateState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [recipeSearch, setRecipeSearch] = useState<RecipeSearchState | null>(null);
   const [recipeSelection, setRecipeSelection] = useState<Recipe | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -366,22 +369,6 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
     hits[next]?.focus();
   };
 
-  async function commitPlate(): Promise<void> {
-    const drafts = plateEntries(plate, { date, time: defaultTime as LocalTime });
-    if (drafts === null || committingPlate.current) return;
-    committingPlate.current = true;
-    setPlateState('busy');
-    try {
-      await (await data.repos.mealEntries()).createMany(drafts);
-      onPlateChange([]);
-      onSaved();
-    } catch {
-      setPlateState('failed');
-    } finally {
-      committingPlate.current = false;
-    }
-  }
-
   async function saveAsRecipe(name: string): Promise<'saved' | 'invalid' | 'error'> {
     const draft = plateToRecipeDraft(plate, name);
     if (draft === null) return 'invalid';
@@ -500,10 +487,10 @@ export function FoodSearchPanel({ date, defaultTime, onSaved, onClose, plate, on
           plate={plate}
           busy={plateState === 'busy'}
           failed={plateState === 'failed'}
-          defaultTime={defaultTime}
+          defaultTime={plateTime}
           onRemove={(ref) => onPlateChange(removeFromPlate(plate, ref))}
           onClear={() => onPlateChange([])}
-          onCommit={() => void commitPlate()}
+          onCommit={onPlateCommit}
           onGrams={(ref, grams) => onPlateChange(setPlateGrams(plate, ref, grams))}
           onTime={(ref, time) => onPlateChange(setPlateTime(plate, ref, time))}
           onSaveRecipe={saveAsRecipe}

@@ -6,6 +6,9 @@ import { useAppContainer } from './AppContainerContext';
 import { undoMessage, type UndoableCommand } from './undo';
 import './UndoToast.css';
 
+/** Deux appuis plus rapprochés sont un double appui : le second ne touche pas la commande reproposée au même endroit (D-1428). */
+const DOUBLE_TAP_MS = 500;
+
 /**
  * Bandeau « Annuler » global (T-13, Gestes.html) : monté une fois dans la coquille de l'app (App.tsx),
  * au-dessus des écrans, feuilles et panneaux. Il affiche 5 s la dernière commande de la pile
@@ -27,6 +30,7 @@ export function UndoToast() {
   const [again, setAgain] = useState<{ readonly command: UndoableCommand | undefined; readonly count: number }>({ command: undefined, count: 0 });
   const replaced = useRef(new WeakMap<UndoableCommand, UndoableCommand>());
   const shown = useRef<{ readonly command: UndoableCommand | null; readonly pushCount: number }>({ command: null, pushCount: 0 });
+  const tappedAt = useRef<number | null>(null);
   const notice = useNoticeStore((s) => s.notice);
   const showNotice = useNoticeStore((s) => s.show);
   const clearNotice = useNoticeStore((s) => s.clear);
@@ -53,6 +57,13 @@ export function UndoToast() {
     if (snapshot.pushCount > 0) clearNotice();
   }, [snapshot.pushCount, clearNotice]);
 
+  const tapUndo = (): void => {
+    const since = tappedAt.current === null ? Infinity : container.clock.nowMs() - tappedAt.current;
+    if (snapshot.top === again.command && since >= 0 && since < DOUBLE_TAP_MS) return;
+    tappedAt.current = container.clock.nowMs();
+    void runUndo();
+  };
+
   useEffect(() => container.shortcuts.register('app.undo', () => void runUndo()), [container, runUndo]);
 
   const undoVisible = snapshot.top !== null && (snapshot.pushCount !== closedAt || snapshot.top === again.command);
@@ -71,7 +82,7 @@ export function UndoToast() {
       {undoVisible && snapshot.top !== null && (
         <Toast
           message={undoMessage(snapshot.top)}
-          onAction={() => void runUndo()}
+          onAction={tapUndo}
           onTimeout={() => {
             setClosedAt(snapshot.pushCount);
             setAgain((now) => ({ ...now, command: undefined }));

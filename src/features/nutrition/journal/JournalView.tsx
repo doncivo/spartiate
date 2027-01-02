@@ -2,8 +2,8 @@ import { tPlural } from '../../../i18n/plural';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dayTargetFor } from '../../../domain/nutrition/restDay';
 import { addDays } from '../../../domain/localDate';
-import type { LocalDate } from '../../../domain/types';
-import { aggregateDay, effectiveTarget, remainingForDay, toMealEntryInput, type DayDeclaration, type DayTotals, type Plate } from '../../../domain/nutrition';
+import type { LocalDate, LocalTime } from '../../../domain/types';
+import { aggregateDay, effectiveTarget, remainingForDay, toMealEntryInput, type DayDeclaration, type DayTotals } from '../../../domain/nutrition';
 import type { MealEntryRecord } from '../../../db/repositories/mealEntryRepository';
 import { formatTime } from '../../../i18n/format';
 import { formatDayLong, formatInt, formatTenth, orDash, tNutrition } from '../../../i18n/nutritionText';
@@ -17,7 +17,7 @@ import { KcalHero, MacroLine, nowTime, ProvenanceBadge } from '../shared';
 import type { NutritionSnapshot } from '../useCases';
 import { EntryEditor } from './EntryEditor';
 import { AddMenu } from './AddMenu';
-import { plateDraftStore } from './plateDraft';
+import { changePlate, commitPlate, plateDraftStore } from './plateDraft';
 import { InfoTip } from '../../../ui/InfoTip';
 
 /** REPAS-029a : repas rapides à la demande (le graphe de départ et celui de l'écran Nutrition restent ceux d'avant, BUNDLE-01). */
@@ -74,19 +74,21 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   // BL-117, D-1422 : l'assiette en cours est gardée quand la recherche se ferme et quand l'écran est quitté (rien n'est écrit avant « Ajouter l'assiette au journal »).
   const draft = plateDraftStore.get(container);
   const plate = useFeatureStore(plateDraftStore, (s) => s.plate);
-  // Retour avec une assiette : son jour et sa recherche reviennent (C-097, ni minuit ni l'aller-retour ne la déplacent), sauf ouverture demandée par une nouvelle route.
-  const [kept] = useState(() => {
+  const plateDay = useFeatureStore(plateDraftStore, (s) => s.day);
+  const saving = useFeatureStore(plateDraftStore, (s) => s.saving);
+  // Retour avec une assiette du jour même : sa recherche se rouvre si elle l'était, sauf ouverture demandée par une nouvelle route. Celle d'un autre jour attend.
+  const [resumed] = useState(() => {
     const d = draft.getState();
     const asked = (openSearch || openMeals || openQuick) && d.route !== useNavigationStore.getState().route;
-    return d.plate.length > 0 && d.date !== null && !asked ? { date: d.date, searching: d.searching } : null;
+    return d.day === snapshot.today && !asked ? { searching: d.searching } : null;
   });
   // Jour choisi par Ali ; `null` = suit « aujourd'hui » (relu à minuit et au retour au premier plan, C-096).
-  const [picked, setPicked] = useState<LocalDate | null>(kept === null || kept.date === snapshot.today ? null : kept.date);
+  const [picked, setPicked] = useState<LocalDate | null>(null);
   // Entrées lues AVEC leur date : changer de jour ne montre jamais les entrées (ni leurs actions) d'un autre jour.
   const [loaded, setLoaded] = useState<{ readonly date: LocalDate; readonly list: readonly MealEntryRecord[]; readonly declaration: DayDeclaration | null } | null>(null);
   const [version, setVersion] = useState(0);
   // ERGO-01b P2 : ouvert depuis « Ajouter un repas » d'Aujourd'hui, la recherche est déjà ouverte (champ actif).
-  const [mode, setMode] = useState<Mode>(kept !== null ? (kept.searching ? { kind: 'search', date: kept.date } : { kind: 'idle' }) : openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
+  const [mode, setMode] = useState<Mode>(resumed !== null ? (resumed.searching ? { kind: 'search', date: snapshot.today } : { kind: 'idle' }) : openSearch ? { kind: 'search', date: snapshot.today } : openMeals ? { kind: 'meals', date: snapshot.today } : openQuick ? { kind: 'quick', date: snapshot.today } : { kind: 'idle' });
   const date = mode.kind === 'idle' ? (picked ?? snapshot.today) : mode.date;
   const formOpen = mode.kind !== 'idle';
   const entries = loaded !== null && loaded.date === date ? loaded.list : null;
@@ -99,7 +101,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const declWrite = useRef<{ running: boolean; wanted: Map<LocalDate, DeclarationChoice> }>({ running: false, wanted: new Map() });
   const isToday = date === snapshot.today;
   const searching = mode.kind === 'search';
-  useEffect(() => draft.setState({ date, searching, route: useNavigationStore.getState().route }), [draft, date, searching]);
+  useEffect(() => draft.setState({ searching, route: useNavigationStore.getState().route }), [draft, searching]);
 
   useEffect(() => {
     let live = true;
@@ -127,6 +129,25 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
     await onChanged();
   }, [onChanged]);
 
+  // Assiette écrite, même lancée par un écran quitté depuis : entrées relues ; la recherche ne se ferme que si l'assiette est vide, un autre formulaire reste.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    const stop = draft.subscribe((now, before) => {
+      if (now.saved === before.saved) return;
+      if (now.plate.length === 0) setMode((m) => (m.kind === 'search' ? { kind: 'idle' } : m));
+      void afterWrite(true);
+    });
+    return () => {
+      shown.current = false;
+      stop();
+    };
+  }, [draft, afterWrite]);
+  async function addPlate(): Promise<void> {
+    // Journal quitté pour Bilan ou Plan pendant l'écriture : l'écran affiché relit ses totaux.
+    if ((await commitPlate(container, plateTime as LocalTime)) && !shown.current) await onChanged();
+  }
+
   const declaration = loaded !== null && loaded.date === date ? loaded.declaration : null;
   const day = useMemo(() => aggregateDay(date, (entries ?? []).map(toMealEntryInput), declaration ?? undefined), [date, entries, declaration]);
   // PROG-01 (D-270) : cible du type de jour (entraînement ou repos) ; sans cible de repos, la cible unique.
@@ -135,7 +156,9 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
   const target = dayTarget?.target ?? null;
   // Tant que le journal du jour n'est pas lu (chargement, échec), aucun restant n'est affiché : « — », jamais la cible entière.
   const remaining = entries === null ? (target === null ? null : { kcal: null, proteinG: null, fatG: null, carbG: null }) : remainingForDay(target, day);
-  const defaultTime = isToday ? nowTime(container.clock.nowMs()) : '12:00';
+  const timeFor = (day: LocalDate): string => (day === snapshot.today ? nowTime(container.clock.nowMs()) : '12:00');
+  const defaultTime = timeFor(date);
+  const plateTime = timeFor(plateDay ?? date);
 
   /** Déclare (complète / incomplète) ou efface (« Non déclarée ») la journée affichée ; la relecture du snapshot met à jour dashboard et dépense. */
   async function chooseDeclaration(next: DeclarationChoice): Promise<void> {
@@ -278,7 +301,7 @@ export function JournalView({ snapshot, onChanged, openSearch = false, openMeals
       ) : null}
 
       {mode.kind === 'search' ? (
-        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} onPlateChange={(next: Plate) => draft.setState({ plate: next })} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
+        <FoodSearchPanel initialFilter={searchFilter} date={mode.date} defaultTime={defaultTime} plate={plate} plateState={saving} plateTime={plateTime} onPlateChange={(next) => changePlate(container, next, mode.date)} onPlateCommit={() => void addPlate()} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'quick' ? (
         <QuickAddForm date={mode.date} defaultTime={defaultTime} onSaved={() => void afterWrite()} onClose={() => setMode({ kind: 'idle' })} />
       ) : mode.kind === 'meals' ? (

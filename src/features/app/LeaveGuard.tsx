@@ -55,13 +55,14 @@ export function LeaveGuard({ dirty, work }: { readonly dirty: boolean; readonly 
 export function GuardedDisclosure({ children, defaultOpen = false, follow = false, ...row }: Omit<DisclosureRowProps, 'beforeClose' | 'onOpen'> & { readonly follow?: boolean }) {
   const [guards] = useState(() => new Set<Guard>());
   const [asked, setAsked] = useState(defaultOpen);
-  const [applied, setApplied] = useState(defaultOpen);
+  // `turn` : chaque changement suivi remonte la ligne, même refermée à la main entre-temps.
+  const [applied, setApplied] = useState({ open: defaultOpen, turn: 0 });
   if (follow && asked !== defaultOpen) {
     setAsked(defaultOpen);
-    if (guards.size === 0) setApplied(defaultOpen);
+    if (guards.size === 0) setApplied((now) => ({ open: defaultOpen, turn: now.turn + 1 }));
   }
   return (
-    <DisclosureRow key={applied ? 'open' : 'closed'} {...row} defaultOpen={applied} beforeClose={(close) => [...guards].reduce<() => void>((next, guard) => () => guard(next), close)()}>
+    <DisclosureRow key={applied.turn} {...row} defaultOpen={applied.open} beforeClose={(close) => [...guards].reduce<() => void>((next, guard) => () => guard(next), close)()}>
       <DisclosureGuards.Provider value={guards}>{children}</DisclosureGuards.Provider>
     </DisclosureRow>
   );
