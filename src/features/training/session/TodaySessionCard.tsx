@@ -289,7 +289,7 @@ export function TodaySessionCard() {
         access={data}
         proposal={proposal}
         pc={pc}
-        onStarted={() => navigate({ tab: 'training', screen: 'session' })}
+        onStarted={() => navigate({ tab: 'training', screen: 'session' }, true)}
         today={() => localDayOf(clock.nowMs())}
         onChanged={() => setAttempt((n) => n + 1)}
         onOther={() => navigate({ tab: 'training', screen: 'session' })}

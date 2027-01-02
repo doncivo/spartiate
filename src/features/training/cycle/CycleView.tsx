@@ -28,7 +28,7 @@ import { InfoTip } from '../../../ui/InfoTip';
 import { useAppContainer } from '../../app/AppContainerContext';
 import { useLocalDay } from '../../app/useLocalDay';
 import { logFailure } from '../../../platform/desktop/log';
-import { useNavigationStore } from '../../app/navigation';
+import { confirmLeave, useNavigationStore } from '../../app/navigation';
 import { loadCurrentCycle, localDayOf, type CurrentCycle } from './currentCycle';
 import './CycleView.css';
 
@@ -381,27 +381,30 @@ export function CycleView({ access }: { readonly access: DataAccess }) {
               <Button
                 variant="secondary"
                 disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  setMaxEffortGone(null);
-                  maxEffort.start().then(
-                    (result) => {
-                      if (result === 'started') {
-                        navigate({ tab: 'training', screen: 'session' });
-                        return;
-                      }
-                      setBusy(false);
-                      setMaxEffortGone(maxEffort.reasons[result]);
-                      setMaxEffort(null);
-                      setMaxEffortRead((n) => n + 1);
-                    },
-                    (error: unknown) => {
-                      logFailure('training', error);
-                      setError(true);
-                      setBusy(false);
-                    },
-                  );
-                }}
+                onClick={() =>
+                  // AUDIT-0.34 (UI-6) : travail en cours (routine, matériel…) demandé avant toute écriture.
+                  confirmLeave(() => {
+                    setBusy(true);
+                    setMaxEffortGone(null);
+                    maxEffort.start().then(
+                      (result) => {
+                        if (result === 'started') {
+                          navigate({ tab: 'training', screen: 'session' }, true);
+                          return;
+                        }
+                        setBusy(false);
+                        setMaxEffortGone(maxEffort.reasons[result]);
+                        setMaxEffort(null);
+                        setMaxEffortRead((n) => n + 1);
+                      },
+                      (error: unknown) => {
+                        logFailure('training', error);
+                        setError(true);
+                        setBusy(false);
+                      },
+                    );
+                  })
+                }
               >
                 {maxEffort.label}
               </Button>

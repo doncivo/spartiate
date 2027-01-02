@@ -7,6 +7,7 @@ import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { OverflowMenu } from '../../../ui/OverflowMenu';
+import { confirmLeave } from '../../app/navigation';
 import { ignoreMaxEffort, startMaxEffort, type MaxEffortProposal } from './maxEffortData';
 import { postponementText } from './postponement';
 import { testLoad } from './testLoad';
@@ -31,6 +32,7 @@ export function MaxEffortCard({
   readonly pc: boolean;
   /** Jour local au moment du geste. */
   readonly today: () => LocalDate;
+  /** Séance lancée ; départ déjà accepté : la navigation ne redemande rien. */
   readonly onStarted: () => void;
   /** Refusée ici, ou plus proposée au moment du geste : la carte se relit. */
   readonly onChanged: () => void;
@@ -54,6 +56,7 @@ export function MaxEffortCard({
     }
   };
   // Séance déjà ouverte ou plus proposée : la carte relue le montre (« Reprendre la séance », raison du report).
+  // AUDIT-0.34 (UI-6) : appelé par `confirmLeave` : un travail en cours sous la carte est demandé avant toute écriture.
   const launch = () =>
     run('errorLaunch', async () => {
       const result = await startMaxEffort(access, proposal, today());
@@ -119,7 +122,7 @@ export function MaxEffortCard({
             </p>
           ) : null}
           {failure}
-          <Button fullWidth disabled={busy} onClick={() => void launch()}>
+          <Button fullWidth disabled={busy} onClick={() => confirmLeave(() => void launch())}>
             {launchLabel}
           </Button>
         </>
