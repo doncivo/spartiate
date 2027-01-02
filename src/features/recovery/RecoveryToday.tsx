@@ -155,8 +155,10 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
   // D-1443 (Q-256 B) : « réussi » seulement à côté d'un échec, et si l'âge vient d'un import enregistré (pas du calcul du résumé).
-  const importOkKey = troubles.length > 0 && load.importedAt !== null ? (troubleSaysOutdated(load.trouble) ? 'staleImportOk' : 'staleImportOkOutdated') : null;
-  const staleKey = importOkKey !== null ? importOkKey : isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
+  const one = isSingular(stale.days);
+  const importOk = troubles.length > 0 && load.importedAt !== null;
+  const importOkKey = troubleSaysOutdated(load.trouble) ? (one ? 'staleImportOkOne' : 'staleImportOk') : one ? 'staleImportOkOutdatedOne' : 'staleImportOkOutdated';
+  const staleKey = importOk ? importOkKey : one ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
   const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.some((f) => f.type === type) === true;
   const abstained = (reason: AbstainReason): string => {
     const missing = UNREAD[reason];

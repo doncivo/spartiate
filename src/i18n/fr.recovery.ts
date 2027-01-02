@@ -24,8 +24,10 @@ export const recoveryFr = {
   noSummaryPhoneHint: 'Relance l’import dans Plus → Apple Santé → Raccourcis.',
   staleImportOne: 'Dernier import il y a {n} jour : les valeurs peuvent être dépassées.',
   staleImport: 'Dernier import il y a {n} jours : les valeurs peuvent être dépassées.',
-  /** D-1443 (Q-256 B) : à côté d'une phrase d'échec, toujours 2 jours ou plus (après 48 h) ; l'avertissement n'est pas répété si l'échec le dit. */
+  /** D-1443 (Q-256 B) : à côté d'une phrase d'échec ; l'avertissement n'est pas répété si l'échec le dit. */
+  staleImportOkOne: 'Dernier import réussi il y a {n} jour.',
   staleImportOk: 'Dernier import réussi il y a {n} jours.',
+  staleImportOkOutdatedOne: 'Dernier import réussi il y a {n} jour : les valeurs peuvent être dépassées.',
   staleImportOkOutdated: 'Dernier import réussi il y a {n} jours : les valeurs peuvent être dépassées.',
   staleSummaryOne: 'Dernier résumé reçu il y a {n} jour : les valeurs peuvent être dépassées.',
   staleSummary: 'Dernier résumé reçu il y a {n} jours : les valeurs peuvent être dépassées.',
