@@ -23,6 +23,7 @@ import { periodCurveGeometry } from '../../bodyProgress/bodyZone';
 import type { Held } from '../loadDisplay';
 import { useBodyweight } from './useBodyweight';
 import './ExerciseCurve.css';
+import { reportRead } from '../historyReport';
 
 /**
  * COURBE-0330 (BL-209, D-1025) : courbe d'un exercice, dans la fiche de la Bibliothèque (onglet Historique sur l'iPhone, colonne de droite
@@ -74,7 +75,7 @@ function useCurveHistory(access: DataAccess, exerciseId: string): HistoryState {
     let live = true;
     void (async () => {
       try {
-        const history = await (await access.repos.progression()).history(exerciseId, CURVE_SESSIONS_LOADED);
+        const history = await (await access.repos.progression()).history(exerciseId, CURVE_SESSIONS_LOADED, reportRead);
         if (live) setState({ id: exerciseId, history });
       } catch {
         if (live) setState({ id: exerciseId, history: 'error' });

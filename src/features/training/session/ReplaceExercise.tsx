@@ -8,9 +8,15 @@ import { tPlural } from '../../../i18n/plural';
 import { loadInjuries } from '../../settings/injuries/injuriesStore';
 import { formatExerciseLoad, formatNumber } from '../../../i18n/trainingText';
 import { tSession, type TrainingSessionPlainKey } from '../../../i18n/trainingSessionText';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
+import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
+import { heldFor } from '../loadDisplay';
+import type { ReplacementTest } from '../maxEffort/maxEffortData';
+import { testLoad } from '../maxEffort/testLoad';
 import { ExerciseList } from '../LibraryView';
 import { exerciseGroup, type TrainingData } from '../trainingState';
+import { reportRead } from '../historyReport';
 
 /**
  * SESS-01a (§ 13.2 « Remplacer », § 14.1 alternatives) : feuille de remplacement d'un exercice de la séance ouverte, bloc à la demande. Alternatives
@@ -43,6 +49,8 @@ export interface ReplaceExerciseProps {
 export function ReplaceExercise({ data, access, workout, block, excluded, excludedUnread = false, onRestore, onCancel, onDone }: ReplaceExerciseProps) {
   const [chosen, setChosen] = useState<Exercise | null>(null);
   const [estimate, setEstimate] = useState<Estimate>({ kind: 'reading' });
+  /** MAX-0340 (D-1442) : test du remplaçant d'un mouvement prévu par la séance effort maximal ; null : hors test. */
+  const [test, setTest] = useState<ReplacementTest>(null);
   const [alsoRoutine, setAlsoRoutine] = useState(false);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -103,9 +111,20 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
     setChosen(exercise);
     latest.current = exercise.id;
     setEstimate({ kind: 'reading' });
+    setTest(null);
+    let tested: ReplacementTest = null;
+    if (workout.maxEffort === true) {
+      try {
+        tested = await (await import('../maxEffort/maxEffortData')).replacementTest(access, workout, block.exerciseId, exercise);
+      } catch (error) {
+        // Gênes ou 1RM illisibles : jamais un test sans vérification.
+        logFailure('training', error);
+        tested = 'no';
+      }
+    }
     let next: Estimate;
     try {
-      const history = await (await access.repos.progression()).history(exercise.id);
+      const history = await (await access.repos.progression()).history(exercise.id, undefined, reportRead);
       if (history.length > 0) next = { kind: 'history' };
       else {
         const load = from === undefined ? null : estimateReplacementLoad({ from, fromLoadKg: replacementSourceLoad(block.sets), to: exercise, profile: data.active });
@@ -115,7 +134,10 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
       // Historique illisible : aucune estimation (jamais une charge devinée sur une lecture ratée).
       next = { kind: 'none' };
     }
-    if (live.current && latest.current === exercise.id) setEstimate(next);
+    if (live.current && latest.current === exercise.id) {
+      setTest(tested);
+      setEstimate(next);
+    }
   }
 
   async function confirm(): Promise<void> {
@@ -124,14 +146,17 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
     setBusy(true);
     try {
       await access.transaction(async (repos) => {
-        await (
-          await repos.workouts()
-        ).replaceExercise(workout.id, block.exerciseId, {
+        const workouts = await repos.workouts();
+        const plan = test === 'no' ? null : test;
+        await workouts.replaceExercise(workout.id, block.exerciseId, {
           exerciseId: chosen.id,
           exerciseName: chosen.nameFr,
-          targetLoadKg: estimate.kind === 'estimate' ? estimate.load.loadKg : null,
+          targetLoadKg: plan !== null ? plan.amrap.loadKg : estimate.kind === 'estimate' ? estimate.load.loadKg : null,
           setKind: chosen.metric === 'time' ? 'timed' : 'work',
+          ...(plan === null ? {} : { maxEffort: true as const }),
         });
+        // D-1247 : rampe du remplaçant avant sa série au maximum.
+        if (plan !== null) await workouts.addWarmupSets(workout.id, chosen.id, plan.warmup);
         if (alsoRoutine && workout.routineId !== null && workout.routineDayId !== null) {
           const routines = await repos.trainingRoutines();
           const tree = await routines.get(workout.routineId);
@@ -237,6 +262,8 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
           <p className="ct-session__muted ct-session__num" role="status">
             {estimate.kind === 'reading'
               ? tSession('replaceReading')
+              : test !== null && test !== 'no'
+                ? tMaxEffort('replaceTested', { load: testLoad({ loadKg: test.amrap.loadKg, held: heldFor(chosen, data.active), ballast: (chosen.bodyweightFraction ?? 0) > 0 }) })
               : estimate.kind === 'history'
                 ? tSession('replaceHistory')
                 : estimate.kind === 'none'
@@ -246,6 +273,7 @@ export function ReplaceExercise({ data, access, workout, block, excluded, exclud
                       rule: tSession('replaceRule', { from: tSession(IMPL_KEYS[estimate.load.from]), to: tSession(IMPL_KEYS[estimate.load.to]), factor: formatNumber(estimate.load.factor) }),
                     })}
           </p>
+          {test === 'no' ? <p className="ct-session__muted">{tMaxEffort('replaceNotTested')}</p> : null}
           {workout.routineDayId !== null && (
             <div className="ct-session__check">
               <input id={routineId} type="checkbox" checked={alsoRoutine} disabled={busy} onChange={(e) => setAlsoRoutine(e.target.checked)} aria-describedby={`${routineId}-hint`} />

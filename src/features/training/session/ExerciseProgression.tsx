@@ -22,7 +22,8 @@ import { tTraining } from '../../../i18n/trainingText';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
 import { heldFor, type Held } from '../loadDisplay';
-import { bodyweightNow, configOverridesOf, referencePositionRank, reportUnreadableDecision as reportUnreadable } from './prescriptionContext';
+import { reportRead } from '../historyReport';
+import { bodyweightNow, configOverridesOf, referencePositionRank } from './prescriptionContext';
 import './Progression.css';
 
 /** PLATES-0330 (D-1024) : disques de la charge proposée, calculateur à la demande avec son catalogue. */
@@ -176,10 +177,10 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
       try {
         const repo = await access.repos.progression();
         const [history, reference, own, profile, cycle, rawLink, configOverrides] = await Promise.all([
-          repo.history(exerciseId, undefined, reportUnreadable),
+          repo.history(exerciseId, undefined, reportRead),
           // I4-08 : décision illisible ignorée par le repository, journalisée par son nom d'événement fixe (jamais son contenu).
-          repo.lastDecision(exerciseId, reportUnreadable),
-          repo.decisionFor(workout.id, exerciseId, reportUnreadable),
+          repo.lastDecision(exerciseId, reportRead),
+          repo.decisionFor(workout.id, exerciseId, reportRead),
           repo.getProfile(exerciseId),
           loadCurrentCycle(access, localDayOf(Date.parse(workout.startedAt))),
           // Lien local d'une séance proposée (I4-08) : illisible ou d'une autre séance, il ne vaut rien.
@@ -224,7 +225,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     let alive = true;
     void (async () => {
       try {
-        const decisions = await (await access.repos.progression()).decisions(exerciseId, reportUnreadable);
+        const decisions = await (await access.repos.progression()).decisions(exerciseId, reportRead);
         // La décision de cette séance est hors du calcul : le retour se propose à partir des séances closes seulement.
         const steps = decisions.filter((d) => d.workoutId !== workout.id).map((d) => ({ workoutId: d.workoutId, decidedAt: d.decidedAt, loadKg: d.loadKg, reps: d.reps, revert: d.revert === true }));
         const proposal = revertProposal(steps, { metric: exercise?.metric ?? 'load-reps', assisted: isAssistedEquipment(exercise?.equipment) });

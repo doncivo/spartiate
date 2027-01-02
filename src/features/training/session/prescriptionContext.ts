@@ -5,15 +5,14 @@ import { positionRanksOfSets } from '../../../domain/training/positionRank';
 import type { PrescriptionContext } from '../../../domain/training/prescriptionInput';
 import type { Exercise, ExerciseSession, MuscleWeight } from '../../../domain/training/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
-import type { DecisionReadEvent } from '../../../db/repositories/progressionRepository';
 import { logFailure } from '../../../platform/desktop/log';
+import { reportRead } from '../historyReport';
 
 /**
  * Lecture partagée de ce que le moteur de prescription voit d'un exercice (FIX-0223, D-260) : séance active (`ExerciseProgression`) et aperçu
  * de la carte « Séance du jour ». Module à la demande, jamais dans le départ.
  */
 
-export const reportUnreadableDecision = (event: DecisionReadEvent): void => logFailure('training', event);
 
 /**
  * Rang qu'avait l'exercice dans sa dernière séance close (celle qui fixe la charge de référence), parmi les exercices du même muscle
@@ -65,7 +64,7 @@ export async function configOverridesOf(access: DataAccess, exerciseId: string):
 
 export async function loadPrescriptionContext(access: DataAccess, exerciseId: string, exercise: Exercise | undefined, musclesOf: ((id: string) => readonly MuscleWeight[]) | undefined): Promise<PrescriptionContext> {
   const repo = await access.repos.progression();
-  const [history, reference, profile, configOverrides] = await Promise.all([repo.history(exerciseId, undefined, reportUnreadableDecision), repo.lastDecision(exerciseId, reportUnreadableDecision), repo.getProfile(exerciseId), configOverridesOf(access, exerciseId)]);
+  const [history, reference, profile, configOverrides] = await Promise.all([repo.history(exerciseId, undefined, reportRead), repo.lastDecision(exerciseId, reportRead), repo.getProfile(exerciseId), configOverridesOf(access, exerciseId)]);
   const lastPositionRank = await referencePositionRank(access, history, exerciseId, musclesOf);
   const bodyweightKg = exercise?.bodyweightFraction ? await bodyweightNow(access) : null;
   return { history, reference, profile, lastPositionRank, bodyweightKg, configOverrides };

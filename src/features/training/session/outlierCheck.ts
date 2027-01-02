@@ -6,6 +6,7 @@ import type { Exercise } from '../../../domain/training/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { logFailure } from '../../../platform/desktop/log';
 import { bodyweightNow } from './prescriptionContext';
+import { reportRead } from '../historyReport';
 
 /**
  * Question posée avant d'écrire une série (FIX-ABERR) : `relative`, charge > 150 % de l'habituelle (`assisted` : la charge saisie est une
@@ -32,7 +33,7 @@ export async function checkOutlier(access: DataAccess, exercise: Exercise | unde
   const doneInSessionKg = done.length === 0 ? null : assisted ? Math.min(...done) : Math.max(...done);
   const doneMaxKg = done.length === 0 ? null : Math.max(...done);
   try {
-    const history = await (await access.repos.progression()).history(set.exerciseId);
+    const history = await (await access.repos.progression()).history(set.exerciseId, undefined, reportRead);
     const fraction = exercise?.bodyweightFraction ?? null;
     const bodyweightKg = await bodyweightNow(access);
     const found = entryOutlier(entry, kind, history, { config: DEFAULT_PROGRESSION_CONFIG, bodyweightKg, bodyweightFraction: fraction, assisted, doneInSessionKg });

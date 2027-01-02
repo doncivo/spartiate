@@ -44,6 +44,7 @@ import {
 } from '../../../domain/training';
 import type { IsoDateTime } from '../../../domain/types';
 import type { SqlDriver, SqlExecutor, SqlRow } from '../../driver';
+import { maxEffortSeatFree } from '../../../domain/training/maxEffort';
 import { RepositoryError } from '../common';
 import type { RestTimer, WorkoutRepository } from '../workoutRepository';
 import { parseCorrectedFrom, serializeCorrectedFrom } from '../../parse/correctedFromJson';
@@ -513,7 +514,7 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if ((await db.select('SELECT 1 FROM workout WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout', id);
       const max = input.maxEffortPlan;
       if (max !== undefined && (input.source !== 'routine' || max.length === 0)) invalid('workout', id);
-      // D-1435 : exercices prévus, écrits au lancement et jamais touchés ensuite (ajout, retrait ou remplacement d'exercice compris).
+      // D-1435 : exercices prévus, écrits au lancement ; seul un remplacement testé (D-1442) les change, séance ouverte.
       const tested = max === undefined ? null : (serializeMaxEffortExercises(max.map((s) => s.exerciseId)) ?? invalid('workout', id));
       const planned = await planFor(input);
       const { name, routineId, dayId, copyFromId } = planned;
@@ -652,6 +653,14 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (input.exerciseId === fromExerciseId || rows.some((s) => s.exercise_id === input.exerciseId)) throw new RepositoryError('conflict', 'workout_set', input.exerciseId);
       const pending = own.filter((s) => s.done === 0);
       if (!pending.some((s) => s.set_kind !== 'warmup')) invalid('workout_set', fromExerciseId);
+      // D-1442 : liste mise à jour pendant que la séance est ouverte seulement (aucun déclencheur : publiée entière à la clôture).
+      if (input.maxEffort === true) {
+        const open = await loadOrThrow(workoutId);
+        if (!maxEffortSeatFree(open, fromExerciseId)) invalid('workout', workoutId);
+        const list = serializeMaxEffortExercises((open.maxEffortExercises ?? []).map((id) => (id === fromExerciseId ? input.exerciseId : id))) ?? invalid('workout', workoutId);
+        const stamp = stamper.next();
+        await db.execute('UPDATE workout SET max_effort_exercises = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [list, stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
+      }
       for (const row of pending) {
         if (row.set_kind === 'warmup') {
           await markSetDeleted(row.id);

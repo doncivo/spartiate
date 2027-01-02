@@ -2,6 +2,7 @@ import type { BodyLoad } from '../../../domain/training/estimate1rm';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { ClosedWorkout, CloseOptions } from '../../../db/repositories/workoutRepository';
 import { logFailure } from '../../../platform/desktop/log';
+import { reportRead } from '../historyReport';
 import { announceLocalChanges } from '../../sync/remoteChanges';
 
 /**
@@ -30,7 +31,7 @@ export async function closeWorkout(access: DataAccess, workoutId: string, option
     // 0.2.4 point 6 : la question de routine attend sa réponse même si l'app est fermée pendant le résumé (même transaction que la clôture).
     if (!result.alreadyClosed) await repos.settings.set('training.routineUpdateAsk', result.routineDiff.hasChanges ? workoutId : null);
     // I2-01 (relecture de la #61, point B) : recalibrage « Facile » consigné à la clôture seulement, dans la même transaction.
-    if (!result.alreadyClosed) await (await repos.progression()).applyClosedWorkout(workoutId, (event) => logFailure('training', event), bodyLoads);
+    if (!result.alreadyClosed) await (await repos.progression()).applyClosedWorkout(workoutId, reportRead, bodyLoads);
     return result;
   });
   // FIX-0243 : les cartes déjà montées (nutrition, « Séance du jour ») se relisent ; la séance close est lisible (transaction faite).

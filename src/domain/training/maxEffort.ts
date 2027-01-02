@@ -5,7 +5,8 @@ import { analyzeHistory, bodyLoadOf, current1rmFromSessions, hasDoneWork, type A
 import { roundKg, snapDown, snapDownBallast } from './loadGrid';
 import { maxEffortWeek, mesocycleState, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
 import { daysBetween, pausedDaysUntil } from './programPause';
-import type { PlannedSet, SetKind } from './session';
+import type { PlannedSet, SetKind, WorkoutSet } from './session';
+import { isMiniSet } from './setTechnique';
 import type { ExerciseKind, ExerciseMetric, ExercisePattern, ExerciseSession } from './types';
 import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
 
@@ -17,6 +18,7 @@ import { ballastRamp, warmupRamp, type WarmupSet } from './warmup';
  *   `MAX_EFFORT_WINDOW_DAYS` jours effectifs après la décharge (jours de pause retirés) ; cycle illimité : première semaine de chaque bloc
  *   qui suit une décharge ; cycle clos (bilan, « Terminer maintenant ») ou en pause (D-1249) : jamais.
  * - Offre (D-1245, D-1249) : une séance par jour de la routine, dans l'ordre, tant qu'un jour à mouvement principal reste sans séance ;
+ *   un seul test par jour local (D-1438) ;
  *   refus publié sur le cycle (`maxEffortIgnoredBlock`, bloc refusé) ; récupération basse : reportée, jamais allégée.
  * - Mouvements (D-1246) : premier composé chargé (`isSecondaryExercise` faux, métrique `load-reps`, non assisté, non évité) de chaque pattern.
  * - Déroulé (D-1247) : rampe d'échauffement existante (`warmupRamp`) puis une AMRAP à 85 % du 1RM courant arrondie vers le bas ; sans 1RM
@@ -47,7 +49,8 @@ export function maxEffortWindow(spec: MesocycleSpec, today: LocalDate, config: G
 
 export type MaxEffortOffer =
   | { readonly kind: 'none' }
-  | { readonly kind: 'offer' | 'postponed'; readonly blockIndex: number; readonly dayId: string };
+  /** `testedToday` (D-1438) : un test est déjà fait ce jour, `dayId` attend le lendemain au plus tôt. */
+  | { readonly kind: 'offer' | 'postponed' | 'testedToday'; readonly blockIndex: number; readonly dayId: string };
 
 export interface MaxEffortOfferInput {
   readonly spec: MesocycleSpec;
@@ -59,6 +62,8 @@ export interface MaxEffortOfferInput {
   readonly eligibleDayIds: readonly string[];
   /** Jours déjà faits en séance effort maximal pendant cette fenêtre. */
   readonly doneDayIds: readonly string[];
+  /** D-1438 : une séance effort maximal a commencé ce jour local ; absent : non. */
+  readonly testedToday?: boolean;
 }
 
 export function maxEffortOffer(input: MaxEffortOfferInput): MaxEffortOffer {
@@ -67,7 +72,7 @@ export function maxEffortOffer(input: MaxEffortOfferInput): MaxEffortOffer {
   const done = new Set(input.doneDayIds);
   const dayId = input.eligibleDayIds.find((id) => !done.has(id));
   if (dayId === undefined) return { kind: 'none' };
-  return { kind: input.lowRecovery ? 'postponed' : 'offer', blockIndex: window.blockIndex, dayId };
+  return { kind: input.testedToday === true ? 'testedToday' : input.lowRecovery ? 'postponed' : 'offer', blockIndex: window.blockIndex, dayId };
 }
 
 export interface MaxEffortLine {
@@ -91,6 +96,21 @@ export function maxEffortMovements(lines: readonly MaxEffortLine[]): string[] {
     out.push(l.exerciseId);
   }
   return out;
+}
+
+/** D-1442 : ce remplaçant peut-il être testé ? Règle de D-1246 pour lui seul, et mouvement de base pas déjà testé par un autre exercice de la séance. */
+export function maxEffortReplaces(candidate: Omit<MaxEffortLine, 'position'>, otherPatterns: readonly ExercisePattern[]): boolean {
+  return maxEffortMovements([{ ...candidate, position: 0 }]).length === 1 && !otherPatterns.includes(candidate.pattern);
+}
+
+/** D-1442 : `exerciseId` est prévu par le test de cette séance et sa série au maximum (première série de travail) reste à faire : sa place peut être reprise. */
+export function maxEffortSeatFree(
+  workout: { readonly maxEffort?: boolean; readonly maxEffortExercises?: readonly string[]; readonly sets: readonly (Pick<WorkoutSet, 'exerciseId' | 'setKind' | 'position' | 'done' | 'techniqueParentId'>)[] },
+  exerciseId: string,
+): boolean {
+  if (workout.maxEffort !== true || workout.maxEffortExercises?.includes(exerciseId) !== true) return false;
+  const amrap = workout.sets.filter((s) => s.exerciseId === exerciseId && s.setKind === 'work' && !isMiniSet(s)).sort((a, b) => a.position - b.position)[0];
+  return amrap !== undefined && !amrap.done;
 }
 
 export interface MaxEffortPlan {
@@ -124,13 +144,13 @@ export function weekOneLoad(anchor1rmKg: number, repMax: number, rir: number | n
  */
 export function maxEffortAnchorValid(
   workoutId: string | null,
-  sessions: readonly { readonly workoutId: string; readonly endedAt: string; readonly maxEffort?: boolean; readonly sets: readonly { readonly setKind: SetKind; readonly done: boolean }[] }[],
+  sessions: readonly { readonly workoutId: string; readonly endedAt: string; readonly maxEffort?: boolean; readonly maxEffortUnknown?: boolean; readonly sets: readonly { readonly setKind: SetKind; readonly done: boolean }[] }[],
 ): boolean {
   if (workoutId === null) return false;
   const anchor = sessions.find((s) => s.workoutId === workoutId);
   if (anchor === undefined) return false;
   const at = Date.parse(anchor.endedAt);
-  return !sessions.some((s) => s.maxEffort !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at && hasDoneWork(s));
+  return !sessions.some((s) => s.maxEffort !== true && s.maxEffortUnknown !== true && s.workoutId !== workoutId && Date.parse(s.endedAt) > at && hasDoneWork(s));
 }
 
 /** Séries d'un mouvement : rampe (`warmup`), puis l'AMRAP (série de travail, au moins 1 répétition, sans plafond, repos `MAX_EFFORT_REST_SEC`). */

@@ -297,6 +297,11 @@ export interface ExerciseSession {
    */
   readonly maxEffort?: boolean;
   /**
+   * MAX-0340 (D-1250) : séance effort maximal dont la liste des exercices prévus manque ou est illisible : impossible de savoir si cet exercice était
+   * testé. Hors de l'analyse du 1RM (ni recalage, ni estimation, ni référence), gardée dans l'historique brut. Absent : non.
+   */
+  readonly maxEffortUnknown?: boolean;
+  /**
    * I4-08 : RIR cible présenté pour cet exercice dans la séance (semaine du cycle d'une séance proposée), lu dans la prescription tracée de la
    * dernière décision ; absent : aucun. Information : le moteur ne le prend jamais pour un RIR réalisé.
    */

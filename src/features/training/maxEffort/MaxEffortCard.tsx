@@ -2,25 +2,20 @@ import { useState } from 'react';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import type { LocalDate } from '../../../domain/types';
 import { tMaxEffort } from '../../../i18n/maxEffortText';
-import { formatExerciseLoad, tTraining } from '../../../i18n/trainingText';
+import { tTraining } from '../../../i18n/trainingText';
 import { logFailure } from '../../../platform/desktop/log';
 import { Button } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { OverflowMenu } from '../../../ui/OverflowMenu';
-import { ignoreMaxEffort, startMaxEffort, type MaxEffortMovement, type MaxEffortProposal } from './maxEffortData';
+import { ignoreMaxEffort, startMaxEffort, type MaxEffortProposal } from './maxEffortData';
 import { postponementText } from './postponement';
-
-/** Charge du test : « 80 kg », « 2 × 26 kg », « lest 33 kg », « poids du corps ». */
-function testLoad(m: MaxEffortMovement): string {
-  if (!m.ballast) return formatExerciseLoad(m.loadKg, m.held);
-  return m.loadKg === 0 ? tMaxEffort('bodyOnly') : tMaxEffort('ballast', { load: formatExerciseLoad(m.loadKg, m.held) });
-}
+import { testLoad } from './testLoad';
 
 /**
  * MAX-0340 (D-1245, D-1249, D-1250) : carte « Séance effort maximal » d'Aujourd'hui, à la place de « Séance du jour » pendant la fenêtre. Proposée,
  * jamais imposée : charge du test par mouvement, « Lancer la séance » (ou « Saisir la séance ici » sur PC) ; menu ⋯ : « Commencer une séance » et
  * « Ignorer » (refus publié sur le cycle, la carte d'avant revient) (Q-229 B, D-1416). Reportée (D-1249, D-1414) ou récupération illisible (D-1415) :
- * raison dite, sans bouton de séance effort maximal ni « Alléger » ; « Commencer une séance » reste.
+ * ou test déjà fait ce jour (D-1438) : raison dite, sans bouton de séance effort maximal ni « Alléger » ; « Commencer une séance » et « Ignorer » (D-1440) restent.
  */
 export function MaxEffortCard({
   access,
@@ -71,6 +66,11 @@ export function MaxEffortCard({
       return onChanged;
     });
   const postponed = postponementText(proposal);
+  const failure = failed ? (
+    <p className="ct-training__error" role="alert">
+      {tMaxEffort('error')}
+    </p>
+  ) : null;
   const launchLabel = pc ? tTraining('sessionEnterHere') : tTraining('sessionLaunch');
   return (
     <section className="ct-today__card ct-session-card" aria-labelledby="ct-max-effort-title">
@@ -78,21 +78,21 @@ export function MaxEffortCard({
         <h2 id="ct-max-effort-title" className="ct-today__eyebrow ct-section-title">
           {tMaxEffort('title')}
         </h2>
-        {postponed !== null ? null : (
-          <OverflowMenu
-            subject={tMaxEffort('title')}
-            items={[
-              { id: 'other', label: tTraining('sessionStart'), onSelect: onOther, disabled: busy },
-              { id: 'ignore', label: tMaxEffort('ignore'), onSelect: () => void ignore(), disabled: busy },
-            ]}
-          />
-        )}
+        {/* D-1440 : « Ignorer » reste quand la séance n'est pas proposée ; « Commencer une séance » est alors le bouton de la carte. */}
+        <OverflowMenu
+          subject={tMaxEffort('title')}
+          items={[
+            ...(postponed !== null ? [] : [{ id: 'other', label: tTraining('sessionStart'), onSelect: onOther, disabled: busy }]),
+            { id: 'ignore', label: tMaxEffort('ignore'), onSelect: () => void ignore(), disabled: busy },
+          ]}
+        />
       </div>
       {postponed !== null ? (
         <div className="ct-session-card__body">
           <p className="ct-today__muted">
             {postponed.title} <InfoTip subject={postponed.title} text={postponed.info} />
           </p>
+          {failure}
           <Button fullWidth variant="secondary" onClick={onOther}>
             {tTraining('sessionStart')}
           </Button>
@@ -118,11 +118,7 @@ export function MaxEffortCard({
               {tMaxEffort('changed')}
             </p>
           ) : null}
-          {failed ? (
-            <p className="ct-training__error" role="alert">
-              {tMaxEffort('error')}
-            </p>
-          ) : null}
+          {failure}
           <Button fullWidth disabled={busy} onClick={() => void launch()}>
             {launchLabel}
           </Button>

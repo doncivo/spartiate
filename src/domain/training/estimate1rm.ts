@@ -179,7 +179,8 @@ export function analyzeHistory(history: readonly ExerciseSession[], config: Prog
   const valid: SessionEstimate[] = [];
   const unconfirmed: OutlierRef[] = [];
   let latest: HistoryAnalysis['latest'] = null;
-  const ordered = [...history].sort(chronological);
+  // Test au contenu inconnu (`maxEffortUnknown`, D-1250) : rien ne change, comme si l'exercice n'avait pas été fait ce jour-là.
+  const ordered = history.filter((s) => s.maxEffortUnknown !== true).sort(chronological);
   const workOf = (session: ExerciseSession): readonly HistorySet[] => session.sets.filter((s) => s.setKind === 'work' && (s.techniqueParentId ?? null) === null);
   // Lest nul ou absent d'une série éligible (poids de corps connu) : lu comme 0.
   const eligibleOf = (session: ExerciseSession): EligibleSet[] => workOf(session).filter(eligibleSet).map((s) => ({ ...s, loadKg: s.loadKg ?? 0 })) as EligibleSet[];

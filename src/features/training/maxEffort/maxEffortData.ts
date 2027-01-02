@@ -3,7 +3,7 @@ import { bodyLoadOf, type BodyLoad } from '../../../domain/training/estimate1rm'
 import { injuryAvoidance } from '../../../domain/training/injuries';
 import { loadGrid } from '../../../domain/training/loadGrid';
 import { ballastOf } from '../../../domain/training/exerciseSheet';
-import { maxEffortDoneDays, maxEffortMovements, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf } from '../../../domain/training/maxEffort';
+import { maxEffortDoneDays, maxEffortMovements, maxEffortReplaces, maxEffortSeatFree, maxEffortOffer, maxEffortPlanFor, maxEffortPlannedSets, maxEffortWindow, recalibrationOf, type MaxEffortPlan } from '../../../domain/training/maxEffort';
 import { RESTING_HR_WINDOW_DAYS, maxEffortPostponements, type MaxEffortPostponement, type RecoveryDayView } from '../../../domain/training/maxEffortRecovery';
 import { parseImportTrouble } from '../../../domain/recovery/importTrouble';
 import { addDays } from '../../../domain/localDate';
@@ -20,6 +20,7 @@ import { heldFor, type Held } from '../loadDisplay';
 import { bodyweightNow, readBodyweight } from '../session/prescriptionContext';
 import { readTrainingData } from '../trainingState';
 import { localDayOf } from '../cycle/currentCycle';
+import { reportRead } from '../historyReport';
 
 /**
  * MAX-0340 (BL-225, D-1053 ; D-1244 à D-1250) : lecture de la séance effort maximal proposée et gestes (lancer, ignorer). Module chargé à la
@@ -37,8 +38,9 @@ export interface MaxEffortMovement {
 }
 
 export interface MaxEffortProposal {
-  /** Non proposée, et l'écran le dit : `unreadable` (D-1415) récupération illisible ; `importFailed` (D-1436) import Santé de l'iPhone en échec. */
-  readonly kind: 'offer' | 'postponed' | 'unreadable' | 'importFailed';
+  /** Non proposée, et l'écran le dit : `unreadable` (D-1415) récupération illisible ; `importFailed` (D-1436) import Santé de l'iPhone en échec ;
+   *  `testedToday` (D-1438) un test est déjà fait aujourd'hui, `dayName` attend demain. */
+  readonly kind: 'offer' | 'postponed' | 'testedToday' | 'unreadable' | 'importFailed';
   readonly cycleId: string;
   readonly blockIndex: number;
   readonly routineId: string;
@@ -132,7 +134,7 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
       const line = day.exercises.find((l) => l.exerciseId === id);
       if (e === undefined || line === undefined) continue;
       // Q-165 C (D-1343) : 85 % du 1RM borné, un seul 1RM partout ; lesté : charge totale moins le corps (Q-175 A, D-1355).
-      const p = maxEffortPlanFor(await progression.history(id, undefined, (event) => logFailure('training', event)), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, e, bodyweightKg);
+      const p = maxEffortPlanFor(await progression.history(id, undefined, reportRead), loadGrid(e.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, e, bodyweightKg);
       if (p === null) continue;
       plan.push(...maxEffortPlannedSets(id, line.exerciseName, p));
       movements.push({ exerciseId: id, name: line.exerciseName, loadKg: p.amrap.loadKg, held: heldFor(e, data.active), ballast: (e.bodyweightFraction ?? 0) > 0 });
@@ -142,15 +144,36 @@ export async function loadMaxEffortProposal(access: DataAccess, record: Mesocycl
   const eligibleDayIds = [...routine.days].sort((a, b) => a.dayOrder - b.dayOrder).map((d) => d.id).filter((id) => plans.has(id));
   const done = closed.filter((w) => w.maxEffort === true && w.routineId === routine.id).map((w) => ({ dayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)) }));
   const doneDayIds = maxEffortDoneDays(record, window.blockIndex, done, DEFAULT_GENERATION_CONFIG);
+  // D-1438 : un seul test par jour local, quelle que soit la routine.
+  const testedToday = closed.some((w) => w.maxEffort === true && localDayOf(Date.parse(w.startedAt)) === today);
   // D-1414 : score, sommeil ou FC de repos ; D-1415 : lecture impossible, la protection n'a pas pu être vérifiée, la séance n'est pas proposée.
   const unreadable = recoveryDays === 'unreadable';
   const postponements = unreadable ? [] : maxEffortPostponements(recoveryDays, today, DEFAULT_PROGRESSION_CONFIG);
-  const offer = maxEffortOffer({ spec: record, today, config: DEFAULT_GENERATION_CONFIG, lowRecovery: postponements.length > 0, eligibleDayIds, doneDayIds });
+  const offer = maxEffortOffer({ spec: record, today, config: DEFAULT_GENERATION_CONFIG, lowRecovery: postponements.length > 0, eligibleDayIds, doneDayIds, testedToday });
   if (offer.kind === 'none') return null;
   const day = routine.days.find((d) => d.id === offer.dayId) as RoutineDay;
   const chosen = plans.get(offer.dayId) as { readonly plan: PlannedSet[]; readonly movements: MaxEffortMovement[] };
   const lastDay = maxEffortWindow(record, addDays(today, 1), DEFAULT_GENERATION_CONFIG)?.blockIndex !== window.blockIndex;
-  return { kind: unreadable ? 'unreadable' : offer.kind === 'offer' && importFailed ? 'importFailed' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
+  return { kind: offer.kind === 'testedToday' ? offer.kind : unreadable ? 'unreadable' : offer.kind === 'offer' && importFailed ? 'importFailed' : offer.kind, cycleId: record.id, blockIndex: offer.blockIndex, routineId: routine.id, dayId: day.id, dayName: day.name, plan: chosen.plan, movements: chosen.movements, postponements, lastDay };
+}
+
+/** D-1442 : test du remplaçant (rampe et série au maximum) ; `no` : il ne peut pas être testé ; null : aucune place de test à reprendre. */
+export type ReplacementTest = MaxEffortPlan | 'no' | null;
+
+/**
+ * Remplaçant `exercise` d'un mouvement `fromId` de la séance ouverte : testé à sa place s'il respecte D-1246 (gênes relues) et a un 1RM connu.
+ * Gênes illisibles : l'erreur remonte, rien n'est testé ; l'appelant journalise.
+ */
+export async function replacementTest(access: DataAccess, workout: WorkoutWithSets, fromId: string, exercise: Exercise): Promise<ReplacementTest> {
+  if (!maxEffortSeatFree(workout, fromId)) return null;
+  const [data, injuries, bodyweightKg, progression] = await Promise.all([readTrainingData(access), loadInjuries(access.repos), bodyweightNow(access), access.repos.progression()]);
+  const avoid = injuryAvoidance(injuries, [exercise]);
+  const present = new Set(workout.sets.map((s) => s.exerciseId));
+  const others = (workout.maxEffortExercises ?? []).filter((id) => id !== fromId && present.has(id)).flatMap((id) => data.content.catalog.get(id)?.pattern ?? data.allCustoms.find((c) => c.id === id)?.pattern ?? []);
+  const line = { exerciseId: exercise.id, pattern: exercise.pattern, kind: exercise.kind, metric: exercise.metric, assisted: isAssistedEquipment(exercise.equipment), avoided: avoid.patterns.includes(exercise.pattern) || avoid.exerciseIds.includes(exercise.id) };
+  if (!maxEffortReplaces(line, others)) return 'no';
+  const history = await progression.history(exercise.id, undefined, reportRead);
+  return maxEffortPlanFor(history, loadGrid(exercise.equipment, data.active)?.loads ?? null, DEFAULT_PROGRESSION_CONFIG, exercise, bodyweightKg) ?? 'no';
 }
 
 /**
@@ -177,7 +200,7 @@ export async function loadRecalibrations(access: DataAccess, workout: WorkoutWit
     [...names].map(async ([exerciseId, exerciseName]): Promise<RecalibrationLine[]> => {
       const e = data.content.catalog.get(exerciseId) ?? data.allCustoms.find((c) => c.id === exerciseId);
       const body = e === undefined ? null : bodyLoadOf({ bodyweightFraction: e.bodyweightFraction, assisted: isAssistedEquipment(e.equipment) }, weight === 'unreadable' ? null : weight);
-      const found = recalibrationOf(await progression.history(exerciseId, undefined, (event) => logFailure('training', event)), workout.id, DEFAULT_PROGRESSION_CONFIG, body);
+      const found = recalibrationOf(await progression.history(exerciseId, undefined, reportRead), workout.id, DEFAULT_PROGRESSION_CONFIG, body);
       if (found === null) return [];
       if (body === null && (e?.bodyweightFraction ?? 0) > 0) return [{ exerciseId, exerciseName, kind: weight === 'unreadable' ? 'weightUnreadable' : 'noWeight' }];
       return [{ exerciseId, exerciseName, kind: 'value', ...found, ballastKg: body === null ? null : ballastOf(found.toKg, body.baseKg) }];

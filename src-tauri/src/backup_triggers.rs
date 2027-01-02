@@ -5074,7 +5074,7 @@ pub const SPARTIATE_TRIGGERS_BY_VERSION: [(u32, &[&str]); 31] = [
     ),
     // MYO-0340 (migration 0030) : côtés gauche/droite corrigés d'une série d'une séance close (workout_set.side_left, side_right), capturés par leur propre déclencheur ; technique sans déclencheur (séance ouverte seulement).
     (30, &["sync_workout_set_sides_au"]),
-    // MAX-0340 (migration 0031) : refus du cycle et repère du 1RM, captures propres ; workout.max_effort publié avec la séance close, aucun déclencheur.
+    // MAX-0340 (migration 0031) : refus du cycle et repère du 1RM, captures propres ; workout.max_effort et workout.max_effort_exercises publiés avec la séance close, aucun déclencheur.
     (
         31,
         &[

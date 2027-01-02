@@ -35,6 +35,7 @@ import './library/Sheet.css';
 import { groupLabel, KIND_KEY, METRIC_KEY, PATTERN_KEY } from './labels';
 import { exerciseGroup, normalizeSearch, type TrainingData } from './trainingState';
 import { SEP } from '../../i18n/units';
+import { reportRead } from './historyReport';
 
 /** Illustration sous licence (I6-07, D-235) : bloc à la demande, chargé à l'ouverture d'une fiche qui a un média. */
 const ExerciseMedia = lazy(() => import('./media/ExerciseMedia'));
@@ -208,7 +209,7 @@ function useExerciseHistory(access: DataAccess, exerciseId: string): SheetHistor
     let live = true;
     void (async () => {
       try {
-        const history = await (await access.repos.progression()).history(exerciseId);
+        const history = await (await access.repos.progression()).history(exerciseId, undefined, reportRead);
         if (live) setState({ id: exerciseId, history });
       } catch {
         if (live) setState({ id: exerciseId, history: 'error' });

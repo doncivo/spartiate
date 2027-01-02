@@ -5,6 +5,7 @@ import type { Exercise } from '../../../domain/training/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { formatDay, formatExerciseLoad, tTraining } from '../../../i18n/trainingText';
 import { Button, ConfirmDialog, SectionTitle } from '../../../ui';
+import { reportRead } from '../historyReport';
 
 /**
  * MOTEUR-0281b (PRD § 11.5) : « Revenir à la prescription précédente » dans la fiche d'un exercice. Les décisions des séances closes donnent
@@ -41,7 +42,7 @@ export function RevertPrescription({ access, exercise, held }: { readonly access
     void (async () => {
       try {
         const repo = await access.repos.progression();
-        const [decisions, history] = await Promise.all([repo.decisions(exercise.id), repo.history(exercise.id, 1)]);
+        const [decisions, history] = await Promise.all([repo.decisions(exercise.id), repo.history(exercise.id, 1, reportRead)]);
         const steps = decisions.map((d) => ({ workoutId: d.workoutId, decidedAt: d.decidedAt, loadKg: d.loadKg, reps: d.reps, revert: d.revert === true }));
         const proposal = revertProposal(steps, { metric: exercise.metric, assisted: isAssistedEquipment(exercise.equipment) });
         if (live) setState({ status: 'ready', proposal, workoutId: history[0]?.workoutId ?? null });

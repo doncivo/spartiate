@@ -54,6 +54,11 @@ export interface ReplaceExerciseInput {
   readonly targetLoadKg: number | null;
   /** Type des séries reprises ; défaut : inchangé (`timed` pour un exercice chronométré, `work` sinon : à l'appelant). */
   readonly setKind?: 'work' | 'timed';
+  /**
+   * MAX-0340 (D-1442) : le remplaçant prend la place du mouvement prévu dans `max_effort_exercises` et recalera son 1RM. À l'appelant : il respecte
+   * D-1246 et a un 1RM connu. Place déjà prise (`maxEffortSeatFree` : série au maximum faite, mouvement non prévu) : `'invalid'`, rien n'est écrit.
+   */
+  readonly maxEffort?: true;
 }
 
 export interface GroupExercisesInput {

@@ -214,14 +214,14 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
          ORDER BY r.ended_at DESC, r.id DESC, s.position, s.id`,
         [exerciseId, Math.max(0, Math.floor(limit)), exerciseId],
       );
-      const sessions: { workoutId: string; endedAt: IsoDateTime; difficulty: Difficulty | null; sets: HistorySet[]; maxEffort: boolean }[] = [];
+      const sessions: { workoutId: string; endedAt: IsoDateTime; difficulty: Difficulty | null; sets: HistorySet[]; maxEffort: boolean; maxEffortUnknown: boolean }[] = [];
       for (const row of rows) {
         let current = sessions[sessions.length - 1];
         if (current?.workoutId !== row.workout_id) {
           // D-1435 : seuls les exercices prévus par le test sont marqués ; liste inconnue : aucun (jamais de recalage inventé), signalée.
           const planned = row.max_effort === 1 ? parseMaxEffortExercises(row.max_effort_exercises) : [];
-          if (planned === null) report?.(MAX_EFFORT_EXERCISES_UNREADABLE);
-          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: planned?.includes(exerciseId) === true };
+          if (planned === null) report?.(MAX_EFFORT_EXERCISES_UNREADABLE, row.workout_id);
+          current = { workoutId: row.workout_id, endedAt: row.ended_at as IsoDateTime, difficulty: null, sets: [], maxEffort: planned?.includes(exerciseId) === true, maxEffortUnknown: planned === null };
           sessions.push(current);
         }
         // Relecture #354 (1, 3) : côtés portés (volume de la courbe), répétitions = côté le plus faible recalculé à la lecture.
@@ -264,6 +264,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
           ...(deloads.has(s.workoutId) ? { deload: true } : {}),
           ...(fatigueChoices.has(s.workoutId) ? { fatigueChoice: true } : {}),
           ...(s.maxEffort ? { maxEffort: true } : {}),
+          ...(s.maxEffortUnknown ? { maxEffortUnknown: true } : {}),
           ...((rir) => (rir === undefined ? {} : { targetRir: rir }))(targetRirs.get(s.workoutId)),
         }),
       );
@@ -447,7 +448,7 @@ export function createProgressionRepository(db: SqlExecutor, stamper: WriteStamp
       if (workout.max_effort !== 1) return;
       const planned = parseMaxEffortExercises(workout.max_effort_exercises);
       if (planned === null) {
-        report?.(MAX_EFFORT_EXERCISES_UNREADABLE);
+        report?.(MAX_EFFORT_EXERCISES_UNREADABLE, workoutId);
         return;
       }
       const tested = await db.select<{ exercise_id: string } & SqlRow>(

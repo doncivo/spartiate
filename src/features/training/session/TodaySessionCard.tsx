@@ -2,7 +2,7 @@ import { tPlural } from '../../../i18n/plural';
 import { useEffect, useState } from 'react';
 import { summarizeSets, type RoutineDay, type WorkoutWithSets } from '../../../domain/training';
 import { cycleWeekMarker, type CycleWeekMarker } from '../../../domain/training/cycleWeek';
-import { plannedWeekdayNotToday, programDayFor } from '../../../domain/training/programDay';
+import { plannedWeekdayNotToday, programDayFor, restAdvisedBefore } from '../../../domain/training/programDay';
 import { formatExerciseLoad, formatWeekdayDate, tTraining } from '../../../i18n/trainingText';
 import { isStaleSession, staleCloseAt } from '../../../domain/training/staleSession';
 import { Button, ConfirmDialog, useLayout } from '../../../ui';
@@ -57,6 +57,8 @@ interface ProgramDay {
   readonly preview: TodaySessionPreview | null;
   /** ALLEGER-0330 : Recovery du jour si « Alléger la séance » est proposé (finie, ≤ 33) ; null sinon. */
   readonly lightenRecovery: number | null;
+  /** MAX-0340 (D-1439) : jour testé (effort maximal) aujourd'hui ou hier : phrase de repos conseillé ; null sinon. */
+  readonly restAdvice: string | null;
 }
 /** PROG-04 (D-316) : jour sans séance prévue (jours rattachés à un jour de la semaine) ; le prochain jour prévu est annoncé. */
 interface RestDay {
@@ -229,7 +231,7 @@ export function TodaySessionCard() {
       if (routine === null) return null;
       // PROG-04 (D-316) : jour de la semaine s'il est donné ; sinon rotation d'avant (D-243).
       // FIX-PROGRAMME (C-063) : date locale du début de chaque séance close, pour ne pas reproposer la séance du jour déjà faite.
-      const dated = closed.map((w) => ({ routineId: w.routineId, routineDayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)) }));
+      const dated = closed.map((w) => ({ routineId: w.routineId, routineDayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)), maxEffort: w.maxEffort === true }));
       const choice = programDayFor(routine.days, dated, routine.id, localDayOf(clock.nowMs()));
       if (choice === null) return null;
       if (choice.kind === 'rest' || choice.kind === 'done') {
@@ -250,7 +252,8 @@ export function TodaySessionCard() {
         .then((repo) => repo.getDay(localDayOf(clock.nowMs())))
         .then((d) => d?.summary.recovery ?? null)
         .catch(() => null);
-      return { routineId: routine.id, day: chosen, preview, lightenRecovery: canLighten(recovery, DEFAULT_PROGRESSION_CONFIG) ? recovery : null };
+      const restAdvice = restAdvisedBefore(chosen.id, routine.days, dated, routine.id, localDayOf(clock.nowMs())) ? (await import('../../../i18n/maxEffortText')).tMaxEffort('restAdvised') : null;
+      return { routineId: routine.id, day: chosen, restAdvice, preview, lightenRecovery: canLighten(recovery, DEFAULT_PROGRESSION_CONFIG) ? recovery : null };
     }
     return () => {
       live = false;
@@ -358,6 +361,7 @@ export function TodaySessionCard() {
             <p className="ct-session-card__name">{dayTitle}</p>
             <p className="ct-today__muted ct-session-card__meta">{meta}</p>
           </div>
+          {program.restAdvice === null ? null : <p className="ct-today__muted">{program.restAdvice}</p>}
           {pc ? (
             <table className="ct-session-card__table" aria-label={tTraining('sessionTodayExercises')}>
               <thead>

@@ -9,6 +9,7 @@ import type { IsoDateTime, LocalDate } from '../../../domain/types';
 import type { FirstWeekday } from '../../../domain/week';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
 import { localDayOf, readConstancy } from '../constancyData';
+import { reportRead } from '../../training/historyReport';
 
 /**
  * PDF-0330 (BL-210, D-1101) : lecture des données du bilan mensuel (repositories, lecture seule). Aucune règle ici : le modèle est calculé
@@ -61,7 +62,7 @@ export async function loadMonthlyReport(access: DataAccess, month: ReportMonth, 
     mealsRepo.listBetween(bounds.start, bounds.end),
     completenessRepo.listBetween(bounds.start, bounds.end),
     recoveryRepo.listDays(bounds.start, bounds.end),
-    Promise.all(keyed.map(async (x): Promise<StrengthExercise> => ({ id: x.id, nameFr: x.nameFr, key: x.strengthStandardKey, history: await progression.history(x.id) }))),
+    Promise.all(keyed.map(async (x): Promise<StrengthExercise> => ({ id: x.id, nameFr: x.nameFr, key: x.strengthStandardKey, history: await progression.history(x.id, undefined, reportRead) }))),
   ]);
   const inMonth = workouts.filter((w) => Date.parse(w.startedAt) < endExclusiveMs);
   // Records : mêmes règles que le résumé de séance (BILAN-029), séance par séance.
