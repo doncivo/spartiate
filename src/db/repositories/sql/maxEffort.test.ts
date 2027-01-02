@@ -227,6 +227,29 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     expect((await r.getClosed(W_MAX))?.maxEffortExercises).toEqual(['squat-barbell']);
   });
 
+  it('remplaçant non testable, puis retour au squat : il retrouve sa place et son test', async () => {
+    await before();
+    const r = await db.data.repos.workouts();
+    await r.replaceExercise(W_MAX, 'squat-barbell', { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65 });
+    const back = await r.replaceExercise(W_MAX, ROW, { exerciseId: 'squat-barbell', exerciseName: 'Squat barre', targetLoadKg: 85, maxEffort: true });
+    expect(back.maxEffortExercises).toEqual(['squat-barbell']);
+    expect(back.sets.map((s) => [s.exerciseId, s.setKind, s.targetLoadKg, s.targetRepsMin, s.targetRepsMax])).toEqual([['squat-barbell', 'work', 85, 1, null]]);
+    await squatAmrap(6);
+    await close();
+    expect(await (await db.data.repos.progression()).maxEffortAnchor('squat-barbell')).toEqual({ e1rmKg: 102, workoutId: W_MAX });
+  });
+
+  it('remplacement testé interrompu par une erreur d’écriture : la liste des mouvements testés ne change pas', async () => {
+    await before();
+    const r = await db.data.repos.workouts();
+    await db.driver.execute("CREATE TRIGGER essai_panne BEFORE UPDATE ON workout_set BEGIN SELECT RAISE(ABORT, 'panne'); END");
+    await expect(r.replaceExercise(W_MAX, 'squat-barbell', { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65, maxEffort: true })).rejects.toThrow();
+    await db.driver.execute('DROP TRIGGER essai_panne');
+    const open = await r.get(W_MAX);
+    expect(open?.maxEffortExercises).toEqual(['squat-barbell']);
+    expect(open?.sets.every((s) => s.exerciseId === 'squat-barbell')).toBe(true);
+  });
+
   it('remplaçant non testable (D-1442) : il compte comme en séance ordinaire, le remplacé ne change pas', async () => {
     await before();
     const r = await db.data.repos.workouts();

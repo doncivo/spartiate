@@ -16,6 +16,7 @@ import { IMPORT_TROUBLE_SIGNAL } from '../../settings/recoveryImport/trackImport
 import { announceLocalChanges } from '../../sync/remoteChanges';
 import { localDayOf } from '../cycle/currentCycle';
 import { TodaySessionCard } from '../session/TodaySessionCard';
+import { loadMaxEffortProposal, startMaxEffort } from './maxEffortData';
 
 /**
  * MAX-0340 (D-1244, D-1245, D-1249, D-1250) : carte « Séance effort maximal » d'Aujourd'hui pendant la fenêtre (cycle de 4 semaines fini, décharge
@@ -205,6 +206,22 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     await db.data.repos.settings.set('recovery.importTrouble', null);
     act(() => announceLocalChanges([IMPORT_TROUBLE_SIGNAL]));
     expect(await screen.findByRole('button', { name: 'Saisir la séance ici' })).toBeInTheDocument();
+  }, 30_000);
+
+  it.each([
+    ['sommeil, FC de repos et score lus', {}, 'offer'],
+    ['sommeil manquant', { sleepMinutes: null }, 'importFailed'],
+    ['FC de repos manquante', { restingHr: null }, 'importFailed'],
+    ['score manquant', { recovery: null, abstainReason: 'baseline_incomplete' }, 'importFailed'],
+    ['résumé de la veille seulement', { day: '2026-11-11' }, 'importFailed'],
+  ] as const)('D-1447 : import en échec, %s', async (_label, over, kind) => {
+    await seedRecovery(80, { sleepMinutes: 450, restingHr: 50, ...over });
+    await db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: { cause: 'folder', at: '2026-11-12T12:00:00.000Z' }, files: [], recomputeAt: null });
+    const cycle = await (await db.data.repos.mesocycles()).current();
+    if (cycle === null) throw new Error('cycle');
+    const proposal = await loadMaxEffortProposal(db.data, cycle, localDayOf(db.clock.nowMs()));
+    expect(proposal?.kind).toBe(kind);
+    expect(await startMaxEffort(db.data, proposal as NonNullable<typeof proposal>, localDayOf(db.clock.nowMs()))).toBe(kind === 'offer' ? 'started' : 'gone');
   }, 30_000);
 
   it('charge du test changée depuis l’affichage : rien ne démarre, c’est dit, la carte montre la nouvelle charge et se relance', async () => {

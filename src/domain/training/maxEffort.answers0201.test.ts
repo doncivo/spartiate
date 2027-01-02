@@ -71,6 +71,15 @@ describe('D-1442 : remplaçant d’un mouvement prévu', () => {
     expect(maxEffortSeatFree(w([s({})], { maxEffortExercises: undefined }), 'bench')).toBe(false);
     expect(maxEffortSeatFree(w([s({})], { maxEffort: undefined }), 'bench')).toBe(false);
   });
+  it('remplaçant non testable, puis retour au mouvement prévu : sa place est encore libre', () => {
+    const s = (exerciseId: string, over: object = {}) => ({ exerciseId, setKind: 'work', position: 1, done: false, techniqueParentId: null, deletedAt: null, ...over });
+    const w = (sets: object[], over: object = {}) => ({ maxEffort: true, maxEffortExercises: ['squat'], sets, ...over }) as never;
+    expect(maxEffortSeatFree(w([s('press')]), 'press', 'squat')).toBe(true);
+    expect(maxEffortSeatFree(w([s('press')]), 'press', 'row')).toBe(false);
+    // Le squat est encore dans la séance, sa série au maximum faite : pas de second test.
+    expect(maxEffortSeatFree(w([s('press'), s('squat', { done: true })]), 'press', 'squat')).toBe(false);
+    expect(maxEffortSeatFree(w([s('press')], { maxEffort: undefined }), 'press', 'squat')).toBe(false);
+  });
 });
 
 describe('liste des exercices prévus illisible (D-1250)', () => {
@@ -91,14 +100,15 @@ describe('liste des exercices prévus illisible (D-1250)', () => {
       }),
     );
   it('ni recalage ni référence : 1RM et proposition comme sans elle', () => {
-    expect(boundedMaxEffortEstimates([unknown, ...ordinary], DEFAULT_PROGRESSION_CONFIG)).toEqual(boundedMaxEffortEstimates(ordinary, DEFAULT_PROGRESSION_CONFIG));
-    expect(proposed([unknown, ...ordinary]).sets).toEqual(proposed(ordinary).sets);
+    const read = boundedMaxEffortEstimates([unknown, ...ordinary], DEFAULT_PROGRESSION_CONFIG);
+    expect(read.current1rmKg).toBe(80);
+    expect(read.estimates.map((e) => e.e1rmKg)).toEqual([80, 80]);
+    expect(proposed([unknown, ...ordinary]).sets).toEqual([8, 8, 8].map((reps) => ({ reps, loadKg: 62.5 })));
   });
   it('un recalage d’avant vaut encore', () => {
     const tested: ExerciseSession = { ...session(4, 65, [6]), maxEffort: true };
-    const before = boundedMaxEffortEstimates([tested, ...ordinary], DEFAULT_PROGRESSION_CONFIG).current1rmKg;
-    expect(before).toBe(78);
-    expect(boundedMaxEffortEstimates([unknown, tested, ...ordinary], DEFAULT_PROGRESSION_CONFIG).current1rmKg).toBe(before);
+    expect(boundedMaxEffortEstimates([tested, ...ordinary], DEFAULT_PROGRESSION_CONFIG).current1rmKg).toBe(78);
+    expect(boundedMaxEffortEstimates([unknown, tested, ...ordinary], DEFAULT_PROGRESSION_CONFIG).current1rmKg).toBe(78);
     expect(daysAgo(2) > tested.endedAt).toBe(true);
   });
 });

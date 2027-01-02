@@ -187,4 +187,20 @@ describe('D-1442 : remplacer un mouvement prévu', () => {
     const open = await confirm(done);
     expect(open?.maxEffortExercises).toEqual([BENCH.exerciseId]);
   });
+
+  it('remplaçant non testable, puis retour au développé couché : rampe et 85 % retrouvés, et c’est dit', async () => {
+    await launchTest();
+    const first = await sheet('Développé incliné à la barre');
+    await screen.findByText('Il ne sera pas testé : il comptera comme en séance ordinaire.');
+    await confirm(first);
+    cleanup();
+    const done = await sheet('Développé couché à la barre');
+    // 60 kg × 10 d'habitude : 1RM 80 kg, 85 % = 68 kg, vers le bas 67,5 kg.
+    expect(await screen.findByText('Il prend la place du mouvement testé : 67,5 kg au maximum de répétitions, et son 1RM sera recalé.')).toBeInTheDocument();
+    const open = await confirm(done);
+    expect(open?.maxEffortExercises).toEqual([BENCH.exerciseId]);
+    expect(open?.sets.every((s) => s.exerciseId === BENCH.exerciseId)).toBe(true);
+    expect(open?.sets.filter((s) => s.setKind === 'warmup').length).toBeGreaterThan(0);
+    expect(open?.sets.filter((s) => s.setKind === 'work').map((s) => [s.targetLoadKg, s.targetRepsMin, s.targetRepsMax])).toEqual([[67.5, 1, null]]);
+  });
 });

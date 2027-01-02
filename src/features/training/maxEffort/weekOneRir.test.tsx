@@ -109,6 +109,22 @@ describe('semaine 1 après la séance effort maximal, depuis « Séance du jour 
     expect(await screen.findByText('75 kg × 10 · 10 · 10')).toBeInTheDocument();
   });
 
+  it.each([
+    ['cycle fini, pas encore répété, depuis la routine', "UPDATE mesocycle SET start_date = '2026-10-12' WHERE status = 'active'", true],
+    ['aucun cycle suivi, depuis la routine', "UPDATE mesocycle SET status = 'completed', outcome = 'stopped', ended_on = '2026-11-13' WHERE status = 'active'", true],
+    ['aucun cycle gardé', 'DELETE FROM mesocycle', true],
+    ['séance libre pendant le cycle', 'SELECT 1', false],
+  ] as const)('D-1446 : %s : 75 kg × 10, la réserve de la semaine 1', async (_label, sql, fromRoutine) => {
+    await db.driver.execute(sql);
+    const repo = await db.data.repos.workouts();
+    if (fromRoutine) await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
+    else await repo.addExercise((await repo.start({ source: 'empty', name: 'Libre' })).id, { exerciseId: 'bench-press-barbell', exerciseName: BENCH, sets: 3, targetRepsMin: 8, targetRepsMax: 10 });
+    act(() => useNavigationStore.getState().navigate({ tab: 'training', screen: 'session' }));
+    mount(<TrainingScreen session={{ os: 'other' }} />);
+    const proposal = await screen.findByRole('group', { name: 'Proposition' });
+    expect(await within(proposal).findByText('75 kg × 10 · 10 · 10')).toBeInTheDocument();
+  });
+
   it('séance suivante, une fois une séance ordinaire faite : double progression sans RIR, comme avant', async () => {
     const repo = await db.data.repos.workouts();
     const w = await repo.start({ source: 'routine', routineId: u(1), dayId: u(2) });
