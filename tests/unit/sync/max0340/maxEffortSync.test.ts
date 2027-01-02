@@ -315,6 +315,75 @@ describe('MAX-0340 (D-1435) : exercices prévus à deux bases', () => {
     }
   });
 
+  const repsOf = (d: SimDevice) => d.driver.select('SELECT reps FROM workout_set WHERE workout_id = ? AND set_kind = ?', [W_MAX, 'work']);
+  const correct = async (d: SimDevice, reps: number): Promise<void> => {
+    d.clock.advance(60_000);
+    await d.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      const set = (await repo.getClosed(W_MAX))?.sets.find((s) => s.setKind === 'work');
+      await repo.correctSet(set?.id ?? '', { reps });
+    });
+  };
+
+  it('séance marquée corrigée après clôture : la correction passe, la liste reste', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await closedOn(a, W_MAX, true);
+    await roundTrip(2);
+    await correct(a, 8);
+    await roundTrip(2);
+    await correct(b, 7);
+    await roundTrip(2);
+    for (const d of [a, b]) {
+      expect(await repsOf(d)).toEqual([{ reps: 7 }]);
+      expect(await workoutRow(d, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
+      expect(await marks(d)).toEqual([[W_MAX, true]]);
+    }
+  });
+
+  it('corrigée puis supprimée depuis un appareil au schéma 30, mis à jour ensuite : liste intacte sur les deux', async () => {
+    const { a, b } = await two('v30');
+    await cycleOn(a);
+    await closedOn(a, W_MAX, true);
+    await roundTrip(3);
+    await correct(b, 7);
+    await roundTrip(3);
+    expect(await repsOf(a)).toEqual([{ reps: 7 }]);
+    expect(await workoutRow(a, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
+    b.clock.advance(60_000);
+    await b.data.transaction(async (r) => (await r.workouts()).deleteClosed(W_MAX));
+    await roundTrip(3);
+    expect(await marks(a)).toEqual([]);
+    await b.upgradeSchema('i0');
+    await roundTrip(3);
+    for (const d of [a, b]) {
+      expect(await workoutRow(d, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: PLANNED }]);
+      expect(await marks(d)).toEqual([]);
+    }
+  });
+
+  it('D-1442 : remplaçant inscrit pendant la séance ouverte : rien avant la clôture, puis la liste finale sur l’autre appareil', async () => {
+    const { a, b } = await two();
+    await cycleOn(a);
+    await closedOn(a, W_OLD, false);
+    a.clock.advance(60_000);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      await repo.start({ source: 'routine', id: W_MAX, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: BENCH.id, exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] });
+      await repo.replaceExercise(W_MAX, BENCH.id, { exerciseId: 'row-barbell', exerciseName: 'Rowing barre', targetLoadKg: 65, maxEffort: true });
+    });
+    await roundTrip(2);
+    expect(await workoutRow(b, W_MAX)).toEqual([]);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      for (const s of (await repo.get(W_MAX))?.sets ?? []) await repo.validateSet(s.id, { reps: 6, loadKg: 65 });
+      await repo.close(W_MAX);
+    });
+    await roundTrip(2);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: '["row-barbell"]' }]);
+    expect((await (await b.data.repos.progression()).history('row-barbell')).map((s) => s.maxEffort ?? false)).toEqual([true]);
+  });
+
   it('liste illisible publiée : la séance arrive entière, aucun recalage inventé, aucune ligne de côté', async () => {
     const { a, b } = await two();
     await cycleOn(a);

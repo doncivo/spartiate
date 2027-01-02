@@ -199,7 +199,35 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
     expect(events).toEqual([]);
   });
 
-  it('exercice prévu remplacé pendant le test (Q-255) : le remplaçant compte comme en séance ordinaire, le remplacé ne change pas', async () => {
+  it('D-1442 : remplaçant testé : il prend la place du mouvement prévu et recale son 1RM ; le remplacé ne change pas', async () => {
+    await before();
+    const r = await db.data.repos.workouts();
+    const w = await r.replaceExercise(W_MAX, 'squat-barbell', { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65, maxEffort: true });
+    expect(w.maxEffortExercises).toEqual([ROW]);
+    for (const s of w.sets.filter((x) => x.exerciseId === ROW)) await r.validateSet(s.id, { reps: 6, loadKg: 65 });
+    await close();
+    const p = await db.data.repos.progression();
+    expect((await p.history(ROW))[0]).toMatchObject({ workoutId: W_MAX, maxEffort: true });
+    expect(await p.maxEffortAnchor(ROW)).toEqual({ e1rmKg: 78, workoutId: W_MAX });
+    expect(await p.maxEffortAnchor('squat-barbell')).toBeNull();
+  });
+
+  it('D-1442 : série au maximum déjà faite, séance ordinaire ou séance close : remplacement testé refusé, rien d’écrit', async () => {
+    await before();
+    const r = await db.data.repos.workouts();
+    await r.addSet(W_MAX, 'squat-barbell');
+    await squatAmrap(6);
+    const swap = { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65, maxEffort: true } as const;
+    await expect(r.replaceExercise(W_MAX, 'squat-barbell', swap)).rejects.toMatchObject({ code: 'invalid' });
+    const open = await r.get(W_MAX);
+    expect(open?.maxEffortExercises).toEqual(['squat-barbell']);
+    expect(open?.sets.some((s) => s.exerciseId === ROW)).toBe(false);
+    await close();
+    await expect(r.replaceExercise(W_MAX, 'squat-barbell', swap)).rejects.toMatchObject({ code: 'invalid' });
+    expect((await r.getClosed(W_MAX))?.maxEffortExercises).toEqual(['squat-barbell']);
+  });
+
+  it('remplaçant non testable (D-1442) : il compte comme en séance ordinaire, le remplacé ne change pas', async () => {
     await before();
     const r = await db.data.repos.workouts();
     const w = await r.replaceExercise(W_MAX, 'squat-barbell', { exerciseId: ROW, exerciseName: 'Rowing barre', targetLoadKg: 65 });
@@ -233,6 +261,7 @@ describe('D-1435 (Q-245 B) : seuls les exercices prévus recalent leur 1RM', () 
       [W_WORK, false],
     ]);
     expect(read).toEqual(['max-effort-exercises-unreadable']);
+    expect(history[0]).toMatchObject({ maxEffortUnknown: true });
     expect(await p.maxEffortAnchor('squat-barbell')).toBeNull();
     expect(await (await db.data.repos.workouts()).getClosed(W_MAX)).toMatchObject({ maxEffort: true });
   });

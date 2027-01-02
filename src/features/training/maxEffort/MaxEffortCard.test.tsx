@@ -120,7 +120,6 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     await seedRecovery(20);
     mountCard();
     expect(await screen.findByText(/Séance effort maximal reportée : récupération basse/, {}, { timeout: 10_000 })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ignorer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Alléger la séance' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Explication : Séance effort maximal reportée/ }));
     expect(await screen.findByText(/Recovery du jour : 20 ; seuil : 33/)).toBeInTheDocument();
@@ -149,6 +148,28 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     expect(await screen.findByText(/Ta récupération n’a pas pu être lue/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Saisir la séance ici' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Commencer une séance' })).toBeInTheDocument();
+  }, 30_000);
+
+  it.each([
+    ['récupération basse', async () => seedRecovery(20), /reportée : récupération basse/],
+    ['récupération illisible', async () => void (await db.driver.execute('DROP TABLE recovery_day')), /récupération illisible/],
+    [
+      'import en échec',
+      async () => {
+        await seedRecovery(60);
+        await db.data.repos.settings.set('recovery.importTrouble', { v: 1, whole: null, files: [{ type: 'sommeil', cause: 'unread', at: '2026-11-12T06:00:00.000Z' }], recomputeAt: null });
+      },
+      /import Santé en échec/,
+    ],
+  ])('D-1440 : %s : « Ignorer » reste dans le menu ⋯ et rend la carte d’avant', async (_label, seed, title) => {
+    await seed();
+    mountCard();
+    await screen.findByText(title, {}, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: MENU }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Ignorer']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ignorer' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
+    expect(await db.driver.select('SELECT max_effort_ignored_block FROM mesocycle')).toEqual([{ max_effort_ignored_block: 0 }]);
   }, 30_000);
 
   it('récupération devenue basse pendant que la carte est ouverte : rien ne démarre, la carte dit la raison', async () => {
