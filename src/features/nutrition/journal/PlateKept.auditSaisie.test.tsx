@@ -336,7 +336,7 @@ describe('D-1422 : assiette en cours gardée', () => {
     const MIN = 60_000;
     const toPlate = (): void => void fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
 
-    it('riz choisi à 12:30, onglet quitté, mis dans l’assiette à 19:00 : 12:30 ; l’aliment suivant propose aussi 12:30', async () => {
+    it('riz choisi à 12:30, onglet quitté, mis dans l’assiette à 19:00 : 12:30 ; l’aliment suivant propose 19:00, l’assiette garde 12:30', async () => {
       db.clock.advance(30 * MIN);
       await open();
       await chooseAdd('Rechercher un aliment');
@@ -349,10 +349,23 @@ describe('D-1422 : assiette en cours gardée', () => {
       await plate();
       expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
       await pick('riz test', /Riz test/, '20');
-      expect(screen.getByLabelText('Heure')).toHaveValue('12:30');
+      expect(screen.getByLabelText('Heure')).toHaveValue('19:00');
       toPlate();
       await commit();
       await waitFor(async () => expect(await entries()).toEqual([['2026-11-09', 'Riz test', '12:30']]));
+    });
+
+    it('assiette de 12:30 en attente, aliment ajouté directement au journal à 19:00 : 19:00 ; l’assiette reste à 12:30', async () => {
+      db.clock.advance(30 * MIN);
+      await open();
+      await compose();
+      db.clock.advance(390 * MIN);
+      await pick('riz test', /Riz test/, '20');
+      expect(screen.getByLabelText('Heure')).toHaveValue('19:00');
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter au journal' }));
+      await waitFor(async () => expect(await entries()).toEqual([['2026-11-09', 'Riz test', '19:00']]));
+      await plate();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
     });
 
     it('riz choisi lundi à 19:00, repris mardi : lundi 19:00', async () => {
@@ -483,6 +496,21 @@ describe('D-1422 : assiette en cours gardée', () => {
       await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 150]]));
       await waitFor(async () => expect(await button()).toBeEnabled());
       expect(within(await plate()).getByLabelText('Quantité de Riz test (g)')).toHaveValue('150');
+    });
+
+    it('« Vider » pendant une écriture qui échoue : dit une fois, aucune alerte ne reste sur une assiette vide', async () => {
+      const writes = slowWrites();
+      await open();
+      await compose();
+      await commit();
+      await waitFor(() => expect(writes.count()).toBe(1));
+      fireEvent.click(within(await plate()).getByRole('button', { name: tNutrition('plateClear') }));
+      await writes.finish(false);
+      expect(await screen.findByText(FAILED)).toBeInTheDocument();
+      away();
+      await back();
+      expect(screen.queryByText(FAILED)).toBeNull();
+      expect(await logged()).toEqual([]);
     });
 
     it('assiette écrite pendant la création d’une fiche aliment : le formulaire reste', async () => {
