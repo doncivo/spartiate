@@ -12,7 +12,7 @@ Budget M, destiné à la 0.34.7. Réponses d'Ali du 01/01 : D-1425 (Q-238 B), D-
 | D-1427, point 5 | 31feaa190 | f2f12e4dc | Blessures : échec et « Réessayer » juste sous le titre ; la saisie en cours reste. |
 | D-1429 | 596e0167a | ed4610043 | « Export complet » enregistré malgré une donnée refusée ; l'avertissement (pas réimportable, type de donnée) remplace le message de succès. « Exporter mes données » reste refusé. |
 | D-1441 (Q-254 B) | 93092cb5d | d055b12b3 | Premier check-in en perte, sans objectif enregistré : protéines proposées limitées au plafond (`proteinRange().max`). Calories et lipides inchangés, glucides relevés d'autant. |
-| D-1443 (Q-256 B) | a41336f2e | 4b7f59efb | À côté d'un échec : « Dernier import réussi il y a N jours. » ; « : les valeurs peuvent être dépassées » gardé si l'échec ne le dit pas (import incomplet). Sans import enregistré ou sans échec : texte d'avant. |
+| D-1443 (Q-256 B) | a41336f2e | 4b7f59efb, aea2ad4f9 | À côté d'un échec : « Dernier import réussi il y a N jours. » ; « : les valeurs peuvent être dépassées » gardé si l'échec ne le dit pas (import incomplet). Sans import enregistré ou sans échec : texte d'avant. |
 | D-1444 (Q-257 B) | 3d317c2d6 | ce10ab4d5 | Séance proposée et remplacement : « Lecture… » annoncé pendant l'essai, bouton sans effet mais focalisable, puis l'échec de nouveau, annoncé. |
 
 Tests : `checkIn.suites0347`, `RecoveryToday.suites0347b`, `RecoveryNotificationsSection.failure`, `GeneratedSession.auditSf1`, `unreadableInjuries.auditSf6`, `exportReread`.
