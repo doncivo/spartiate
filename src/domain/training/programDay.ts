@@ -1,4 +1,4 @@
-import { weekdayOf } from '../localDate';
+import { addDays, weekdayOf } from '../localDate';
 import type { LocalDate, Weekday } from '../types';
 import { daysFromWeekStart, DEFAULT_FIRST_WEEKDAY, type FirstWeekday } from '../week';
 
@@ -21,6 +21,8 @@ export interface ClosedWorkoutLike {
   readonly routineDayId: string | null;
   /** FIX-PROGRAMME (C-063) : date locale du début de la séance ; absente : la séance ne compte pas comme « faite aujourd'hui ». */
   readonly day?: LocalDate | null;
+  /** MAX-0340 (D-1439) : séance effort maximal : hors de la rotation (jours fixes : elle compte comme la séance du jour). */
+  readonly maxEffort?: boolean;
 }
 
 /** `recentClosed` : séances closes, les plus récentes d'abord. Rend l'identifiant du jour, ou null si aucun jour n'a d'exercice. */
@@ -28,7 +30,7 @@ export function nextProgramDay(days: readonly ProgramDayLike[], recentClosed: re
   const ordered = days.filter((d) => d.exercises.length > 0).sort((a, b) => a.dayOrder - b.dayOrder || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   if (ordered.length === 0) return null;
   for (const w of recentClosed) {
-    if (w.routineId !== routineId || w.routineDayId === null) continue;
+    if (w.routineId !== routineId || w.routineDayId === null || w.maxEffort === true) continue;
     const index = ordered.findIndex((d) => d.id === w.routineDayId);
     if (index < 0) continue;
     return (ordered[(index + 1) % ordered.length] as ProgramDayLike).id;
@@ -70,6 +72,16 @@ export function programDayFor(days: readonly ProgramDayLike[], recentClosed: rea
     return doneToday ? { kind: 'done', dayId: todays.id, nextDayId: next.id, nextWeekday: next.weekday as Weekday } : { kind: 'day', dayId: todays.id };
   }
   return { kind: 'rest', nextDayId: next.id, nextWeekday: next.weekday as Weekday };
+}
+
+/**
+ * MAX-0340 (D-1439) : le jour `dayId` proposé par la rotation a été testé (effort maximal) aujourd'hui ou hier : au moins un jour de repos conseillé
+ * entre les deux. Routine à jours fixes : jamais (le calendrier décide).
+ */
+export function restAdvisedBefore(dayId: string, days: readonly ProgramDayLike[], recentClosed: readonly ClosedWorkoutLike[], routineId: string, today: LocalDate): boolean {
+  if (days.some((d) => d.exercises.length > 0 && hasWeekday(d))) return false;
+  const yesterday = addDays(today, -1);
+  return recentClosed.some((w) => w.maxEffort === true && w.routineId === routineId && w.routineDayId === dayId && (w.day === today || w.day === yesterday));
 }
 
 const WEEKDAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const;

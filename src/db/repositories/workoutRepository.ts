@@ -1,4 +1,4 @@
-import type { Difficulty, RoutineDiff, SetEntry, SetKind, SetTechnique, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
+import type { Difficulty, PlannedSet, RoutineDiff, SetEntry, SetKind, SetTechnique, Workout, WorkoutSet, WorkoutSource, WorkoutSummary, WorkoutWithSets } from '../../domain/training';
 import type { IsoDateTime } from '../../domain/types';
 import type { RestoreAnchor } from '../../domain/training/setRestore';
 
@@ -27,6 +27,12 @@ export interface StartWorkoutInput {
   readonly dayId?: string;
   /** `copy` : séance passée à copier (obligatoire). */
   readonly copyFromId?: string;
+  /**
+   * MAX-0340 (D-1246, D-1247, D-1250) : séance effort maximal d'un jour de routine (`source = 'routine'` obligatoire) : ces séries (rampe puis AMRAP,
+   * `maxEffortPlannedSets`) remplacent celles du jour, et la séance est marquée (`workout.max_effort = 1`, publiée avec la séance close).
+   * Ses exercices sont enregistrés (`max_effort_exercises`, D-1435) : eux seuls recalent leur 1RM. Vide : refusé.
+   */
+  readonly maxEffortPlan?: readonly PlannedSet[];
 }
 
 export interface AddExerciseInput {
@@ -48,6 +54,12 @@ export interface ReplaceExerciseInput {
   readonly targetLoadKg: number | null;
   /** Type des séries reprises ; défaut : inchangé (`timed` pour un exercice chronométré, `work` sinon : à l'appelant). */
   readonly setKind?: 'work' | 'timed';
+  /**
+   * MAX-0340 (D-1442) : le remplaçant prend la place du mouvement prévu dans `max_effort_exercises` et recalera son 1RM. À l'appelant : il respecte
+   * D-1246 et a un 1RM connu. Place déjà prise (`maxEffortSeatFree` : série au maximum faite, mouvement non prévu) : `'invalid'`, rien n'est écrit.
+   * Revenu alors qu'il est encore dans la liste : il reprend sa place, celle du remplacé reste. Absent : le remplaçant sort de la liste (ordinaire).
+   */
+  readonly maxEffort?: true;
 }
 
 export interface GroupExercisesInput {

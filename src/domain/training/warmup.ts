@@ -1,6 +1,6 @@
 import { isAssistedEquipment } from './assisted';
 import { WARMUP_STEPS, type WarmupStep } from './config';
-import { loadGrid, roundKg, snapDown } from './loadGrid';
+import { loadGrid, roundKg, snapDown, snapDownBallast } from './loadGrid';
 import type { ExerciseBase, ProgressionEquipment, ProgressionExercise } from './types';
 
 export type { WarmupStep } from './config';
@@ -38,9 +38,20 @@ export function warmupTargets(workLoadKg: number, steps: readonly WarmupStep[] =
 /** Rampe snappée sur les charges disponibles `loads` (croissantes) ; null ou vide : aucune rampe. */
 export function warmupRamp(workLoadKg: number, loads: readonly number[] | null, steps: readonly WarmupStep[] = WARMUP_STEPS): WarmupSet[] {
   if (loads === null || loads.length === 0) return [];
+  return rampOf(warmupTargets(workLoadKg, steps), workLoadKg, (kg) => snapDown(kg, loads));
+}
+
+/** Rampe d'un exercice lesté (C-030) : fractions de la charge TOTALE (`baseKg` + lest), rendues en lest ; lest nul ou grille inconnue : aucune. */
+export function ballastRamp(workLoadKg: number, baseKg: number, loads: readonly number[] | null, steps: readonly WarmupStep[] = WARMUP_STEPS): WarmupSet[] {
+  if (loads === null || loads.length === 0 || !(workLoadKg > 0)) return [];
+  return rampOf(warmupTargets(baseKg + workLoadKg, steps), workLoadKg, (kg) => snapDownBallast(kg, baseKg, loads));
+}
+
+/** Étapes arrondies : jamais la charge de travail, jamais deux fois la même charge. */
+function rampOf(targets: readonly WarmupSet[], workLoadKg: number, snap: (kg: number) => number): WarmupSet[] {
   const ramp: WarmupSet[] = [];
-  for (const target of warmupTargets(workLoadKg, steps)) {
-    const loadKg = snapDown(target.loadKg, loads);
+  for (const target of targets) {
+    const loadKg = snap(target.loadKg);
     if (loadKg >= workLoadKg - EPS) continue;
     const last = ramp.at(-1);
     if (last !== undefined && loadKg <= last.loadKg + EPS) continue;
@@ -66,19 +77,8 @@ export function warmupForExercise(
   const loads = loadGrid(exercise.equipment, profile)?.loads ?? null;
   const fraction = exercise.bodyweightFraction ?? null;
   if (fraction === null || !(fraction > 0)) return warmupRamp(workLoadKg, loads, steps);
-  if (bodyweightKg === null || !(bodyweightKg > 0) || loads === null || loads.length === 0 || !(workLoadKg > 0)) return [];
-  const base = bodyweightKg * fraction;
-  const minLoad = Math.min(...loads);
-  const ramp: WarmupSet[] = [];
-  for (const target of warmupTargets(base + workLoadKg, steps)) {
-    const wanted = target.loadKg - base;
-    const loadKg = wanted < minLoad - EPS ? 0 : snapDown(wanted, loads);
-    if (loadKg >= workLoadKg - EPS) continue;
-    const last = ramp.at(-1);
-    if (last !== undefined && loadKg <= last.loadKg + EPS) continue;
-    ramp.push({ loadKg, reps: target.reps });
-  }
-  return ramp;
+  if (bodyweightKg === null || !(bodyweightKg > 0)) return [];
+  return ballastRamp(workLoadKg, bodyweightKg * fraction, loads, steps);
 }
 
 export interface WarmupCandidate {

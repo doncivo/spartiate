@@ -24,6 +24,8 @@ export const progressionFr = {
   explainToEnter: 'Aucune séance de référence : saisis la charge, la proposition viendra ensuite.',
   explainUnsupported: 'Pas de charge proposée pour ce type d’exercice : saisis tes valeurs.',
   explainDecision: 'Ta dernière décision : {load}, reprise telle quelle.',
+  // MAX-0340 (D-1296, Q-135 A) : texte validé par Ali.
+  explainMaxEffort: 'Charge recalée par la séance effort maximal (1RM {kg} kg)',
   explainIncrease: '+{delta} kg : {sets} × {reps} atteint la dernière fois.',
   explainDeclaredFatigue: 'Charge maintenue à {load} : « Fatigué » déclaré au démarrage, aucune hausse aujourd’hui.',
   explainIncreasePair: '+{delta} kg par haltère : {sets} × {reps} atteint la dernière fois.',
@@ -95,6 +97,7 @@ export const progressionFr = {
   notePartialIgnored: 'Ta dernière séance (moins de la moitié des séries faites) n’est pas prise en compte.',
   /** SEANCE-0299 (BL-171, D-657). */
   noteDecisionReference: 'Référence : ta dernière décision, réduite comme une séance de ton historique.',
+  noteMaxEffortReference: 'Charge recalée par la séance effort maximal (1RM {kg} kg)',
   noteAssistanceHeld: 'Exercice assisté : l’assistance est maintenue, la réduire alourdirait l’exercice.',
   noteBodyweightUnknown: 'Poids de corps inconnu : le 1RM et les écarts de charge sont calculés sur le lest seul. Enregistre une pesée pour compter le poids de ton corps.',
   notePositionValues: 'Répétitions ou durée réduites de {cut} % : {rank}ᵉ exercice de ce muscle dans la séance.',

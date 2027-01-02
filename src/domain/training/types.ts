@@ -292,6 +292,16 @@ export interface ExerciseSession {
    */
   readonly fatigueChoice?: boolean;
   /**
+   * MAX-0340 (D-1250, `workout.max_effort`) : séance effort maximal. Son AMRAP compte dans le 1RM (estimation, records, volume), mais elle n'est
+   * jamais la référence de la double progression ni une séance de comparaison (fatigue, stagnation). Absent : séance ordinaire.
+   */
+  readonly maxEffort?: boolean;
+  /**
+   * MAX-0340 (D-1250) : séance effort maximal dont la liste des exercices prévus manque ou est illisible : impossible de savoir si cet exercice était
+   * testé. Hors de l'analyse du 1RM (ni recalage, ni estimation, ni référence), gardée dans l'historique brut. Absent : non.
+   */
+  readonly maxEffortUnknown?: boolean;
+  /**
    * I4-08 : RIR cible présenté pour cet exercice dans la séance (semaine du cycle d'une séance proposée), lu dans la prescription tracée de la
    * dernière décision ; absent : aucun. Information : le moteur ne le prend jamais pour un RIR réalisé.
    */
@@ -368,6 +378,11 @@ export interface PrescribeInput {
   /** Null : aucun profil de matériel (pas d'arrondi connu). */
   readonly equipment: ProgressionEquipment | null;
   readonly target: RepTarget;
+  /**
+   * MAX-0340 (D-1248, D-1446) : RIR de la semaine 1 du cycle (`weekOneRir`), lu seulement par la charge recalée d'une séance effort maximal quand la cible n'a
+   * pas de RIR ; absent ou nul : aucun. Aucune autre prescription n'en dépend.
+   */
+  readonly weekOneRir?: number | null;
   readonly config: ProgressionConfig;
   /** Instant de calcul, injecté (aucune lecture d'horloge dans le moteur). */
   readonly now: IsoDateTime;
@@ -400,6 +415,8 @@ export type ReasonCode =
   | 'outlier-excluded'
   | 'no-history'
   | 'decision-reference'
+  // MAX-0340 (D-1248, D-1296) : référence = repère du 1RM recalé par la séance effort maximal (semaine 1 suivante).
+  | 'max-effort-reference'
   // MOTEUR-0281b (§ 11.5) : la décision de référence est un retour à la prescription d'avant la dernière hausse, demandé depuis la fiche.
   | 'revert-previous'
   | 'history-reference'
@@ -445,6 +462,8 @@ export type ReasonCode =
 export type PrescriptionHeadline =
   | 'to-enter'
   | 'decision'
+  // MAX-0340 (D-1296) : charge recalée par la séance effort maximal.
+  | 'max-effort'
   | 'increase'
   | 'rep-ladder'
   | 'recalibration'

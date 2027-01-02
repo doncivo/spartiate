@@ -17,10 +17,11 @@ import { alertText, explanationText, optionText, progressionDay, progressionLoad
 import { Button } from '../../../ui';
 import { InfoTip } from '../../../ui/InfoTip';
 import { tTraining } from '../../../i18n/trainingText';
-import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
+import { loadCurrentCycle, loadWeekOneRir, localDayOf } from '../cycle/currentCycle';
 import { linkedRir, parseSessionLink, sessionRoutineId } from '../cycle/sessionLink';
 import { heldFor, type Held } from '../loadDisplay';
-import { bodyweightNow, configOverridesOf, referencePositionRank, reportUnreadableDecision as reportUnreadable } from './prescriptionContext';
+import { reportRead } from '../historyReport';
+import { bodyweightNow, configOverridesOf, referencePositionRank } from './prescriptionContext';
 import './Progression.css';
 
 /** PLATES-0330 (D-1024) : disques de la charge proposée, calculateur à la demande avec son catalogue. */
@@ -70,6 +71,8 @@ export interface ExerciseProgressionProps {
   readonly recovery?: RecoverySnapshot | null | 'loading';
   /** SESS-01d : fatigue déclarée au démarrage ; « Fatigué » : aucune hausse de charge (`holdForDeclaredFatigue`). Absent : aucune. */
   readonly declaredFatigue?: DeclaredFatigue | null;
+  /** MAX-0340 : faux dans une séance effort maximal (sa cible est l'AMRAP) : aucune proposition ordinaire, seulement le ressenti. Absent : vrai. */
+  readonly proposal?: boolean;
   readonly clock: { nowMs(): number };
   /** Séance relue après une écriture (la base fait foi). */
   readonly onChanged: () => Promise<void>;
@@ -88,6 +91,8 @@ interface Loaded {
   readonly cycleDeloadPlan: { readonly sets: number; readonly load: number } | null;
   /** I4-08 point 4 : RIR cible de la séance proposée pour cet exercice (semaine du cycle) ; null : aucun. */
   readonly targetRir: number | null;
+  /** MAX-0340 (D-1248) : RIR de la semaine 1 du cycle, pour la charge recalée par la séance effort maximal ; null : aucun. */
+  readonly weekOneRir: number | null;
   /** Rang de l'exercice dans la séance de référence (celle dont vient la charge) ; null : inconnu, aucune décote de position. */
   readonly lastPositionRank: number | null;
   /** Poids de corps (tendance, sinon dernière pesée) pour un exercice lesté ou assisté ; null : inconnu ou sans objet. */
@@ -143,7 +148,7 @@ function valueText(metric: Prescription['metric'], loadKg: number, values: reado
 /** Rampe : « 25 kg × 8 · 37,5 kg × 5 · 50 kg × 2 ». */
 const rampText = (ramp: readonly WarmupSet[], held: Held): string => ramp.map((s) => tProgression('warmupStep', { load: loadText(s.loadKg, held), reps: s.reps })).join(tProgression('warmupJoin'));
 
-export function ExerciseProgression({ access, workout, exerciseId, sets, exercise, equipment, clock, onChanged, warmup = false, positionRank: liveRank = 1, musclesOf, recovery = null, declaredFatigue = null }: ExerciseProgressionProps) {
+export function ExerciseProgression({ access, workout, exerciseId, sets, exercise, equipment, clock, onChanged, warmup = false, positionRank: liveRank = 1, musclesOf, recovery = null, declaredFatigue = null, proposal = true }: ExerciseProgressionProps) {
   // La proposition ne change pas pendant la séance : le rang est celui du premier rendu (retirer un exercice ne la fait pas remonter).
   const [positionRank] = useState(liveRank);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -170,10 +175,10 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
       try {
         const repo = await access.repos.progression();
         const [history, reference, own, profile, cycle, rawLink, configOverrides] = await Promise.all([
-          repo.history(exerciseId),
+          repo.history(exerciseId, undefined, reportRead),
           // I4-08 : décision illisible ignorée par le repository, journalisée par son nom d'événement fixe (jamais son contenu).
-          repo.lastDecision(exerciseId, reportUnreadable),
-          repo.decisionFor(workout.id, exerciseId, reportUnreadable),
+          repo.lastDecision(exerciseId, reportRead),
+          repo.decisionFor(workout.id, exerciseId, reportRead),
           repo.getProfile(exerciseId),
           loadCurrentCycle(access, localDayOf(Date.parse(workout.startedAt))),
           // Lien local d'une séance proposée (I4-08) : illisible ou d'une autre séance, il ne vaut rien.
@@ -195,9 +200,11 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         if (!alive) return;
         const bodyweightKg = exercise?.bodyweightFraction ? await bodyweightNow(access) : null;
         if (!alive) return;
+        const weekOne = await loadWeekOneRir(access, cycle);
+        if (!alive) return;
         const plan = cycleDeload ? cycle.state.plan : null;
         const cycleDeloadPlan = plan?.deloadSets !== undefined && plan.deloadLoad !== undefined ? { sets: plan.deloadSets, load: plan.deloadLoad } : null;
-        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), lastPositionRank, bodyweightKg, configOverrides });
+        setLoad({ status: 'ready', history, reference, own, profile, cycleDeload, cycleDeloadPlan, targetRir: linkedRir({ id: workout.id }, link, exerciseId), weekOneRir: weekOne, lastPositionRank, bodyweightKg, configOverrides });
       } catch {
         if (alive) setLoad({ status: 'error' });
       }
@@ -218,7 +225,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     let alive = true;
     void (async () => {
       try {
-        const decisions = await (await access.repos.progression()).decisions(exerciseId, reportUnreadable);
+        const decisions = await (await access.repos.progression()).decisions(exerciseId, reportRead);
         // La décision de cette séance est hors du calcul : le retour se propose à partir des séances closes seulement.
         const steps = decisions.filter((d) => d.workoutId !== workout.id).map((d) => ({ workoutId: d.workoutId, decidedAt: d.decidedAt, loadKg: d.loadKg, reps: d.reps, revert: d.revert === true }));
         const proposal = revertProposal(steps, { metric: exercise?.metric ?? 'load-reps', assisted: isAssistedEquipment(exercise?.equipment) });
@@ -252,6 +259,7 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
         context: load,
         equipment,
         target,
+        weekOneRir: load.weekOneRir,
         now: new Date(clock.nowMs()).toISOString() as IsoDateTime,
         // I5-02 point 2.2 : Recovery du jour seulement si Ali a accepté la journée rouge ; ignorée ou absente : aucune modulation.
         recovery,
@@ -553,17 +561,22 @@ export function ExerciseProgression({ access, workout, exerciseId, sets, exercis
     );
   })();
 
+  const errorLine = error ? (
+    <p className="ct-training__error" role="alert">
+      {error}
+    </p>
+  ) : null;
   return (
     <div className="ct-progression">
-      <div className="ct-progression__proposal" role="group" aria-label={tProgression('title')}>
-        <span className="ct-training__eyebrow">{tProgression('title')}</span>
-        {proposalBody}
-        {error && (
-          <p className="ct-training__error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+      {proposal ? (
+        <div className="ct-progression__proposal" role="group" aria-label={tProgression('title')}>
+          <span className="ct-training__eyebrow">{tProgression('title')}</span>
+          {proposalBody}
+          {errorLine}
+        </div>
+      ) : (
+        errorLine
+      )}
       <div className="ct-progression__difficulty" role="group" aria-label={tProgression('difficultyTitle')}>
         <span className="ct-training__label">{tProgression('difficultyTitle')}</span>
         <div className="ct-progression__choices">

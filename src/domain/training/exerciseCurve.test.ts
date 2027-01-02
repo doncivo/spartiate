@@ -161,6 +161,6 @@ describe('exercice sans courbe', () => {
   });
 
   it('aucun historique : courbe vide, jamais une valeur inventée', () => {
-    expect(exerciseCurve([], LOAD, dayOf)).toEqual({ kind: 'value', sessions: [] });
+    expect(exerciseCurve([], LOAD, dayOf)).toEqual({ kind: 'value', sessions: [], metrics: ['e1rm', 'bestSet', 'volume'], baseKg: null });
   });
 });

@@ -7,6 +7,7 @@ import { prescriptionInputOf, routineLineTarget } from '../../../domain/training
 import type { Exercise, RoutineDay } from '../../../domain/training/types';
 import type { IsoDateTime } from '../../../domain/types';
 import type { DataAccess } from '../../../db/repositories/dataAccess';
+import { loadWeekOneRir, type CurrentCycle } from '../cycle/currentCycle';
 import { heldFor } from '../loadDisplay';
 import { readTrainingData } from '../trainingState';
 import { loadPrescriptionContext } from './prescriptionContext';
@@ -17,7 +18,8 @@ import { loadPrescriptionContext } from './prescriptionContext';
  * (import dynamique) : le moteur de prescription n'entre jamais dans le départ.
  *
  * Même entrée que la séance active au lancement depuis la routine : séances closes, décision de référence, profil, matériel actif de cet
- * appareil, cible de la ligne (séries, plage), aucun RIR lié (séance démarrée depuis la routine), aucune journée rouge (le choix d'Ali vaut
+ * appareil, cible de la ligne (séries, plage), aucun RIR lié (séance démarrée depuis la routine ; RIR de la semaine 1 du cycle pour la
+ * seule charge recalée par une séance effort maximal, D-1248, D-1446), aucune journée rouge (le choix d'Ali vaut
  * pour une séance ouverte, il n'existe pas avant), deload si la semaine du cycle en est une, rang de position dans le jour.
  * Charge inconnue (à saisir, métrique sans charge, poids du corps sans lest, lecture impossible) : null, jamais un chiffre deviné.
  */
@@ -33,7 +35,7 @@ export interface TodaySessionPreview {
   readonly unreadable: ReadonlySet<string>;
 }
 
-export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDay, lineIds: readonly string[], options: { readonly nowMs: number; readonly plan: WeekPlan | null }): Promise<TodaySessionPreview> {
+export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDay, lineIds: readonly string[], options: { readonly nowMs: number; readonly plan: WeekPlan | null; readonly cycle?: Pick<CurrentCycle, 'record' | 'state'> | null }): Promise<TodaySessionPreview> {
   const fallbackMinutes = Math.round(estimateSessionSec(day.exercises, DEFAULT_GENERATION_CONFIG) / 60);
   const loads = new Map<string, number | null>();
   const held = new Map<string, 1 | 2 | null>();
@@ -50,6 +52,7 @@ export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDa
   const musclesOf = (id: string) => exerciseOf(id)?.muscles ?? [];
   const ordered = [...day.exercises].sort((a, b) => a.position - b.position);
   const ranks = positionRanks(ordered.map((l) => ({ exerciseId: l.exerciseId, muscles: musclesOf(l.exerciseId) })));
+  const weekOne = await loadWeekOneRir(access, options.cycle ?? null);
   const now = new Date(options.nowMs).toISOString() as IsoDateTime;
   await Promise.all(
     ordered
@@ -66,6 +69,7 @@ export async function loadTodaySessionPreview(access: DataAccess, day: RoutineDa
               context,
               equipment: data.active,
               target: routineLineTarget(line, null),
+              weekOneRir: weekOne,
               now,
               recovery: null,
               // PROG-01 : décharge d'un cycle de 4 ou 6 semaines (2 séries, 90 %) ; sinon deload I2.

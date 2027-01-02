@@ -15,7 +15,8 @@ import {
   type StrengthLevel,
   type StrengthThresholds,
 } from './config';
-import { analyzeHistory, compareInstants, current1rmFromSessions, type BodyLoad } from './estimate1rm';
+import { compareInstants, type BodyLoad } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import type { ExerciseSession } from './types';
 
 export { STRENGTH_GROUPS, type StrengthGroup, type StrengthLevel };
@@ -146,7 +147,8 @@ function bodyweightOf(weighIns: readonly WeighIn[], frozenSince: IsoDateTime | n
 
 function e1rmOf(exercise: StrengthExercise, lift: ReferenceLift, bodyweightKg: number): number | null {
   const body: BodyLoad | null = lift.totalLoad ? { baseKg: bodyweightKg, sign: 1 } : null;
-  return current1rmFromSessions(analyzeHistory(exercise.history, DEFAULT_PROGRESSION_CONFIG, body).estimates, DEFAULT_PROGRESSION_CONFIG);
+  // Q-165 C (D-1343) : séance effort maximal bornée comme le recalage, un seul 1RM partout.
+  return boundedMaxEffortEstimates(exercise.history, DEFAULT_PROGRESSION_CONFIG, body).current1rmKg;
 }
 
 export function strengthScore(input: StrengthInput): StrengthResult {

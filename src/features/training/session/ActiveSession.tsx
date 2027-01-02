@@ -59,6 +59,7 @@ import { todayLocal } from '../../../domain/clock';
 import { closeWorkout } from './closeWorkout';
 import { isStaleSession, sessionClockMs, staleCloseAt } from '../../../domain/training/staleSession';
 import { SEP } from '../../../i18n/units';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
 
 /**
  * SHELL-0294b (§ 13.3 b, D-604) : événement du document émis par le répartiteur des actions de notification (`supplementWake.ts`, même nom)
@@ -778,6 +779,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
       <header className="ct-session__head">
         <div>
           <h2 className="ct-session__title">{workout.name === '' ? tTraining('sessionFree') : workout.name}</h2>
+          {/* MAX-0340 (D-1250) : séance effort maximal marquée ; la consigne est sur la ligne de la série au maximum (Q-230 B, D-1417). */}
+          {workout.maxEffort === true ? <p className="ct-session__muted">{tMaxEffort('marker')}</p> : null}
           <p className="ct-session__muted ct-session__num">
             <span role="timer" aria-live="off" aria-label={tTraining('sessionElapsed')}>
               {formatSessionClock(sessionClockMs(workout, now))}
@@ -820,7 +823,8 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         </div>
       </header>
 
-      <DeclaredFatigueBar level={declaredFatigue} busy={busy} onChange={(level) => void declareFatigue(level)} />
+      {/* MAX-0340 (D-1249) : une séance effort maximal n'est jamais modifiée par la fatigue déclarée ni la journée rouge : réglages sans effet, non montrés. */}
+      {workout.maxEffort === true ? null : <DeclaredFatigueBar level={declaredFatigue} busy={busy} onChange={(level) => void declareFatigue(level)} />}
 
       <p className="ct-session__record ct-session__num" role="status">
         {liveRecord}
@@ -832,7 +836,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         </p>
       )}
 
-      {redDay !== null && redDay.offer && (
+      {redDay !== null && redDay.offer && workout.maxEffort !== true && (
         <Suspense fallback={null}>
           <RedDayBanner access={access} workoutId={workout.id} state={redDay} onState={setRedDay} />
         </Suspense>
@@ -863,6 +867,10 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
         // ERGO-02 (D-261) : charge de deux haltères affichée « 2 × 26 kg » (cible, dernière fois, série faite, libellé du « − / + »).
         const held = heldFor(exercise, data.active);
         let rank = 0;
+        // Q-230 B (D-1417) : série au maximum : première série de travail de l'exercice, celle que le recalage lit (estimate1rm.ts).
+        // D-1435 : exercices prévus par le test seulement ; un exercice ajouté se fait comme en séance ordinaire (proposition, aucune consigne).
+        const tested = workout.maxEffort === true && workout.maxEffortExercises?.includes(block.exerciseId) === true;
+        const amrapId = tested ? block.sets.find((s) => s.setKind === 'work' && !isMiniSet(s))?.id : undefined;
         const circuit = circuits.find((c) => c.exerciseIds[0] === block.exerciseId);
         // GEST-0303 : unité de l'exercice (exercice libre ou groupe) ; « Monter » / « Descendre » sur le premier exercice de l'unité.
         const unitIndex = units.findIndex((x) => x.exerciseIds.includes(block.exerciseId));
@@ -972,7 +980,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                 </Suspense>
               )}
               <Suspense fallback={null}>
-                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} />
+                <ExerciseProgression access={access} workout={workout} exerciseId={block.exerciseId} sets={block.sets} exercise={exercise} equipment={data.active} clock={clock} onChanged={reload} warmup={warmupIds.has(block.exerciseId)} positionRank={positionRankOf.get(block.exerciseId) ?? 1} musclesOf={musclesOf} recovery={redDay === null ? 'loading' : redDay.snapshot} declaredFatigue={declaredFatigue} proposal={!tested} />
               </Suspense>
               {todo ? (
                 <div className="ct-session__sets-head">
@@ -990,6 +998,7 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
                     <SetRow
                       key={set.id}
                       set={set}
+                      hint={set.id === amrapId ? tMaxEffort('amrap') : undefined}
                       number={rank}
                       current={set.id === currentSetId}
                       loads={loads}

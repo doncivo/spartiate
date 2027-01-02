@@ -2,7 +2,7 @@ import { tPlural } from '../../../i18n/plural';
 import { useEffect, useState } from 'react';
 import { summarizeSets, type RoutineDay, type WorkoutWithSets } from '../../../domain/training';
 import { cycleWeekMarker, type CycleWeekMarker } from '../../../domain/training/cycleWeek';
-import { plannedWeekdayNotToday, programDayFor } from '../../../domain/training/programDay';
+import { plannedWeekdayNotToday, programDayFor, restAdvisedBefore } from '../../../domain/training/programDay';
 import { formatExerciseLoad, formatWeekdayDate, tTraining } from '../../../i18n/trainingText';
 import { isStaleSession, staleCloseAt } from '../../../domain/training/staleSession';
 import { Button, ConfirmDialog, useLayout } from '../../../ui';
@@ -19,11 +19,14 @@ import { confirmLeave, useNavigationStore } from '../../app/navigation';
 import { announceLocalChanges, useSyncedData } from '../../sync/remoteChanges';
 import { closeWorkout } from './closeWorkout';
 import { useLocalDay } from '../../app/useLocalDay';
+import { maxEffortWeek } from '../../../domain/training/mesocycle';
+import { logFailure } from '../../../platform/desktop/log';
 import { loadCurrentCycle, localDayOf } from '../cycle/currentCycle';
 import type { TodaySessionPreview } from './todaySessionPreview';
 import { lightenedChoice } from './redDayState';
 import '../../app/TodayScreen.css';
 import './Session.css';
+import type * as MaxEffortModule from '../maxEffort/MaxEffortCard';
 
 /**
  * Carte « Séance » (I1-02, § 13.1) d'Aujourd'hui et de l'accueil de l'Entraînement : une séance ouverte (locale) est proposée par
@@ -44,8 +47,8 @@ import './Session.css';
  * « Lancer la séance » est le refus. Recovery absente, nulle, illisible ou au-dessus du seuil : rien.
  */
 const SHOWN = 3;
-/** FIX-0243 (constat 7) : tables lues par la carte (séance, séries, cycle, routine, moteur) ; un lot reçu qui en touche une la relit. */
-const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight', 'recovery_day'] as const;
+/** FIX-0243 (constat 7) : tables lues par la carte (séance, séries, cycle, routine, moteur, gênes de la séance effort maximal) ; « recovery-import » : signal local de l'import Santé (`IMPORT_TROUBLE_SIGNAL`, D-1436) ; un lot reçu qui en touche une la relit. */
+const READ_TABLES = ['workout', 'workout_set', 'mesocycle', 'routine', 'routine_day', 'routine_exercise', 'recommendation_decision', 'progression_profile', 'exercise', 'equipment_profile', 'body_weight', 'recovery_day', 'injury', 'recovery-import'] as const;
 
 interface ProgramDay {
   readonly routineId: string;
@@ -54,6 +57,8 @@ interface ProgramDay {
   readonly preview: TodaySessionPreview | null;
   /** ALLEGER-0330 : Recovery du jour si « Alléger la séance » est proposé (finie, ≤ 33) ; null sinon. */
   readonly lightenRecovery: number | null;
+  /** MAX-0340 (D-1439) : jour testé (effort maximal) aujourd'hui ou hier : phrase de repos conseillé ; null sinon. */
+  readonly restAdvice: string | null;
 }
 /** PROG-04 (D-316) : jour sans séance prévue (jours rattachés à un jour de la semaine) ; le prochain jour prévu est annoncé. */
 interface RestDay {
@@ -63,7 +68,14 @@ interface RestDay {
   readonly nextName: string;
   readonly nextWeekday: number;
 }
-type Load = { readonly status: 'loading' | 'failed' } | { readonly status: 'ready'; readonly open: WorkoutWithSets | null; readonly program: ProgramDay | RestDay | null; readonly marker: CycleWeekMarker | null };
+/** MAX-0340 : carte et proposition de la séance effort maximal, chargées à la demande (rien du moteur dans le départ). */
+interface MaxEffortSlot {
+  readonly Card: typeof MaxEffortModule.MaxEffortCard;
+  readonly proposal: NonNullable<Awaited<ReturnType<typeof MaxEffortModule.loadMaxEffortProposal>>>;
+}
+type Load =
+  | { readonly status: 'loading' | 'failed' }
+  | { readonly status: 'ready'; readonly open: WorkoutWithSets | null; readonly program: ProgramDay | RestDay | null; readonly marker: CycleWeekMarker | null; readonly maxEffort?: MaxEffortSlot | null };
 
 const byPosition = (day: RoutineDay) => [...day.exercises].sort((a, b) => a.position - b.position);
 
@@ -194,11 +206,24 @@ export function TodaySessionCard() {
         const open = await (await data.repos.workouts()).getOpen();
         const cycle = await loadCurrentCycle(data, localDayOf(clock.nowMs()));
         const program = open === null ? await programDayOf(cycle) : null;
-        if (live) setLoad({ status: 'ready', open, program, marker: cycle === null ? null : cycleWeekMarker(cycle.state) });
+        // MAX-0340 (D-1244, D-1245) : séance effort maximal proposée pendant sa fenêtre ; lecture impossible : la carte d'avant,
+        // échec journalisé. Module (et moteur) chargé seulement si l'état du cycle peut ouvrir la fenêtre.
+        const maxEffort = open === null && cycle !== null && maxEffortWeek(cycle.record.unlimited, cycle.state) ? await maxEffortOf(cycle.record) : null;
+        if (live) setLoad({ status: 'ready', open, program, marker: cycle === null ? null : cycleWeekMarker(cycle.state), maxEffort });
       } catch {
         if (live) setLoad({ status: 'failed' });
       }
     })();
+    async function maxEffortOf(record: NonNullable<Awaited<ReturnType<typeof loadCurrentCycle>>>['record']): Promise<MaxEffortSlot | null> {
+      try {
+        const m = await import('../maxEffort/MaxEffortCard');
+        const proposal = await m.loadMaxEffortProposal(data, record, localDayOf(clock.nowMs()));
+        return proposal === null ? null : { Card: m.MaxEffortCard, proposal };
+      } catch (error) {
+        logFailure('training', error);
+        return null;
+      }
+    }
     /** Jour désigné par le cycle actif ; null sans cycle actif, routine illisible ou sans jour garni (carte d'avant). */
     async function programDayOf(cycle: Awaited<ReturnType<typeof loadCurrentCycle>>): Promise<ProgramDay | RestDay | null> {
       if (cycle === null || cycle.state.phase !== 'active') return null;
@@ -206,7 +231,7 @@ export function TodaySessionCard() {
       if (routine === null) return null;
       // PROG-04 (D-316) : jour de la semaine s'il est donné ; sinon rotation d'avant (D-243).
       // FIX-PROGRAMME (C-063) : date locale du début de chaque séance close, pour ne pas reproposer la séance du jour déjà faite.
-      const dated = closed.map((w) => ({ routineId: w.routineId, routineDayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)) }));
+      const dated = closed.map((w) => ({ routineId: w.routineId, routineDayId: w.routineDayId, day: localDayOf(Date.parse(w.startedAt)), maxEffort: w.maxEffort === true }));
       const choice = programDayFor(routine.days, dated, routine.id, localDayOf(clock.nowMs()));
       if (choice === null) return null;
       if (choice.kind === 'rest' || choice.kind === 'done') {
@@ -220,14 +245,15 @@ export function TodaySessionCard() {
         .slice(0, pc ? chosen.exercises.length : SHOWN)
         .map((l) => l.id);
       // Semaine de deload du cycle : la séance lancée depuis la routine du cycle propose le deload par défaut (I3-02), l'aperçu aussi.
-      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan })).catch(() => null);
+      const preview = await import('./todaySessionPreview').then((m) => m.loadTodaySessionPreview(data, chosen, shown, { nowMs: clock.nowMs(), plan: cycle.state.plan, cycle })).catch(() => null);
       // ALLEGER-0330 : Recovery du jour ; lecture impossible, absente, nulle ou au-dessus du seuil : aucune proposition.
       const recovery = await data.repos
         .recovery()
         .then((repo) => repo.getDay(localDayOf(clock.nowMs())))
         .then((d) => d?.summary.recovery ?? null)
         .catch(() => null);
-      return { routineId: routine.id, day: chosen, preview, lightenRecovery: canLighten(recovery, DEFAULT_PROGRESSION_CONFIG) ? recovery : null };
+      const restAdvice = restAdvisedBefore(chosen.id, routine.days, dated, routine.id, localDayOf(clock.nowMs())) ? (await import('../../../i18n/maxEffortText')).tMaxEffort('restAdvised') : null;
+      return { routineId: routine.id, day: chosen, restAdvice, preview, lightenRecovery: canLighten(recovery, DEFAULT_PROGRESSION_CONFIG) ? recovery : null };
     }
     return () => {
       live = false;
@@ -256,6 +282,20 @@ export function TodaySessionCard() {
     );
   if (load.status !== 'ready') return null;
   const { open, program, marker } = load;
+  if (open === null && load.maxEffort) {
+    const { Card, proposal } = load.maxEffort;
+    return (
+      <Card
+        access={data}
+        proposal={proposal}
+        pc={pc}
+        onStarted={() => navigate({ tab: 'training', screen: 'session' }, true)}
+        today={() => localDayOf(clock.nowMs())}
+        onChanged={() => setAttempt((n) => n + 1)}
+        onOther={() => navigate({ tab: 'training', screen: 'session' })}
+      />
+    );
+  }
 
   /** TODAY-0321 : « Jeudi — Poussée » devient « Poussée » (le jour est déjà dit par la phrase) ; tout autre nom reste entier. */
   function withoutLeadingDay(name: string, days: readonly string[]): string {
@@ -322,6 +362,7 @@ export function TodaySessionCard() {
             <p className="ct-session-card__name">{dayTitle}</p>
             <p className="ct-today__muted ct-session-card__meta">{meta}</p>
           </div>
+          {program.restAdvice === null ? null : <p className="ct-today__muted">{program.restAdvice}</p>}
           {pc ? (
             <table className="ct-session-card__table" aria-label={tTraining('sessionTodayExercises')}>
               <thead>

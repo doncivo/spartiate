@@ -49,6 +49,9 @@ export const trainingCurveFr = {
   loading: 'Chargement de la courbe…',
   readError: 'Historique illisible : aucune courbe affichée.',
   unavailable_notLoad: 'Pas de courbe : exercice sans charge (chrono ou distance).',
-  unavailable_bodyweight: 'Pas de courbe : exercice au poids du corps.',
+  unavailable_bodyweight: 'Pas de courbe : sans pesée, la charge totale (corps + lest) est inconnue.',
+  unavailable_bodyweightError: 'Pas de courbe : ton poids est illisible pour l’instant.',
+  totalKg: '{total} kg au total, soit {ballast} kg de lest',
+  hintTotal: '1RM estimé : formule du moteur, sur la charge totale avec ton poids actuel. Échauffements et décharges exclus.',
   unavailable_assisted: 'Pas de courbe : la charge saisie est une assistance.',
 } as const;

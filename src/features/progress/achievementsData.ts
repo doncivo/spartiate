@@ -7,6 +7,7 @@ import type { IsoDateTime, LocalDate } from '../../domain/types';
 import type { FirstWeekday } from '../../domain/week';
 import type { DataAccess } from '../../db/repositories/dataAccess';
 import { CONSTANCY_TABLES, readConstancy } from './constancyData';
+import { reportRead } from '../training/historyReport';
 
 /**
  * SUCCES-0340 (D-1255) : lecture de l'historique d'où les succès sont recalculés (aucune table propre) : constance, cycles, historique clos
@@ -59,7 +60,7 @@ export async function readAchievements(access: DataAccess, today: LocalDate, fir
   const known = new Map<string, CatalogExercise>();
   for (const x of [...catalog, ...customs]) known.set(x.id, x);
   const ids = [...new Set(workouts.flatMap((w) => w.sets.map((s) => s.exerciseId)))].filter((id) => known.has(id)).sort();
-  const histories = new Map<string, readonly ExerciseSession[]>(await Promise.all(ids.map(async (id) => [id, await progression.history(id)] as const)));
+  const histories = new Map<string, readonly ExerciseSession[]>(await Promise.all(ids.map(async (id) => [id, await progression.history(id, undefined, reportRead)] as const)));
   const oneRm: OneRmExercise[] = [];
   const pairs = new Set<string>();
   for (const id of ids) {

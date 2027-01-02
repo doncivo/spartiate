@@ -30,11 +30,13 @@ import { useLeaveGuard } from '../app/LeaveGuard';
 import { SheetFigures, SheetSessions, type SheetHistory } from './library/ExerciseSheetStats';
 import { LibraryBodyMap } from './library/LibraryBodyMap';
 import { RevertPrescription } from './library/RevertPrescription';
+import { useBodyweight } from './library/useBodyweight';
 import { heldFor } from './loadDisplay';
 import './library/Sheet.css';
 import { groupLabel, KIND_KEY, METRIC_KEY, PATTERN_KEY } from './labels';
 import { exerciseGroup, normalizeSearch, type TrainingData } from './trainingState';
 import { SEP } from '../../i18n/units';
+import { reportRead } from './historyReport';
 
 /** Illustration sous licence (I6-07, D-235) : bloc à la demande, chargé à l'ouverture d'une fiche qui a un média. */
 const ExerciseMedia = lazy(() => import('./media/ExerciseMedia'));
@@ -208,7 +210,7 @@ function useExerciseHistory(access: DataAccess, exerciseId: string): SheetHistor
     let live = true;
     void (async () => {
       try {
-        const history = await (await access.repos.progression()).history(exerciseId);
+        const history = await (await access.repos.progression()).history(exerciseId, undefined, reportRead);
         if (live) setState({ id: exerciseId, history });
       } catch {
         if (live) setState({ id: exerciseId, history: 'error' });
@@ -240,7 +242,8 @@ function ExerciseDetail({ data, access, exercise, onBack, onOpen, onEdit, onDele
   const held = heldFor(exercise, data.active);
   const now = new Date(clock.nowMs()).toISOString() as IsoDateTime;
   const pc = layout === 'pc';
-  const stats = { history, exercise, held, now };
+  const bodyweight = useBodyweight(access, exercise);
+  const stats = { history, exercise, held, now, bodyweight };
   const curve = (
     <Suspense fallback={null}>
       <ExerciseCurve key={`curve-${exercise.id}`} access={access} exercise={exercise} held={held} today={todayLocal(clock)} />

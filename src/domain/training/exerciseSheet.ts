@@ -2,19 +2,20 @@ import type { IsoDateTime } from '../types';
 import { isAssistedEquipment } from './assisted';
 import { confidenceOf } from './confidence';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
-import { analyzeHistory, current1rmFromSessions, isUnconfirmedOutlier } from './estimate1rm';
+import { bodyLoadOf, isUnconfirmedOutlier, analyzeHistory, type BodyLoad } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import { isMiniSet, isTechniqueLead } from './setTechnique';
 import type { Difficulty, Exercise, ExerciseSession, HistorySet } from './types';
 
 /**
  * ERGO-02 : chiffres de la fiche exercice (aperçu Fiche-apres, PC-Fiche-apres), lus de l'historique clos de l'exercice. Aucune règle neuve :
- * le 1RM estimé et sa confiance sont ceux du moteur (`analyzeHistory`, `current1rmFromSessions`, `confidenceOf`, config du PRD) ; le reste est
+ * le 1RM estimé et sa confiance sont ceux du moteur (`analyzeHistory`, `current1rmFromSessions` via `boundedMaxEffortEstimates`, `confidenceOf`, config du PRD) ; le reste est
  * une lecture (meilleure série validée, séances récentes). Module pur (déplacé de l'écran en ERGO-02b), importé directement par la fiche
  * (hors de l'index du domaine) : il reste à la demande, avec elle.
  */
 
 export type SheetOneRm =
-  | { readonly kind: 'value'; readonly kg: number; readonly confidence: number; readonly sessions: number }
+  | { readonly kind: 'value'; readonly kg: number; readonly confidence: number; readonly sessions: number; /** Q-222 B (D-1408) : exercice lesté, lest équivalent à `kg` (charge totale). */ readonly ballastKg?: number }
   | { readonly kind: 'none'; readonly reason: 'noHistory' | 'noValid' | 'notLoad' | 'bodyweight' | 'assisted' };
 
 export interface SheetRecord {
@@ -94,26 +95,33 @@ export function sheetRecord(history: readonly ExerciseSession[], options: { read
 /** Exercice vu par la fiche ; `equipment` absent : non assisté. */
 type SheetExercise = Pick<Exercise, 'metric' | 'bodyweightFraction'> & { readonly equipment?: readonly string[] };
 
-/** COURBE-0330 : exercice sans 1RM ni courbe, quel que soit l'historique (raison) ; null : exercice à charge. */
-export function loadUnavailable(exercise: SheetExercise): SheetUnavailable | null {
+/**
+ * COURBE-0330 : exercice sans 1RM ni courbe, quel que soit l'historique (raison) ; null : exercice à charge. Q-222 B (D-1408) : un exercice lesté a un
+ * 1RM en charge totale dès que le poids de corps (`bodyweightKg`) est connu ; sans lui, `bodyweight`.
+ */
+export function loadUnavailable(exercise: SheetExercise, bodyweightKg: number | null = null): SheetUnavailable | null {
   if (exercise.metric !== 'load-reps') return 'notLoad';
   // FIX-ASSIST (audit C-011) : la charge saisie d'un assisté est l'assistance : ni 1RM ni record de charge.
   if (isAssistedEquipment(exercise.equipment)) return 'assisted';
-  if (exercise.bodyweightFraction) return 'bodyweight';
+  if (exercise.bodyweightFraction && bodyLoadOf(exercise, bodyweightKg) === null) return 'bodyweight';
   return null;
 }
 
-function oneRmOf(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime): SheetOneRm {
-  const unavailable = loadUnavailable(exercise);
+/** Lest équivalent à une charge totale (Q-222 B, D-1408), jamais négatif. */
+export const ballastOf = (totalKg: number, baseKg: number): number => Math.max(0, totalKg - baseKg);
+
+function oneRmOf(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime, bodyweightKg: number | null, body: BodyLoad | null): SheetOneRm {
+  const unavailable = loadUnavailable(exercise, bodyweightKg);
   if (unavailable !== null) return { kind: 'none', reason: unavailable };
   if (history.length === 0) return { kind: 'none', reason: 'noHistory' };
-  const { estimates } = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG);
-  const kg = current1rmFromSessions(estimates, DEFAULT_PROGRESSION_CONFIG);
+  // Q-165 C (D-1343) : séance effort maximal bornée comme le recalage, un seul 1RM partout.
+  const { estimates, current1rmKg: kg } = boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG, body);
   if (kg === null) return { kind: 'none', reason: 'noValid' };
-  return { kind: 'value', kg, confidence: confidenceOf(estimates, now, DEFAULT_PROGRESSION_CONFIG), sessions: estimates.length };
+  return { kind: 'value', kg, confidence: confidenceOf(estimates, now, DEFAULT_PROGRESSION_CONFIG), sessions: estimates.length, ...(body === null ? {} : { ballastKg: ballastOf(kg, body.baseKg) }) };
 }
 
-export function sheetStats(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime): SheetStats {
+export function sheetStats(history: readonly ExerciseSession[], exercise: SheetExercise, now: IsoDateTime, bodyweightKg: number | null = null): SheetStats {
+  const body = bodyLoadOf({ bodyweightFraction: exercise.bodyweightFraction }, bodyweightKg);
   const sessions: SheetSession[] = [];
   for (const session of [...history].sort(byRecent)) {
     const work = workSets(session);
@@ -138,11 +146,11 @@ export function sheetStats(history: readonly ExerciseSession[], exercise: SheetE
     }
     sessions.push({ workoutId: session.workoutId, endedAt: session.endedAt, difficulty: session.difficulty, deload: session.deload === true, groups });
   }
-  const oneRm = oneRmOf(history, exercise, now);
+  const oneRm = oneRmOf(history, exercise, now, bodyweightKg, body);
   let trend: SheetTrend | null = null;
   if (oneRm.kind === 'value') {
     const from = Date.parse(now) - TREND_DAYS * DAY_MS;
-    const points = analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG)
+    const points = boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG, body)
       .estimates.filter((e) => Date.parse(e.endedAt) >= from)
       .map((e) => ({ endedAt: e.endedAt, kg: e.e1rmKg }))
       .reverse();

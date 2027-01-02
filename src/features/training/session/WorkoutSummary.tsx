@@ -9,8 +9,10 @@ import { Button } from '../../../ui';
 import type { Held } from '../loadDisplay';
 import { recordText, SummaryFigures } from './SummaryFigures';
 import { SummaryAchievements } from './SummaryAchievements';
+import { tMaxEffort } from '../../../i18n/maxEffortText';
+import { SummaryRecalibrations } from '../maxEffort/SummaryRecalibrations';
 import { prescriptionGaps, type ExerciseGap, type GapTarget } from '../../../domain/training/summaryGap';
-import { nextProgramDay } from '../../../domain/training/programDay';
+import { nextProgramDay, routineTrainingDays } from '../../../domain/training/programDay';
 import { CATALOG_ASSISTED_IDS, isAssistedEquipment } from '../../../domain/training/assisted';
 import { formatExerciseLoad } from '../../../i18n/trainingText';
 import { tSession } from '../../../i18n/trainingSessionText';
@@ -70,6 +72,7 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
   /** SESS-01e : écart (décisions tracées de la séance), prochaine séance, partage de l'image. */
   const [gaps, setGaps] = useState<readonly ExerciseGap[] | 'error' | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const [restAdvised, setRestAdvised] = useState(false);
   const [share, setShare] = useState<'idle' | 'busy' | ShareOutcome | 'unavailable'>('idle');
   useEffect(() => {
     let alive = true;
@@ -92,9 +95,15 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
       if (workout.routineId === null) return;
       try {
         const tree = await (await access.repos.trainingRoutines()).get(workout.routineId);
-        const dayId = tree === null ? null : nextProgramDay(tree.days, [{ routineId: workout.routineId, routineDayId: workout.routineDayId }], workout.routineId);
-        const name = tree?.days.find((d) => d.id === dayId)?.name ?? null;
-        if (alive) setNext(name);
+        if (tree === null) return;
+        // D-1439 : sans jours fixes, le test ne compte pas : la rotation repart des séances ordinaires d'avant. Jours fixes : inchangé.
+        const ofTest = workout.maxEffort === true && routineTrainingDays(tree.days) === null;
+        const done = (ofTest ? await (await access.repos.workouts()).listClosed(50) : [workout]).map((w) => ({ routineId: w.routineId, routineDayId: w.routineDayId, maxEffort: ofTest && w.maxEffort === true }));
+        const dayId = nextProgramDay(tree.days, done, workout.routineId);
+        const name = tree.days.find((d) => d.id === dayId)?.name ?? null;
+        if (!alive) return;
+        setNext(name);
+        setRestAdvised(ofTest && name !== null && dayId === workout.routineDayId);
       } catch {
         // Routine illisible : pas de « prochaine séance » (rien d'inventé).
       }
@@ -168,6 +177,8 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
 
       <SummaryFigures summary={summary} />
 
+      {workout.maxEffort === true ? <SummaryRecalibrations access={access} workout={workout} /> : null}
+
       {gaps !== null && gaps !== 'error' && gaps.length > 0 ? (
         <div className="ct-summary__card">
           <h3 id="ct-summary-gap" className="ct-training__eyebrow ct-section-title">
@@ -193,6 +204,7 @@ export function WorkoutSummary({ access, closed, onClose, onJournal, heldOf = ()
           {tSession('nextSession', { name: next })}
         </p>
       ) : null}
+      {restAdvised ? <p className="ct-session__muted">{tMaxEffort('restAdvised')}</p> : null}
 
       {records.length > 0 ? (
         <div className="ct-summary__card">

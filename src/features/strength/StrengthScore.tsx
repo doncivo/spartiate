@@ -13,6 +13,7 @@ import { SEP } from '../../i18n/units';
 import { DisclosureRow } from '../../ui/DisclosureRow';
 import { InfoTip } from '../../ui/InfoTip';
 import '../progress/progressBlocks.css';
+import { reportRead } from '../training/historyReport';
 
 /**
  * Progrès › Force : Strength Score maison (PRD § 17.1 ; STR-0300, BL-174, D-675). Score par 8 groupes à partir des e1RM des mouvements de
@@ -72,7 +73,7 @@ async function load(access: ReturnType<typeof useAppContainer>['data']): Promise
   const catalog = catalogModule.default.exercises as readonly { readonly id: string; readonly nameFr: string; readonly strengthStandardKey: string | null }[];
   const [profile, weights] = await Promise.all([profileRepo.get(), weightsRepo.listRecent(400)]);
   const keyed = catalog.filter((x): x is typeof x & { readonly strengthStandardKey: string } => x.strengthStandardKey !== null);
-  const exercises: StrengthExercise[] = await Promise.all(keyed.map(async (x) => ({ id: x.id, nameFr: x.nameFr, key: x.strengthStandardKey, history: await progression.history(x.id) })));
+  const exercises: StrengthExercise[] = await Promise.all(keyed.map(async (x) => ({ id: x.id, nameFr: x.nameFr, key: x.strengthStandardKey, history: await progression.history(x.id, undefined, reportRead) })));
   const sex = profile?.sex ?? null;
   const weighIns = weights.map((w) => ({ date: w.date as LocalDate, kg: w.kg }));
   return { result: strengthScore({ sex, weighIns, lifts: reference.lifts, exercises }), sex };

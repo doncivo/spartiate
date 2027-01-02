@@ -240,10 +240,11 @@ function splitAmongLines(lines: readonly RoutineDay['exercises'][number][], bloc
  * le jour, sans aucune série dans la séance ; un remplacement apparaît comme un retrait plus un ajout) et nombre de séries différent. On
  * compare la STRUCTURE de la séance (séries non supprimées hors échauffement, validées ou non) : ce que l'utilisateur a ajouté ou retiré.
  * Un exercice sur plusieurs lignes : séries appariées aux lignes (`splitAmongLines`) ; une ligne sans série est retirée.
- * Séance sans routine, jour absent ou supprimé : aucun écart (la question n'est pas posée).
+ * Séance sans routine, jour absent ou supprimé : aucun écart (la question n'est pas posée). MAX-0340 : séance effort maximal, aucun écart non plus :
+ * elle ne retient qu'une série par mouvement principal (D-1246, D-1247), sa structure n'est jamais celle de la routine.
  */
 export function routineDiff(workout: WorkoutWithSets, day: RoutineDay | null): RoutineDiff {
-  if (workout.routineDayId === null || day === null || day.id !== workout.routineDayId || day.deletedAt !== null) return NO_DIFF;
+  if (workout.maxEffort === true || workout.routineDayId === null || day === null || day.id !== workout.routineDayId || day.deletedAt !== null) return NO_DIFF;
   const lines = day.exercises.filter((l) => l.deletedAt === null).sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
   const counts = new Map<string, { name: string; count: number; first: WorkoutSet; blocks: number[] }>();
   let previous: { exerciseId: string; circuitId: string | null } | null = null;

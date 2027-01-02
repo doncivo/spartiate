@@ -2,7 +2,8 @@ import { addMonths } from '../bodyProgress/period';
 import type { IsoDateTime, LocalDate } from '../types';
 import { isLocalDate } from '../types';
 import { DEFAULT_PROGRESSION_CONFIG } from './config';
-import { analyzeHistory, compareInstants } from './estimate1rm';
+import { bodyLoadOf, compareInstants, isEligibleSet } from './estimate1rm';
+import { boundedMaxEffortEstimates } from './maxEffort';
 import { isMiniSet, liftedReps } from './setTechnique';
 import { loadUnavailable, recordSetsOf, type SheetUnavailable } from './exerciseSheet';
 import type { Exercise, ExerciseSession } from './types';
@@ -16,6 +17,8 @@ import type { Exercise, ExerciseSession } from './types';
  *   séances à moins de 50 % et décharges exclus) ;
  * - meilleure série et volume : séries retenues par le record de la fiche (`recordSetsOf`, la fonction de `sheetRecord` : travail validé,
  *   charge > 0 et répétitions, hors aberrantes non confirmées), séances de décharge exclues par le même marqueur que le moteur (`deload`).
+ * Q-222 B (D-1408) : exercice lesté au poids de corps connu : 1RM en charge totale seulement (`metrics`), sans lest compris ; meilleure série et
+ * volume du lest seul ne sont pas tracés.
  * Record d'une courbe : valeur strictement au-dessus de toutes les séances antérieures de cette courbe (historique complet, avant la période
  * comprise) ; la première séance n'en est jamais un (règle de `personalRecords`).
  */
@@ -55,7 +58,14 @@ export interface CurveSession {
   readonly records: readonly CurveMetric[];
 }
 
-export type ExerciseCurve = { readonly kind: 'none'; readonly reason: SheetUnavailable } | { readonly kind: 'value'; readonly sessions: readonly CurveSession[] };
+export type ExerciseCurve = { readonly kind: 'none'; readonly reason: SheetUnavailable } | {
+      readonly kind: 'value';
+      readonly sessions: readonly CurveSession[];
+      /** Courbes de cet exercice. */
+      readonly metrics: readonly CurveMetric[];
+      /** Exercice lesté : part du corps dans la charge totale (kg) ; null : exercice ordinaire. */
+      readonly baseKg: number | null;
+    };
 
 export interface CurvePoint {
   readonly workoutId: string;
@@ -75,16 +85,25 @@ export function curvePeriodStart(period: CurvePeriod, today: LocalDate): LocalDa
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-export function exerciseCurve(history: readonly ExerciseSession[], exercise: CurveExercise, dayOf: (iso: IsoDateTime) => LocalDate): ExerciseCurve {
-  const reason = loadUnavailable(exercise);
+export function exerciseCurve(history: readonly ExerciseSession[], exercise: CurveExercise, dayOf: (iso: IsoDateTime) => LocalDate, bodyweightKg: number | null = null): ExerciseCurve {
+  const reason = loadUnavailable(exercise, bodyweightKg);
   if (reason !== null) return { kind: 'none', reason };
-  const e1rmOf = new Map(analyzeHistory(history, DEFAULT_PROGRESSION_CONFIG).estimates.map((e) => [e.workoutId, e.e1rmKg]));
+  const body = bodyLoadOf({ bodyweightFraction: exercise.bodyweightFraction }, bodyweightKg);
+  const metrics: readonly CurveMetric[] = body === null ? CURVE_METRICS : ['e1rm'];
+  // Q-165 C (D-1343) : séance effort maximal bornée comme le recalage, un seul 1RM partout.
+  const e1rmOf = new Map(boundedMaxEffortEstimates(history, DEFAULT_PROGRESSION_CONFIG, body).estimates.map((e) => [e.workoutId, e.e1rmKg]));
   const retained = recordSetsOf(history);
   const ordered = [...history].sort((a, b) => compareInstants(a.endedAt, b.endedAt) || (a.workoutId < b.workoutId ? -1 : a.workoutId > b.workoutId ? 1 : 0));
   const best: Record<CurveMetric, number | null> = { e1rm: null, bestSet: null, volume: null };
   const sessions = ordered.map((session): CurveSession => {
     const base = { workoutId: session.workoutId, endedAt: session.endedAt, day: dayOf(session.endedAt) };
     if (session.deload === true) return { ...base, excluded: 'deload', e1rmKg: null, bestSet: null, volumeKg: null, records: [] };
+    if (body !== null) {
+      const e1rmKg = e1rmOf.get(session.workoutId) ?? null;
+      const record = e1rmKg !== null && best.e1rm !== null && e1rmKg > best.e1rm;
+      if (e1rmKg !== null) best.e1rm = Math.max(best.e1rm ?? e1rmKg, e1rmKg);
+      return { ...base, excluded: session.sets.some((s) => isEligibleSet(s, body)) ? null : 'noSet', e1rmKg, bestSet: null, volumeKg: null, records: record ? ['e1rm'] : [] };
+    }
     const sets = retained(session);
     if (sets.length === 0) return { ...base, excluded: 'noSet', e1rmKg: null, bestSet: null, volumeKg: null, records: [] };
     // Meilleure série : charge × répétitions maximale, la première par position à égalité (`recordSetsOf` rend l'ordre des positions).
@@ -104,7 +123,7 @@ export function exerciseCurve(history: readonly ExerciseSession[], exercise: Cur
     });
     return { ...base, excluded: null, e1rmKg, bestSet, volumeKg, records };
   });
-  return { kind: 'value', sessions };
+  return { kind: 'value', sessions, metrics, baseKg: body?.baseKg ?? null };
 }
 
 /** Séances de la période (jour local lisible, de son début à `today` inclus), dans l'ordre reçu. */

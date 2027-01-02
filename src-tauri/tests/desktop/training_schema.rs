@@ -82,8 +82,11 @@ const EXCLUSION_VERSION: u32 = 21;
 const WATER_VERSION: u32 = 28;
 /// VIDEO-0340 : version de la migration 0029 (liens vidéo choisis publiés).
 const VIDEO_VERSION: u32 = 29;
-/// MYO-0340 : version de la migration 0030 (myo-reps, rest-pause et gauche/droite), la dernière du registre.
-const LATEST_VERSION: u32 = 30;
+/// MYO-0340 : version de la migration 0030 (myo-reps, rest-pause et gauche/droite).
+const MYO_VERSION: u32 = 30;
+
+/// MAX-0340 : version de la migration 0031 (séance effort maximal), la dernière du registre.
+const LATEST_VERSION: u32 = 31;
 
 /// SYNC-0291 : les déclencheurs de capture des exercices écartés et des gênes n'existent qu'à partir de la version 21.
 #[test]
@@ -743,6 +746,21 @@ fn eau0330_the_water_intake_triggers_exist_only_from_version_28() {
     }
 }
 
+/// MAX-0340 : les captures propres du refus du cycle et du repère du 1RM n'existent qu'à partir de la version 31.
+#[test]
+fn max0340_the_max_effort_triggers_exist_only_from_version_31() {
+    for (name, table) in [
+        ("sync_mesocycle_max_effort_au", "mesocycle"),
+        (
+            "sync_progression_profile_max_effort_au",
+            "progression_profile",
+        ),
+    ] {
+        assert_eq!(trigger_body_for(name, table, LATEST_VERSION - 1), None);
+        assert!(trigger_body_for(name, table, LATEST_VERSION).is_some());
+    }
+}
+
 /// VIDEO-0340 : les déclencheurs de capture des liens vidéo choisis n'existent qu'à partir de la version 29.
 #[test]
 fn video0340_the_exercise_video_link_triggers_exist_only_from_version_29() {
@@ -760,12 +778,8 @@ fn video0340_the_exercise_video_link_triggers_exist_only_from_version_29() {
 #[test]
 fn myo0340_the_sides_trigger_exists_only_from_version_30() {
     assert_eq!(
-        trigger_body_for(
-            "sync_workout_set_sides_au",
-            "workout_set",
-            LATEST_VERSION - 1
-        ),
+        trigger_body_for("sync_workout_set_sides_au", "workout_set", MYO_VERSION - 1),
         None
     );
-    assert!(trigger_body_for("sync_workout_set_sides_au", "workout_set", LATEST_VERSION).is_some());
+    assert!(trigger_body_for("sync_workout_set_sides_au", "workout_set", MYO_VERSION).is_some());
 }

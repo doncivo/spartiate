@@ -4,8 +4,8 @@
     "skipProjet": 22,
     "skipCondition": 2,
     "pause": 16,
-    "plafond": 43,
-    "plafondArg": 164,
+    "plafond": 54,
+    "plafondArg": 185,
     "interdit": 0
   },
   "fichiers": {
@@ -364,6 +364,67 @@
     },
     "src/features/training/import/ProgramImportView.test.tsx": {
       "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/MaxEffortCard.test.tsx": {
+      "plafond": [
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000,
+        10000
+      ],
+      "plafondArg": [
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        30000,
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/maxEffortAnswers.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/maxEffortBallast.test.ts": {
+      "plafondArg": [
+        30000,
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/maxEffortData.max0340.test.ts": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/maxEffortGate.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/maxEffortScreens.test.tsx": {
+      "plafondArg": [
+        60000
+      ]
+    },
+    "src/features/training/maxEffort/weekOneRir.test.tsx": {
+      "plafondArg": [
+        30000,
         60000
       ]
     },
@@ -772,6 +833,11 @@
     "tests/unit/sync/engine.property.test.ts": {
       "plafondArg": [
         300000
+      ]
+    },
+    "tests/unit/sync/max0340/maxEffortSync.test.ts": {
+      "plafondArg": [
+        120000
       ]
     },
     "tests/unit/sync/pairing/joinInterrupt.test.ts": {

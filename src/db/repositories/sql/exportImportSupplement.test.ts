@@ -52,7 +52,7 @@ const seed = async (db: TestDb): Promise<string> => {
 describe('export / import des compléments (I6-05)', () => {
   it('tables exportées en dernier, depuis le schéma courant, écrites par les deux appareils, présentes dans l’export complet', () => {
     expect(SV).toBe(17);
-    expect(EXPORT_SV).toBe(migrations.length);
+    expect(EXPORT_SV).toBe(migrations[migrations.length - 1]?.version); // MAX-0340 : versions 29 et 30 réservées, la dernière version fait foi.
     expect(TRAINING_EXPORT_TABLES.slice(0, TRAINING_EXPORT_TABLES.indexOf('cardio_session') + 1).slice(-3, -1)).toEqual(['supplement', 'supplement_intake']); // I6-06 : cardio_session en dernier. // SYNC-0291 : positions comptées jusqu’à cardio_session (tables de la 0021 ensuite).
     expect(TABLE_SINCE_SV.supplement).toBe(SV);
     expect(TABLE_SINCE_SV.supplement_intake).toBe(SV);
@@ -89,7 +89,7 @@ describe('export / import des compléments (I6-05)', () => {
 
   it('archive d’un schéma futur : refusée (future-version)', async () => {
     const db = await open(A);
-    await expect(parse(await read(db), migrations.length + 1)).rejects.toMatchObject({ code: 'future-version' });
+    await expect(parse(await read(db), (migrations[migrations.length - 1]?.version ?? 0) + 1)).rejects.toMatchObject({ code: 'future-version' });
   });
 
   it('ligne incohérente : refusée à l’import, rien n’est écrit', async () => {

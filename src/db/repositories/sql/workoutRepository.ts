@@ -44,9 +44,11 @@ import {
 } from '../../../domain/training';
 import type { IsoDateTime } from '../../../domain/types';
 import type { SqlDriver, SqlExecutor, SqlRow } from '../../driver';
+import { maxEffortSeatFree } from '../../../domain/training/maxEffort';
 import { RepositoryError } from '../common';
 import type { RestTimer, WorkoutRepository } from '../workoutRepository';
 import { parseCorrectedFrom, serializeCorrectedFrom } from '../../parse/correctedFromJson';
+import { parseMaxEffortExercises, serializeMaxEffortExercises } from '../../parse/maxEffortExercisesJson';
 import { readSyncMeta, type SyncRow } from './sqlHelpers';
 import { isRetainedDeload, isRevertRow } from './progressionRepository';
 import { createTrainingRoutineRepository } from './trainingRoutineRepository';
@@ -65,6 +67,8 @@ interface WorkoutRow extends SqlRow, SyncRow {
   /** SESS-0302 : absentes d'une base antérieure à la migration 0024 (jamais en production : le migrateur passe avant ; banc de synchro au schéma 23). */
   readonly paused_at?: string | null;
   readonly paused_ms?: number | null;
+  readonly max_effort?: number | null;
+  readonly max_effort_exercises?: string | null;
 }
 interface SetRow extends SqlRow, SyncRow {
   readonly workout_id: string;
@@ -112,6 +116,11 @@ interface RoutineLineRow extends SqlRow {
   readonly circuit_rest_sec?: number | null;
 }
 
+/** D-1435 : exercices prévus d'une séance marquée ; liste inconnue : absente (signalée par la lecture de l'historique). */
+const plannedOf = (row: WorkoutRow): Pick<Workout, 'maxEffortExercises'> => {
+  const exerciseIds = row.max_effort === 1 ? parseMaxEffortExercises(row.max_effort_exercises) : null;
+  return exerciseIds === null ? {} : { maxEffortExercises: exerciseIds };
+};
 const rowToWorkout = (row: WorkoutRow): Workout => ({
   id: row.id,
   routineId: row.routine_id,
@@ -125,6 +134,8 @@ const rowToWorkout = (row: WorkoutRow): Workout => ({
   restTimerSeconds: row.rest_timer_seconds,
   notes: row.notes,
   ...(row.paused_ms === undefined ? {} : { pausedAt: (row.paused_at ?? null) as IsoDateTime | null, pausedMs: row.paused_ms ?? 0 }),
+  ...(row.max_effort === 1 ? { maxEffort: true } : {}),
+  ...plannedOf(row),
   ...readSyncMeta(row),
 });
 const rowToSet = (row: SetRow): WorkoutSet => ({
@@ -491,6 +502,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     if (patch.distanceM !== undefined && patch.distanceM !== (row.distance_m ?? null)) await requireOpen(row.workout_id);
   };
 
+  /** MAX-0340 (D-1435, D-1442) : mouvements testés de la séance OUVERTE ; séance ordinaire, liste illisible ou inchangée : rien n'est écrit. */
+  const writeTested = async (workoutId: string, change: (list: readonly string[]) => readonly string[]): Promise<void> => {
+    const list = (await loadOrThrow(workoutId)).maxEffortExercises;
+    if (list === undefined) return;
+    const next = change(list);
+    if (next.length === list.length && next.every((id, i) => id === list[i])) return;
+    const text = serializeMaxEffortExercises(next) ?? invalid('workout', workoutId);
+    const stamp = stamper.next();
+    await db.execute('UPDATE workout SET max_effort_exercises = ?, updated_at = ?, device_id = ?, hlc = ? WHERE id = ?', [text, stamp.at, stamp.deviceId, stamp.hlc, workoutId]);
+  };
+
   return {
     async start(input) {
       // Séances ouvertes abandonnées depuis plus de 30 jours : jamais publiées (aucune file, aucune trace), effacées physiquement.
@@ -501,12 +523,19 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (await rawOpen()) throw new RepositoryError('conflict', 'workout', input.id ?? 'open');
       const id = input.id ?? ids.next();
       if ((await db.select('SELECT 1 FROM workout WHERE id = ?', [id])).length > 0) throw new RepositoryError('conflict', 'workout', id);
-      const { plan, name, routineId, dayId, copyFromId } = await planFor(input);
+      const max = input.maxEffortPlan;
+      if (max !== undefined && (input.source !== 'routine' || max.length === 0)) invalid('workout', id);
+      // D-1435 : exercices prévus, écrits au lancement ; seuls un remplacement ou un retour (`writeTested`) les changent, séance ouverte.
+      const tested = max === undefined ? null : (serializeMaxEffortExercises(max.map((s) => s.exerciseId)) ?? invalid('workout', id));
+      const planned = await planFor(input);
+      const { name, routineId, dayId, copyFromId } = planned;
+      const plan = max ?? planned.plan;
       const stamp = stamper.next();
+      // MAX-0340 : les colonnes de la 0031 ne sont écrites que pour une séance effort maximal (nulles sinon).
       await db.execute(
-        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc],
+        `INSERT INTO workout (id, routine_id, routine_day_id, name, started_at, source, copied_from_workout_id, created_at, updated_at, device_id, hlc${tested === null ? '' : ', max_effort, max_effort_exercises'})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${tested === null ? '' : ', 1, ?'})`,
+        [id, routineId, dayId, name.trim(), stamp.at, input.source, copyFromId, stamp.at, stamp.at, stamp.deviceId, stamp.hlc, ...(tested === null ? [] : [tested])],
       );
       // Rejeu (I6-03) : chaque groupe de la source reçoit un identifiant neuf, la source n'est jamais modifiée ni partagée.
       const circuitIds = new Map<string, string>();
@@ -563,6 +592,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     },
 
     async addExercise(workoutId, input) {
+      const inTx = atomic((tx) => tx.addExercise(workoutId, input));
+      if (inTx) return inTx;
       await requireOpen(workoutId);
       const count = input.sets ?? 1;
       const min = input.targetRepsMin ?? null;
@@ -582,6 +613,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       }
       const existing = await rawSets(workoutId);
       if (existing.some((s) => s.exercise_id === input.exerciseId)) throw new RepositoryError('conflict', 'workout_set', input.exerciseId);
+      // D-1435 : mouvement testé retiré ou remplacé puis ajouté à la main : exercice ordinaire.
+      await writeTested(workoutId, (list) => list.filter((id) => id !== input.exerciseId));
       for (let i = 0; i < count; i++) {
         await insertSet(workoutId, ids.next(), existing.length + i, {
           exerciseId: input.exerciseId,
@@ -616,6 +649,8 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
     },
 
     async replaceExercise(workoutId, fromExerciseId, input) {
+      const inTx = atomic((tx) => tx.replaceExercise(workoutId, fromExerciseId, input));
+      if (inTx) return inTx;
       await requireOpen(workoutId);
       const rows = await rawSets(workoutId);
       const own = rows.filter((s) => s.exercise_id === fromExerciseId);
@@ -635,6 +670,17 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
       if (input.exerciseId === fromExerciseId || rows.some((s) => s.exercise_id === input.exerciseId)) throw new RepositoryError('conflict', 'workout_set', input.exerciseId);
       const pending = own.filter((s) => s.done === 0);
       if (!pending.some((s) => s.set_kind !== 'warmup')) invalid('workout_set', fromExerciseId);
+      // D-1442 : liste mise à jour pendant que la séance est ouverte seulement (aucun déclencheur : publiée entière à la clôture).
+      // Testé : il reprend sa propre place s'il en a une (celle du remplacé reste), sinon celle du remplacé. Non testé : il n'en garde aucune (D-1246).
+      const open = await loadOrThrow(workoutId);
+      if (input.maxEffort === true && !maxEffortSeatFree(open, fromExerciseId, input.exerciseId)) invalid('workout', workoutId);
+      await writeTested(workoutId, (list) =>
+        input.maxEffort !== true
+          ? list.filter((id) => id !== input.exerciseId)
+          : list.includes(input.exerciseId)
+            ? list
+            : list.map((id) => (id === fromExerciseId ? input.exerciseId : id)),
+      );
       for (const row of pending) {
         if (row.set_kind === 'warmup') {
           await markSetDeleted(row.id);
@@ -644,8 +690,11 @@ export function createWorkoutRepository(db: SqlExecutor, stamper: WriteStamper, 
         const stamp = stamper.next();
         // Ressenti effacé seulement s'il est posé (colonne de la 0006) : la ligne s'écrit sinon comme avant.
         const clearDifficulty = row.difficulty !== undefined && row.difficulty !== null;
+        // D-1247 : cible de la série au maximum (1 répétition au moins, sans plafond) ; non testé, elle laisse la plage ordinaire de l'exercice.
+        const isAmrap = open.maxEffort === true && row.target_reps_min === 1 && row.target_reps_max === null;
+        const range = input.maxEffort === true ? ', target_reps_min = 1, target_reps_max = NULL' : isAmrap ? ', target_reps_min = NULL' : '';
         await db.execute(
-          `UPDATE workout_set SET exercise_id = ?, exercise_name = ?, set_kind = ?, target_load_kg = ?, reps = NULL, load_kg = NULL, duration_sec = NULL, rir = NULL${clearDifficulty ? ', difficulty = NULL' : ''},
+          `UPDATE workout_set SET exercise_id = ?, exercise_name = ?, set_kind = ?, target_load_kg = ?, reps = NULL, load_kg = NULL, duration_sec = NULL, rir = NULL${clearDifficulty ? ', difficulty = NULL' : ''}${range},
              updated_at = ?, device_id = ?, hlc = ? WHERE id = ?`,
           [input.exerciseId, name, kind, load, stamp.at, stamp.deviceId, stamp.hlc, row.id],
         );

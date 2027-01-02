@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildExportArchive, canonicalHash, EXPORT_SV, parseExportArchive, TABLE_SINCE_SV, TRAINING_EXPORT_TABLES, IPHONE_WRITTEN_TABLES, type ExportData } from '../../../domain/exportImport/archive';
 import { planImport } from '../../../domain/exportImport/plan';
 import type { DeviceId, LocalDate } from '../../../domain/types';
@@ -41,7 +41,7 @@ const count = async (db: TestDb, table: string): Promise<number> => Number((awai
 
 describe('export / import des mensurations et des fiches de photos (I6-02)', () => {
   it('tables exportées en dernier, schéma 12, écrites par les deux appareils ; le fichier n’est jamais exporté', () => {
-    expect(EXPORT_SV).toBe(30); // MYO-0340 : schéma 30 (myo-reps, rest-pause, gauche/droite). VIDEO-0340 : schéma 29 (liens vidéo choisis). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
+    expect(EXPORT_SV).toBe(31); // MAX-0340 : schéma 31 (séance effort maximal). MYO-0340 : schéma 30 (myo-reps, rest-pause, gauche/droite). VIDEO-0340 : schéma 29 (liens vidéo choisis). EAU-0330 : schéma 28 (verres d’eau). MOTEUR-0311 : schéma 27 (déclencheur de la distance) ; RECUP-0311 : schéma 26 (rythme de l’objectif).
     // Historique : // SYNC-0291 : schéma 21 ; PROG-04 : schéma 20 ; PROG-01 : schéma 19 ; FIX-0181 : schéma 15 (favoris publiés) ; RESET-01 : schéma 16 (data_reset, jamais exportée) ; I6-05 : schéma 17 (compléments). ; I6-06 : schéma 18 (cardio).
     expect(TRAINING_EXPORT_TABLES.slice(0, TRAINING_EXPORT_TABLES.indexOf('cardio_session') + 1).slice(-6, -4)).toEqual(['measurement', 'progress_photo']); // FIX-0181 puis I6-05 : food_favorite, supplement, supplement_intake ensuite. // SYNC-0291 : positions comptées jusqu’à cardio_session (tables de la 0021 ensuite).
     expect(TABLE_SINCE_SV.measurement).toBe(12);
@@ -90,38 +90,41 @@ describe('export / import des mensurations et des fiches de photos (I6-02)', () 
     await expect(parse(await read(db), EXPORT_SV + 1)).rejects.toMatchObject({ code: 'future-version' });
   });
 
-  it('ligne hors bornes, à l’identifiant faux ou au nom de fichier avec chemin : refusée à l’import, rien n’est écrit', async () => {
-    const good = await open(A);
-    await (await good.data.repos.measurements()).save(DAY, 'waist', 82);
-    const photo = await (await good.data.repos.progressPhotos()).add(DAY, JPEG);
-    const base = await read(good);
-    const withRows = (table: 'measurement' | 'progress_photo', patch: (row: { id: string; values: Record<string, string | number | null> }) => void): ExportData => {
+  describe('ligne hors bornes, à l’identifiant faux ou au nom de fichier avec chemin : refusée à l’import, rien n’est écrit', () => {
+    type Row = { id: string; values: Record<string, string | number | null> };
+    /** Archive valide, lue une fois et jamais modifiée (chaque cas en copie les lignes) ; chaque cas importe dans sa propre base. */
+    let base: ExportData;
+    beforeAll(async () => {
+      const good = await openBaseDb(A);
+      try {
+        await (await good.data.repos.measurements()).save(DAY, 'waist', 82);
+        expect((await (await good.data.repos.progressPhotos()).add(DAY, JPEG)).id).toBeTruthy();
+        base = await read(good);
+      } finally {
+        await good.close();
+      }
+    });
+    const withRows = (table: 'measurement' | 'progress_photo', patch: (row: Row) => void): ExportData => {
       const rows = (base.training?.[table] ?? []).map((r) => ({ id: r.id, values: { ...r.values } }));
+      expect(rows).toHaveLength(1);
       for (const row of rows) patch(row);
       return { ...base, training: { ...base.training, [table]: rows } } as ExportData;
     };
-    const cases: [string, ExportData][] = [
-      ['value 0', withRows('measurement', (r) => (r.values['value'] = 0))],
-      ['taille 300 (sous le plafond SQL, au-dessus de la borne de la zone)', withRows('measurement', (r) => (r.values['value'] = 300))],
-      ['value 5000', withRows('measurement', (r) => (r.values['value'] = 5000))],
-      ['value texte', withRows('measurement', (r) => (r.values['value'] = 'abc'))],
-      ['id faux', withRows('measurement', (r) => (r.id = 'measurement|2026-11-10|waist'))],
-      ['genre en majuscules', withRows('measurement', (r) => { r.values['kind'] = 'Waist'; r.id = 'measurement|2026-11-09|Waist'; })],
-      ['chemin', withRows('progress_photo', (r) => (r.values['file_name'] = '../x.jpg'))],
-      ['nom vide', withRows('progress_photo', (r) => (r.values['file_name'] = ''))],
+    const cases: readonly (readonly [string, 'measurement' | 'progress_photo', (row: Row) => void])[] = [
+      ['value 0', 'measurement', (r) => (r.values['value'] = 0)],
+      ['taille 300 (sous le plafond SQL, au-dessus de la borne de la zone)', 'measurement', (r) => (r.values['value'] = 300)],
+      ['value 5000', 'measurement', (r) => (r.values['value'] = 5000)],
+      ['value texte', 'measurement', (r) => (r.values['value'] = 'abc')],
+      ['id faux', 'measurement', (r) => (r.id = 'measurement|2026-11-10|waist')],
+      ['genre en majuscules', 'measurement', (r) => { r.values['kind'] = 'Waist'; r.id = 'measurement|2026-11-09|Waist'; }],
+      ['chemin', 'progress_photo', (r) => (r.values['file_name'] = '../x.jpg')],
+      ['nom vide', 'progress_photo', (r) => (r.values['file_name'] = '')],
     ];
-    expect(photo.id).toBeTruthy();
-    for (const [label, bad] of cases) {
+    it.each(cases)('%s', async (_label, table, patch) => {
       const target = await open(B);
-      let refused = false;
-      try {
-        await apply(target, bad, 'merge', 12);
-      } catch {
-        refused = true;
-      }
-      expect(refused, label).toBe(true);
-      expect(await count(target, 'measurement'), label).toBe(0);
-      expect(await count(target, 'progress_photo'), label).toBe(0);
-    }
+      await expect(apply(target, withRows(table, patch), 'merge', 12)).rejects.toThrow();
+      expect(await count(target, 'measurement')).toBe(0);
+      expect(await count(target, 'progress_photo')).toBe(0);
+    });
   });
 });

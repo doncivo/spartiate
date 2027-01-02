@@ -129,6 +129,15 @@ export function snapDown(targetKg: number, loads: readonly number[]): number {
   return best ?? (loads.length > 0 ? Math.min(...loads) : targetKg);
 }
 
+/**
+ * Lest pour une charge TOTALE (C-030 ; Q-175 A, D-1355) : total moins le corps (`baseKg`), arrondi vers le bas à la grille ; sous le premier
+ * lest disponible (négatif compris), corps seul (0).
+ */
+export function snapDownBallast(totalKg: number, baseKg: number, loads: readonly number[]): number {
+  const wanted = totalKg - baseKg;
+  return wanted < Math.min(...loads) - EPS ? 0 : snapDown(wanted, loads);
+}
+
 /** Plus petite charge strictement au-dessus ; null au maximum du matériel. */
 export function nextLoadAbove(loadKg: number, loads: readonly number[]): number | null {
   let best: number | null = null;
