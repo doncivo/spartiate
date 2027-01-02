@@ -1,10 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHlcClock } from '../../../domain/hlc';
-import { addDays } from '../../../domain/localDate';
 import type { DeviceId, LocalDate } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
-import { formatDayLong, tNutrition } from '../../../i18n/nutritionText';
+import { tNutrition } from '../../../i18n/nutritionText';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer, type AppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
@@ -14,7 +13,6 @@ import { chooseAdd } from '../testing/chooseAdd';
 /** D-1422 (Q-235 B) : l'assiette en cours se garde en mémoire, sans question, et se retrouve au retour. Valeurs inventées. */
 const DEVICE = '60000000-0000-4000-8000-0000000005b7' as DeviceId;
 const TODAY = '2026-11-09' as LocalDate;
-const YESTERDAY = '2026-11-08' as LocalDate;
 let db: TestDb;
 let container: AppContainer;
 const nav = () => useNavigationStore.getState();
@@ -56,13 +54,19 @@ const hit = (name: RegExp): Promise<HTMLElement> =>
     if (found === undefined) throw new Error('aucun résultat');
     return found;
   });
-async function compose(): Promise<void> {
-  await chooseAdd('Rechercher un aliment');
-  fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: 'riz test' } });
-  fireEvent.click(await hit(/Riz test/));
-  fireEvent.change(await screen.findByRole('textbox', { name: tNutrition('quantityLabel') }), { target: { value: '150' } });
+async function pick(query: string, name: RegExp, grams: string): Promise<void> {
+  fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: query } });
+  fireEvent.click(await hit(name));
+  fireEvent.change(await screen.findByRole('textbox', { name: tNutrition('quantityLabel') }), { target: { value: grams } });
+}
+async function addFood(query: string, name: RegExp, grams: string): Promise<void> {
+  await pick(query, name, grams);
   fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
   await plate();
+}
+async function compose(): Promise<void> {
+  await chooseAdd('Rechercher un aliment');
+  await addFood('riz test', /Riz test/, '150');
 }
 const away = (): void => {
   act(() => nav().goToTab('today'));
@@ -123,85 +127,208 @@ describe('D-1422 : assiette en cours gardée', () => {
 
   /** Le lendemain du jour de composition, l'app restée ouverte. */
   const nextDay = (): void => void db.clock.advance(24 * 3_600_000);
-  const TOMORROW = addDays(TODAY, 1);
-  const shownDay = (date: LocalDate) => expect(screen.getByText(formatDayLong(date))).toBeInTheDocument();
+  const shownDay = (day: string) => expect(screen.getByText(day)).toBeInTheDocument();
   const commit = async (): Promise<void> => void fireEvent.click(within(await plate()).getByRole('button', { name: tNutrition('plateCommit') }));
   async function quickAdd(): Promise<void> {
     fireEvent.change(await screen.findByLabelText(tNutrition('kcalLabel')), { target: { value: '450' } });
     fireEvent.click(screen.getByRole('button', { name: tNutrition('add') }));
   }
 
-  it('composée la veille, minuit passé, ouverte par « + Repas » : écrite à son jour', async () => {
+  /** Ligne d'une assiette qui attend (D-1448) ; `day` écrit en dur : « lundi 9 ». */
+  const resume = async (day: string): Promise<void> => void fireEvent.click(await screen.findByRole('button', { name: `Reprendre l’assiette du ${day}` }));
+  const plusRepas = (): void => act(() => nav().navigate({ tab: 'nutrition', screen: 'journal', search: true }));
+  const searchBox = () => screen.findByRole('searchbox', { name: 'Nom de l’aliment' });
+
+  it('D-1448 : « + Repas » le lendemain s’ouvre vide au jour même ; « Reprendre » rouvre l’assiette à son jour', async () => {
     await open();
     await compose();
     away();
     nextDay();
-    act(() => nav().navigate({ tab: 'nutrition', screen: 'journal', search: true }));
+    plusRepas();
+    await searchBox();
+    shownDay('mardi 10 novembre');
+    noPlate();
+    expect(screen.getByText('Assiette du lundi 9')).toBeInTheDocument();
+    await resume('lundi 9');
+    await plate();
+    shownDay('lundi 9 novembre');
+    expect(screen.queryByText('Assiette du lundi 9')).toBeNull();
     await commit();
-    await waitFor(async () => expect(await logged()).toEqual([[TODAY, 'Riz test', 150]]));
+    await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 150]]));
+    await waitFor(noPlate);
+    shownDay('mardi 10 novembre');
+    expect(screen.queryByText(/^Assiette du/)).toBeNull();
   });
 
-  it('« Ajout rapide » le lendemain s’écrit au jour même et ne change pas le jour de l’assiette', async () => {
+  it('D-1448 : une assiette par jour ; celle du mardi commencée pendant que celle du lundi attend, aucune perdue ni fusionnée', async () => {
     await open();
     await compose();
     away();
     nextDay();
-    act(() => nav().navigate({ tab: 'nutrition', screen: 'journal', quick: true }));
-    await quickAdd();
-    await waitFor(async () => expect(await logged()).toEqual([[TOMORROW, 'Ajout rapide', null]]));
-    await chooseAdd('Rechercher un aliment');
+    plusRepas();
+    await searchBox();
+    await addFood('riz test', /Riz test/, '80');
+    expect(within(await plate()).getByLabelText('Quantité de Riz test (g)')).toHaveValue('80');
+    await resume('lundi 9');
+    await waitFor(() => expect(screen.getByLabelText('Quantité de Riz test (g)')).toHaveValue('150'));
+    expect(screen.getByText('Assiette du mardi 10')).toBeInTheDocument();
+    await resume('mardi 10');
+    await waitFor(() => expect(screen.getByLabelText('Quantité de Riz test (g)')).toHaveValue('80'));
     await commit();
-    await waitFor(async () => expect(await logged()).toContainEqual([TODAY, 'Riz test', 150]));
+    await waitFor(async () => expect(await logged()).toEqual([['2026-11-10', 'Riz test', 80]]));
+    await resume('lundi 9');
+    await commit();
+    await waitFor(async () => expect((await logged()).sort()).toEqual([['2026-11-09', 'Riz test', 150], ['2026-11-10', 'Riz test', 80]]));
   });
 
-  it('recherche ouverte ou fermée au départ, le lendemain : Journal au jour même, ajouts au jour même, assiette toujours là', async () => {
+  it('D-1448 : recherche ouverte ou fermée au départ, le lendemain : Journal et « Ajout rapide » au jour même, la ligne attend', async () => {
     for (const closed of [false, true]) {
-      if (closed) fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
-      else {
+      if (closed) {
+        await resume('lundi 9');
+        await plate();
+        fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
+      } else {
         await open();
         await compose();
       }
       away();
       if (!closed) nextDay();
       await back();
-      shownDay(TOMORROW);
+      shownDay('mardi 10 novembre');
       noPlate();
       await chooseAdd('Ajout rapide');
       await quickAdd();
-      await waitFor(async () => expect((await logged()).filter(([date]) => date === TOMORROW)).toHaveLength(closed ? 2 : 1));
-      await chooseAdd('Rechercher un aliment');
-      await plate();
+      await waitFor(async () => expect(await logged()).toHaveLength(closed ? 2 : 1));
+      expect(await screen.findByText('Assiette du lundi 9')).toBeInTheDocument();
     }
-    expect((await logged()).every(([date]) => date === TOMORROW)).toBe(true);
+    expect((await logged()).map(([date]) => date)).toEqual(['2026-11-10', '2026-11-10']);
   });
 
-  it('assiette composée pour hier : au retour le Journal est au jour même ; revenu à hier, elle s’y écrit', async () => {
+  it('D-1448 : assiette composée pour hier : au retour le Journal est au jour même, la ligne la rouvre à hier', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: tNutrition('previousDay') }));
-    await screen.findByText(formatDayLong(YESTERDAY));
+    await screen.findByText('dimanche 8 novembre');
     await compose();
     away();
     await back();
-    shownDay(TODAY);
-    fireEvent.click(screen.getByRole('button', { name: tNutrition('previousDay') }));
-    await screen.findByText(formatDayLong(YESTERDAY));
-    await chooseAdd('Rechercher un aliment');
+    shownDay('lundi 9 novembre');
+    await resume('dimanche 8');
     await commit();
-    await waitFor(async () => expect(await logged()).toEqual([[YESTERDAY, 'Riz test', 150]]));
+    await waitFor(async () => expect(await logged()).toEqual([['2026-11-08', 'Riz test', 150]]));
   });
 
-  it('un autre aliment ajouté le lendemain rejoint l’assiette sans changer son jour ; vidée, la suivante prend le nouveau jour', async () => {
-    await open();
-    await compose();
-    away();
-    nextDay();
-    await back();
-    await compose();
-    fireEvent.click(within(await plate()).getByRole('button', { name: tNutrition('plateClear') }));
-    fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
-    await compose();
-    await commit();
-    await waitFor(async () => expect(await logged()).toEqual([[TOMORROW, 'Riz test', 150]]));
+  describe('D-1449 : saisie en cours gardée', () => {
+    const quantity = () => screen.findByRole('textbox', { name: 'Quantité (g)' });
+
+    it('aliment choisi et quantité tapée : retrouvés au retour, aussi sans assiette ; « Choisir un autre aliment » les oublie', async () => {
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '37');
+      fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '08:15' } });
+      away();
+      await back();
+      expect(await quantity()).toHaveValue('37');
+      expect(screen.getByRole('heading', { name: 'Riz test' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Heure')).toHaveValue('08:15');
+      fireEvent.click(screen.getByRole('button', { name: 'Choisir un autre aliment' }));
+      await searchBox();
+      away();
+      await back();
+      await chooseAdd('Rechercher un aliment');
+      await searchBox();
+      expect(screen.queryByRole('textbox', { name: 'Quantité (g)' })).toBeNull();
+    });
+
+    it('le lendemain : l’aliment en cours attend à son jour', async () => {
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '37');
+      away();
+      nextDay();
+      plusRepas();
+      await searchBox();
+      await resume('lundi 9');
+      expect(await quantity()).toHaveValue('37');
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter au journal' }));
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Riz test', 37]]));
+    });
+
+    it('nom de recette et quantité illisible de l’assiette : retrouvés ; recette enregistrée : nom oublié', async () => {
+      await open();
+      await compose();
+      const name = () => screen.getByLabelText('Nom de la recette');
+      const grams = () => screen.getByLabelText('Quantité de Riz test (g)');
+      fireEvent.change(name(), { target: { value: 'Bol du midi' } });
+      fireEvent.change(grams(), { target: { value: '0' } });
+      away();
+      await back();
+      await plate();
+      expect(name()).toHaveValue('Bol du midi');
+      expect(grams()).toHaveValue('0');
+      expect(screen.getByRole('button', { name: tNutrition('plateCommit') })).toBeDisabled();
+      fireEvent.change(grams(), { target: { value: '160' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en recette' }));
+      await screen.findByText('Recette enregistrée.');
+      expect((await (await db.data.repos.recipes()).list()).map((r) => r.name)).toEqual(['Bol du midi']);
+      away();
+      await back();
+      await plate();
+      expect(name()).toHaveValue('');
+      expect(grams()).toHaveValue('160');
+    });
+
+    it('recette choisie dans la recherche, portions tapées : retrouvées', async () => {
+      await (await db.data.repos.recipes()).create({ name: 'Bol test', servings: 2, cookedWeightG: null, ingredients: [{ name: 'Riz test', source: 'custom', foodRef: null, grams: 200, per100g: { kcal: 130, proteinG: 2.7, fatG: 0.3, carbG: 28, fiberG: 0.4 } }] });
+      await open();
+      await chooseAdd('Recettes');
+      fireEvent.click(await screen.findByRole('button', { name: /Bol test/ }));
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Nombre de portions' }), { target: { value: '3' } });
+      away();
+      await back();
+      expect(await screen.findByRole('textbox', { name: 'Nombre de portions' })).toHaveValue('3');
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter au journal' }));
+      await waitFor(async () => expect(await logged()).toEqual([['2026-11-09', 'Bol test', 300]]));
+    });
+  });
+
+  describe('D-1450 : heure de l’assiette', () => {
+    const times = async () => (await (await db.data.repos.mealEntries()).listBetween('2000-01-01' as LocalDate, '2100-01-01' as LocalDate)).map((e) => [e.foodName, e.time]).sort();
+    const MIN = 60_000;
+
+    it('commencée à 12 h 30, ajoutée à 19 h : 12:30 ; l’heure choisie pour un aliment l’emporte, aussi choisie avant l’assiette', async () => {
+      for (const name of ['Sauce test', 'Pain test']) await (await db.data.repos.foods()).create({ source: 'custom', barcode: null, name, brand: null, per100g: { kcal: 100, proteinG: 1, fatG: 8, carbG: 6, fiberG: null }, fetchedAt: null });
+      db.clock.advance(30 * MIN);
+      await open();
+      await compose();
+      db.clock.advance(390 * MIN);
+      away();
+      await back();
+      await plate();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
+      await addFood('sauce test', /Sauce test/, '20');
+      expect(screen.getByLabelText('Heure de Sauce test')).toHaveValue('12:30');
+      fireEvent.change(screen.getByLabelText('Heure de Sauce test'), { target: { value: '13:45' } });
+      await pick('pain test', /Pain test/, '40');
+      fireEvent.change(screen.getByLabelText('Heure'), { target: { value: '18:10' } });
+      fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
+      await commit();
+      await waitFor(async () => expect(await times()).toEqual([['Pain test', '18:10'], ['Riz test', '12:30'], ['Sauce test', '13:45']]));
+    });
+
+    it('reprise le lendemain à 19 h : toujours 12:30 ; vidée puis recommencée : nouvelle heure', async () => {
+      db.clock.advance(30 * MIN);
+      await open();
+      await compose();
+      away();
+      db.clock.advance((24 * 60 + 390) * MIN);
+      await back();
+      await resume('lundi 9');
+      await plate();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('12:30');
+      fireEvent.click(screen.getByRole('button', { name: tNutrition('searchClose') }));
+      await compose();
+      expect(screen.getByLabelText('Heure de Riz test')).toHaveValue('19:00');
+    });
   });
 
   describe('ajout au journal lent', () => {
@@ -251,11 +378,7 @@ describe('D-1422 : assiette en cours gardée', () => {
         ['sauce test', /Sauce test/, '20'],
         ['riz test', /Riz test/, '50'],
       ] as const) {
-        fireEvent.change(await screen.findByRole('searchbox', { name: 'Nom de l’aliment' }), { target: { value: query } });
-        fireEvent.click(await hit(name));
-        fireEvent.change(await screen.findByRole('textbox', { name: tNutrition('quantityLabel') }), { target: { value: grams } });
-        fireEvent.click(screen.getByRole('button', { name: tNutrition('plateAdd') }));
-        await plate();
+        await addFood(query, name, grams);
       }
       await writes.finish(true);
       await waitFor(async () => expect(await button()).toBeEnabled());
@@ -264,6 +387,38 @@ describe('D-1422 : assiette en cours gardée', () => {
       await writes.finish(true);
       await waitFor(noPlate);
       expect((await logged()).map(([, name, grams]) => `${String(name)} ${String(grams)}`).sort()).toEqual(['Riz test 150', 'Riz test 50', 'Sauce test 20']);
+    });
+
+    it('« Ajouter au journal » d’un aliment, parti puis revenu pendant l’écriture : une seule entrée ; en échec, quantité gardée et dit', async () => {
+      const original = db.data.repos.mealEntries.bind(db.data.repos);
+      const waiting: ((ok: boolean) => void)[] = [];
+      vi.spyOn(db.data.repos, 'mealEntries').mockImplementation(async () => {
+        const repo = await original();
+        return {
+          ...repo,
+          create: async (draft) => {
+            if (!(await new Promise<boolean>((resolve) => waiting.push(resolve)))) throw new Error('écriture simulée en échec');
+            return repo.create(draft);
+          },
+        };
+      });
+      const add = () => screen.findByRole('button', { name: 'Ajouter au journal' });
+      await open();
+      await chooseAdd('Rechercher un aliment');
+      await pick('riz test', /Riz test/, '37');
+      fireEvent.click(await add());
+      await waitFor(() => expect(waiting).toHaveLength(1));
+      away();
+      await back();
+      expect(await add()).toBeDisabled();
+      await act(async () => waiting[0]?.(false));
+      expect(await screen.findByText(tNutrition('writeError'))).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Quantité (g)' })).toHaveValue('37');
+      fireEvent.click(await add());
+      await waitFor(() => expect(waiting).toHaveLength(2));
+      await act(async () => waiting[1]?.(true));
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Quantité (g)' })).toBeNull());
+      expect(await logged()).toEqual([['2026-11-09', 'Riz test', 37]]);
     });
 
     it('échec après un aller-retour : dit, assiette intacte, bouton revenu', async () => {
