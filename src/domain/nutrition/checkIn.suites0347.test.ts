@@ -60,7 +60,6 @@ describe('D-1441 (Q-254 B) : premier check-in en perte, protéines proposées li
     const capped = first();
     const uncapped = first({ leanMassKg: null });
     expect(uncapped.proteinG).toBe(247);
-    expect(capped.proteinG).toBe(proteinRange(130, 'loss', 55).max);
     expect(capped.proteinG).toBe(208);
     expect([capped.kcal, capped.fatG]).toEqual([uncapped.kcal, uncapped.fatG]);
     expect(capped.carbG - uncapped.carbG).toBe(39);

@@ -157,6 +157,16 @@ describe('D-1427, point 4 : un seul encadré', () => {
     expect(within(region).getByText('Dernier import réussi il y a 4 jours : les valeurs peuvent être dépassées.')).toBeInTheDocument();
   });
 
+  it('D-1443 : le dernier import est lui-même l’import incomplet : jamais dit « réussi »', async () => {
+    await save(OLD);
+    await imported(OLD);
+    await fail({ files: [{ type: 'sommeil', cause: 'unread', at: `${OLD}T07:00:02.000Z` }] });
+    const region = await card('ios');
+    expect(within(region).getByText(/Dernier import incomplet/)).toBeInTheDocument();
+    expect(within(region).getByText('Dernier import il y a 4 jours : les valeurs peuvent être dépassées.')).toBeInTheDocument();
+    expect(within(region).queryByText(/réussi/)).toBeNull();
+  });
+
   it('D-1443 : aucun import enregistré (âge venu du calcul du résumé) ou aucun échec : « réussi » n’est pas écrit', async () => {
     await save(OLD);
     await fail();
