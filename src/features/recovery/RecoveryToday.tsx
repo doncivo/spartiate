@@ -7,7 +7,7 @@ import type { AbstainReason } from '../../domain/recovery';
 import type { LocalDate } from '../../domain/types';
 import type { RecoveryDayRecord } from '../../db/repositories';
 import { formatDetailDate } from '../../i18n/format';
-import { importTroubleLines } from '../../i18n/importTroubleText';
+import { importTroubleLines, troubleSaysOutdated } from '../../i18n/importTroubleText';
 import { detectTimeZone } from '../../platform/timeZone';
 import { tRecovery, type RecoveryPlainKey } from '../../i18n/recoveryText';
 import { Button } from '../../ui';
@@ -97,16 +97,20 @@ const UNREAD: Readonly<Partial<Record<AbstainReason, { readonly type: ImportTrou
 };
 
 /** SF-4 : échec gardé du dernier import, une phrase par cause ; rien tant qu'aucun import n'a jamais réussi (la carte dit alors « jamais importé »). */
-function ImportTroubleNotice({ load }: { readonly load: Ready }) {
-  if (!load.hasImport && load.record === null) return null;
+const troubleLinesOf = (load: Ready): readonly string[] => (!load.hasImport && load.record === null ? [] : importTroubleLines(load.trouble, detectTimeZone() ?? 'Europe/Paris'));
+
+/** D-1427 (Q-240 B) : l'échec d'import et l'ancienneté des valeurs dans un seul encadré. */
+function Notice({ troubles, stale }: { readonly troubles: readonly string[]; readonly stale: string | null }) {
+  if (troubles.length === 0 && stale === null) return null;
   return (
-    <>
-      {importTroubleLines(load.trouble, detectTimeZone() ?? 'Europe/Paris').map((line) => (
-        <p key={line} className="ct-recovery__notice" role="alert">
+    <div className="ct-recovery__notice">
+      {troubles.map((line) => (
+        <p key={line} role="alert">
           {line}
         </p>
       ))}
-    </>
+      {stale === null ? null : <p>{stale}</p>}
+    </div>
   );
 }
 
@@ -121,18 +125,22 @@ function Header({ info }: { readonly info: string | null }) {
   );
 }
 
+/** Écart maximal entre l'enregistrement d'un type et la fin du même import. */
+const SAME_IMPORT_MS = 10 * 60_000;
+
 function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: string; readonly nowMs: number }) {
   const { record, phone } = load;
   const s = record?.summary ?? null;
   const navigate = useNavigationStore((st) => st.navigate);
   const goHealth = (): void => navigate({ tab: 'more', screen: 'health' });
+  const troubles = troubleLinesOf(load);
 
   if (s === null) {
     const never = phone ? !load.hasImport : true;
     return (
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={tRecovery(phone ? (never ? 'neverImportedPhoneHint' : 'noSummaryPhoneHint') : 'neverReceivedPcHint')} />
-        <ImportTroubleNotice load={load} />
+        <Notice troubles={troubles} stale={null} />
         <EmptyLine>{tRecovery(phone ? (never ? 'neverImportedPhone' : 'noSummaryPhone') : 'neverReceivedPc')}</EmptyLine>
         {phone ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
@@ -149,7 +157,13 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
   const zoneTier = recoveryZoneTier(s.recovery);
   const sleep = sleepDial(s);
   const quality = tRecovery(`quality_${s.quality}`);
-  const staleKey = isSingular(stale.days) ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
+  // D-1443 (Q-256 B) : « réussi » seulement à côté d'un échec, et si l'âge vient d'un import enregistré (pas du calcul du résumé).
+  const one = isSingular(stale.days);
+  // Un fichier non lu pendant le dernier import lui-même : cet import est incomplet, pas réussi.
+  const lastIncomplete = !troubleSaysOutdated(load.trouble) && load.trouble?.files.some((x) => Date.parse(x.at) - Date.parse(load.importedAt ?? x.at) < SAME_IMPORT_MS) === true;
+  const importOk = troubles.length > 0 && load.importedAt !== null && !lastIncomplete;
+  const importOkKey = troubleSaysOutdated(load.trouble) ? (one ? 'staleImportOkOne' : 'staleImportOk') : one ? 'staleImportOkOutdatedOne' : 'staleImportOkOutdated';
+  const staleKey = importOk ? importOkKey : one ? (phone ? 'staleImportOne' : 'staleSummaryOne') : phone ? 'staleImport' : 'staleSummary';
   const unread = (type: ImportTroubleType): boolean => s.day === today && load.trouble?.files.some((f) => f.type === type) === true;
   const abstained = (reason: AbstainReason): string => {
     const missing = UNREAD[reason];
@@ -165,9 +179,9 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
         ? `${tRecovery('recoveryLabel')} : ${tRecovery('learning').toLowerCase()} ${tRecovery('learningProgress', { x: recovery.nights })}. ${quality}.`
         : `${tRecovery('recoveryLabel')} : ${tRecovery('noScore')}. ${abstained(recovery.reason)} ${quality}.`;
 
-  // Explications derrière ⓘ « Récupération » : jour du résumé, apprentissage, qualité, zone, raisons, avertissement, méthode du score.
+  // Explications derrière ⓘ « Récupération » : apprentissage, qualité, zone, raisons, avertissement, méthode du score.
   const info = [
-    s.day !== today ? tRecovery('summaryOfDay', { date: formatDetailDate(s.day) }) : null,
+    // D-1425 : le jour du résumé n'y est plus, il est en clair sous le titre.
     recovery.kind === 'learning' ? tRecovery('learningHint') : null,
     recovery.kind === 'value' && s.learningNights < 14 ? tRecovery('learningCaption', { x: s.learningNights }) : null,
     quality,
@@ -203,9 +217,11 @@ function Cards({ load, today, nowMs }: { readonly load: Ready; readonly today: s
     <>
       <section className="ct-today__card ct-recovery" aria-labelledby="ct-recovery-title">
         <Header info={info} />
-        <ImportTroubleNotice load={load} />
-        {stale.stale ? <p className="ct-recovery__notice">{tRecovery(staleKey, { n: stale.days })}</p> : null}
-        {stale.stale && phone ? (
+        {/* D-1425 (Q-238 B) : date en clair seulement quand le résumé n'est pas celui du jour. */}
+        {s.day === today ? null : <p className="ct-today__muted">{tRecovery('summaryOfDay', { date: formatDetailDate(s.day) })}</p>}
+        <Notice troubles={troubles} stale={stale.stale ? tRecovery(staleKey, { n: stale.days }) : null} />
+        {/* D-1426 (Q-239 B) : un seul bouton, dès qu'un échec d'import est affiché ou après 48 h. */}
+        {phone && (stale.stale || troubles.length > 0) ? (
           <Button variant="secondary" fullWidth onClick={goHealth}>
             {tRecovery('neverImportedAction')}
           </Button>

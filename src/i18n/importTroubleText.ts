@@ -6,6 +6,9 @@ import { importTroubleFr } from './fr.importTrouble';
 
 const tImportTrouble = catalogText(importTroubleFr);
 
+/** D-1443 : une des phrases de l'échec dit déjà « Les valeurs peuvent être dépassées » (import entier ou calcul en échec ; un import incomplet ne le dit pas). */
+export const troubleSaysOutdated = (trouble: ImportTrouble | null): boolean => trouble !== null && (trouble.whole !== null || trouble.recomputeAt !== null);
+
 /** Phrases de l'échec gardé, une par cause et par essai, avec le jour et l'heure locale (24 h) de cette cause. */
 export function importTroubleLines(trouble: ImportTrouble | null, timeZone: string): readonly string[] {
   if (trouble === null) return [];

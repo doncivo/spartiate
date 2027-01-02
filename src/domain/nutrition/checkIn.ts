@@ -2,7 +2,7 @@
  * Check-in hebdomadaire (PRD § 15.2 ; D-74). Le moteur PROPOSE : une proposition n'est jamais appliquée (`applied: false`) ; Ali accepte,
  * personnalise ou refuse (relançable), et sa modification est conservée avec sa source. Aucun ajustement sans couverture de 2 semaines ;
  * ± 150 kcal / semaine ; protéines 1,6–2,2 g/kg (± 2 g par check-in ; en perte, plafond de 2,6 g/kg, ou 3,1 g/kg de masse maigre si
- * elle est connue et date de 90 jours au plus, D-1340 et D-1405 ; plafond jamais sous le minimum, D-1404) ; lipides ≥ 0,6 g/kg ; l'énergie passe par les glucides ;
+ * elle est connue et date de 90 jours au plus, D-1340 et D-1405 ; plafond jamais sous le minimum, D-1404 ; première proposition comprise, D-1441) ; lipides ≥ 0,6 g/kg ; l'énergie passe par les glucides ;
  * plancher 1 200 kcal (800 sur confirmation) ; perte ≤ 1 %/semaine ; prise ≤ 0,5 %/semaine (D-1339) ; cible hors de ± 25 % de la dépense : alerte et révision manuelle.
  */
 
@@ -241,6 +241,8 @@ function proposeSingle(input: CheckInInput): CheckInResult {
   let fatG: number;
   if (current === null) {
     proteinG = Math.round(cfg.initialProteinPerKg * weightKg);
+    // D-1441 (Q-254 B) : en perte, la première proposition ne dépasse pas le plafond annoncé ; les glucides prennent la différence.
+    if (input.goal.kind === 'loss') proteinG = Math.min(proteinG, pMax);
     fatG = Math.round(cfg.initialFatPerKg * weightKg);
   } else {
     proteinG = current.proteinG;

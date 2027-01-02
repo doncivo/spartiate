@@ -12,7 +12,7 @@ Plus › Export et import › « Export complet (CSV et JSON) » enregistre une 
 | `csv/<table>.csv` | Un fichier CSV par table, décrit plus bas. |
 | `csv/engine_config.csv` | Seulement s’il y a des décisions de progression : la configuration du moteur, écrite une fois (voir « Configuration du moteur partagée »). |
 
-L’archive complète est aussi une archive d’import valide : l’import ne lit que `manifest.json` et `data.json` et ignore les autres fichiers.
+L’archive complète est aussi une archive d’import valide : l’import ne lit que `manifest.json` et `data.json` et ignore les autres fichiers. Exception (D-1429) : si une donnée ne respecte pas les règles de l’import, l’archive complète est enregistrée quand même, avec un avertissement à l’écran qui nomme le type de donnée ; elle reste lisible, mais l’import la refusera.
 
 ## Configuration du moteur partagée (DATA-0311, D-913, D-935)
 

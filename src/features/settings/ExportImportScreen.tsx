@@ -60,12 +60,12 @@ type Message = { readonly kind: 'ok' | 'error'; readonly text: string };
 
 const SETS_CSV_SCOPE = 'sets-csv-export';
 const EXPORT_REREAD_SCOPE = 'export-reread';
-/** DA-5 : refus de l'archive relue ; la donnée en cause est nommée comme dans le compte rendu de synchro (libellés chargés au besoin). */
-async function rereadRefusal(error: unknown): Promise<string> {
+/** DA-5 : type de la donnée que l'import refuse, nommé comme dans le compte rendu de synchro (libellés chargés au besoin) ; null si l'archive elle-même est illisible. */
+async function refusedKind(error: unknown): Promise<string | null> {
   const table = error instanceof ArchiveError ? error.table : null;
-  if (table === null) return tExportImport('exportUnreadable');
+  if (table === null) return null;
   const { carryKindText } = await import('../sync/carryReportText');
-  return tExportImport('exportInvalidRow', { kind: carryKindText(table) });
+  return carryKindText(table);
 }
 /** CSV-0340 : textes écrits dans le fichier des séries (en-têtes et types de série, D-1190), depuis le catalogue de l'écran. */
 const SETS_CSV_LABELS: SetsCsvLabels = {
@@ -164,15 +164,21 @@ export function ExportImportScreen() {
         return;
       }
       // DA-5 : relue par les règles de l'import avant d'être enregistrée : une sauvegarde inutilisable se découvre maintenant, pas le jour où elle sert.
+      // D-1429 (Q-242 B) : une donnée refusée ne bloque pas l'export complet, qui sert à lire ses données sans l'app ; l'avertissement remplace le succès.
+      let warning: string | null = null;
       try {
         await parseExportArchive(archive.bytes, { currentSv: EXPORT_SV, currentYear: year });
       } catch (error) {
         logFailure(EXPORT_REREAD_SCOPE, error);
-        setMessage({ kind: 'error', text: await rereadRefusal(error) });
-        return;
+        const kind = await refusedKind(error);
+        if (kind === null || !full) {
+          setMessage({ kind: 'error', text: kind === null ? tExportImport('exportUnreadable') : tExportImport('exportInvalidRow', { kind }) });
+          return;
+        }
+        warning = tExportImport('exportFullNotReimportable', { kind });
       }
       const result = await files.save({ suggestedName: archive.fileName, mime: 'application/zip', data: archive.bytes });
-      if (result.saved) setMessage({ kind: 'ok', text: tExportImport(full ? 'exportFullSaved' : 'exportSaved') });
+      if (result.saved) setMessage(warning === null ? { kind: 'ok', text: tExportImport(full ? 'exportFullSaved' : 'exportSaved') } : { kind: 'error', text: warning });
     } catch (error) {
       const reason = error instanceof FileExportError ? error.reason : null;
       setMessage({ kind: 'error', text: tExportImport(reason === 'too-large' ? 'exportTooLarge' : reason === 'unavailable' ? 'exportUnavailable' : 'exportFailed') });

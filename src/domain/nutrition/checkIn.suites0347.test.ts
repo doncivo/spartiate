@@ -50,6 +50,31 @@ describe('D-1404 (Q-218 B) : le plafond de protéines ne descend jamais sous le 
   });
 });
 
+describe('D-1441 (Q-254 B) : premier check-in en perte, protéines proposées limitées au plafond', () => {
+  const first = (over: Partial<CheckInInput> = {}): Target => {
+    const p = proposeCheckIn(heavy(0, { currentTarget: null, ...over })).proposal;
+    if (p === null || !p.initial) throw new Error('première proposition attendue');
+    return p.target;
+  };
+  it('130 kg dont 55 kg maigres : 208 g et non 247 ; calories et lipides inchangés, les glucides montent des 39 g', () => {
+    const capped = first();
+    const uncapped = first({ leanMassKg: null });
+    expect(uncapped.proteinG).toBe(247);
+    expect(capped.proteinG).toBe(208);
+    expect([capped.kcal, capped.fatG]).toEqual([uncapped.kcal, uncapped.fatG]);
+    expect(capped.carbG - uncapped.carbG).toBe(39);
+  });
+  it('plafond au-dessus de la valeur de départ : 1,9 g/kg gardé (80 kg dont 60 kg maigres, 152 g)', () => {
+    expect(first({ weightKg: 80, leanMassKg: 60 }).proteinG).toBe(152);
+  });
+  it.each(['gain', 'maintain'] as const)('%s : inchangé, 247 g', (kind) => {
+    expect(first({ goal: kind === 'gain' ? { kind, weeklyRateKg: 0.2 } : { kind } }).proteinG).toBe(247);
+  });
+  it('objectif déjà enregistré : toujours le pas de 2 g, jamais ramené d’un coup', () => {
+    expect(proposeCheckIn(heavy(247)).proposal?.target.proteinG).toBe(245);
+  });
+});
+
 describe('D-1405 (Q-219 B) : masse maigre valable 90 jours', () => {
   const today = '2026-11-09' as LocalDate;
   const at = (days: number, kg = 60) => leanMassInForceKg({ date: addDays(today, -days), kg }, today);

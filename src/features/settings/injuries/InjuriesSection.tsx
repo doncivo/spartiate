@@ -122,6 +122,17 @@ export function InjuriesSection() {
   return (
     <section className="ct-body__card ct-flat ct-injuries" aria-label={tInjuries('title')}>
       <h2 className="ct-body__section ct-section-title">{tInjuries('title')}</h2>
+      {/* D-1427 : l'échec de lecture en haut de la section, pas sous le formulaire. */}
+      {read === 'failed' && (
+        <>
+          <p className="ct-body__message" role="alert">
+            {tInjuries('loadError')}
+          </p>
+          <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            {tInjuries('retry')}
+          </Button>
+        </>
+      )}
       <p className="ct-body__hint">{tInjuries('notice')}</p>
       <label className="ct-body__field">
         <span className="ct-body__label">{tInjuries('muscle')}</span>
@@ -166,16 +177,6 @@ export function InjuriesSection() {
         <p className="ct-body__message" role={message.kind === 'error' ? 'alert' : 'status'}>
           {message.text}
         </p>
-      )}
-      {read === 'failed' && (
-        <>
-          <p className="ct-body__message" role="alert">
-            {tInjuries('loadError')}
-          </p>
-          <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-            {tInjuries('retry')}
-          </Button>
-        </>
       )}
       {read === 'ready' && value.items.length === 0 ? <p className="ct-body__hint">{tInjuries('empty')}</p> : null}
       {active.length > 0 && (

@@ -3,7 +3,7 @@ import type { RecoveryNotificationPrefs } from '../../domain/recovery';
 import { DEFAULT_RECOVERY_NOTIFICATION_PREFS } from '../../domain/recovery';
 import { tRn, type RecoveryNotificationsPlainKey } from '../../i18n/fr.recoveryNotifications';
 import { logFailure } from '../../platform/desktop/log';
-import { Switch } from '../../ui';
+import { Button, Switch } from '../../ui';
 import { useAppContainer } from '../app/AppContainerContext';
 import { recoveryNotificationsFor, type RecoveryNotificationResult } from '../notifications';
 import './RecoveryNotificationsSection.css';
@@ -33,8 +33,9 @@ export function RecoveryNotificationsSection() {
   const [proposal, setProposal] = useState<Proposal>(null);
   const [message, setMessage] = useState<RecoveryNotificationsPlainKey | null>(null);
   const [busy, setBusy] = useState(false);
-  /** SF-2 : interrupteurs inactifs tant que les réglages ne sont pas lus (un choix fait sur une valeur inventée écraserait le réglage stocké). */
+  /** SF-2, D-1427 : aucun interrupteur tant que les réglages ne sont pas lus (ni état inventé, ni choix qui écraserait le réglage stocké). */
   const [read, setRead] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const live = useRef(true);
 
   useEffect(() => {
@@ -58,7 +59,14 @@ export function RecoveryNotificationsSection() {
     return () => {
       live.current = false;
     };
-  }, [pc, service]);
+  }, [pc, service, attempt]);
+
+  /** Relecture seule : rien n'est écrit ni replanifié, les rappels posés restent posés. */
+  const retry = (): void => {
+    setRead('loading');
+    setMessage(null);
+    setAttempt((n) => n + 1);
+  };
 
   const change = useCallback(
     async (next: RecoveryNotificationPrefs) => {
@@ -93,6 +101,13 @@ export function RecoveryNotificationsSection() {
     );
   }
 
+  const control = (key: 'bedtime' | 'morning', label: string) =>
+    read === 'ready' ? (
+      <Switch checked={prefs[key]} label={label} disabled={busy} onChange={(value) => void change({ ...prefs, [key]: value })} />
+    ) : (
+      <span className="ct-body__hint ct-recnotif__unread">{tRn(read === 'failed' ? 'prefUnread' : 'prefReading')}</span>
+    );
+
   return (
     <section className="ct-body__card ct-recnotif ct-flat" aria-label={tRn('title')}>
       <h2 className="ct-body__section ct-section-title">{tRn('title')}</h2>
@@ -101,25 +116,30 @@ export function RecoveryNotificationsSection() {
         <span className="ct-recnotif__label">{tRn('proposalTitle')}</span>
         {proposal?.time != null && <span className="ct-recnotif__time">{tRn('proposalValue', { time: proposal.time })}</span>}
       </div>
-      {read === 'failed' ? null : <p className="ct-body__hint">{proposal === null ? tRn('proposalUnknown') : proposal.time === null ? tRn('proposalNone') : tRn('proposalHelp')}</p>}
+      {read !== 'ready' ? null : <p className="ct-body__hint">{proposal === null ? tRn('proposalUnknown') : proposal.time === null ? tRn('proposalNone') : tRn('proposalHelp')}</p>}
       <div className="ct-recnotif__row">
         <span className="ct-recnotif__stack">
           {tRn('bedtimeLabel')}
           <span className="ct-body__hint">{tRn('bedtimeHint')}</span>
         </span>
-        <Switch checked={prefs.bedtime} label={tRn('bedtimeLabel')} disabled={busy || read !== 'ready'} onChange={(value) => void change({ ...prefs, bedtime: value })} />
+        {control('bedtime', tRn('bedtimeLabel'))}
       </div>
       <div className="ct-recnotif__row">
         <span className="ct-recnotif__stack">
           {tRn('morningLabel')}
           <span className="ct-body__hint">{tRn('morningHint')}</span>
         </span>
-        <Switch checked={prefs.morning} label={tRn('morningLabel')} disabled={busy || read !== 'ready'} onChange={(value) => void change({ ...prefs, morning: value })} />
+        {control('morning', tRn('morningLabel'))}
       </div>
       {message !== null && (
         <p className="ct-body__message ct-recnotif__message" role="alert">
           {tRn(message)}
         </p>
+      )}
+      {read === 'failed' && (
+        <Button variant="secondary" onClick={retry}>
+          {tRn('retry')}
+        </Button>
       )}
     </section>
   );
