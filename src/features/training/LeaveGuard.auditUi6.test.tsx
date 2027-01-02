@@ -258,6 +258,9 @@ describe('Q-205 B : « Annuler » d’un exercice personnel ou d’un profil de 
     fireEvent.click(fold());
     await answer('Quitter sans enregistrer');
     expect(folded()).toBe(true);
+    // Rouverte par la palette (route `equipment`) après ce repli.
+    act(() => nav().navigate({ tab: 'training', screen: 'equipment' }));
+    expect(folded()).toBe(false);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByLabelText(tTraining('routineName'))).toHaveValue('Autre nom');
   });

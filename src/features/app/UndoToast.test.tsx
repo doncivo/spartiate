@@ -22,10 +22,11 @@ const command = (title: string, undo: UndoableCommand['undo'] = async () => 'und
 
 describe('UndoToast global (T-13)', () => {
   let container: AppContainer;
+  let clock: ReturnType<typeof createManualClock>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    const clock = createManualClock('2026-10-02T08:00:00.000Z');
+    clock = createManualClock('2026-10-02T08:00:00.000Z');
     container = createAppContainer({ clock, hlc: createHlcClock({ clock, deviceId: DEVICE }), data: {} as never });
     render(
       <AppContainerProvider container={container}>
@@ -117,7 +118,20 @@ describe('UndoToast global (T-13)', () => {
 
   describe('D-1428 : actions d’un même groupe, à la suite', () => {
     const weight = (title: string, undo?: UndoableCommand['undo']): UndoableCommand => ({ ...command(title, undo), group: 'bodyWeight' });
-    const undo = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Annuler' })));
+    const tap = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Annuler' })));
+    /** Appui distinct du précédent. */
+    const undo = () => (clock.advance(1000), tap());
+
+    it('double appui sur « Annuler » : seule la dernière est annulée, la précédente reste proposée', async () => {
+      const calls: string[] = [];
+      for (const title of ['Un', 'Deux']) push(weight(title, async () => (calls.push(title), 'undone')));
+      await undo();
+      await tap();
+      expect(calls).toEqual(['Deux']);
+      expect(screen.getByRole('status')).toHaveTextContent('« Un »');
+      await undo();
+      expect(calls).toEqual(['Deux', 'Un']);
+    });
 
     it('« Annuler » repropose la précédente, une par une, 5 s chacune', async () => {
       for (const title of ['Un', 'Deux', 'Trois']) {

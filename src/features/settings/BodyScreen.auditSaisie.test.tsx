@@ -198,6 +198,7 @@ describe('AUDIT-0.34 UI-9, Q-203 B : pesée effacée aussitôt, puis « Annuler 
     await screen.findByText(`Pesée du ${formatDayLabel('2026-12-20')} effacée`);
     fireEvent.click(undo());
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
+    db.clock.advance(1000);
     fireEvent.click(undo());
     expect(await weights().findByText('81,2 kg')).toBeInTheDocument();
     expect(weights().getByText('82 kg')).toBeInTheDocument();
