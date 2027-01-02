@@ -63,9 +63,19 @@ Questions tranchées par Ali le 01/01 : Q-235 B (D-1422), Q-236 B (D-1423), Q-24
 
 ## Réponses d'Ali du 01/01 (D-1422, D-1423, D-1428, D-1430), rouge bf721967c, vert d4f9a59ad
 
-- D-1422, assiette : plus de garde. `plateDraft.ts` la garde en mémoire, par conteneur (un par lancement) : ni base ni synchro. Le Journal la retrouve avec le jour affiché et la recherche ouverte ou fermée au départ ; changer de coquille iPhone / PC la garde aussi. « Vider » et l'ajout au journal la vident. Minuit passé ailleurs : elle garde son jour (C-097). « + Repas » d'Aujourd'hui ouvre le jour même, avec l'assiette dedans.
+- D-1422, assiette : plus de garde. `plateDraft.ts` la garde en mémoire, par conteneur (un par lancement) : ni base ni synchro. Changer de coquille iPhone / PC la garde aussi. « Vider » et l'ajout au journal la vident. Jour et retour : voir la section suivante.
 - Limites de l'assiette : un nom de recette tapé sans être enregistré, une quantité illisible et un aliment choisi mais pas encore ajouté ne sont pas gardés (déjà vrai en fermant la recherche) ; une quantité illisible revient à la dernière valide.
 - D-1423 : « Retour » de l'import passe par `ask`. `GuardedDisclosure` (« Mes recettes », « Matériel ») ne demande que pour les travaux de sa propre ligne : une routine modifiée à côté n'est pas concernée. Cas voisin corrigé : passer de la route Matériel à Programme repliait la ligne et perdait le profil modifié ; elle reste ouverte sous une saisie.
 - D-1428 : `group` facultatif sur une commande annulable. Le bandeau repropose la précédente du même groupe si elle était encore affichée quand la suivante l'a remplacée, 5 s chacune, aussi après une annulation impossible ou en échec. Seules les pesées portent un groupe ; conflits de synchro et séance : inchangés.
 - D-1430 : rien à coder, la ligne « effacée » reste.
 - Test réécrit : « Retour aux routines » de `ProgramImportView.test.tsx` figeait la sortie sans question, changée par D-1423.
+
+## Relectures de 1b3703ef4 : REFUSÉES pour D-1422 seulement ; rouge b809678a2, vert 1af26c8e0
+
+- Jour : l'assiette prend son jour au premier aliment et s'écrit à ce jour. Ni une ouverture, ni un autre ajout, ni minuit ne le changent. Vidée, la suivante prend le jour de sa recherche.
+- Journal : il s'ouvre toujours au jour même, ajouts compris. La recherche ne se rouvre seule que pour une assiette du jour même. Le test qui figeait le déplacement de l'assiette est réécrit.
+- Heure : sans heure propre, même règle qu'avant, appliquée au jour de l'assiette (12:00 pour un autre jour). Q-263 ouverte.
+- Ajout lent : `saving` est dans `plateDraft`, commun à tous les écrans : une seule écriture. À la fin, seuls les aliments et grammes écrits sortent de l'assiette (`unwrittenPlate`) ; en échec elle reste entière, l'échec est dit et le bouton revient.
+- Ligne Matériel : la route `equipment` la rouvre même refermée à la main après une saisie.
+- Double appui sur « Annuler » : moins de 500 ms après le premier, le second ne touche pas la pesée reproposée. Ctrl+Z inchangé.
+- En attente d'Ali, non codées : Q-261 (« + Repas » avec l'assiette d'un autre jour ; d'ici là elle s'affiche sous le jour même mais s'écrit à son jour), Q-262, Q-263.
