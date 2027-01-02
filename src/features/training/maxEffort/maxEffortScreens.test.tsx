@@ -9,7 +9,7 @@ import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup'
 import { logFailure } from '../../../platform/desktop/log';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
-import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
+import { INITIAL_NAVIGATION, setLeaveGuard, useNavigationStore, type Route } from '../../app/navigation';
 import { closeWorkout } from '../session/closeWorkout';
 import * as redDayState from '../session/redDayState';
 import { WorkoutSummary } from '../session/WorkoutSummary';
@@ -92,6 +92,33 @@ describe('bilan de l’écran Cycle', () => {
     fireEvent.click(await within(region).findByRole('button', { name: LAUNCH }));
     await waitFor(async () => expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true));
     await waitFor(() => expect(useNavigationStore.getState().route).toMatchObject({ tab: 'training', screen: 'session' }));
+  });
+
+  it('travail non enregistré (UI-6) : la question précède le lancement depuis le bilan ; refus : rien n’est écrit ; accord : séance lancée, une seule question', async () => {
+    await finishedCycle();
+    open('cycle');
+    await screen.findByRole('button', { name: LAUNCH });
+    const before = useNavigationStore.getState().route;
+    const asked: (() => void)[] = [];
+    const release = setLeaveGuard((leave) => void asked.push(leave));
+    try {
+      const launch = screen.getByRole('button', { name: LAUNCH });
+      fireEvent.click(launch);
+      await waitFor(() => expect(asked).toHaveLength(1));
+      // Refus : la question est posée avant toute écriture, rien n'est lancé et le bouton reste utilisable.
+      expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+      expect(useNavigationStore.getState().route).toEqual(before);
+      expect(launch).toBeEnabled();
+      fireEvent.click(launch);
+      await waitFor(() => expect(asked).toHaveLength(2));
+      act(() => asked[1]?.());
+      await waitFor(() => expect(useNavigationStore.getState().route).toMatchObject({ tab: 'training', screen: 'session' }));
+      expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true);
+      // Accord donné : la navigation qui suit l'écriture ne redemande rien.
+      expect(asked).toHaveLength(2);
+    } finally {
+      release();
+    }
   });
 
   it('proposition illisible : aucun bouton, le bilan reste, l’échec est journalisé', async () => {

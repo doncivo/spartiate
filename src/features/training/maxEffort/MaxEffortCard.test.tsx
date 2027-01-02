@@ -10,7 +10,7 @@ import type { DeviceId, LocalDate } from '../../../domain/types';
 import { openBaseDb, type TestDb } from '../../../db/repositories/sql/testSetup';
 import { AppContainerProvider } from '../../app/AppContainerContext';
 import { createAppContainer } from '../../app/container';
-import { INITIAL_NAVIGATION, useNavigationStore } from '../../app/navigation';
+import { INITIAL_NAVIGATION, setLeaveGuard, useNavigationStore } from '../../app/navigation';
 import { saveInjuries } from '../../settings/injuries/injuriesStore';
 import { IMPORT_TROUBLE_SIGNAL } from '../../settings/recoveryImport/trackImport';
 import { announceLocalChanges } from '../../sync/remoteChanges';
@@ -107,6 +107,47 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     expect(work[0]?.targetLoadKg ?? 0).toBeGreaterThan(75);
     expect(open?.sets.some((s) => s.setKind === 'warmup')).toBe(true);
   }, 30_000);
+
+  it('travail non enregistré (UI-6) : la question précède le lancement ; refus : rien n’est écrit ; accord : séance lancée, une seule question', async () => {
+    mountCard();
+    await screen.findByRole('heading', { name: TITLE });
+    const before = useNavigationStore.getState().route;
+    const asked: (() => void)[] = [];
+    const release = setLeaveGuard((leave) => void asked.push(leave));
+    try {
+      const launch = screen.getByRole('button', { name: 'Saisir la séance ici' });
+      fireEvent.click(launch);
+      await waitFor(() => expect(asked).toHaveLength(1));
+      // Refus : la question est posée avant toute écriture, rien n'est lancé et le bouton reste utilisable.
+      expect(await (await db.data.repos.workouts()).getOpen()).toBeNull();
+      expect(useNavigationStore.getState().route).toEqual(before);
+      expect(launch).toBeEnabled();
+      fireEvent.click(launch);
+      await waitFor(() => expect(asked).toHaveLength(2));
+      act(() => asked[1]?.());
+      await waitFor(() => expect(useNavigationStore.getState().route).toMatchObject({ tab: 'training', screen: 'session' }));
+      expect((await (await db.data.repos.workouts()).getOpen())?.maxEffort).toBe(true);
+      // Accord donné : la navigation qui suit l'écriture ne redemande rien.
+      expect(asked).toHaveLength(2);
+    } finally {
+      release();
+    }
+  });
+
+  it('« Commencer une séance » : la question est posée une fois, un refus garde l’écran', async () => {
+    mountCard();
+    fireEvent.click(await screen.findByRole('button', { name: MENU }));
+    const before = useNavigationStore.getState().route;
+    const asked: (() => void)[] = [];
+    const release = setLeaveGuard((leave) => void asked.push(leave));
+    try {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Commencer une séance' }));
+      expect(asked).toHaveLength(1);
+      expect(useNavigationStore.getState().route).toEqual(before);
+    } finally {
+      release();
+    }
+  });
 
   it('« Ignorer » : refus publié sur le cycle (bloc 0), la carte d\'avant revient', async () => {
     mountCard();
