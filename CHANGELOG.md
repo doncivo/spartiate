@@ -2,6 +2,24 @@
 
 Le changelog de l'ancien projet est archivé : `docs/archive/circletasks/CHANGELOG.md` (D-40).
 
+## 0.34.7
+
+Pas de migration : schéma 30 inchangé. À installer sur le PC et l'iPhone le même jour (D-1369). Huitième publication du lot 0.34 : corrections prioritaires de l'audit (D-1370), récupération selon les sources et réponses d'Ali du 01/01 et du 02/01.
+
+- **Saisies gardées (AUDIT-SAISIE)** : l'assiette en cours, l'aliment choisi, sa quantité et le nom de recette restent en mémoire quand tu changes d'onglet, jusqu'à la fermeture de l'app (D-1422, D-1449). Une assiette non ajoutée reste à son jour : le lendemain, « Assiette du lundi 9 · Reprendre » la rouvre (D-1448), à l'heure où elle a été commencée (D-1450). Pour une routine, un import de programme, une recette, un exercice personnel, un profil de matériel ou un bilan VISBODY, « Quitter sans enregistrer ? » est demandé avant de perdre la saisie (D-1423). Une pesée effacée se rétablit par « Annuler », et la précédente ensuite (D-1428, D-1430). En séance, une charge remise à sa valeur d'origine reste.
+- **Récupération (RECUP-1812)** : la HRV du score est une moyenne sur 7 jours (D-1334) ; récupération par muscle de 48 h au plus hors échec, jusqu'à 72 h si tout est « Dur » (D-1336) ; « Nuit courte. » est dit sous 7 h, et ce seuil ne change pas le score (D-1337). Un seul ⓘ explique la méthode (D-1412, D-1413).
+- **Nutrition** : le plafond de protéines ne descend jamais sous le minimum (D-1404, D-1431) ; une masse maigre de plus de 90 jours n'est plus utilisée, et l'app le dit en perte (D-1405, D-1432) ; au premier check-in en perte, sans objectif déjà enregistré, les protéines proposées sont limitées au plafond, calories inchangées (D-1441).
+- **Informations justes (AUDIT-INFO, SUITES-0347b)** : une donnée illisible ou un import en échec est dit, au lieu de « rien » ; « Réessayer » dans les rappels, la séance proposée et le remplacement d'exercice (D-1427, D-1444) ; date du résumé de récupération affichée quand ce n'est pas celui du jour (D-1425) ; « Ouvrir Apple Santé » sur l'iPhone après un échec d'import (D-1426) ; ancienneté du dernier import réussi (D-1443).
+- **Synchro et export (AUDIT-SYNC)** : « Rétablir » une suppression remet aussi les lignes liées, ou le refuse et le dit ; un appareil refusé donne « Synchro incomplète », jamais « À jour » ; un export est relu avant d'être enregistré. « Export complet » est enregistré malgré une donnée refusée, avec un avertissement (D-1429).
+- **Apple Santé (AUDIT-UB4)** : « Réessayer » refait la demande d'accès au lieu de rester bloqué pour toujours. Avec un compte développeur gratuit, le même message revient : c'est normal.
+
+À constater, sur le PC puis sur l'iPhone :
+
+- Nutrition : composer une assiette, changer d'onglet, revenir : elle est là ; la vider. Sans attendre le lendemain : dans le Journal, passer à la veille (‹) et commencer une assiette, puis Aujourd'hui › « + Repas » › Rechercher : assiette vide, et la ligne « Reprendre ». Si l'app est fermée, l'assiette est perdue : c'est prévu.
+- Plus › Profil et poids : effacer deux pesées de suite, puis « Annuler » dans le bandeau (5 s) ; sur l'iPhone, toucher deux fois vite ne doit en rétablir qu'une.
+- Récupération : le score, la carte du corps et l'ⓘ de la méthode.
+- iPhone, Apple Santé : « Réessayer », puis la date du dernier import.
+
 ## 0.34.6
 
 Pas de migration : schéma 30 inchangé. À installer sur le PC et l'iPhone le même jour (D-1369). Septième publication du lot 0.34. Elle apporte aussi le contenu de la 0.34.5 (succès, note par exercice), publiée sur le PC seulement.
