@@ -164,13 +164,13 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
   ])('D-1440 : %s : « Ignorer » reste dans le menu ⋯ et rend la carte d’avant', async (_label, seed, title) => {
     await seed();
     mountCard();
-    await screen.findByText(title, {}, { timeout: 10_000 });
+    await screen.findByText(title);
     fireEvent.click(screen.getByRole('button', { name: MENU }));
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Ignorer']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Ignorer' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: TITLE })).toBeNull());
     expect(await db.driver.select('SELECT max_effort_ignored_block FROM mesocycle')).toEqual([{ max_effort_ignored_block: 0 }]);
-  }, 30_000);
+  });
 
   it('récupération devenue basse pendant que la carte est ouverte : rien ne démarre, la carte dit la raison', async () => {
     mountCard();

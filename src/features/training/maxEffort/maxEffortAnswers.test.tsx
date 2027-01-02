@@ -92,7 +92,7 @@ beforeEach(async () => {
   await ordinary(u(2));
   await ordinary(u(4));
   db.clock.advance(START - db.clock.nowMs());
-}, 30_000);
+});
 afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
@@ -108,14 +108,14 @@ describe('D-1438 : un seul test par jour', () => {
     // Écran resté ouvert : le lancement est refusé aussi.
     expect(await startMaxEffort(db.data, early as NonNullable<typeof early>, today())).toBe('gone');
     mountCard();
-    expect(await screen.findByText(new RegExp(TESTED), {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(TESTED))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Saisir la séance ici' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `Explication : ${TESTED}` }));
     expect(await screen.findByText(/Bas A sera proposée demain au plus tôt\./)).toBeInTheDocument();
     cleanup();
     db.clock.advance(DAY_MS);
     expect(await loadMaxEffortProposal(db.data, await cycle(), today())).toMatchObject({ kind: 'offer', dayName: 'Bas A' });
-  }, 30_000);
+  });
 });
 
 describe('D-1439 : rotation sans jours fixes', () => {
@@ -123,21 +123,21 @@ describe('D-1439 : rotation sans jours fixes', () => {
     await finishTest();
     await ignore();
     mountCard();
-    expect(await screen.findByText('Haut A', {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByText('Haut A')).toBeInTheDocument();
     expect(screen.getByText(REST)).toBeInTheDocument();
     cleanup();
     db.clock.advance(2 * DAY_MS);
     mountCard();
-    expect(await screen.findByText('Haut A', {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByText('Haut A')).toBeInTheDocument();
     expect(screen.queryByText(REST)).toBeNull();
-  }, 30_000);
+  });
 
   it('résumé du test : prochaine séance Haut A, repos conseillé', async () => {
     const closed = await finishTest();
     render(<WorkoutSummary access={db.data} closed={closed} onClose={vi.fn()} onJournal={vi.fn()} />);
     expect(await screen.findByText(/^Prochaine séance : Haut A/)).toBeInTheDocument();
     expect(await screen.findByText(REST)).toBeInTheDocument();
-  }, 30_000);
+  });
 });
 
 describe('D-1442 : remplacer un mouvement prévu', () => {
@@ -178,7 +178,7 @@ describe('D-1442 : remplacer un mouvement prévu', () => {
     for (const s of open?.sets ?? []) await r.validateSet(s.id, { reps: s.setKind === 'work' ? 6 : 5, loadKg: s.targetLoadKg ?? 20 });
     await closeWorkout(db.data, open?.id ?? '');
     expect(await (await db.data.repos.progression()).maxEffortAnchor(INCLINE.exerciseId)).toMatchObject({ e1rmKg: 81 });
-  }, 30_000);
+  });
 
   it('1RM inconnu : séance ordinaire pour lui, et c’est dit', async () => {
     await launchTest();
@@ -186,5 +186,5 @@ describe('D-1442 : remplacer un mouvement prévu', () => {
     expect(await screen.findByText('Il ne sera pas testé : il comptera comme en séance ordinaire.')).toBeInTheDocument();
     const open = await confirm(done);
     expect(open?.maxEffortExercises).toEqual([BENCH.exerciseId]);
-  }, 30_000);
+  });
 });

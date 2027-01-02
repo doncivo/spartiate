@@ -11,6 +11,7 @@ import { createAppContainer } from '../../app/container';
 import { INITIAL_NAVIGATION, useNavigationStore, type Route } from '../../app/navigation';
 import { TrainingScreen } from '../TrainingScreen';
 import { ExerciseCurve } from './ExerciseCurve';
+import { reportRead } from '../historyReport';
 
 /**
  * COURBE-0330 (BL-209, D-1025) : courbe par exercice dans la fiche (onglet Historique sur l'iPhone, colonne de droite sur le PC) : trois
@@ -156,7 +157,7 @@ describe('bloc seul : lecture, limite, exercice sans courbe', () => {
     const { access, calls } = accessWith(async () => []);
     render(<ExerciseCurve access={access} exercise={EXERCISE} held={1} today={TODAY} />);
     expect(await screen.findByText('Aucune séance close de cet exercice.')).toBeInTheDocument();
-    expect(calls).toEqual([['bench-press-barbell', CURVE_SESSIONS_LOADED]]);
+    expect(calls).toEqual([['bench-press-barbell', CURVE_SESSIONS_LOADED, reportRead]]);
   });
 
   it('lecture en échec : dit, jamais une courbe vide présentée comme vraie', async () => {
