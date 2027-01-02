@@ -48,6 +48,30 @@ Q-247 à Q-249 et Q-254 à Q-257 tranchées par Ali le 02/01 : B partout (D-1438
 
 Q-258 à Q-263 tranchées par Ali le 02/01 : B partout (D-1445 à D-1450).
 
+## Questions ouvertes (02/01)
+
+Réponse attendue sous la forme « Q-264 : A » (séance effort maximal, relectures de #358). Aucune ne bloque la 0.34.7. Rien n'est codé tant qu'elle n'est pas tranchée (D-1110).
+
+**Q-264 — Dire pourquoi un remplaçant ne sera pas testé ? (D-1442, #358)** Exemple inventé : en plein test, tu remplaces le développé couché par un incliné jamais fait.
+- **A (codé)** : « Il ne sera pas testé. » Ce que ça change pour toi : tu ne sais pas pourquoi.
+- **B** : « Il ne sera pas testé : 1RM inconnu » (ou gêne déclarée, mouvement déjà testé, gênes illisibles). Ce que ça change pour toi : tu connais la raison tout de suite.
+- Recommandation : **B**.
+
+**Q-265 — Une séance de décharge peut-elle remplacer le recalage ? (D-1445, #358)** Exemple inventé : 75 kg × 10 avant le test ; au test, 85 kg × 2, l'app propose 62,5 kg × 10. Vient ensuite une décharge à 50 kg, 2 séries faites sur 3.
+- **A (codé)** : oui, la moitié des séries est faite. Ce que ça change pour toi : le recalage est oublié et l'app propose 77,5 kg × 8, trop lourd.
+- **B** : non, une décharge ne remplace jamais le recalage. Ce que ça change pour toi : 62,5 kg × 10 restent proposés.
+- Recommandation : **B**.
+
+**Q-266 — « La moitié des séries » : celles prévues au départ ou celles qui restent ? (D-1445, #358)** Exemple inventé : 3 séries prévues, une seule faite à 60 kg, les 2 autres supprimées avant de terminer la séance.
+- **A (codé)** : celles qui restent. Ce que ça change pour toi : 1 sur 1, le recalage est remplacé par cette unique série.
+- **B** : celles prévues au départ. Ce que ça change pour toi : 1 sur 3, l'app reste sur la charge issue du test.
+- Recommandation : **B**.
+
+**Q-267 — Import en échec et score pas encore calculable : bloquer le test ? (D-1447, #358)** Exemple inventé : premiers jours d'utilisation, sommeil et FC de repos lus le matin, pas encore assez de nuits pour un score, dossier iCloud inaccessible à midi.
+- **A (codé)** : oui, c'est la lettre de D-1447. Ce que ça change pour toi : test bloqué, alors que sans panne d'import un score absent ne le bloque pas ; la phrase affichée serait corrigée.
+- **B** : non, si le sommeil et la FC de repos du jour sont lus et que seul le score n'est pas encore calculable. Ce que ça change pour toi : le test reste proposé.
+- Recommandation : **B**.
+
 <!-- revue-choix-prudents:debut (généré par scripts/release/prudent-review.mjs --write ; ne pas éditer à la main) -->
 
 ## Revue par thème des choix prudents (D-490, BL-149)
