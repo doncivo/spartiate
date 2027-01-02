@@ -222,7 +222,7 @@ describe('MAX-0340 : carte « Séance effort maximal »', () => {
     const proposal = await loadMaxEffortProposal(db.data, cycle, localDayOf(db.clock.nowMs()));
     expect(proposal?.kind).toBe(kind);
     expect(await startMaxEffort(db.data, proposal as NonNullable<typeof proposal>, localDayOf(db.clock.nowMs()))).toBe(kind === 'offer' ? 'started' : 'gone');
-  }, 30_000);
+  });
 
   it('charge du test changée depuis l’affichage : rien ne démarre, c’est dit, la carte montre la nouvelle charge et se relance', async () => {
     mountCard();

@@ -1,6 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ArchiveError, EXPORT_SV, TRAINING_EXPORT_TABLES, buildExportArchive, parseExportArchive, type ExportData } from '../../domain/exportImport/archive';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ArchiveError, EXPORT_SV, IMPORT_ZIP_LIMITS, TRAINING_EXPORT_TABLES, buildExportArchive, parseExportArchive, type ExportData } from '../../domain/exportImport/archive';
+import * as fullExport from '../../domain/exportImport/fullExport';
+import { readZip } from '../../domain/exportImport/zip';
 import { createHlcClock } from '../../domain/hlc';
 import type { DeviceId } from '../../domain/types';
 import { openBaseDb, type TestDb } from '../../db/repositories/sql/testSetup';
@@ -12,11 +14,12 @@ import { ExportImportScreen } from './ExportImportScreen';
 
 /**
  * AUDIT-SYNC, DA-5 : l'archive est relue par les règles de l'import avant d'être enregistrée ; une ligne qu'elles refusent est nommée, rien
- * n'est enregistré. UB-6 : les textes nomment toutes les familles de l'archive. Données synthétiques.
+ * n'est enregistré, sauf l'export complet, enregistré avec un avertissement (SUITES-0347b, D-1429, Q-242 B). UB-6 : les textes nomment toutes les familles de l'archive. Données synthétiques.
  */
 const DEVICE = '60000000-0000-4000-8000-0000000003d5' as DeviceId;
 /** Acceptée par la base (CHECK de la migration 0029), refusée par le domaine (espace dans l'adresse). */
 const BAD_URL = 'https://exemple.test/une video';
+const FULL = 'Export complet (CSV et JSON)';
 
 describe('DA-5 : export relu avant d’être enregistré', () => {
   let db: TestDb;
@@ -47,14 +50,52 @@ describe('DA-5 : export relu avant d’être enregistré', () => {
     );
   };
 
-  it.each(['Exporter mes données', 'Export complet (CSV et JSON)'])('« %s » : ligne que l’import refuserait : donnée nommée, rien d’enregistré', async (button) => {
+  it('« Exporter mes données » : ligne que l’import refuserait : donnée nommée, rien d’enregistré', async () => {
     await link(BAD_URL);
     open();
-    fireEvent.click(await screen.findByRole('button', { name: button }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Exporter mes données' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Lien vidéo');
     expect(alert).toHaveTextContent('Rien n’a été enregistré.');
     expect(files.saved).toHaveLength(0);
+  });
+
+  it('D-1429 : « Export complet », même ligne : enregistré et lisible, avec l’avertissement (pas réimportable, donnée nommée), jamais le message de succès', async () => {
+    await link(BAD_URL);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: FULL }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Archive complète enregistrée, mais elle ne pourra pas être réimportée');
+    expect(alert).toHaveTextContent('type : Lien vidéo');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(files.saved).toHaveLength(1);
+    const csv = readZip(files.saved[0]?.data as Uint8Array, IMPORT_ZIP_LIMITS).find((f) => f.name === 'csv/exercise_video_link.csv');
+    expect(new TextDecoder().decode(csv?.data)).toContain(BAD_URL);
+  });
+
+  it('D-1429 : donnée refusée et enregistrement annulé ou en échec : rien n’est dit enregistré', async () => {
+    await link(BAD_URL);
+    const save = vi.spyOn(files, 'save').mockResolvedValueOnce({ saved: false });
+    open();
+    const button = await screen.findByRole('button', { name: FULL });
+    fireEvent.click(button);
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    files.failNext('write-failed');
+    fireEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas pu être enregistrée');
+    expect(screen.queryByText(/Archive complète enregistrée/)).toBeNull();
+  });
+
+  it('D-1429 : archive complète illisible (et non une donnée refusée) : toujours refusée', async () => {
+    const broken = vi.spyOn(fullExport, 'buildFullExport').mockResolvedValueOnce({ fileName: 'x.zip', bytes: new Uint8Array([1, 2, 3]) } as never);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: FULL }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas réussi à relire l’archive');
+    expect(files.saved).toHaveLength(0);
+    broken.mockRestore();
   });
 
   it('ligne valide : archive enregistrée, relisible', async () => {

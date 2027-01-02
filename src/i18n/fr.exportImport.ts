@@ -19,6 +19,8 @@ export const exportImportFr = {
   exportFullHint: 'Toutes tes données, lisibles sans l’app : un fichier CSV par table (UTF-8, séparateur point-virgule, dates ISO) et le JSON complet. Les photos de progression restent sur l’appareil ; aucune clé, aucun jeton. Le fichier contenu.json décrit chaque colonne.',
   exportFullButton: 'Export complet (CSV et JSON)',
   exportFullSaved: 'Archive complète enregistrée',
+  // D-1429 : enregistrée malgré une donnée que l'import refuse.
+  exportFullNotReimportable: 'Archive complète enregistrée, mais elle ne pourra pas être réimportée : au moins une donnée ne respecte pas les règles de l’import (type : {kind}).',
   // CSV-0340 (D-1190 à D-1193) : export CSV des séances, une ligne par série ; en-têtes et types de série écrits dans le fichier.
   exportSetsHint: 'Une ligne par série de tes séances terminées, à ouvrir dans un tableur.',
   exportSetsButton: 'Exporter les séances (CSV)',

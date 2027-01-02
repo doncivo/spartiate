@@ -3,6 +3,7 @@ import { day, ROUTINE_ID, START } from '../../../tests/fixtures/training/mesocyc
 import { DEFAULT_GENERATION_CONFIG as GEN, DEFAULT_PROGRESSION_CONFIG as PROG } from './config';
 import { boundedAmrap } from './estimate1rm';
 import { createMesocycleSpec, validateMesocycleSpec, type MesocycleSpec } from './mesocycle';
+import type { IsoDateTime } from '../types';
 import {
   MAX_EFFORT_AMRAP_RATIO,
   MAX_EFFORT_REST_SEC,
@@ -204,9 +205,9 @@ describe('charge de la semaine 1 suivante (D-1248)', () => {
 describe('validité du repère (D-1248, D-1250)', () => {
   const sets = [{ position: 0, setKind: 'work', loadKg: 80, reps: 8, rir: null, done: true }] as const;
   const sessions: Parameters<typeof maxEffortAnchorValid>[1] = [
-    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z', maxEffort: false, sets },
-    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z', maxEffort: true, sets },
-    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z', maxEffort: false, sets },
+    { workoutId: 'w3', endedAt: '2026-12-10T18:00:00.000Z' as IsoDateTime, maxEffort: false, sets },
+    { workoutId: 'max', endedAt: '2026-12-08T18:00:00.000Z' as IsoDateTime, maxEffort: true, sets },
+    { workoutId: 'w1', endedAt: '2026-12-01T18:00:00.000Z' as IsoDateTime, maxEffort: false, sets },
   ];
   it('valide tant qu\'aucune séance ordinaire de l\'exercice n\'a suivi la séance effort maximal', () => {
     expect(maxEffortAnchorValid('max', sessions.slice(1), PROG)).toBe(true);

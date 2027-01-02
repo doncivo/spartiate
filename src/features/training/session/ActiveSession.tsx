@@ -22,6 +22,7 @@ import { positionRanksOfSets } from '../../../domain/training/positionRank';
 import { withExcluded } from '../../../domain/training/exclusions';
 import { recordsOfSet } from '../../../domain/training/sessionRecords';
 import { loadExcludedExercises, writeExcluded } from '../exclusionsStore';
+import type { ReadState } from './RetryUnread';
 import { moveUnitOrder, sessionUnits, skipUnitOrder, type SessionUnit } from '../../../domain/training/sessionOrder';
 import { restoreAnchor } from '../../../domain/training/setRestore';
 import { setKindPatch, type SetKindChoice } from '../../../domain/training/failureSet';
@@ -187,22 +188,25 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
   const scrollTo = useRef<string | null>(null);
   /** SESS-01b : exercices écartés (« ne plus proposer »), table publiée relue au montage (SYNC-0291, D-447) ; illisible : aucun, dit au remplacement (SF-1). */
   const [excludedIds, setExcludedIds] = useState<readonly string[]>([]);
-  const [excludedUnread, setExcludedUnread] = useState(false);
+  const [excludedRead, setExcludedRead] = useState<ReadState>('ok');
+  const [excludedAttempt, setExcludedAttempt] = useState(0);
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds]);
   useEffect(() => {
     let alive = true;
     loadExcludedExercises(access.repos).then(
       (ids) => {
-        if (alive) setExcludedIds(ids);
+        if (!alive) return;
+        setExcludedIds(ids);
+        setExcludedRead('ok');
       },
       () => {
-        if (alive) setExcludedUnread(true);
+        if (alive) setExcludedRead('unread');
       },
     );
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, excludedAttempt]);
   const [confirm, setConfirm] = useState<
     | { readonly kind: 'abandon' }
     | { readonly kind: 'finish'; readonly pending: number }
@@ -700,7 +704,11 @@ export function ActiveSession({ data, access, workout, restSetting, os, timer, c
           workout={workout}
           block={replacingBlock}
           excluded={excluded}
-          excludedUnread={excludedUnread}
+          excludedRead={excludedRead}
+          onRetryExcluded={() => {
+            setExcludedRead('retrying');
+            setExcludedAttempt((n) => n + 1);
+          }}
           onRestore={async (id) => {
             const next = withExcluded(excludedIds, id, false);
             await writeExcluded(access.repos, id, false);

@@ -101,6 +101,14 @@
   color: var(--ct-color-text);
 }
 
+.ct-recovery__notice > p {
+  margin: 0;
+}
+
+.ct-recovery__notice > p + p {
+  margin-top: var(--ct-space-1);
+}
+
 .ct-recovery__list {
   margin: 0;
   padding: 0;

@@ -33,3 +33,9 @@
 .ct-recnotif__message {
   color: var(--ct-color-danger);
 }
+
+/* SUITES-0347b : « Non lu » et « Lecture… » tiennent sur une ligne à côté du long texte, comme l'interrupteur qu'ils remplacent. */
+.ct-recnotif__unread {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
