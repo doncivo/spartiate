@@ -166,6 +166,29 @@ describe('MAX-0340 (relecture sync-icloud, D-26) : appareil au schéma 30 (0.34.
     expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE table_name = 'workout'")).toEqual([]);
   });
 
+  it('séance effort maximal dont plus aucun mouvement n’est testé (« [] ») : gardée dans sync_unknown, réintégrée telle quelle, exercice ordinaire', async () => {
+    const { a, b } = await two('v30');
+    await cycleOn(a);
+    await a.data.transaction(async (r) => {
+      const repo = await r.workouts();
+      await repo.start({ source: 'routine', id: W_MAX, routineId: ROUTINE, dayId: DAY, maxEffortPlan: [{ exerciseId: BENCH.id, exerciseName: 'Développé couché', setKind: 'work', targetRepsMin: 1, targetRepsMax: null, targetLoadKg: 85, targetRestSec: 180 }] });
+      await repo.removeExercise(W_MAX, BENCH.id);
+      const set = (await repo.addExercise(W_MAX, { exerciseId: BENCH.id, exerciseName: 'Développé couché', sets: 1, targetRepsMin: 6, targetRepsMax: 10 })).sets[0];
+      await repo.validateSet(set?.id ?? '', { reps: 8, loadKg: 60 });
+      await repo.close(W_MAX);
+    });
+    await roundTrip(3);
+    expect((await b.driver.select<{ field: string }>("SELECT field FROM sync_unknown WHERE table_name = 'workout' ORDER BY field")).map((r) => r.field)).toEqual(['max_effort', 'max_effort_exercises']);
+    await b.upgradeSchema('i0');
+    await roundTrip(3);
+    expect(await workoutRow(b, W_MAX)).toEqual([{ closed: 1, max_effort: 1, planned: '[]' }]);
+    expect(await b.driver.select("SELECT 1 FROM sync_unknown WHERE table_name = 'workout'")).toEqual([]);
+    const events: string[] = [];
+    const history = await (await b.data.repos.progression()).history(BENCH.id, undefined, (e) => events.push(e));
+    expect(history.map((s) => [s.workoutId, s.maxEffort ?? false, s.maxEffortUnknown ?? false])).toEqual([[W_MAX, false, false]]);
+    expect(events).toEqual([]);
+  });
+
   it('séance close et cycle créés au schéma 30 : mis de côté chez l’appareil à jour, puis republiés entiers après la migration', async () => {
     const { a, b } = await two('v30');
     // Cycle écrit comme la 0.34.4 l'écrit (colonnes du schéma 30, déclencheurs de capture de sa base) : le dépôt courant connaît la 0031.

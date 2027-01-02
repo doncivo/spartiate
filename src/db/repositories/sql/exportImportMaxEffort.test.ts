@@ -56,6 +56,16 @@ describe('MAX-0340 (D-1435) : export et import des exercices prévus', () => {
     expect(await stored(b)).toEqual([{ max_effort: 1, max_effort_exercises: LIST }]);
   });
 
+  it('plus aucun mouvement testé (« [] ») : revient telle quelle, lue comme une liste vide, pas comme illisible', async () => {
+    const a = await open(A);
+    await seed(a);
+    await a.driver.execute("UPDATE workout SET max_effort_exercises = '[]'");
+    const b = await open(B);
+    await importInto(b, await archive(a, EXPORT_SV), 'replace');
+    expect(await stored(b)).toEqual([{ max_effort: 1, max_effort_exercises: '[]' }]);
+    expect((await (await b.data.repos.workouts()).getClosed(W))?.maxEffortExercises).toEqual([]);
+  });
+
   it('archive du schéma 30 (sans ces clés) : nulles sur une base vide, liste locale gardée par « Fusionner »', async () => {
     const a = await open(A);
     await seed(a);
